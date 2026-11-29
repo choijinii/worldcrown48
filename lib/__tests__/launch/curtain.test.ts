@@ -13,6 +13,8 @@ import {
   previewCookieString,
   shouldCurtain,
   betaRedirectAfterLaunch,
+  REVIEW_PATH,
+  reviewPathAction,
 } from "@/lib/launch/curtain";
 import { LAUNCH_AT_MS } from "@/lib/launch/launchAt";
 
@@ -178,5 +180,48 @@ describe("betaRedirectAfterLaunch — 런칭 뒤 /beta → /", () => {
   it("다른 길은 상관없다", () => {
     expect(betaRedirectAfterLaunch("/", {}, AFTER)).toBe(false);
     expect(betaRedirectAfterLaunch("/betax", {}, AFTER)).toBe(false);
+  });
+});
+
+describe("REVIEW-PASS-1 — 쿠키 조합 × 커튼 켜짐/꺼짐", () => {
+  const on = { LAUNCH_CURTAIN: "on", LAUNCH_AT: "" };
+  const off = { LAUNCH_CURTAIN: "off" };
+  const cases: Array<[string, string | undefined, boolean, boolean, boolean, boolean]> = [
+    // 이름, preview 쿠키, beta 유효, review 유효, 켜짐에서 막힘, 꺼짐에서 막힘
+    ["쿠키 없음", undefined, false, false, true, false],
+    ["preview=1", "1", false, false, false, false],
+    ["beta 유효", undefined, true, false, false, false],
+    ["review 유효", undefined, false, true, false, false],
+    ["review 위조(검증 실패)", undefined, false, false, true, false],
+  ];
+  for (const [name, preview, beta, review, blockedOn, blockedOff] of cases) {
+    it(`${name} — 켜짐 ${blockedOn ? "막힘" : "통과"} · 꺼짐 ${blockedOff ? "막힘" : "통과"}`, () => {
+      const base = { pathname: "/", previewCookie: preview, betaPassValid: beta, reviewPassValid: review, nowMs: BEFORE };
+      expect(shouldCurtain({ ...base, env: on })).toBe(blockedOn);
+      expect(shouldCurtain({ ...base, env: off })).toBe(blockedOff);
+    });
+  }
+  it("/review 는 허용 목록 · /reviews 는 아님", () => {
+    expect(REVIEW_PATH).toBe("/review");
+    expect(isCurtainExempt("/review")).toBe(true);
+    expect(isCurtainExempt("/review/x")).toBe(true);
+    expect(isCurtainExempt("/reviews")).toBe(false);
+  });
+});
+
+describe("reviewPathAction — /review 를 어떻게 할지", () => {
+  const on = { LAUNCH_CURTAIN: "on", LAUNCH_AT: "" };
+  it("다른 길은 상관없다", () => {
+    expect(reviewPathAction("/", on, BEFORE)).toBe("none");
+    expect(reviewPathAction("/reviews", on, BEFORE)).toBe("none");
+  });
+  it("커튼 켜짐 → 열쇠 확인", () => {
+    expect(reviewPathAction("/review", on, BEFORE)).toBe("check");
+    expect(reviewPathAction("/review/", on, BEFORE)).toBe("check");
+  });
+  it("커튼 꺼짐 · 런칭 뒤 → / 로(열쇠 상관없음 · 대표 승인 2026-11-29)", () => {
+    expect(reviewPathAction("/review", { LAUNCH_CURTAIN: "off" }, BEFORE)).toBe("home");
+    expect(reviewPathAction("/review", on, AFTER)).toBe("home");
+    expect(reviewPathAction("/review", { LAUNCH_CURTAIN: "on", LAUNCH_AT: "2026-11-01T00:00:00Z" }, BEFORE)).toBe("home");
   });
 });

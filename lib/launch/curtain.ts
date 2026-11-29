@@ -16,6 +16,8 @@ export const PREVIEW_COOKIE = "wc48_preview";
 export const PREVIEW_COOKIE_MAX_AGE_S = 60 * 60 * 24 * 30; // 30일
 export const CURTAIN_TARGET = "/launch";
 export const BETA_PATH = "/beta";
+/** 유튜브 심사 전용 문(REVIEW-PASS-1) — 화면이 없다. middleware 가 열쇠를 보고 바로 넘긴다. */
+export const REVIEW_PATH = "/review";
 
 export interface CurtainEnv {
   LAUNCH_CURTAIN?: string;
@@ -39,10 +41,11 @@ function underPrefix(pathname: string, prefix: string): boolean {
 
 /**
  * 커튼이 막지 않는 길 — 사전등록 · 정책(늘 열려 있어야 한다) · 관리자 · 내부 · 정적 파일 ·
- * 베타 초대 페이지 `/beta`(BETA-PASS-1 — 명단 로그인으로 통과증을 받는 문).
+ * 베타 초대 페이지 `/beta`(BETA-PASS-1 — 명단 로그인으로 통과증을 받는 문) ·
+ * 심사 전용 문 `/review`(REVIEW-PASS-1 — 열쇠를 보고 middleware 가 넘긴다).
  */
 export function isCurtainExempt(pathname: string): boolean {
-  if (["/launch", "/policies", "/admin", "/api", "/_next", BETA_PATH].some((p) => underPrefix(pathname, p))) {
+  if (["/launch", "/policies", "/admin", "/api", "/_next", BETA_PATH, REVIEW_PATH].some((p) => underPrefix(pathname, p))) {
     return true;
   }
   if (pathname.startsWith("/favicon")) return true;
@@ -65,11 +68,13 @@ export function hasPreviewCookie(value: string | undefined): boolean {
 /**
  * `betaPassValid` = 쿠키 `wc48_beta` 의 서명 · 만료를 middleware 가 이미 확인한 결과
  * (lib/launch/betaPass.ts verifyBetaPass — 확인이 비동기라 여기서는 결과만 받는다).
+ * `reviewPassValid` = 쿠키 `wc48_review` 를 같은 방식으로 확인한 결과(lib/launch/reviewPass.ts).
  */
 export function shouldCurtain(input: {
   pathname: string;
   previewCookie: string | undefined;
   betaPassValid?: boolean;
+  reviewPassValid?: boolean;
   env: CurtainEnv;
   nowMs: number;
 }): boolean {
@@ -77,6 +82,7 @@ export function shouldCurtain(input: {
     isCurtainOn(input.env, input.nowMs) &&
     !hasPreviewCookie(input.previewCookie) &&
     input.betaPassValid !== true &&
+    input.reviewPassValid !== true &&
     !isCurtainExempt(input.pathname)
   );
 }
@@ -87,6 +93,15 @@ export function shouldCurtain(input: {
  */
 export function betaRedirectAfterLaunch(pathname: string, env: CurtainEnv, nowMs: number): boolean {
   return underPrefix(pathname, BETA_PATH) && nowMs >= curtainLaunchAtMs(env);
+}
+
+/**
+ * `/review` 를 어떻게 할지(REVIEW-PASS-1). 커튼이 켜져 있으면 "check"(열쇠 확인 → 쿠키 + / 또는 /launch).
+ * 커튼이 꺼져 있거나 런칭 시각이 지났으면 지날 커튼이 없으니 "home"(/ 로 · 대표 승인 2026-11-29).
+ */
+export function reviewPathAction(pathname: string, env: CurtainEnv, nowMs: number): "none" | "check" | "home" {
+  if (!underPrefix(pathname, REVIEW_PATH)) return "none";
+  return isCurtainOn(env, nowMs) ? "check" : "home";
 }
 
 /**

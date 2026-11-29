@@ -1,5 +1,5 @@
 /**
- * Edge middleware — 세 가지 일.
+ * Edge middleware — 네 가지 일.
  *
  * 1) /admin 아래에 noindex 를 붙인다. Firebase 로그인은 브라우저(IndexedDB)에 있어서 Edge
  *    middleware 는 방문자가 운영자인지 볼 수 없다(handoff §9 trap #13). 진짜 막기는 화면의
@@ -9,18 +9,51 @@
  * 3) 1차 베타(BETA-PASS-1) — 서명이 맞고 만료 전인 통과증 쿠키 `wc48_beta` 는 커튼을 지난다
  *    (검증 = lib/launch/betaPass.ts · 비밀 = 환경 변수 BETA_PASS_SECRET). 들어오는 문 /beta 는
  *    noindex 이고, 런칭 시각이 지나면 / 로 307.
+ * 4) 유튜브 심사(REVIEW-PASS-1) — `/review?k=<열쇠>` 의 열쇠가 맞으면 쿠키 `wc48_review` 를 심고 / 로 307
+ *    (열쇠는 주소에서 뗀다). 틀리면 /launch 로 307. 커튼이 없으면(꺼짐 · 런칭 뒤) / 로 307. 화면은 없다.
+ *    유효한 `wc48_review` 쿠키는 커튼을 지난다(검증 = lib/launch/reviewPass.ts · 비밀 = REVIEW_PASS_SECRET).
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdminPath } from "@/lib/lab/adminGate";
 import { BETA_COOKIE, verifyBetaPass } from "@/lib/launch/betaPass";
+import { REVIEW_COOKIE, reviewCookieString, reviewKeyExpiryMs, verifyReviewKey } from "@/lib/launch/reviewPass";
 import {
   BETA_PATH,
+  CURTAIN_TARGET,
   PREVIEW_COOKIE,
   betaRedirectAfterLaunch,
   curtainRedirect,
   isCurtainOn,
+  reviewPathAction,
   shouldCurtain,
 } from "@/lib/launch/curtain";
+
+const NOINDEX = "noindex, nofollow";
+
+/** 쿼리 · 조각을 모두 뗀 같은 사이트의 길 — /review 의 열쇠가 주소창 · 방문 통계에 남지 않게. */
+function bareUrl(req: NextRequest, pathname: string): URL {
+  const to = new URL(req.nextUrl.href);
+  to.pathname = pathname;
+  to.search = "";
+  to.hash = "";
+  return to;
+}
+
+async function reviewResponse(req: NextRequest, action: "check" | "home", nowMs: number): Promise<NextResponse> {
+  if (action === "home") {
+    const res = NextResponse.redirect(bareUrl(req, "/"), 307);
+    res.headers.set("X-Robots-Tag", NOINDEX);
+    return res;
+  }
+  const key = req.nextUrl.searchParams.get("k") ?? undefined;
+  const ok = await verifyReviewKey(key, process.env.REVIEW_PASS_SECRET, nowMs);
+  const res = NextResponse.redirect(bareUrl(req, ok ? "/" : CURTAIN_TARGET), 307);
+  if (ok && key) {
+    res.headers.append("Set-Cookie", reviewCookieString(key, reviewKeyExpiryMs(key) ?? nowMs, nowMs));
+  }
+  res.headers.set("X-Robots-Tag", NOINDEX);
+  return res;
+}
 
 export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
@@ -34,16 +67,25 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(to, 307);
   }
 
-  // 통과증 확인(HMAC)은 커튼이 켜져 있을 때만 한다 — 런칭 뒤에는 쓰이지 않는다.
-  const betaPassValid = isCurtainOn(env, nowMs)
+  const reviewAction = reviewPathAction(pathname, env, nowMs);
+  if (reviewAction !== "none") return reviewResponse(req, reviewAction, nowMs);
+
+  // 통과증 · 심사 쿠키 확인(HMAC)은 커튼이 켜져 있을 때만 한다 — 런칭 뒤에는 쓰이지 않는다.
+  const curtainOn = isCurtainOn(env, nowMs);
+  const betaPassValid = curtainOn
     ? await verifyBetaPass(req.cookies.get(BETA_COOKIE)?.value, process.env.BETA_PASS_SECRET, nowMs)
     : false;
+  const reviewPassValid =
+    curtainOn && !betaPassValid
+      ? await verifyReviewKey(req.cookies.get(REVIEW_COOKIE)?.value, process.env.REVIEW_PASS_SECRET, nowMs)
+      : false;
 
   if (
     shouldCurtain({
       pathname,
       previewCookie: req.cookies.get(PREVIEW_COOKIE)?.value,
       betaPassValid,
+      reviewPassValid,
       env,
       nowMs,
     })
@@ -52,7 +94,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   }
   const res = NextResponse.next();
   if (isAdminPath(pathname) || pathname === BETA_PATH || pathname.startsWith(`${BETA_PATH}/`)) {
-    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    res.headers.set("X-Robots-Tag", NOINDEX);
   }
   return res;
 }
