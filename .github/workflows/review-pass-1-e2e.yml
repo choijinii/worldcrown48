@@ -1,0 +1,68 @@
+name: REVIEW-PASS-1 심사 전용 통과 링크 E2E
+
+# 유튜브 심사원용 /review?k=<열쇠> — 같은 빌드를 커튼 켜짐 · 런칭 시각 지남으로 둘 띄운다(playwright.review.config.ts).
+# 비밀 REVIEW_PASS_SECRET 은 시험용 가짜 값(설정 파일 안) · Firebase 는 demo 프로젝트라 실서비스에 닿지 않는다.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'middleware.ts'
+      - 'app/layout.tsx'
+      - 'app/launch/**'
+      - 'components/launch/**'
+      - 'components/layout/**'
+      - 'lib/launch/**'
+      - 'lib/lab/adminGate.ts'
+      - 'scripts/make-review-key.mjs'
+      - 'e2e/review-pass-1.spec.ts'
+      - 'playwright.review.config.ts'
+      - 'package.json'
+      - '.github/workflows/review-pass-1-e2e.yml'
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_FIREBASE_API_KEY: demo-api-key
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-wc48
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: localhost
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: demo-wc48.appspot.com
+      NEXT_PUBLIC_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000'
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '000000000000'
+      NEXT_PUBLIC_ADMIN_UID: e2e-admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit · integration tests (vitest — 커튼 판정 · 심사 열쇠 · middleware)
+        run: npx vitest run lib/__tests__/launch/
+
+      - name: Build
+        run: npx next build
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Review E2E (켜짐 · 시각 지남)
+        env:
+          CI: '1'
+        run: npx playwright test -c playwright.review.config.ts
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-pass-1-playwright-report
+          path: |
+            playwright-report-review
+            test-results-review
+          retention-days: 14

@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { config, middleware } from "@/middleware";
 import { signBetaPass } from "@/lib/launch/betaPass";
+import { signReviewKey } from "@/lib/launch/reviewPass";
 
 const BEFORE = new Date("2026-11-20T00:00:00Z");
 const AFTER = new Date("2026-12-10T01:00:00Z");
 const SECRET = "mw-test-secret";
+const REVIEW_SECRET = "mw-review-secret";
 const DAY = 86_400_000;
 
 function req(path: string, cookie?: string): NextRequest {
@@ -24,6 +26,7 @@ beforeEach(() => {
   vi.stubEnv("LAUNCH_CURTAIN", "on");
   vi.stubEnv("LAUNCH_AT", "");
   vi.stubEnv("BETA_PASS_SECRET", SECRET);
+  vi.stubEnv("REVIEW_PASS_SECRET", REVIEW_SECRET);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -143,5 +146,104 @@ describe("BETA-PASS-1 — 통과증 쿠키 wc48_beta", () => {
     const res = await middleware(req("/beta?lang=ko"));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("https://worldcrown48.com/?lang=ko");
+  });
+});
+
+describe("REVIEW-PASS-1 — /review?k=<열쇠> · 쿠키 wc48_review", () => {
+  const keyFor = (expMs: number, secret = REVIEW_SECRET) => signReviewKey(expMs, secret);
+  const HOME = "https://worldcrown48.com/";
+  const LAUNCH = "https://worldcrown48.com/launch";
+
+  it("맞는 열쇠 → 307 / (쿼리 뗌) · Set-Cookie 속성 전부 · noindex", async () => {
+    const exp = BEFORE.getTime() + 21 * DAY;
+    const k = await keyFor(exp);
+    const res = await middleware(req(`/review?k=${k}&lang=ko`));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(HOME);
+    const sc = res.headers.get("set-cookie") ?? "";
+    expect(sc).toContain(`wc48_review=${k}`);
+    expect(sc).toMatch(/Path=\//);
+    expect(sc).toMatch(new RegExp(`Max-Age=${21 * DAY / 1000}`));
+    expect(sc).toMatch(/SameSite=Lax/i);
+    expect(sc).toMatch(/Secure/);
+    expect(sc).toMatch(/HttpOnly/i);
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("/review/ (끝 빗금)도 같은 처리", async () => {
+    const k = await keyFor(BEFORE.getTime() + DAY);
+    const res = await middleware(req(`/review/?k=${k}`));
+    expect(res.headers.get("location")).toBe(HOME);
+  });
+
+  const bad: Array<[string, () => Promise<string>]> = [
+    ["열쇠 없음", async () => "/review"],
+    ["빈 k", async () => "/review?k="],
+    ["한 글자 고친 열쇠", async () => {
+      const k = await keyFor(BEFORE.getTime() + DAY);
+      return `/review?k=${k.slice(0, -1)}${k.at(-1) === "A" ? "B" : "A"}`;
+    }],
+    ["만료 지난 열쇠", async () => `/review?k=${await keyFor(BEFORE.getTime() - 1)}`],
+    ["베타 비밀로 서명한 열쇠", async () => `/review?k=${await keyFor(BEFORE.getTime() + DAY, SECRET)}`],
+  ];
+  for (const [name, path] of bad) {
+    it(`${name} → 307 /launch · 쿠키 없음`, async () => {
+      const res = await middleware(req(await path()));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(LAUNCH);
+      expect(res.headers.get("set-cookie")).toBeNull();
+    });
+  }
+
+  it("비밀 환경 변수가 비어 있으면 맞던 열쇠도 → /launch", async () => {
+    const k = await keyFor(BEFORE.getTime() + DAY);
+    vi.stubEnv("REVIEW_PASS_SECRET", "");
+    expect((await middleware(req(`/review?k=${k}`))).headers.get("location")).toBe(LAUNCH);
+  });
+
+  for (const p of ["/", "/arena/abc", "/arena/abc/ranking", "/news/1", "/records"]) {
+    it(`유효한 wc48_review → ${p} 그대로`, async () => {
+      const k = await keyFor(BEFORE.getTime() + DAY);
+      const res = await middleware(req(p, `wc48_review=${k}`));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    });
+  }
+
+  it("손으로 심은 · 만료된 · 다른 비밀의 wc48_review → /launch", async () => {
+    const values = [
+      "1",
+      "garbage",
+      `${BEFORE.getTime() + DAY}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`,
+      await keyFor(BEFORE.getTime() - 1),
+      await keyFor(BEFORE.getTime() + DAY, SECRET),
+    ];
+    for (const v of values) {
+      const res = await middleware(req("/", `wc48_review=${v}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(LAUNCH);
+    }
+  });
+
+  it("커튼 꺼짐 → /review 는 / 로(열쇠 상관없음 · 쿠키 안 심음)", async () => {
+    vi.stubEnv("LAUNCH_CURTAIN", "off");
+    const res = await middleware(req(`/review?k=${await keyFor(BEFORE.getTime() + DAY)}`));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(HOME);
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("런칭 시각이 지나면 → /review 는 / 로", async () => {
+    vi.setSystemTime(AFTER);
+    const res = await middleware(req("/review?k=whatever"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(HOME);
+  });
+
+  it("관리자 · 베타 쿠키 동작 그대로 · /admin noindex 그대로", async () => {
+    expect((await middleware(req("/", "wc48_preview=1"))).status).toBe(200);
+    const t = await signBetaPass("uid-1", BEFORE.getTime() + DAY, SECRET);
+    expect((await middleware(req("/", `wc48_beta=${t}`))).status).toBe(200);
+    expect((await middleware(req("/admin/lab"))).headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 });
