@@ -29,7 +29,8 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 2026-11-30 실측 39분 50초(PR #200) — spec 이 늘어 40분 상한에 닿아 50분으로. 새 spec 은 "all specs" 단계가 돌린다.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -103,13 +104,6 @@ jobs:
           CI: '1'
           SKIP_BUILD: '1'
         run: bash scripts/e2e-emulator.sh e2e/emulator/news1-tio-knowledge.spec.ts
-
-      # PRESS-1 PR 2a 지시서 §11 E2E ① ② — 외신 기사 서명 · "K-POP · WORLD PRESS"(3언어) · 홈 LATEST · HOT 에 외신 없음.
-      - name: Emulator E2E — PRESS-1 PR 2a (e2e/emulator/press2a-world-press.spec.ts)
-        env:
-          CI: '1'
-          SKIP_BUILD: '1'
-        run: bash scripts/e2e-emulator.sh e2e/emulator/press2a-world-press.spec.ts
 
       # NEWS-2 — 결정 J(경고 남은 초안 발행 막힘 · [경고 풀기] · 저장 뒤 재검사) · 주간 대회 세기 · Share/Cuota.
       - name: Emulator E2E — NEWS-2 (e2e/emulator/news2-publish-gate.spec.ts)
