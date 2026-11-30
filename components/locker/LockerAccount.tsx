@@ -30,7 +30,7 @@ import {
   uploadAvatar,
 } from "@/lib/locker/userProfileClient";
 import { useMyProfile } from "@/lib/locker/useMyProfile";
-import { cookieSummary } from "@/lib/locker/cookieSummary";
+import { COOKIE_ROW_NAMES, cookieSummary } from "@/lib/locker/cookieSummary";
 import { policyLinkHref } from "@/lib/policySectionId";
 import styles from "./locker.module.css";
 
@@ -290,13 +290,6 @@ function CategoryField({ uid, profile, lang }: { uid: string; profile: UserProfi
   );
 }
 
-const COOKIE_NAMES: Record<"essential" | "functional" | "analytics" | "marketing", Record<Lang, string>> = {
-  // 사이트의 쿠키 동의 창(ConsentModal)에 이미 있는 이름 그대로(지시서 §5).
-  essential: { ko: "필수", en: "Essential", es: "Esenciales" },
-  functional: { ko: "기능", en: "Functional", es: "Funcionales" },
-  analytics: { ko: "분석", en: "Analytics", es: "Análisis" },
-  marketing: { ko: "광고", en: "Marketing", es: "Publicidad" },
-};
 
 function SettingsCard({ user, profile, onClose }: { user: User; profile: UserProfileDoc | null; onClose: () => void }): JSX.Element {
   const { t, lang } = useT();
@@ -333,10 +326,10 @@ function SettingsCard({ user, profile, onClose }: { user: User; profile: UserPro
         </button>
       </div>
       <dl className={styles.cookieList} data-testid="locker-cookie-list">
-        <dt>{COOKIE_NAMES.essential[L]}</dt>
+        <dt>{COOKIE_ROW_NAMES.essential[L]}</dt>
         <dd>{t("locker.cookie.alwaysOn")}</dd>
         {(["functional", "analytics", "marketing"] as const).map((k) => (
-          <CookieLine key={k} name={COOKIE_NAMES[k][L]} on={summary[k] === "on"} />
+          <CookieLine key={k} name={COOKIE_ROW_NAMES[k][L]} on={summary[k] === "on"} />
         ))}
       </dl>
       <p className={styles.small} style={{ marginTop: 6 }} data-testid="locker-cookie-saved">

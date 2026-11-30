@@ -167,6 +167,8 @@ test("⑥-0 동의를 저장한 적이 없으면 쿠키 4줄은 필수만 켜짐
   await page.getByTestId("locker-settings-open").click();
   const list = page.getByTestId("locker-cookie-list");
   await expect(list.locator("dd")).toHaveText(["항상 켜짐", "꺼짐", "꺼짐", "꺼짐"]);
+  // 줄 이름 = 실제 쿠키 창의 이름(대표 2026-11-30)
+  await expect(list.locator("dt")).toHaveText(["필수", "기능", "분석", "마케팅 · 광고"]);
   await expect(page.getByTestId("locker-cookie-saved")).toHaveText("마지막 저장: —");
 });
 

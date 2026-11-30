@@ -4,7 +4,27 @@
  * 저장한 적이 없으면 필수 말고는 모두 꺼짐 — 실제로 켜진 것이 없다.
  */
 import { describe, expect, it } from "vitest";
-import { cookieSummary } from "@/lib/locker/cookieSummary";
+import { COOKIE_ROW_NAMES, cookieSummary } from "@/lib/locker/cookieSummary";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+describe("쿠키 4줄 이름 — 실제 쿠키 창(ConsentModal)과 같게(대표 2026-11-30)", () => {
+  it("마케팅 = 마케팅 · 광고 / Marketing / Marketing · Publicidad", () => {
+    expect(COOKIE_ROW_NAMES.marketing).toEqual({ ko: "마케팅 · 광고", en: "Marketing", es: "Marketing · Publicidad" });
+  });
+  it("필수 · 기능 · 분석도 쿠키 창의 이름을 같은 방식으로", () => {
+    expect(COOKIE_ROW_NAMES.essential).toEqual({ ko: "필수", en: "Essential", es: "Essential · Esenciales" });
+    expect(COOKIE_ROW_NAMES.functional).toEqual({ ko: "기능", en: "Functional", es: "Functional · Funcionales" });
+    expect(COOKIE_ROW_NAMES.analytics).toEqual({ ko: "분석", en: "Analytics", es: "Analytics · Análisis" });
+  });
+  it("쿠키 창의 이름 글자가 바뀌면 여기서 알아챈다(창의 한국어 · 스페인어 낱말을 그대로 품는다)", () => {
+    const modal = readFileSync(path.resolve(__dirname, "../../../components/policy/ConsentModal.tsx"), "utf8");
+    for (const [en, ko, es] of [["ESSENTIAL", "필수", "Esenciales"], ["FUNCTIONAL", "기능", "Funcionales"], ["ANALYTICS", "분석", "Análisis"], ["MARKETING", "광고", "Publicidad"]]) {
+      expect(modal).toContain(`${en} · ${ko}`);
+      expect(modal).toContain(`${en} · ${es}`);
+    }
+  });
+});
 
 const allOn = { essential: true as const, functional: true, analytics: true, marketing: true };
 
