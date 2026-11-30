@@ -26,6 +26,8 @@ export const BANNER_SLOT_NAMES = [
   "records-below",
   /** NAV-1 — `/account` 비로그인 안내 화면 아래(970×90 · 728×90 · 320×100 · D-74, 정본 v4 40 · 41). */
   "locker-below",
+  /** LOCKER-1 — 로그인한 라커룸 3칸 "관심 카테고리 뉴스" 안 기사 3개 다음(300×250 · 지시서 §3 · D-21). */
+  "locker-side",
   /** PRE-REG-1 — `/launch` 맨 아래(SNS 링크 아래 · 970×90 · 728×90 · 320×100 · D-74). 등록 칸 근처에 두지 않는다. */
   "launch-below",
   /** ARENA-2 — 아레나 홈 진행 중 목록 아래 가로 띠(970×90 · 728×90 · 320×100 · D-74 · D-21). */
@@ -136,6 +138,11 @@ export function defaultNotice(audience: BannerAudience, slot?: string): DefaultN
     return audience === "member"
       ? { titleKey: "banner.pitch.chartsBelow.title", action: "text" }
       : { titleKey: "banner.pitch.chartsBelow.title", action: "signIn" };
+  }
+  // LOCKER-1 — 라커룸 안에서 로그인한 팬의 기본 공지는 /account(자기 자신)를 가리키므로 같은 문구를
+  // 누르지 않는 글자로(대표 2026-11-30). 로그인 전 라커룸은 아래 기본(로그인 유도) 그대로.
+  if ((slot === "locker-side" || slot === "locker-below") && audience === "member") {
+    return { titleKey: "banner.default.member.title", action: "text" };
   }
   if (slot && slot in ARENA_AD_BOX_NOTICES) return ARENA_AD_BOX_NOTICES[slot as keyof typeof ARENA_AD_BOX_NOTICES];
   return audience === "member"
