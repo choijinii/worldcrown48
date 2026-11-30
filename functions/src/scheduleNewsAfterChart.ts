@@ -15,7 +15,7 @@ import { adminDb } from "./admin";
 import { runAfterChart } from "./core/newsDraftRunners";
 import { NEWS_INTERIM_DOC, interimSettingsFrom, type ArchiveGenLike } from "./core/newsAfterChartCore";
 import { ARCHIVE } from "./core/rankingArchive";
-import { makeNewsCreateMessage, newNewsSlug, kstStamp, existingDraftKeys, writeNewsDraft, loadNewsPolicyLines } from "./newsShared";
+import { makeNewsCreateMessage, newNewsSlug, kstStamp, existingDraftKeys, writeNewsDraft, loadNewsPolicyLines, loadNewsTopics } from "./newsShared";
 import { kstDate } from "./core/voteRecord";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
 
@@ -66,6 +66,7 @@ export const scheduleNewsAfterChart = onSchedule(
         logError: (m, e) => logger.error(m, e),
         logInfo: (m) => logger.info(m),
         loadPolicyLines: loadNewsPolicyLines,
+        loadTopics: loadNewsTopics,
       });
       logger.info("scheduleNewsAfterChart: done", r);
     } catch (err) {

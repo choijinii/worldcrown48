@@ -562,10 +562,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.admin == true;
     }
     function newsServerOnlyKeys() {
-      return ['checkWarnings', 'checkedText', 'checkBlocked', 'clearedWarnings'];
+      // NEWS-3 결정 Q — 노랑(맞춤법 · 번역 감사) 칸도 서버만 쓴다.
+      return ['checkWarnings', 'checkedText', 'checkBlocked', 'clearedWarnings',
+              'proofItems', 'proofCheckedText', 'proofKept', 'proofBlocked', 'proofStatus'];
     }
     function newsPublishPassed() {
       return resource.data.get('checkBlocked', true) == false
+          // NEWS-3 결정 Q — 노랑이 모두 [제안대로 고치기] · [그대로 두기]로 처리됐을 때만(검사 전이면 막힘).
+          && resource.data.get('proofBlocked', true) == false
           && resource.data.get('checkedText', null) != null
           && request.resource.data.title == resource.data.checkedText.title
           && request.resource.data.subhead == resource.data.checkedText.subhead
@@ -589,6 +593,29 @@ service cloud.firestore {
     match /news_check_clears/{id} {
       allow read: if isNewsAdmin();
       allow write: if false;
+    }
+
+    // ── NEWS-3 PR 3b — 사설 · 기획 대화(결정 R) · 설정창 기록(결정 S) — 관리자만 읽고, 쓰기는 콜러블(admin SDK)만 ──
+    match /news_planning/{id} {
+      allow read: if isNewsAdmin();
+      allow write: if false;
+    }
+    match /news_settings_log/{id} {
+      allow read: if isNewsAdmin();
+      allow write: if false;
+    }
+    // 하루 상한 세는 칸(노랑 검사 · 사설 대화) · 기사거리 켬 끔 · 중간 기사 숫자 — 콜러블 · 트리거만.
+    match /news_planning_usage/{day} {
+      allow read, write: if false;
+    }
+    match /news_proof_usage/{day} {
+      allow read, write: if false;
+    }
+    match /config/newsTopics {
+      allow read, write: if false;
+    }
+    match /config/newsInterim {
+      allow read, write: if false;
     }
 
     // ── news_generation (ND-1 rate-limit counter) ──────────────────

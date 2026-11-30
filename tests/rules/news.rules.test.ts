@@ -36,6 +36,7 @@ const draftDoc = {
   status: "draft",
   checkWarnings: [],
   checkBlocked: false,
+  proofBlocked: false,
   subhead: { ko: "", en: "", es: "" },
   body: { ko: [{ type: "lead", text: "본문" }], en: [], es: [] },
   checkedText: {

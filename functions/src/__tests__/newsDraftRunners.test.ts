@@ -399,3 +399,27 @@ describe("runAfterChart — 중간 기사(장기 1위 · 1위 독주)", () => {
     for (const l of ["ko", "en", "es"]) expect(d.body[l].map((b) => b.type)).toEqual(["lead"]);
   });
 });
+
+// ── NEWS-3 PR 3b · 결정 S — 꺼진 기사거리는 자동 초안을 만들지 않는다 ─────────────────────
+import { TOPIC_DEFAULTS } from "../core/newsSettingsCore";
+
+describe("기사거리 켬 · 끔", () => {
+  it("개막 꺼짐 → 개막 초안 0 · AI 도 부르지 않음", async () => {
+    const b = base();
+    const r = await runOpenDraft("t1", real, { ...b, existingDraftKeys: async () => [], loadTopics: async () => ({ ...TOPIC_DEFAULTS, open: false }) });
+    expect(r).toBe("topic-off");
+    expect(b.written).toHaveLength(0);
+    expect(b.createMessage).not.toHaveBeenCalled();
+  });
+  it("주간 꺼짐 → 주간 초안 0", async () => {
+    const b = base();
+    const r = await runWeeklyDraft({ ...b, weeklyDraftExistsToday: async () => false, loadRankingCaches: async () => [], loadTournaments: async () => new Map(), loadTopics: async () => ({ ...TOPIC_DEFAULTS, weekly: false }) });
+    expect(r.outcome).toBe("topic-off");
+    expect(b.written).toHaveLength(0);
+  });
+  it("마감 결과 꺼짐 · 장기 1위 꺼짐 → 그 종류만 0", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: closed }, { id: "t2", data: open }], gens: Array(14).fill(g("c1", 700, 500)) });
+    await runAfterChart({ ...x.deps, loadTopics: async () => ({ ...TOPIC_DEFAULTS, result: false, streak: false }) });
+    expect(x.written.map((w) => w.origin)).toEqual(["event_runaway"]);
+  });
+});

@@ -19,6 +19,7 @@ import {
   existingDraftKeys,
   writeNewsDraft,
   loadNewsPolicyLines,
+  loadNewsTopics,
 } from "./newsShared";
 import { kstDate } from "./core/voteRecord";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
@@ -51,6 +52,7 @@ export const onTournamentOpened = onDocumentCreated(
         logError: (m, e) => logger.error(m, e),
         logInfo: (m) => logger.info(m),
         loadPolicyLines: loadNewsPolicyLines,
+        loadTopics: loadNewsTopics,
       });
       if (outcome === "test-tournament") logger.info(`onTournamentOpened: test tournament ${tournamentId} — no draft`);
     } catch (err) {

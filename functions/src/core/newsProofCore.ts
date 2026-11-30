@@ -1,0 +1,209 @@
+/**
+ * newsProofCore — 결정 Q(대표 승인 2026-11-30 · NEWS-3 PR 3b): 노랑(확인 필요) = 맞춤법 · 띄어쓰기 · 철자 · 번역 뜻 차이. 순수 모듈.
+ *
+ * 기사 문서의 서버 전용 칸(브라우저는 관리자도 못 바꿈 — firestore.rules):
+ *   proofItems       — [{ id, lang, field, original, suggestion, reason, state: "open" | "fixed" | "kept", by?, at? }]
+ *   proofCheckedText — 언어 판마다 AI 가 검사한 글 { ko?: { title, subhead, body }, en?: …, es?: … }
+ *   proofKept        — [그대로 두기] 한 노랑의 열쇠(lang|original|suggestion) — 다시 검사에서 같은 노랑이 나오면 kept 로 둔다
+ *   proofBlocked     — 남은(open) 노랑이 하나라도 있으면 true → 발행 규칙이 막는다
+ *   proofStatus      — "done" | "unavailable"(하루 상한 · AI 실패 — 노랑 없이 지나간다 · 빨강은 그대로)
+ *
+ * 비용: 글이 바뀐 언어 판만 다시 본다(검사한 판과 같으면 부르지 않음) · 하루 상한 PROOF_DAILY_LIMIT 번.
+ */
+import type { ArticleBlock, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
+import { sameValue } from "./newsCheckState";
+
+export const PROOF_DAILY_LIMIT = 200;
+export const PROOF_USAGE_COLLECTION = "news_proof_usage";
+const LANGS: Lang[] = ["ko", "en", "es"];
+
+export type ProofState = "open" | "fixed" | "kept";
+export interface ProofFinding {
+  lang: Lang;
+  /** "title" · "subhead" · "body.N" */
+  field: string;
+  original: string;
+  suggestion: string;
+  reason: string;
+}
+export interface ProofItem extends ProofFinding {
+  id: string;
+  state: ProofState;
+  by?: string;
+  at?: number;
+}
+type Doc = Record<string, unknown>;
+type LangText = { title: string; subhead: string; body: ArticleBlock[] };
+
+export function proofItemId(f: ProofFinding): string {
+  return `${f.lang}|${f.field}|${f.original}|${f.suggestion}`;
+}
+const keptKey = (f: { lang: Lang; original: string; suggestion: string }) => `${f.lang}|${f.original}|${f.suggestion}`;
+
+function langText(d: Doc, lang: Lang): LangText {
+  return {
+    title: (d.title as LocalizedText | undefined)?.[lang] ?? "",
+    subhead: (d.subhead as LocalizedText | undefined)?.[lang] ?? "",
+    body: (d.body as LocalizedBlocks | undefined)?.[lang] ?? [],
+  };
+}
+
+/** 글이 검사한 글과 다른 언어 판(처음엔 셋 다). */
+export function proofLangsToRun(d: Doc): Lang[] {
+  const checked = (d.proofCheckedText ?? {}) as Partial<Record<Lang, LangText>>;
+  return LANGS.filter((l) => checked[l] === undefined || !sameValue(langText(d, l), checked[l]));
+}
+
+function render(t: LangText): string {
+  const lines = [`title: ${t.title}`, `subhead: ${t.subhead}`];
+  t.body.forEach((b, i) => {
+    const text = "text" in b ? b.text : b.type === "hero" ? [b.kicker, b.title, b.subtitle].join(" / ") : "";
+    if (text) lines.push(`body.${i}: ${text}`);
+  });
+  return lines.join("\n");
+}
+
+const LANG_NAME: Record<Lang, string> = { ko: "한국어", en: "English", es: "Español" };
+
+/** AI 지시 — 그 판들의 글(검사 대상) + 한국어 원문(뜻 비교 기준) + 답 모양. */
+export function buildProofPrompt(d: Doc, langs: Lang[]): string {
+  return [
+    "당신은 WorldCrown48 뉴스데스크의 교정 기자다. 아래 기사 판을 읽고 고칠 곳만 찾는다.",
+    "찾을 것: 맞춤법 · 띄어쓰기 · 철자 · 문법, 그리고 번역 판(en · es)이 한국어 원문과 뜻이 달라진 곳.",
+    "찾지 말 것: 문체 취향 · 더 좋은 표현 제안 · 고유명사(엔트리 · 대회 이름 · WorldCrown48 · Tournament · Contestant · Match · Champion · Crown Score)의 표기.",
+    "original 은 글에 있는 그대로의 짧은 부분(한 낱말 ~ 한 구절), suggestion 은 그 자리에 들어갈 바른 글.",
+    "",
+    "[한국어 원문 — 뜻 비교 기준]",
+    render(langText(d, "ko")),
+    "",
+    ...langs.flatMap((l) => [`[검사할 판 · ${LANG_NAME[l]} (${l})]`, render(langText(d, l)), ""]),
+    '출력은 JSON 하나로만: { "items": [{ "lang": "ko"|"en"|"es", "field": "title"|"subhead"|"body.N", "original": string, "suggestion": string, "reason": string }] }',
+    "고칠 곳이 없으면 { \"items\": [] }. JSON 외 텍스트 금지.",
+  ].join("\n");
+}
+
+/** AI 답 → 노랑 목록(요청한 판만 · 모양이 틀린 줄은 버림). JSON 이 아니면 null(= AI 실패). */
+export function parseProofReply(text: string, langs: Lang[]): ProofFinding[] | null {
+  const m = text.match(/\{[\s\S]*\}/);
+  let obj: { items?: unknown };
+  try {
+    obj = JSON.parse(m ? m[0] : text) as { items?: unknown };
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(obj.items)) return null;
+  const out: ProofFinding[] = [];
+  for (const r of obj.items) {
+    const o = (r ?? {}) as Record<string, unknown>;
+    const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : "");
+    const lang = s("lang") as Lang;
+    if (!langs.includes(lang) || !/^(title|subhead|body\.\d+)$/.test(s("field")) || !s("original") || !s("suggestion") || s("original") === s("suggestion")) continue;
+    out.push({ lang, field: s("field"), original: s("original"), suggestion: s("suggestion"), reason: s("reason") });
+  }
+  return out;
+}
+
+export interface ProofPatch {
+  proofItems: ProofItem[];
+  proofCheckedText: Partial<Record<Lang, LangText>>;
+  proofBlocked: boolean;
+  proofStatus: "done" | "unavailable";
+}
+
+/** 다시 검사한 판의 노랑을 새로 넣는다(바뀌지 않은 판의 노랑은 그대로 · [그대로 두기] 했던 같은 노랑은 kept). */
+export function mergeProof(d: Doc, langs: Lang[], findings: ProofFinding[] | null, nowMs: number): ProofPatch {
+  const before = (Array.isArray(d.proofItems) ? d.proofItems : []) as ProofItem[];
+  const kept = new Set((Array.isArray(d.proofKept) ? d.proofKept : []) as string[]);
+  const checked = { ...((d.proofCheckedText ?? {}) as Partial<Record<Lang, LangText>>) };
+  for (const l of langs) checked[l] = langText(d, l);
+  const fresh: ProofItem[] = (findings ?? []).map((f) => ({
+    ...f,
+    id: proofItemId(f),
+    state: kept.has(keptKey(f)) ? "kept" : "open",
+    ...(kept.has(keptKey(f)) ? { at: nowMs } : {}),
+  }));
+  const proofItems = [...before.filter((i) => !langs.includes(i.lang)), ...fresh];
+  return {
+    proofItems,
+    proofCheckedText: checked,
+    proofBlocked: proofItems.some((i) => i.state === "open"),
+    proofStatus: findings === null ? "unavailable" : "done",
+  };
+}
+
+export type ProofResolveCode = "not-found" | "already-resolved" | "text-changed" | "bad-action";
+export type ProofResolvePlan =
+  | { ok: true; patch: Partial<ProofPatch> & { title?: LocalizedText; subhead?: LocalizedText; body?: LocalizedBlocks; proofKept?: string[] } }
+  | { ok: false; code: ProofResolveCode };
+
+function replaceIn(text: string, from: string, to: string, all: boolean): string {
+  return all ? text.split(from).join(to) : text.replace(from, to);
+}
+
+/**
+ * 노랑 하나 처리 — action "fix"(제안대로 고치기: 본문에 바른 글 · all 이면 그 판의 모든 같은 글) · "keep"(그대로 두기: 누가 · 언제).
+ * 고치면 글이 바뀌어 onNewsCheck 가 빨강 · 노랑을 다시 본다.
+ */
+export function planProofResolve(d: Doc, input: { itemId: string; action: string; all?: boolean }, uid: string, nowMs: number): ProofResolvePlan {
+  const items = (Array.isArray(d.proofItems) ? d.proofItems : []) as ProofItem[];
+  const it = items.find((i) => i.id === input.itemId);
+  if (!it) return { ok: false, code: "not-found" };
+  if (it.state !== "open") return { ok: false, code: "already-resolved" };
+  const done = (state: ProofState) => items.map((i) => (i.id === it.id ? { ...i, state, by: uid, at: nowMs } : i));
+  if (input.action === "keep") {
+    const proofItems = done("kept");
+    const proofKept = [...new Set([...((Array.isArray(d.proofKept) ? d.proofKept : []) as string[]), keptKey(it)])];
+    return { ok: true, patch: { proofItems, proofKept, proofBlocked: proofItems.some((i) => i.state === "open") } };
+  }
+  if (input.action !== "fix") return { ok: false, code: "bad-action" };
+  const title = { ...(d.title as LocalizedText) };
+  const subhead = { ...(d.subhead as LocalizedText) };
+  const body = { ...(d.body as LocalizedBlocks), [it.lang]: [...((d.body as LocalizedBlocks)[it.lang] ?? [])] } as LocalizedBlocks;
+  const all = input.all === true;
+  const fixText = (s: string) => replaceIn(s, it.original, it.suggestion, all);
+  const fixBlock = (b: ArticleBlock): ArticleBlock => {
+    if ("text" in b) return { ...b, text: fixText(b.text) };
+    if (b.type === "hero") return { ...b, kicker: fixText(b.kicker), title: fixText(b.title), subtitle: fixText(b.subtitle) };
+    return b;
+  };
+  const has = (s: string) => s.includes(it.original);
+  const blockHas = (b: ArticleBlock) => ("text" in b ? has(b.text) : b.type === "hero" ? has(b.kicker) || has(b.title) || has(b.subtitle) : false);
+  if (all) {
+    if (!has(title[it.lang]) && !has(subhead[it.lang]) && !body[it.lang].some(blockHas)) return { ok: false, code: "text-changed" };
+    title[it.lang] = fixText(title[it.lang]);
+    subhead[it.lang] = fixText(subhead[it.lang]);
+    body[it.lang] = body[it.lang].map(fixBlock);
+  } else if (it.field === "title" || it.field === "subhead") {
+    const t = it.field === "title" ? title : subhead;
+    if (!has(t[it.lang])) return { ok: false, code: "text-changed" };
+    t[it.lang] = fixText(t[it.lang]);
+  } else {
+    const n = Number(it.field.split(".")[1]);
+    const b = body[it.lang][n];
+    if (!b || !blockHas(b)) return { ok: false, code: "text-changed" };
+    body[it.lang][n] = fixBlock(b);
+  }
+  return { ok: true, patch: { title, subhead, body, proofItems: done("fixed") } };
+}
+
+export interface ProofRunDeps {
+  /** 하루 상한 자리 하나를 잡는다(news_proof_usage/{KST 날짜}) — 상한에 닿았으면 false. */
+  reserveCall: () => Promise<boolean>;
+  createMessage: (prompt: string) => Promise<string>;
+  nowMs: () => number;
+}
+
+/** 바뀐 판만 한 번에 묻는다. 바뀐 판이 없으면 null(쓰지 않음). 상한 · AI 실패 → unavailable(노랑 없이 지나감). */
+export async function runProofCheck(d: Doc, deps: ProofRunDeps): Promise<ProofPatch | null> {
+  const langs = proofLangsToRun(d);
+  if (langs.length === 0) return null;
+  let findings: ProofFinding[] | null = null;
+  if (await deps.reserveCall()) {
+    try {
+      findings = parseProofReply(await deps.createMessage(buildProofPrompt(d, langs)), langs);
+    } catch {
+      findings = null;
+    }
+  }
+  return mergeProof(d, langs, findings, deps.nowMs());
+}

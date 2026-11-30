@@ -15,7 +15,8 @@ export type PolicyRejectCode =
   | "text-required"
   | "line-too-long"
   | "reason-required"
-  | "bad-kind";
+  | "bad-kind"
+  | "bad-group";
 
 export type PolicySaveResult = { ok: true; lines: NewsPolicyLine[] } | { ok: false; code: PolicyRejectCode };
 
@@ -43,7 +44,13 @@ export function normalizePolicySave(input: unknown, todayKst: string): PolicySav
       kinds = o.kinds.length > 0 ? [...new Set(o.kinds as NewsKind[])] : undefined;
     }
     const addedAt = typeof o.addedAt === "string" && DAY.test(o.addedAt) ? o.addedAt : todayKst;
-    lines.push(kinds ? { text, reason, addedAt, kinds } : { text, reason, addedAt });
+    // NEWS-3 결정 S — 원칙 · 금지 묶음과 켬 · 끔. 옛 줄(group 없음)은 그대로 두고 켬으로 본다.
+    if (o.group !== undefined && o.group !== "principle" && o.group !== "ban") return { ok: false, code: "bad-group" };
+    const line: NewsPolicyLine = { text, reason, addedAt };
+    if (kinds) line.kinds = kinds;
+    if (o.group !== undefined) line.group = o.group as "principle" | "ban";
+    if (o.enabled === false) line.enabled = false;
+    lines.push(line);
   }
   return { ok: true, lines };
 }

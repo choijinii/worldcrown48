@@ -13,7 +13,7 @@ import { WIN_LOSS_WORDS } from "./winLossWords";
 import { CHART_RATE_TERMS, NON_CANONICAL_RATE_NAMES_KO, UNTRANSLATABLE_PROPER_NOUNS } from "./displayTerms";
 
 /** 기사 종류 — 3층 장 · 4층 줄의 kinds 가 쓰는 이름. */
-export const NEWS_KINDS = ["press", "open", "result", "weekly", "column", "streak", "runaway"] as const;
+export const NEWS_KINDS = ["press", "open", "result", "weekly", "column", "streak", "runaway", "editorial", "feature"] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
 
 /** 결정 H — 층마다 상한. 기사 길이 · 검색 횟수 · 한 달 한도는 정하지 않는다. */
@@ -188,6 +188,10 @@ export const TIO_KIND_SKILLS: Record<NewsKind, string> = {
     "[3층 · 자유 칼럼] 주제로 축제의 언어를 담은 칼럼을 쓴다. 근거 데이터가 있으면 문단 안에서 곁들이고, 없으면 장면과 질문으로 연다.",
   streak:
     "[3층 · 장기 1위] 한 엔트리가 차트 발표에서 오래 1위를 지켜 온 이야기를 쓴다. 훅은 그 시간의 길이로 연다. 가운데는 팬들이 꾸준히 그 엔트리를 고른 이유(무대 · 노래 · 매력)를 비추고, 2 · 3위 엔트리도 함께 소개한다. 1위를 비추되 2위 아래를 뒤처졌다 · 밀려났다 · 졌다로 쓰지 않는다. 마감 전이므로 결과를 단정하지 않는다.",
+  editorial:
+    "[3층 · 사설] 대표와 TIO 가 나눈 기획 대화를 따라 월크48의 해석과 의견을 쓴다. 대화에서 정한 구성과 방향을 지키고, 근거 데이터의 숫자만 쓴다. 팬의 선택을 존중하고, 어느 엔트리도 깎아내리지 않는다.",
+  feature:
+    "[3층 · 기획] 대표와 TIO 가 나눈 기획 대화를 따라 우리 데이터를 깊이 판 분석 기사를 쓴다. 대화에서 정한 구성을 지키고, 근거 데이터의 숫자만 정본 이름으로 쓴다. 엔트리 여럿을 함께 비추고, 어느 엔트리도 뒤처졌다로 쓰지 않는다.",
   runaway:
     "[3층 · 1위 독주] 1위 엔트리의 Crown Score 가 2위와 크게 벌어진 채 이어지는 흐름을 쓴다. 훅은 그 차이가 이어진 시간으로 연다. 가운데는 팬들이 그 엔트리를 고르는 이유를 비추고, 다른 엔트리들도 각자의 자리에서 함께 소개한다. 1위를 비추되 2위 아래를 뒤처졌다 · 밀려났다 · 졌다로 쓰지 않는다. 마감 전이므로 결과를 단정하지 않는다.",
 };
@@ -210,11 +214,15 @@ export interface NewsPolicyLine {
   /** YYYY-MM-DD (KST) */
   addedAt: string;
   kinds?: NewsKind[];
+  /** NEWS-3 결정 S — 원칙(principle) · 금지(ban). 없으면 "분류 안 됨"(옛 줄). */
+  group?: "principle" | "ban";
+  /** false 면 꺼진 줄 — 지시문에 넣지 않는다. 없으면 켬. */
+  enabled?: boolean;
 }
 
 /** 그 종류에 쓰는 줄만(kinds 가 비면 전체). */
 export function policyLinesFor(lines: readonly NewsPolicyLine[], kind: NewsKind): NewsPolicyLine[] {
-  return lines.filter((l) => !l.kinds || l.kinds.length === 0 || l.kinds.includes(kind));
+  return lines.filter((l) => l.enabled !== false && (!l.kinds || l.kinds.length === 0 || l.kinds.includes(kind)));
 }
 
 function policyBlock(lines: NewsPolicyLine[]): string[] {

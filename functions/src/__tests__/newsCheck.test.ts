@@ -202,10 +202,11 @@ describe("checkDraftText — 제목 · 부제 · 본문 3언어", () => {
 describe("checkDraftText — 퍼센트 경고 없음 · 비정본 이름 경고(대표 2026-11-28)", () => {
   const one = (ko: string) => ({ title: { ko: "제목", en: "t", es: "t" }, subhead: { ko: "", en: "", es: "" }, body: { ko: [{ type: "lead" as const, text: ko }], en: [], es: [] } });
   it("외신 인용 퍼센트는 경고 0", () => {
-    expect(checkDraftText(one("수익은 전년보다 25% 넘게 늘었고, 이용자의 85%는 해외 팬이었다."))).toEqual([]);
+    // 번역 판이 빈 시험 글이라 세 판 맞대기(lang_mismatch · NEWS-3)는 빼고 본다
+    expect(checkDraftText(one("수익은 전년보다 25% 넘게 늘었고, 이용자의 85%는 해외 팬이었다.")).filter((w) => w.rule !== "lang_mismatch")).toEqual([]);
   });
   it("점유율 → rate_name · 순위를 결정한 화제율 → rate_claim", () => {
-    expect(checkDraftText(one("점유율 64.2%. 순위를 결정한 화제율 30%."))).toEqual([
+    expect(checkDraftText(one("점유율 64.2%. 순위를 결정한 화제율 30%.")).filter((w) => w.rule !== "lang_mismatch")).toEqual([
       { rule: "rate_name", lang: "ko", field: "body.0", match: "점유율" },
       { rule: "rate_claim", lang: "ko", field: "body.0", match: "화제율" },
     ]);
