@@ -1854,9 +1854,10 @@ export const MESSAGES = {
     es: "Aún no hay artículos publicados.",
   },
   "news.article.byline": {
-    ko: "WorldCrown48 뉴스룸",
-    en: "WorldCrown48 Newsroom",
-    es: "Redacción de WorldCrown48",
+    // PRESS-1 결정 C(대표 2026-11-27) — 모든 기사 같은 서명. 옛 "WorldCrown48 뉴스룸" 바뀜.
+    ko: "TIOZ 작성 · WorldCrown48 뉴스데스크 검수",
+    en: "Written by TIOZ · Reviewed by the WorldCrown48 News Desk",
+    es: "Redactado por TIOZ · Revisado por la mesa de noticias de WorldCrown48",
   },
   "news.article.notFound": {
     ko: "기사를 찾을 수 없어요. 내려갔거나 아직 발행되지 않았습니다.",

@@ -20,6 +20,7 @@ import { validateCategoryDoc, type CategoryDoc } from "@/lib/taxonomy/category";
 import type { ArticleViews } from "@/lib/news/articleViews";
 import type { LocalizedBlocks, LocalizedText } from "@/lib/news/articleDoc";
 import type { NamedLike } from "@/lib/contestantName";
+import { isPressArticle } from "@/lib/news/articleCrumb";
 import { promoAssetUrl, type HeroPromo, type HomeArticle, type HomeChartCache } from "./home";
 
 const ARTICLE_LIMIT = 60;
@@ -75,6 +76,9 @@ async function readArticles(db: Firestore): Promise<HomeArticle[]> {
       publishedAtMs: toMs(x.publishedAt),
       tournamentId: typeof x.tournamentId === "string" && x.tournamentId ? x.tournamentId : null,
       thumb: heroThumb(x.body),
+      // PRESS-1 PR 2a — 외신 기사 표지(홈 거름 · LATEST · HOT 빼기).
+      category: typeof x.category === "string" && x.category ? x.category : null,
+      isPress: isPressArticle({ origin: typeof x.origin === "string" ? x.origin : null }),
     };
   });
 }

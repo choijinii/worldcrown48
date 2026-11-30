@@ -11,6 +11,7 @@ import {
   heroSlides,
   promoAssetUrl,
   newsColumns,
+  byCategory,
   openTournaments,
   pitchHref,
   readPitchParams,
@@ -201,6 +202,37 @@ describe("NEWS ROOM 열 — LATEST · HOT", () => {
     const c = newsColumns(articles, {}, categoryOf, "KPOP", TODAY);
     expect(c.latest.map((a) => a.slug)).toEqual(["n5", "n4", "n1"]);
     expect(newsColumns(articles, {}, categoryOf, "CREATOR", TODAY).latest.map((a) => a.slug)).toEqual(["n2"]);
+  });
+});
+
+// ── PRESS-1 PR 2a — 외신은 LATEST · HOT 에서 뺀다(결정 D) · 분야 칸으로도 거른다(홈 거름 고장) ──
+describe("NEWS ROOM 열 — 외신 기사(PR 2a)", () => {
+  const press = (slug: string, ms: number, category: string): HomeArticle => ({ ...art(slug, ms), category, isPress: true });
+  const articles = [art("t1", 10, "tk"), art("m1", 20, null), press("p1", 30, "kpop"), press("p2", 40, "creator")];
+  const categoryOf = { tk: "KPOP" };
+  const views = { p1: { total: 99, d20261119: 50 }, p2: { total: 99, d20261119: 40 } };
+
+  it("전체 탭 — 외신은 조회가 많아도 LATEST · HOT 어디에도 없다", () => {
+    const c = newsColumns(articles, views, categoryOf, null, TODAY);
+    expect(c.latest.map((a) => a.slug)).toEqual(["m1", "t1"]);
+    expect(c.hot.map((a) => a.slug)).not.toContain("p1");
+    expect(c.hot.map((a) => a.slug)).not.toContain("p2");
+  });
+
+  it("K-POP 탭 — 분야가 맞는 외신도 LATEST · HOT 에서는 빠진다(대회 기사만)", () => {
+    const c = newsColumns(articles, views, categoryOf, "KPOP", TODAY);
+    expect(c.latest.map((a) => a.slug)).toEqual(["t1"]);
+    expect(c.hot.map((a) => a.slug)).toEqual(["t1"]);
+  });
+
+  it("byCategory — 기사 분야 칸(소문자 kpop)이 KPOP 탭에 걸린다 · 대회 기사와 섞여도", () => {
+    expect(byCategory(articles, categoryOf, "KPOP").map((a) => a.slug)).toEqual(["t1", "p1"]);
+    expect(byCategory(articles, categoryOf, "CREATOR").map((a) => a.slug)).toEqual(["p2"]);
+    expect(byCategory(articles, categoryOf, null)).toHaveLength(4);
+  });
+
+  it("오른쪽 칸 뉴스 3줄(heroNews)은 그대로 — 외신도 들어간다", () => {
+    expect(heroNews(articles, views).map((a) => a.slug)).toEqual(["p2", "p1", "m1"]);
   });
 });
 

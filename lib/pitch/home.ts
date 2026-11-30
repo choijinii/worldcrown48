@@ -20,6 +20,7 @@ import { arenaHomeHref, categoryFromParam, categoryParam, filterByCategory, pagi
 import { sortTrending, type ArticleViews } from "@/lib/news/articleViews";
 import { MIN_RUNS_FOR_CHART } from "@/lib/ranking/rankState";
 import type { LocalizedText } from "@/lib/news/articleDoc";
+import { sameCategory } from "@/lib/news/articleCrumb";
 import type { NamedLike } from "@/lib/contestantName";
 
 export const HERO_TOURNAMENT_COUNT = 4;
@@ -166,15 +167,22 @@ export interface HomeArticle {
   tournamentId: string | null;
   /** 본문 hero 그림(있으면). */
   thumb: string | null;
+  /** PRESS-1 — 외신 기사의 분야 칸(소문자 `kpop` 등 · 옛 기사 · 대회 기사에는 없다). */
+  category?: string | null;
+  /** PRESS-1 — 외신 기사(origin `cron_press`). LATEST · HOT 에서 뺀다(결정 D). */
+  isPress?: boolean;
 }
 
-function byCategory(
+/** 탭 거름 — 연결된 대회의 카테고리, 또는 기사 분야 칸(대소문자 무시). 탭이 없으면 전부. */
+export function byCategory(
   articles: readonly HomeArticle[],
   categoryOf: Readonly<Record<string, string>>,
   cat: string | null,
 ): HomeArticle[] {
   if (!cat) return [...articles];
-  return articles.filter((a) => a.tournamentId !== null && categoryOf[a.tournamentId] === cat);
+  return articles.filter(
+    (a) => (a.tournamentId !== null && categoryOf[a.tournamentId] === cat) || sameCategory(a.category, cat),
+  );
 }
 
 const latestFirst = (a: HomeArticle, b: HomeArticle) => (b.publishedAtMs ?? 0) - (a.publishedAtMs ?? 0);
@@ -186,7 +194,10 @@ export function newsColumns(
   cat: string | null,
   todayKst: string,
 ): { latest: HomeArticle[]; hot: HomeArticle[] } {
-  const hit = byCategory(articles, categoryOf, cat).sort(latestFirst);
+  // 외신 기사는 WORLD PRESS 열에만(결정 D) — LATEST · HOT 에서 뺀다.
+  const hit = byCategory(articles, categoryOf, cat)
+    .filter((a) => !a.isPress)
+    .sort(latestFirst);
   const withViews = hit.map((a) => ({ ...a, publishedAtMs: a.publishedAtMs, views: viewsBySlug[a.slug] }));
   return {
     latest: hit.slice(0, NEWS_COLUMN_SIZE),

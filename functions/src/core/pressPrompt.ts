@@ -58,6 +58,18 @@ const CATEGORY_LABEL: Record<ArticleCategory, string> = {
   creator: "CREATOR(유튜버 · 스트리머 · 틱톡 등 온라인 크리에이터)",
 };
 
+/**
+ * 길이 — 결정 B(대표 2026-11-27): 한국어 본문 1,500자 안팎 · 7~8단락(훅 1 → 사실 4~5 → 배경 1~2 → 끝 한 줄).
+ * 둘째 줄은 대표 문장 글자 그대로(바꾸면 pressPrompt.test 가 막는다).
+ */
+export const PRESS_LENGTH_RULE = [
+  "길이: 한국어 본문(제목 · 부제 제외) 1,500자 안팎. 훅 1단락 → 사실 4~5단락 → 배경 1~2단락 → 끝 한 줄. en · es 는 같은 내용.",
+  "사실이 모자라면 짧게 써도 된다. 길이를 채우려고 같은 말을 되풀이하거나 확인 안 된 내용을 지어내지 않는다.",
+].join("\n");
+
+/** 쓰기 한도 — 세 언어 1,500자 기사 + JSON 이 잘리지 않게(8,000 → 16,000 · PR 2a). 검색 결과는 읽기 쪽이라 여기 안 든다. */
+export const PRESS_MAX_TOKENS = 16_000;
+
 export interface PressRewriteInput {
   oldTitle: string;
   oldText: string;
@@ -74,7 +86,7 @@ const OUTPUT_SPEC = [
   '  "sources": [ { "outlet": 매체 이름, "title": 기사 제목, "url": 주소 } ],',
   '  "photoKeyword": string',
   "}",
-  "Block 은 이 순서로만: 맨 앞 lead 1개 → paragraph 1~4개 → 맨 끝 closer 1개.",
+  "Block 은 이 순서로만: 맨 앞 lead 1개 → paragraph 5~7개 → 맨 끝 closer 1개.",
   '  { "type":"lead", "text": 훅 } · { "type":"paragraph", "text": 사실 } · { "type":"closer", "text": 끝 한 줄 }',
   "세 언어는 같은 기사다 — 사실 · 숫자 · 고유명사(영문 원형)를 똑같이 둔다.",
   '"sources" 에는 이번에 웹 검색 결과로 실제로 읽은 기사의 주소만 넣는다. 검색 결과에 없던 주소를 지어내지 않는다.',
@@ -100,6 +112,7 @@ export function buildPressPrompt(args: {
     `주제 고르기: ${PRESS_TOPIC_RULE}`,
     "",
     "기사 뼈대 = 앞 훅(lead) · 가운데 사실(paragraph) · 끝 한 줄(closer).",
+    PRESS_LENGTH_RULE,
     "",
     `금지 낱말 — 어느 언어로도 쓰지 않는다: ${FORBIDDEN_WORDS.join(" · ")} · 그리고 전투 은유(${FORBIDDEN_WAR_WORDS.join(" · ")}).`,
     '팬의 선택을 셀 때는 "선택"이라고 쓴다.',
