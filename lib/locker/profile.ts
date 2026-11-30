@@ -1,0 +1,57 @@
+/**
+ * 라커룸 프로필 순수 규칙 (LOCKER-1 PR A · 지시서 §4-1 · §4-3).
+ *
+ * 표시 이름 = 앞뒤 공백을 자른 뒤 2~24자 · 한글 · 로마자(스페인어 악센트 · ñ 포함) · 숫자만.
+ * 금지어 검사는 런칭 후(지시서 §4-1) — 여기서 하지 않는다.
+ * 개인 설정 마친 시각(`profileCompletedAt`) = 이름과 관심 카테고리(1개 이상)가 **처음** 갖춰진 저장에서
+ * 한 번만 찍는다. 규칙(firestore.rules users)도 같은 조건으로 한 번만 받는다.
+ */
+
+export const DISPLAY_NAME_MIN = 2;
+export const DISPLAY_NAME_MAX = 24;
+export const FAVORITE_CATEGORIES_MAX = 20;
+
+/** 한글(음절 · 자모) · 로마자 · 숫자. 규칙 쪽 정규식과 같은 글자 집합. */
+const NAME_CHARS = /^[\p{Script=Hangul}\p{Script=Latin}0-9]+$/u;
+
+export type DisplayNameCheck = "ok" | "short" | "long" | "chars";
+
+export function validateDisplayName(raw: string): DisplayNameCheck {
+  const s = raw.trim();
+  const len = [...s].length;
+  if (len < DISPLAY_NAME_MIN) return "short";
+  if (len > DISPLAY_NAME_MAX) return "long";
+  return NAME_CHARS.test(s) ? "ok" : "chars";
+}
+
+/** `users/{uid}` 문서 — 본인이 쓰는 칸 + 서버만 쓰는 칸(avatarPath · badges · completedRuns). */
+export interface UserProfileDoc {
+  uid?: string;
+  displayName?: string;
+  favoriteCategories?: string[];
+  newsEmail?: boolean;
+  newsEmailAt?: unknown;
+  profileCompletedAt?: unknown;
+  updatedAt?: unknown;
+  avatarPath?: string;
+  avatarUpdatedAt?: unknown;
+}
+
+type ProfilePart = Pick<UserProfileDoc, "displayName" | "favoriteCategories" | "profileCompletedAt">;
+
+export function isProfileComplete(p: ProfilePart | null | undefined): boolean {
+  if (!p) return false;
+  return validateDisplayName(p.displayName ?? "") === "ok" && (p.favoriteCategories?.length ?? 0) > 0;
+}
+
+/** 이번 저장에서 마친 시각을 찍을지 — 이미 찍혔으면 false, 이번에 처음 갖춰지면 true. */
+export function shouldStampProfileComplete(prev: ProfilePart | null | undefined, next: ProfilePart): boolean {
+  if (prev?.profileCompletedAt != null) return false;
+  return isProfileComplete(next);
+}
+
+/** 사진이 없을 때 동그라미에 넣는 첫 글자(로마자는 대문자). */
+export function profileInitial(name: string | null | undefined): string {
+  const first = [...(name ?? "").trim()][0];
+  return first ? first.toUpperCase() : "?";
+}

@@ -445,6 +445,72 @@ service cloud.firestore {
            ]);
     }
 
+    // ── users (LOCKER-1 PR A — 라커룸 팬 프로필) ─────────────────────
+    // 본인(구글 로그인 · 익명 아님)만 읽고 쓴다. 지우기는 계정 삭제 함수(onUserDelete · admin SDK)만.
+    //   displayName        — 2~24자 · 한글 · 로마자 · 숫자(lib/locker/profile.ts 와 같은 글자 집합)
+    //   favoriteCategories — 목록 · 20개 이하
+    //   newsEmail          — 불리언 · 바꿀 때 newsEmailAt == request.time
+    //   profileCompletedAt — 이름 + 카테고리가 갖춰진 저장에서 request.time 으로 한 번 · 그 뒤 고정
+    //   서버 전용(usersServerOnlyKeys) — 사진 경로(setAvatar) · 배지 · 완주 수(PR B)는 브라우저가 못 건드린다
+    function usersServerOnlyKeys() {
+      return ['avatarPath', 'avatarUpdatedAt', 'badges', 'completedRuns'];
+    }
+    function isProfileOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function usersShapeOk(d) {
+      return d.uid is string
+        && d.keys().hasOnly(['uid', 'displayName', 'favoriteCategories', 'newsEmail', 'newsEmailAt',
+                             'profileCompletedAt', 'updatedAt', 'avatarPath', 'avatarUpdatedAt',
+                             'badges', 'completedRuns'])
+        && d.updatedAt == request.time
+        && (!('displayName' in d) || (d.displayName is string
+              && d.displayName.matches('^[\\p{Hangul}\\p{Latin}0-9]{2,24}$')))
+        && (!('favoriteCategories' in d) || (d.favoriteCategories is list
+              && d.favoriteCategories.size() <= 20))
+        && (!('newsEmail' in d) || d.newsEmail is bool);
+    }
+    function usersProfileComplete(d) {
+      return 'displayName' in d && 'favoriteCategories' in d
+        && d.favoriteCategories is list && d.favoriteCategories.size() > 0;
+    }
+    match /users/{uid} {
+      allow read: if isProfileOwner(uid);
+      allow create: if isProfileOwner(uid)
+        && request.resource.data.uid == uid
+        && usersShapeOk(request.resource.data)
+        && !request.resource.data.keys().hasAny(usersServerOnlyKeys())
+        && (!('newsEmail' in request.resource.data) || request.resource.data.newsEmailAt == request.time)
+        && (!('profileCompletedAt' in request.resource.data)
+            || (request.resource.data.profileCompletedAt == request.time
+                && usersProfileComplete(request.resource.data)));
+      allow update: if isProfileOwner(uid)
+        && request.resource.data.uid == uid
+        && usersShapeOk(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(usersServerOnlyKeys())
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['newsEmail'])
+            || request.resource.data.newsEmailAt == request.time)
+        && ('profileCompletedAt' in resource.data
+              ? request.resource.data.profileCompletedAt == resource.data.profileCompletedAt
+              : (!('profileCompletedAt' in request.resource.data)
+                 || (request.resource.data.profileCompletedAt == request.time
+                     && usersProfileComplete(request.resource.data))));
+      allow delete: if false;
+
+      // 소식 메일 켜고 끈 기록(동의 기록) — 만들기만. 계정 삭제 때 함수가 함께 지운다.
+      match /newsEmailLog/{logId} {
+        allow read: if isProfileOwner(uid);
+        allow create: if isProfileOwner(uid)
+          && request.resource.data.keys().hasOnly(['on', 'at', 'lang'])
+          && request.resource.data.on is bool
+          && request.resource.data.at == request.time
+          && request.resource.data.lang in ['ko', 'en', 'es'];
+        allow update, delete: if false;
+      }
+    }
+
     // ── categories (TX-0 Category Taxonomy) ────────────────────────
     // Public reference data: every client reads the whole collection once on
     // page load (loadCategories) to drive the Lab dropdown and (later) the
