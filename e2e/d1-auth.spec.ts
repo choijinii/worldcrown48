@@ -123,9 +123,7 @@ test.describe("D-1.1 Fix — 4 critical flows", () => {
     await page.goto("/account");
     // LOCKER-1 — 삭제 입구는 [설정 수정] → 계정 설정 안으로 옮겼다(시안 2g)
     await page.getByTestId("locker-settings-open").click();
-    await page
-      .getByRole("button", { name: /내 데이터 삭제 요청|delete my data/i })
-      .click();
+    await page.getByTestId("locker-delete").click();
     const modalA = page.getByRole("dialog");
     await expect(modalA).toBeVisible();
     const boxA = await modalA.boundingBox();
@@ -157,9 +155,7 @@ test.describe("D-1.1 Fix — 4 critical flows", () => {
 
     await page.goto("/account");
     await page.getByTestId("locker-settings-open").click();
-    await page
-      .getByRole("button", { name: /내 데이터 삭제 요청|delete my data/i })
-      .click();
+    await page.getByTestId("locker-delete").click();
     await page.getByPlaceholder("DELETE").fill("DELETE");
     // The trigger button on /account and the confirm button inside the
     // dialog share the same accessible name ("Delete my data" in English).

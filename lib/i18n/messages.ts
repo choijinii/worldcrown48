@@ -541,6 +541,8 @@ export const MESSAGES = {
   "locker.myData.joined": { ko: "가입한 날", en: "Joined", es: "Fecha de registro" },
   "locker.myData.consentSaved": { ko: "동의를 저장한 날", en: "Consent saved", es: "Consentimiento guardado" },
   "locker.logout": { ko: "로그아웃", en: "Log out", es: "Cerrar sesión" },
+  // [계정 삭제] 버튼 — 대표 승인 2026-11-30. 누르면 지금의 삭제 창(DeleteAccountModal) 그대로.
+  "locker.delete": { ko: "계정 삭제", en: "Delete account", es: "Eliminar cuenta" },
   "locker.logout.confirm": { ko: "로그아웃할까요?", en: "Log out?", es: "¿Cerrar sesión?" },
   "locker.cancel": { ko: "취소", en: "Cancel", es: "Cancelar" },
   "locker.close": { ko: "닫기", en: "Close", es: "Cerrar" },

@@ -212,6 +212,14 @@ test("⑥ 계정 설정 — 이메일 · 실제 쿠키 동의 창 · 소식 메�
   await page.getByTestId("locker-mydata-close").click();
   await expect(dlg).toHaveCount(0);
 
+  // [계정 삭제](대표 승인 11-30) → 지금의 삭제 창 그대로
+  await expect(page.getByTestId("locker-delete")).toHaveText("계정 삭제");
+  await page.getByTestId("locker-delete").click();
+  const del = page.getByRole("dialog");
+  await expect(del).toContainText("내 데이터 삭제 요청");
+  await del.getByRole("button", { name: /취소|cancel/i }).click();
+  await expect(del).toHaveCount(0);
+
   await expect(settings.getByRole("link", { name: "개인정보처리방침" })).toHaveAttribute("href", /\/policies\/privacy/);
   await expect(settings.getByRole("link", { name: "쿠키 정책" })).toHaveAttribute("href", /\/policies\/cookies/);
   await expectNoForbiddenWords(page);

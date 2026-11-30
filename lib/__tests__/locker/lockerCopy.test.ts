@@ -43,6 +43,8 @@ const APPROVED: Record<string, [string, string, string]> = {
   "locker.myData.joined": ["가입한 날", "Joined", "Fecha de registro"],
   "locker.myData.consentSaved": ["동의를 저장한 날", "Consent saved", "Consentimiento guardado"],
   "locker.logout": ["로그아웃", "Log out", "Cerrar sesión"],
+  // [계정 삭제] 버튼 — 대표 승인 2026-11-30(누르면 지금의 삭제 창 그대로)
+  "locker.delete": ["계정 삭제", "Delete account", "Eliminar cuenta"],
   "locker.logout.confirm": ["로그아웃할까요?", "Log out?", "¿Cerrar sesión?"],
   "locker.cancel": ["취소", "Cancel", "Cancelar"],
   "locker.close": ["닫기", "Close", "Cerrar"],

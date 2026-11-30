@@ -298,13 +298,6 @@ const COOKIE_NAMES: Record<"essential" | "functional" | "analytics" | "marketing
   marketing: { ko: "광고", en: "Marketing", es: "Publicidad" },
 };
 
-/**
- * [계정 삭제] 버튼 글자 — 부록 B 에 없는 줄이라 사이트에 이미 있는 삭제 입구 글자를 그대로 쓴다
- * (UserDropdown · DeleteAccountModal: ko "내 데이터 삭제 요청" · en "Delete my data" · es 는 지금도 영어).
- * 시안의 "계정 삭제" 3언어 승인이 나면 바꾼다.
- */
-const DELETE_LABEL: Record<Lang, string> = { ko: "내 데이터 삭제 요청", en: "Delete my data", es: "Delete my data" };
-
 function SettingsCard({ user, profile, onClose }: { user: User; profile: UserProfileDoc | null; onClose: () => void }): JSX.Element {
   const { t, lang } = useT();
   const consent = useCookieConsent();
@@ -388,7 +381,7 @@ function SettingsCard({ user, profile, onClose }: { user: User; profile: UserPro
           {t("locker.logout")}
         </button>
         <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => setDeleteOpen(true)} data-testid="locker-delete">
-          {DELETE_LABEL[L]}
+          {t("locker.delete")}
         </button>
       </div>
 
