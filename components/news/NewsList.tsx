@@ -14,19 +14,15 @@ import {
   type ArticleRecord,
 } from "@/lib/news/newsClient";
 import { resolveArticleView } from "@/lib/news/renderArticle";
+import { articleCrumb } from "@/lib/news/articleCrumb";
+import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import styles from "./news.module.css";
-
-const TEMPLATE_CRUMB: Record<string, string> = {
-  open: "TOURNAMENT OPEN",
-  result: "RESULT",
-  weekly: "WEEKLY CHART",
-  column: "COLUMN",
-};
 
 export function NewsList(): JSX.Element {
   const { lang } = useI18n();
   const { t } = useT();
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
+  const categories = useCrumbCategories();
 
   useEffect(() => subscribePublishedArticles(setArticles, () => setArticles([])), []);
 
@@ -45,7 +41,7 @@ export function NewsList(): JSX.Element {
             return (
               <Link key={a.slug} href={`/news/${a.slug}`} className={styles.listItem} data-testid="news-list-item">
                 <div className={styles.listItemBody}>
-                  <div className={styles.listTag}>{TEMPLATE_CRUMB[a.template] ?? "NEWS"}</div>
+                  <div className={styles.listTag}>{articleCrumb(a, categories, lang)}</div>
                   <div className={styles.listTitle}>{view.title}</div>
                   {view.subhead ? <div className={styles.listSub}>{view.subhead}</div> : null}
                 </div>

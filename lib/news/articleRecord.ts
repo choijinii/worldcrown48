@@ -41,6 +41,8 @@ export function toArticleRecord(
     evidence: (data.evidence as ArticleDoc["evidence"]) ?? { asOf: "", stats: [] },
     origin: data.origin as ArticleDoc["origin"],
     tournamentId: data.tournamentId as string | undefined,
+    // PRESS-1 PR 2a — 외신 기사의 분야 칸(분류 표시 "{분야} · WORLD PRESS"). 옛 기사에는 없다.
+    category: typeof data.category === "string" && data.category ? (data.category as ArticleDoc["category"]) : undefined,
     createdAtMs: toMs(data.createdAt),
     publishedAtMs: toMs(data.publishedAt),
   };

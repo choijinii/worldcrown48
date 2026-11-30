@@ -16,14 +16,9 @@ import type { ArticleRecord } from "@/lib/news/articleRecord";
 import type { ArticleBlock } from "@/lib/news/articleDoc";
 import { MediaSlot } from "@/components/media/MediaSlot";
 import { AiReport } from "./AiReport";
+import { articleCrumb } from "@/lib/news/articleCrumb";
+import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import styles from "./news.module.css";
-
-const TEMPLATE_CRUMB: Record<string, string> = {
-  open: "TOURNAMENT OPEN",
-  result: "RESULT",
-  weekly: "WEEKLY CHART",
-  column: "COLUMN",
-};
 
 const dateFmt = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Seoul",
@@ -112,7 +107,8 @@ export function ArticleView({ article }: { article: ArticleRecord }): JSX.Elemen
   useEffect(() => {
     void recordArticleViewOnce(article.slug);
   }, [article.slug]);
-  const crumb = TEMPLATE_CRUMB[article.template] ?? "NEWS";
+  const categories = useCrumbCategories();
+  const crumb = articleCrumb(article, categories, lang);
 
   return (
     <div className={styles.page}>
