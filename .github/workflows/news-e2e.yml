@@ -20,7 +20,7 @@ on:
       - 'lib/media/**'
       - 'functions/src/generateNewsDraft.ts'
       - 'functions/src/onTournamentOpened.ts'
-      - 'functions/src/onChampionForNews.ts'
+      - 'functions/src/scheduleNewsAfterChart.ts'
       - 'functions/src/scheduleWeeklyNews.ts'
       - 'functions/src/newsShared.ts'
       - 'functions/src/core/news*.ts'

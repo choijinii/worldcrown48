@@ -8,10 +8,11 @@
  * 층마다 상한(TIO_LAYER_LIMITS)은 시험(tioKnowledge.test.ts)이 막는다 — 길면 AI 가 뒤쪽 규칙을 덜 지킨다.
  * 외신(press) 장은 자리만 있다 — 외신 지시문(pressPrompt.ts)을 옮기는 일은 A줄 newsdesk 탭 몫.
  */
+import { WIN_LOSS_WORDS } from "./winLossWords";
 import { CHART_RATE_TERMS, NON_CANONICAL_RATE_NAMES_KO, UNTRANSLATABLE_PROPER_NOUNS } from "./displayTerms";
 
 /** 기사 종류 — 3층 장 · 4층 줄의 kinds 가 쓰는 이름. */
-export const NEWS_KINDS = ["press", "open", "result", "weekly", "column"] as const;
+export const NEWS_KINDS = ["press", "open", "result", "weekly", "column", "streak", "runaway"] as const;
 export type NewsKind = (typeof NEWS_KINDS)[number];
 
 /** 결정 H — 층마다 상한. 기사 길이 · 검색 횟수 · 한 달 한도는 정하지 않는다. */
@@ -75,6 +76,10 @@ export const TIO_FACT_SHEET = [
   "33. 확인하지 않은 사실 · 소문 · 추측을 쓰지 않는다. 데이터에 없는 숫자를 만들지 않는다.",
   "34. 사생활(열애 · 결혼 · 이혼 · 건강 · 가족)을 기사의 주제로 고르지 않는다. 본인이 공개 발표한 사실을 배경으로 한두 문장 쓰는 것은 된다.",
   "35. 시험 대회(이름에 E2E 등)는 기사로 쓰지 않는다.",
+  "",
+  "아. 기사의 원칙 (대표 2026-11-29)",
+  "36. 매치를 소재로 한 기사는 만들지 않는다. 하나의 매치에서 누가 누구를 이겼다고 하는, 아무런 가치가 없는, '승 · 패'가 들어 있는 기사는 만들지 않는다.",
+  "37. 비주얼 = 사진 · 그림 · 차트 · 그래프 · 도표. 숫자 칸(stats) · VS 칸(matchups)은 비주얼이 아니다.",
 ].join("\n");
 
 /** 전투 은유 금지어 — §5.5 #5. 외신 지시문(pressPrompt.ts)이 이 8개를 import 한다 — 그대로 둔다. */
@@ -140,12 +145,14 @@ export const TIO_STYLE_SKILL = [
   "",
   '1. 사용설명 금지 — "참여는 무료", "~하면 시작됩니다" 류 안내문을 쓰지 않는다.',
   "2. 훅 필수 — 리드에 호기심을 자극(긴장·장면·질문). 설명형 리드 금지.",
-  "3. 비주얼 병행 — 서술만으로 부족하다. stats(스탯 타일)·matchups(매치업 VS) 블록을 데이터로 출력한다.",
+  "3. 비주얼 — stats(숫자 칸) · matchups(VS 칸) 블록은 만들지 않는다. 데이터는 문단 안에서 정본 이름으로 쓴다(비주얼 = 사진 · 그림 · 차트 · 그래프 · 도표 — 자리는 지면이 맡는다).",
   "4. 마무리는 매뉴얼이 아니라 정서적 클로저 한 줄(closer 블록)로 닫는다.",
   "5. 축제의 언어 — 전투 은유 금지. 다음 단어를 절대 쓰지 않는다: " +
     [...FORBIDDEN_WAR_WORDS, ...EXTRA_WAR_WORDS].join(" · ") +
     ".",
   '   매치는 싸움이 아니라 "어느 쪽을 더 사랑하는지 고르는 순간". 애정·자랑·발견·설렘의 언어를 쓴다.',
+  `   매치를 소재로 한 기사는 만들지 않는다 — 모든 엔트리가 소중하다(대표 2026-11-29). 승패 말을 어느 언어로도 쓰지 않는다: ${WIN_LOSS_WORDS.ko.join(" · ")} / ${WIN_LOSS_WORDS.en.join(" · ")} / ${WIN_LOSS_WORDS.es.join(" · ")}.`,
+  "   1위를 비추어도 다른 엔트리를 뒤처졌다 · 밀려났다 · 부진 · 추락으로 쓰지 않는다. 누가 밀려났다는 쪽의 반전은 쓰지 않는다.",
   '   변환 예: "잔인한 대진"→"눈을 뗄 수 없는 만남" · "앙숙"→"나란히 차트를 달군 두 곡" · "애정 전쟁"→"애정이 모이는 자리".',
   `   어느 언어로도 쓰지 않는 말: ${TIO_FORBIDDEN_WORDS.join(" · ")} (서비스 방식 설명 "이상형 월드컵"만 예외).`,
   "   영어 · 스페인어도 같다: vote · voter · candidate · participant · battle · war · World Cup · prediction · betting / voto · votante · candidato · participante · batalla · guerra · Mundial · predicción · apuesta.",
@@ -160,21 +167,28 @@ export const TIO_STYLE_SKILL = [
   "7. 킥 비트 1개 필수 — 클로저 직전에 예상을 비트는 반전, 앞 문장을 되받는 복기(콜백), 또는",
   "   데이터가 말해주는 의외의 강조 중 하나를 넣는다. 평탄하게 클로저로 직행하지 않는다.",
   "",
-  "기사 뼈대 = 앞 훅(lead) · 가운데 데이터(stats · matchups · paragraph) · 뒤 킥(closer 직전 반전 한 줄) — 그리고 정서적 closer 한 줄로 닫는다.",
+  "기사 뼈대 = 앞 훅(lead) · 가운데 데이터(paragraph — 정본 이름의 숫자를 문장 안에) · 뒤 킥(closer 직전 반전 한 줄) — 그리고 정서적 closer 한 줄로 닫는다.",
 ].join("\n");
 
 /**
- * 3층 — 종류별 스킬. 옛 지시문에서 종류마다 다른 고정 문장을 그대로 떼어 왔다(이번에 새로 쓰지 않음).
- * 대회 이름 · Champion 같은 그때그때 값은 할 일 줄(task)에 남는다.
+ * 3층 — 종류별 스킬. NEWS-1 때 옛 지시문에서 떼어 왔고, NEWS-3(대표 2026-11-29 · 11-30)에서 결정 N · O · P 에 맞춰
+ * 고쳤다 — 개막 · 마감과 최종 크라운은 설계서 7절, 장기 1위 · 1위 독주는 설계서 5절(1위를 비추되 2위 아래를
+ * "뒤처졌다"로 쓰지 않는다). 대회 이름 · Champion 같은 그때그때 값은 할 일 줄(task)에 남는다.
  */
 export const TIO_KIND_SKILLS: Record<NewsKind, string> = {
   press: "",
-  open: "[3층 · 개막 기사] 개막을 알리는 기사를 쓴다. 첫 라운드의 설레는 만남을 matchups 블록으로, 규모·마감·언어를 stats 블록으로 보여준다.",
-  result: "[3층 · 결과 기사] 팬들이 함께 고른 결과를 전한다.",
+  open:
+    "[3층 · 개막 기사] 개막을 알리는 기사를 쓴다. 훅은 이 대회가 묻는 질문 하나로 연다. 가운데는 어떤 엔트리들이 모였는지 여러 이름을 함께 비춘다 — 첫 라운드 대진을 맞대결이나 누가 이길까로 쓰지 않는다. 킥은 의외의 이름 하나를 비추고, 설렘 한 줄로 닫는다. 엔트리 수 · 지원 언어 같은 숫자를 자랑하지 않는다.",
+  result:
+    "[3층 · 마감과 최종 크라운] 대회가 마감되어 최종 차트가 정해졌다. 훅은 마지막 발표 직전의 장면으로 연다. 가운데는 Champion 과 함께 최종 차트 윗자리의 엔트리들, 그리고 팬이 오래 머문 엔트리들을 함께 비춘다. 킥은 데이터가 말하는 의외의 강조, 클로저는 이 대회에 모인 마음에 대한 한 줄. 하위 순위를 부진 · 탈락 · 고배로 쓰지 않는다.",
   weekly:
-    "[3층 · 주간 랭킹 동향] 이번 주 진행 중인 Tournament들의 흐름을 정리한다. 주목받는 Contestant를 Crown Score 순위로 소개하고, 이번 주의 발견을 정서적 클로저로 닫는다.",
+    "[3층 · 주간 랭킹 동향] 이번 주 진행 중인 Tournament들의 흐름을 정리한다. 주목받는 Contestant를 Crown Score 순위로 소개하고, 이번 주의 발견을 정서적 클로저로 닫는다. 오른 쪽을 비추고, 내려간 쪽을 밀려났다 · 추락 · 몰락으로 이슈 삼지 않는다.",
   column:
-    "[3층 · 자유 칼럼] 주제로 축제의 언어를 담은 칼럼을 쓴다. 근거 데이터가 있으면 stats 블록으로 곁들이고, 없으면 장면과 질문으로 연다.",
+    "[3층 · 자유 칼럼] 주제로 축제의 언어를 담은 칼럼을 쓴다. 근거 데이터가 있으면 문단 안에서 곁들이고, 없으면 장면과 질문으로 연다.",
+  streak:
+    "[3층 · 장기 1위] 한 엔트리가 차트 발표에서 오래 1위를 지켜 온 이야기를 쓴다. 훅은 그 시간의 길이로 연다. 가운데는 팬들이 꾸준히 그 엔트리를 고른 이유(무대 · 노래 · 매력)를 비추고, 2 · 3위 엔트리도 함께 소개한다. 1위를 비추되 2위 아래를 뒤처졌다 · 밀려났다 · 졌다로 쓰지 않는다. 마감 전이므로 결과를 단정하지 않는다.",
+  runaway:
+    "[3층 · 1위 독주] 1위 엔트리의 Crown Score 가 2위와 크게 벌어진 채 이어지는 흐름을 쓴다. 훅은 그 차이가 이어진 시간으로 연다. 가운데는 팬들이 그 엔트리를 고르는 이유를 비추고, 다른 엔트리들도 각자의 자리에서 함께 소개한다. 1위를 비추되 2위 아래를 뒤처졌다 · 밀려났다 · 졌다로 쓰지 않는다. 마감 전이므로 결과를 단정하지 않는다.",
 };
 
 export const OUTPUT_SPEC = [
@@ -184,10 +198,8 @@ export const OUTPUT_SPEC = [
   '- hero: { "type":"hero", "kicker":string, "title":string, "subtitle":string }',
   '- lead: { "type":"lead", "text":string }  (드롭캡 첫 문단)',
   '- paragraph: { "type":"paragraph", "text":string }',
-  '- stats: { "type":"stats", "items":[{ "n":string, "l":string }] }  (n=수치, l=라벨)',
-  '- matchups: { "type":"matchups", "pairs":[{ "left":{ "group":string,"title":string }, "right":{ "group":string,"title":string } }], "note":string }',
   '- closer: { "type":"closer", "text":string }',
-  "규칙: 수치(stats.n)와 고유명사(matchups group/title)는 원문 데이터 그대로. JSON 외 텍스트 금지.",
+  "규칙: 수치와 고유명사는 원문 데이터 그대로. Block 은 위 다섯 종류만 쓴다(대표 2026-11-29 — 숫자 칸 · VS 칸 없음). JSON 외 텍스트 금지.",
 ].join("\n");
 
 /** 4층 한 줄 — config/newsPolicy 의 lines[]. kinds 가 없으면 모든 종류. */

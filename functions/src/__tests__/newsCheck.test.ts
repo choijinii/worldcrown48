@@ -233,3 +233,51 @@ it("외신 인용 숫자(조회수 · 판매량 · 바깥 차트 순위 · 퍼�
   } as never);
   expect(w).toEqual([]);
 });
+
+// ── NEWS-3 · 결정 N(대표 2026-11-29) — 승패 낱말은 빨강 ──────────────────────────────
+import { findWinLoss } from "../core/newsCheck";
+import { WIN_LOSS_WORDS } from "../core/winLossWords";
+
+describe("검사 4 승패 낱말(win_loss · 결정 N)", () => {
+  it("목록은 한 곳(상수) — 지시서 낱말을 모두 담는다", () => {
+    expect(WIN_LOSS_WORDS.ko).toEqual(["이겼다", "졌다", "꺾었다", "패배", "패했다", "탈락", "고배", "완패", "압승", "굴욕"]);
+    expect(WIN_LOSS_WORDS.en).toEqual(["beat", "defeated", "lost to", "eliminated", "knocked out"]);
+    expect(WIN_LOSS_WORDS.es).toEqual(["venció", "derrotó", "perdió ante", "eliminado"]);
+  });
+  it.each([
+    ["ko", "방탄소년단이 세븐틴을 꺾었다", "꺾었다"],
+    ["ko", "결승에서 이겼다", "이겼다"],
+    ["ko", "그 팀이 졌다.", "졌다"],
+    ["ko", "아쉬운 패배", "패배"],
+    ["ko", "48강에서 탈락한 엔트리", "탈락"],
+    ["ko", "고배를 마셨다", "고배"],
+    ["ko", "압승을 거뒀다", "압승"],
+    ["en", "BTS beat SEVENTEEN in the final", "beat"],
+    ["en", "they were defeated", "defeated"],
+    ["en", "IVE lost to aespa", "lost to"],
+    ["en", "eliminated in the first round", "eliminated"],
+    ["es", "BTS venció a SEVENTEEN", "venció"],
+    ["es", "fue eliminado en la primera ronda", "eliminado"],
+    ["es", "perdió ante aespa", "perdió ante"],
+  ] as const)("%s 「%s」 → %s", (lang, s, hit) => {
+    expect(findWinLoss(lang, s)).toContain(hit);
+  });
+  it.each([
+    ["ko", "팬들의 관심이 한층 높아졌다."],
+    ["ko", "무대가 만들어졌다."],
+    ["ko", "꿈을 가졌다."],
+    ["en", "a catchy beat and a bright chorus"],
+    ["en", "the beats per minute rose"],
+    ["es", "una victoria del cariño de los fans"],
+  ] as const)("안 걸림 — %s 「%s」", (lang, s) => {
+    expect(findWinLoss(lang, s)).toEqual([]);
+  });
+  it("checkDraftText 가 win_loss 로 적는다", () => {
+    const w = checkDraftText({
+      title: { ko: "세븐틴을 꺾었다", en: "t", es: "t" },
+      subhead: { ko: "", en: "", es: "" },
+      body: { ko: [], en: [], es: [] },
+    });
+    expect(w).toEqual([{ rule: "win_loss", lang: "ko", field: "title", match: "꺾었다" }]);
+  });
+});

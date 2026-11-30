@@ -42,8 +42,8 @@ const input = (over: Partial<LocalizedArticleDraftInput> = {}): LocalizedArticle
 });
 
 describe("상수", () => {
-  it("새 출처 cron_press 가 끝에 더해지고 옛 5개는 그대로", () => {
-    expect(ARTICLE_ORIGINS).toEqual(["event_open", "event_champion", "cron_weekly", "manual_ai", "manual_blank", "cron_press"]);
+  it("새 출처 cron_press 가 끝에 더해지고 옛 5개는 그대로(NEWS-3 이 그 뒤에 셋을 더함)", () => {
+    expect(ARTICLE_ORIGINS.slice(0, 6)).toEqual(["event_open", "event_champion", "cron_weekly", "manual_ai", "manual_blank", "cron_press"]);
   });
   it("분야 = kpop · creator", () => {
     expect(ARTICLE_CATEGORIES).toEqual(["kpop", "creator"]);

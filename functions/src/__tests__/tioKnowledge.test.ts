@@ -54,6 +54,9 @@ const FACTS = [
   "33. 확인하지 않은 사실 · 소문 · 추측을 쓰지 않는다. 데이터에 없는 숫자를 만들지 않는다.",
   "34. 사생활(열애 · 결혼 · 이혼 · 건강 · 가족)을 기사의 주제로 고르지 않는다. 본인이 공개 발표한 사실을 배경으로 한두 문장 쓰는 것은 된다.",
   "35. 시험 대회(이름에 E2E 등)는 기사로 쓰지 않는다.",
+  // NEWS-3 결정 N · O(대표 2026-11-29) — 대표 결정으로 늘린 줄
+  "36. 매치를 소재로 한 기사는 만들지 않는다. 하나의 매치에서 누가 누구를 이겼다고 하는, 아무런 가치가 없는, '승 · 패'가 들어 있는 기사는 만들지 않는다.",
+  "37. 비주얼 = 사진 · 그림 · 차트 · 그래프 · 도표. 숫자 칸(stats) · VS 칸(matchups)은 비주얼이 아니다.",
 ];
 
 const policy: NewsPolicyLine[] = [
@@ -63,8 +66,8 @@ const policy: NewsPolicyLine[] = [
 ];
 
 describe("1층 사실표", () => {
-  it("§12 35줄이 글자 그대로 · 순서대로 들어 있다", () => {
-    expect(FACTS).toHaveLength(35);
+  it("§12 35줄 + NEWS-3 두 줄(36 · 37)이 글자 그대로 · 순서대로 들어 있다", () => {
+    expect(FACTS).toHaveLength(37);
     const lines = TIO_FACT_SHEET.split("\n");
     let at = -1;
     for (const f of FACTS) {
@@ -91,10 +94,16 @@ describe("층마다 상한(결정 H)", () => {
 describe("2층 문체 스킬", () => {
   it("옛 7개 지침 · 기사 뼈대 · 넓힌 금지 낱말 · 전투 은유 8개 + 전쟁", () => {
     expect(NEWS_STYLE_GUIDE).toBe(TIO_STYLE_SKILL);
-    for (const marker of ["1. 사용설명 금지", "2. 훅 필수", "3. 비주얼 병행", "4. 마무리는", "5. 축제의 언어", "6. LANGUAGE.md", "7. 킥 비트"]) {
+    for (const marker of ["1. 사용설명 금지", "2. 훅 필수", "3. 비주얼", "4. 마무리는", "5. 축제의 언어", "6. LANGUAGE.md", "7. 킥 비트"]) {
       expect(TIO_STYLE_SKILL).toContain(marker);
     }
-    expect(TIO_STYLE_SKILL).toContain("기사 뼈대 = 앞 훅(lead) · 가운데 데이터(stats · matchups · paragraph) · 뒤 킥(closer 직전 반전 한 줄)");
+    expect(TIO_STYLE_SKILL).toContain("기사 뼈대 = 앞 훅(lead) · 가운데 데이터(paragraph — 정본 이름의 숫자를 문장 안에) · 뒤 킥(closer 직전 반전 한 줄)");
+    // NEWS-3 결정 O — 숫자 칸 · VS 칸 블록을 만들라는 말이 없고, 만들지 말라는 말만 있다
+    expect(TIO_STYLE_SKILL).toContain("stats(숫자 칸) · matchups(VS 칸) 블록은 만들지 않는다");
+    expect(TIO_STYLE_SKILL).not.toContain("블록을 데이터로 출력한다");
+    // 결정 N — 승패 금지
+    expect(TIO_STYLE_SKILL).toContain("매치를 소재로 한 기사는 만들지 않는다");
+    for (const w of ["이겼다", "졌다", "꺾었다", "패배", "탈락", "고배"]) expect(TIO_STYLE_SKILL, w).toContain(w);
     for (const w of [...TIO_FORBIDDEN_WORDS, ...FORBIDDEN_WAR_WORDS, ...EXTRA_WAR_WORDS]) {
       expect(TIO_STYLE_SKILL, w).toContain(w);
     }
@@ -106,13 +115,20 @@ describe("2층 문체 스킬", () => {
 });
 
 describe("3층 종류별 스킬", () => {
-  it("다섯 장 — 외신은 자리만(빈 글)", () => {
-    expect(Object.keys(TIO_KIND_SKILLS).sort()).toEqual(["column", "open", "press", "result", "weekly"]);
+  it("일곱 장 — 외신은 자리만(빈 글) · NEWS-3 장기 1위 · 1위 독주", () => {
+    expect(Object.keys(TIO_KIND_SKILLS).sort()).toEqual(["column", "open", "press", "result", "runaway", "streak", "weekly"]);
     expect(TIO_KIND_SKILLS.press).toBe("");
-    expect(TIO_KIND_SKILLS.open).toContain("첫 라운드의 설레는 만남을 matchups 블록으로");
+    // NEWS-3 — 개막은 대회가 묻는 질문 + 모인 엔트리 여럿(설계서 7절) · 숫자 칸 · VS 칸 문장 없음
+    expect(TIO_KIND_SKILLS.open).toContain("이 대회가 묻는 질문");
+    for (const k of Object.keys(TIO_KIND_SKILLS) as (keyof typeof TIO_KIND_SKILLS)[]) {
+      expect(TIO_KIND_SKILLS[k], k).not.toMatch(/matchups 블록|stats 블록/);
+    }
+    for (const k of ["streak", "runaway"] as const) {
+      expect(TIO_KIND_SKILLS[k]).toContain("뒤처졌다 · 밀려났다");
+    }
     expect(TIO_KIND_SKILLS.weekly).toContain("Crown Score 순위로 소개");
     expect(TIO_KIND_SKILLS.column).toContain("축제의 언어를 담은 칼럼");
-    expect(TIO_KIND_SKILLS.result).toContain("팬들이 함께 고른 결과를 전한다");
+    expect(TIO_KIND_SKILLS.result).toContain("대회가 마감되어 최종 차트가 정해졌다");
   });
 });
 
@@ -171,5 +187,14 @@ describe("세 비율 이름(D-108)", () => {
   it("순위점수율 설명 줄 — CROWN_SCORE_v1.1.md 정의를 따라 한 문장", () => {
     expect(TIO_STYLE_SKILL).toContain("순위점수율을 쓸 때 설명이 필요하면 marketing/00_strategy/CROWN_SCORE_v1.1.md 의 정의를 따라 한 문장으로 붙인다");
     expect(TIO_STYLE_SKILL).toContain("(받은 순위 점수 합계 ÷ 대회 전체 판수) ÷ 10");
+  });
+});
+
+describe("출력 모양 — 새 초안은 stats · matchups 를 쓸 수 없다(결정 O)", () => {
+  it("OUTPUT_SPEC 에 stats · matchups 가 없다", async () => {
+    const { OUTPUT_SPEC } = await import("../core/tioKnowledge");
+    expect(OUTPUT_SPEC).not.toMatch(/stats|matchups/);
+    expect(OUTPUT_SPEC).toContain("hero");
+    expect(OUTPUT_SPEC).toContain("closer");
   });
 });

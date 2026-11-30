@@ -243,8 +243,8 @@ describe("canTransition — publish is a separate explicit act (AC 1 · AC 5)", 
 });
 
 describe("constants + helpers", () => {
-  it("exposes the 4 templates and 6 origins (PRESS-1 cron_press 추가)", () => {
-    expect(ARTICLE_TEMPLATES).toEqual(["open", "result", "weekly", "column"]);
+  it("exposes the 6 templates and 9 origins (PRESS-1 cron_press · NEWS-3 마감 결과 · 장기 1위 · 1위 독주)", () => {
+    expect(ARTICLE_TEMPLATES).toEqual(["open", "result", "weekly", "column", "streak", "runaway"]);
     expect(ARTICLE_ORIGINS).toEqual([
       "event_open",
       "event_champion",
@@ -252,6 +252,9 @@ describe("constants + helpers", () => {
       "manual_ai",
       "manual_blank",
       "cron_press",
+      "event_deadline",
+      "event_streak",
+      "event_runaway",
     ]);
   });
   it("emptyLocalizedText / emptyLocalizedBlocks are fully-populated blanks", () => {

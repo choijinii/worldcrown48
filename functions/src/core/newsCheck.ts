@@ -7,6 +7,7 @@
  *   검사 1 forbidden_word — 사실표 30 · 31번 낱말과 그 영어 · 스페인어 낱말
  *   검사 2 wrong_number   — 라운드와 Match 수가 맞지 않는 짝("48개 팀이 16경기") · 16강 · ROUND OF 16 · 48명
  *   검사 3 rate_name      — 순위를 정하는 세 비율을 정본이 아닌 이름(선택 비율 · 점유율 · 승률 · 득표율 · 1등 비율 등)으로 쓴 것
+ *   검사 4 win_loss       — 승패 낱말(결정 N · 대표 2026-11-29) — winLossWords.ts 목록
  *          rate_claim     — 세 비율이 아닌 비율을 순위나 Crown Score를 정하거나 영향을 주는 것처럼 쓴 것("순위를 결정한 화제율")
  *   (대표 2026-11-28 · D-108: 옛 "허용 목록 밖 퍼센트는 모두 경고"는 잘못 만든 규칙이라 없앴다 — 외신 인용 "수익 25%" 같은
  *    순위와 관계없는 퍼센트는 경고하지 않는다. 모든 기사(외신 포함)에 같은 검사.)
@@ -23,7 +24,7 @@ import {
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
 
-export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim";
+export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss";
 
 /** 초안 문서 checkWarnings[] 한 칸 — A줄 newsdesk 탭이 이 모양을 읽는다. */
 export interface CheckWarning {
@@ -212,6 +213,20 @@ export function findRateClaims(lang: Lang, text: string): string[] {
   return [...new Set(out)];
 }
 
+/**
+ * 검사 4 win_loss(결정 N · 빨강) — 승패 낱말. 잘못 걸리지 않게: "졌다"는 낱말로 따로 쓰였을 때만
+ * ("높아졌다 · 만들어졌다 · 가졌다" ×) · 영어 "beat"는 뒤에 이긴 상대(대문자로 시작하는 이름)가 올 때만("a catchy beat" ×).
+ */
+const WIN_LOSS: Record<Lang, RegExp[]> = {
+  ko: [/이겼다/u, /(?<![가-힣])졌다/u, /꺾었다/u, /패배/u, /패했다/u, /탈락/u, /고배/u, /완패/u, /압승/u, /굴욕/u],
+  en: [/\bbeat(?=\s+(?:out\s+)?(?:the\s+)?[A-Z0-9])/u, word("defeated"), word("lost to"), word("eliminated"), word("knocked out")],
+  es: [word("venció"), word("derrotó"), word("perdió ante"), word("eliminad[oa]s?")],
+};
+
+export function findWinLoss(lang: Lang, text: string): string[] {
+  return collect(text, WIN_LOSS[lang]).map((m) => (lang === "es" && /^eliminad/i.test(m) ? "eliminado" : m));
+}
+
 /** 블록에서 읽을 글(고유명사 칸 matchups group · title 과 숫자 칸 stats.n 은 데이터라 빼고, 퍼센트는 문장만). */
 function blockTexts(b: ArticleBlock): { prose: string[]; labels: string[] } {
   switch (b.type) {
@@ -251,6 +266,7 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
       for (const match of findWrongNumbers(t ?? "")) push({ rule: "wrong_number", lang, field, match });
       for (const match of findRateNames(lang, t ?? "")) push({ rule: "rate_name", lang, field, match });
       for (const match of findRateClaims(lang, t ?? "")) push({ rule: "rate_claim", lang, field, match });
+      for (const match of findWinLoss(lang, t ?? "")) push({ rule: "win_loss", lang, field, match });
     }
   };
   for (const lang of LANGS) {

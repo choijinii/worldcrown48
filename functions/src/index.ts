@@ -189,7 +189,8 @@ export { getNewsPolicy, saveNewsPolicy } from "./newsPolicy"; // NEWS-1 4층 TIO
 export { onNewsCheck } from "./onNewsCheck"; // NEWS-2 결정 J — 저장 뒤 생성 뒤 검사 다시(경고 남으면 발행 규칙이 막음)
 export { clearNewsCheckWarnings } from "./newsCheckClear"; // NEWS-2 [경고 풀기](관리자만 · news_check_clears 기록)
 export { onTournamentOpened } from "./onTournamentOpened"; // Tournament 오픈 → 오픈 draft
-export { onChampionForNews } from "./onChampionForNews"; // Champion 확정 → 결과 draft
+// NEWS-3 결정 P(대표 2026-11-30) — 첫 완주로 결과 초안을 만들던 onChampionForNews 는 없앴다 → 마감 뒤 차트 발표 15분 뒤에 만든다.
+export { scheduleNewsAfterChart } from "./scheduleNewsAfterChart"; // 09:15 · 21:15 KST — 마감 결과 초안 · 장기 1위 · 1위 독주
 export { scheduleWeeklyNews } from "./scheduleWeeklyNews"; // 금 12:00 KST → 주간 draft
 export { schedulePressDrafts } from "./schedulePressDrafts"; // PRESS-1 매일 06:40 KST → TIO 외신 종합 draft(K-POP · CREATOR)
 // PITCH-2 PR B — 기사 조회 기록(급등 재료 · D-78 후보). 로그인 없이 부른다(D-41) · 같은 연결 · 같은 기사 1시간 1번.

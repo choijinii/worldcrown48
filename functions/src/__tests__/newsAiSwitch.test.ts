@@ -27,7 +27,7 @@ describe("대회가 열릴 때 · Champion 이 정해질 때 도는 뉴스 초�
   const { readFileSync } = require("node:fs") as typeof import("node:fs");
   const { join } = require("node:path") as typeof import("node:path");
   // NEWS-0a — 기존 초안 읽기 · AI 부르기는 몸통(core/newsDraftRunners)으로 옮겼다. 스위치는 몸통을 부르기 전에 본다.
-  for (const [file, runner] of [["onTournamentOpened.ts", "runOpenDraft("], ["onChampionForNews.ts", "runResultDraft("]] as const) {
+  for (const [file, runner] of [["onTournamentOpened.ts", "runOpenDraft("], ["scheduleNewsAfterChart.ts", "runAfterChart("]] as const) {
     it(file, () => {
       const src = readFileSync(join(__dirname, "..", file), "utf8");
       const at = src.indexOf("newsDraftAiOff(process.env)");
@@ -37,4 +37,21 @@ describe("대회가 열릴 때 · Champion 이 정해질 때 도는 뉴스 초�
       expect(at, "기존 초안 읽기 · AI 부르기(몸통)보다 먼저").toBeLessThan(call);
     });
   }
+});
+
+describe("NEWS-3 결정 P — 첫 완주(roundProgress 완주 신호)는 결과 초안을 만들지 않는다", () => {
+  const { readFileSync, existsSync } = require("node:fs") as typeof import("node:fs");
+  const { join } = require("node:path") as typeof import("node:path");
+  it("onChampionForNews 트리거가 없다 · 크라운 카드 트리거(onChampionConfirmed)는 그대로", () => {
+    const index = readFileSync(join(__dirname, "..", "index.ts"), "utf8");
+    expect(index).not.toMatch(/export \{ onChampionForNews \}/);
+    expect(existsSync(join(__dirname, "..", "onChampionForNews.ts"))).toBe(false);
+    expect(index).toMatch(/export \{ onChampionConfirmed \}/);
+  });
+  it("차트 발표 15분 뒤 일정 함수가 있다(09:15 · 21:15 KST)", () => {
+    const src = readFileSync(join(__dirname, "..", "scheduleNewsAfterChart.ts"), "utf8");
+    expect(src).toContain('schedule: "15 9,21 * * *"');
+    expect(src).toContain('timeZone: "Asia/Seoul"');
+    expect(readFileSync(join(__dirname, "..", "index.ts"), "utf8")).toMatch(/export \{ scheduleNewsAfterChart \}/);
+  });
 });

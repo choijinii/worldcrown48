@@ -122,3 +122,35 @@ export function buildWeeklyPrompt(args: { digest: NewsDigest } & Policy): string
 export function buildColumnPrompt(args: { topic: string; digest: NewsDigest } & Policy): string {
   return assemble("column", `[자유 칼럼] 주제: "${args.topic}".`, args.digest, args);
 }
+
+/** 날짜 글자(KST · YYYY-MM-DD). */
+function kstDay(ms: number | null | undefined): string {
+  return typeof ms === "number" ? new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10) : "";
+}
+
+/** NEWS-3 결정 P — 장기 1위(마감 전 중간 기사). count = 연속 1위 발표 횟수(하루 2번). */
+export function buildStreakPrompt(
+  args: { title: string; name: string; count: number; deadlineMs?: number | null; digest: NewsDigest } & Policy,
+): string {
+  const days = Math.floor(args.count / 2);
+  return assemble(
+    "streak",
+    `[장기 1위] Tournament "${args.title}"에서 "${args.name}"이(가) 차트 발표 ${args.count}번 연속(약 ${days}일) 1위를 지키고 있다.` +
+      (args.deadlineMs ? ` 마감은 ${kstDay(args.deadlineMs)}이다.` : ""),
+    args.digest,
+    args,
+  );
+}
+
+/** NEWS-3 결정 P — 1위 독주(마감 전 중간 기사). gap = 가장 최근 발표의 1위 − 2위 Crown Score. */
+export function buildRunawayPrompt(
+  args: { title: string; name: string; count: number; gap: number; threshold: number; deadlineMs?: number | null; digest: NewsDigest } & Policy,
+): string {
+  return assemble(
+    "runaway",
+    `[1위 독주] Tournament "${args.title}"에서 1위 "${args.name}"의 Crown Score 가 2위와 ${args.threshold}점 이상 차이를 차트 발표 ${args.count}번 연속 이어 가고 있다(지금 차이 ${args.gap}점).` +
+      (args.deadlineMs ? ` 마감은 ${kstDay(args.deadlineMs)}이다.` : ""),
+    args.digest,
+    args,
+  );
+}
