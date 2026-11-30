@@ -86,6 +86,7 @@ test("① 외신 기사 지면 — 서명 · 'K-POP · WORLD PRESS' (KO · EN ·
     await expect(page.getByText(BYLINE[lang], { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("K-POP · WORLD PRESS", { exact: true })).toBeVisible({ timeout: 30_000 });
     if (lang === "ko") await expectNoForbiddenWords(page);
+    await page.screenshot({ path: `test-results-emulator/press2a-article-${lang}-1440.png`, clip: { x: 0, y: 0, width: 1440, height: 700 } });
   }
   // 개막 기사 지면 — 서명은 같고 분류는 옛 표시 그대로
   await page.goto(`/news/${OPEN_SLUG}?lang=ko`);
@@ -101,6 +102,7 @@ test("② /news 목록 — 외신은 'K-POP · WORLD PRESS' · 개막은 TOURNAM
   const items = page.getByTestId("news-list-item");
   await expect(items.filter({ hasText: PRESS_TITLE })).toContainText("K-POP · WORLD PRESS", { timeout: 30_000 });
   await expect(items.filter({ hasText: OPEN_TITLE })).toContainText("TOURNAMENT OPEN");
+  await page.screenshot({ path: "test-results-emulator/press2a-news-list-1440.png", clip: { x: 0, y: 0, width: 1440, height: 600 } });
   await expectNoConsoleErrors(errors);
 });
 
@@ -116,6 +118,17 @@ test("③ 홈 뉴스룸 — 외신은 LATEST · HOT 에 없다(전체 · K-POP �
     await expect(latest.getByTestId("pitch-news-latest-item").first()).toContainText(OPEN_TITLE);
     await expect(latest.getByText(PRESS_TITLE)).toHaveCount(0);
     await expect(hot.getByText(PRESS_TITLE)).toHaveCount(0);
+    await page.getByTestId("pitch-newsroom").screenshot({ path: `test-results-emulator/press2a-home-${tab}-1440.png` });
   }
   await expectNoConsoleErrors(errors);
+});
+
+test("③-390 홈 뉴스룸(390 폭) — 외신은 LATEST · HOT 에 없다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?lang=ko");
+  await dismissConsent(page);
+  const newsroom = page.getByTestId("pitch-newsroom");
+  await expect(newsroom.getByTestId("pitch-news-latest-item").first()).toContainText(OPEN_TITLE, { timeout: 30_000 });
+  await expect(newsroom.getByText(PRESS_TITLE)).toHaveCount(0);
+  await newsroom.screenshot({ path: "test-results-emulator/press2a-home-all-390.png" });
 });
