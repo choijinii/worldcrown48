@@ -1,0 +1,121 @@
+/**
+ * PRESS-1 PR 2a — 외신 다듬기 E2E(지시서 §11 E2E ① ② · 에뮬레이터 · `?lang=` 고정).
+ *
+ * ① 외신 기사 지면 — 서명(결정 C) · 분류 "K-POP · WORLD PRESS"(결정 A) · KO · EN · ES
+ * ② /news 목록의 분류 표시 · 개막 기사는 옛 표시 그대로
+ * ③ 홈 뉴스룸 — 외신 기사는 LATEST · HOT 에 없다(전체 · K-POP 탭 · 결정 D). WORLD PRESS 열 채우기는 PR 3.
+ *
+ * 외신 기사는 실서비스 모양 그대로(origin cron_press · template column · 분야 칸 소문자 kpop).
+ */
+import { Timestamp } from "firebase-admin/firestore";
+import { expect, test } from "@playwright/test";
+import {
+  collectConsoleErrors,
+  db,
+  dismissConsent,
+  expectNoConsoleErrors,
+  expectNoForbiddenWords,
+  resetEmulators,
+} from "./helpers";
+
+const DAY = 86_400_000;
+const PRESS_SLUG = "20261128-press01";
+const OPEN_SLUG = "20261128-open001";
+const PRESS_TITLE = "외신 시험 기사";
+const OPEN_TITLE = "개막 시험 기사";
+
+const BYLINE = {
+  ko: "TIOZ 작성 · WorldCrown48 뉴스데스크 검수",
+  en: "Written by TIOZ · Reviewed by the WorldCrown48 News Desk",
+  es: "Redactado por TIOZ · Revisado por la mesa de noticias de WorldCrown48",
+} as const;
+
+async function seedArticle(slug: string, o: { title: string; origin: string; template: string; publishedMs: number; tournamentId?: string; category?: string }) {
+  await db()
+    .collection("news")
+    .doc(slug)
+    .set({
+      slug,
+      status: "published",
+      template: o.template,
+      origin: o.origin,
+      title: { ko: o.title, en: o.title, es: o.title },
+      subhead: { ko: `${o.title} 요약`, en: `${o.title} sum`, es: `${o.title} res` },
+      body: { ko: [{ type: "lead", text: "본문" }], en: [{ type: "lead", text: "Body" }], es: [{ type: "lead", text: "Cuerpo" }] },
+      evidence: { asOf: "", stats: [] },
+      ...(o.tournamentId ? { tournamentId: o.tournamentId } : {}),
+      ...(o.category ? { category: o.category, sources: [], photoKeyword: "default", rewriteCount: 0 } : {}),
+      createdAt: Timestamp.fromMillis(o.publishedMs),
+      publishedAt: Timestamp.fromMillis(o.publishedMs),
+    });
+}
+
+test.beforeEach(async () => {
+  await resetEmulators();
+  const now = Date.now();
+  for (const [id, order] of [["KPOP", 1], ["CREATOR", 2]] as const) {
+    const name = id === "KPOP" ? "K-POP" : "CREATOR";
+    await db().collection("categories").doc(id).set({ name: { ko: name, en: name, es: name }, status: "live", phase: 1, order });
+  }
+  await db()
+    .collection("tournaments")
+    .doc("kpT1")
+    .set({
+      title: "시험 대회 kpT1",
+      titleI18n: { ko: "시험 대회 kpT1", en: "Test kpT1", es: "Prueba kpT1" },
+      description: { ko: "", en: "", es: "" },
+      category: "KPOP",
+      status: "active",
+      hostUid: "e2e-admin",
+      tournamentDeadline: Timestamp.fromMillis(now + 7 * DAY),
+      totalContestants: 48,
+      createdAt: Timestamp.fromMillis(now - DAY),
+    });
+  // 외신이 더 최신 · 조회도 더 많다 — 그래도 LATEST · HOT 에 나오면 안 된다.
+  await seedArticle(OPEN_SLUG, { title: OPEN_TITLE, origin: "event_open", template: "open", publishedMs: now - 2 * 3_600_000, tournamentId: "kpT1" });
+  await seedArticle(PRESS_SLUG, { title: PRESS_TITLE, origin: "cron_press", template: "column", publishedMs: now - 3_600_000, category: "kpop" });
+  const today = new Date(now + 9 * 3_600_000).toISOString().slice(0, 10).replace(/-/g, "");
+  await db().collection("news_views").doc(PRESS_SLUG).set({ total: 50, [`d${today}`]: 30 });
+});
+
+test("① 외신 기사 지면 — 서명 · 'K-POP · WORLD PRESS' (KO · EN · ES)", async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  for (const lang of ["ko", "en", "es"] as const) {
+    await page.goto(`/news/${PRESS_SLUG}?lang=${lang}`);
+    await dismissConsent(page);
+    await expect(page.getByText(BYLINE[lang], { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("K-POP · WORLD PRESS", { exact: true })).toBeVisible({ timeout: 30_000 });
+    if (lang === "ko") await expectNoForbiddenWords(page);
+  }
+  // 개막 기사 지면 — 서명은 같고 분류는 옛 표시 그대로
+  await page.goto(`/news/${OPEN_SLUG}?lang=ko`);
+  await expect(page.getByText(BYLINE.ko, { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("TOURNAMENT OPEN", { exact: true })).toBeVisible();
+  await expectNoConsoleErrors(errors);
+});
+
+test("② /news 목록 — 외신은 'K-POP · WORLD PRESS' · 개막은 TOURNAMENT OPEN", async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await page.goto("/news?lang=ko");
+  await dismissConsent(page);
+  const items = page.getByTestId("news-list-item");
+  await expect(items.filter({ hasText: PRESS_TITLE })).toContainText("K-POP · WORLD PRESS", { timeout: 30_000 });
+  await expect(items.filter({ hasText: OPEN_TITLE })).toContainText("TOURNAMENT OPEN");
+  await expectNoConsoleErrors(errors);
+});
+
+test("③ 홈 뉴스룸 — 외신은 LATEST · HOT 에 없다(전체 · K-POP 탭)", async ({ page }) => {
+  const errors = collectConsoleErrors(page);
+  await page.goto("/?lang=ko");
+  await dismissConsent(page);
+  const latest = page.getByTestId("pitch-news-col-latest");
+  const hot = page.getByTestId("pitch-news-col-hot");
+  await expect(latest.getByTestId("pitch-news-latest-item").first()).toContainText(OPEN_TITLE, { timeout: 30_000 });
+  for (const tab of ["all", "kpop"] as const) {
+    if (tab === "kpop") await page.getByTestId("pitch-news-tab-kpop").click();
+    await expect(latest.getByTestId("pitch-news-latest-item").first()).toContainText(OPEN_TITLE);
+    await expect(latest.getByText(PRESS_TITLE)).toHaveCount(0);
+    await expect(hot.getByText(PRESS_TITLE)).toHaveCount(0);
+  }
+  await expectNoConsoleErrors(errors);
+});
