@@ -51,7 +51,8 @@ test("① 로그인 전 라커룸 — 새 문구 · 배너 2곳 · 1440 · 390",
   await page.getByRole("button", { name: /Reject non-essential/ }).click();
   const guest = page.getByTestId("locker-guest");
   await expect(guest).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "로그인하고 내 라커룸을 열어 보세요" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "LOCKER ROOM" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "로그인하고 내 라커룸을 열어 보세요" })).toBeVisible();
   await expect(guest).toContainText("완주 기록 · 배지 · 크라운 카드를 한곳에서 볼 수 있어요.");
   await expect(page.getByTestId("locker-guest-relogin")).toContainText("같은 구글 계정으로 다시 로그인하면");
   for (const slot of ["locker-side", "locker-below"]) {

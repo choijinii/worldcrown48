@@ -71,7 +71,7 @@ test.describe("D-1.1 Fix — 4 critical flows", () => {
     await ctx.close();
   });
 
-  test("1b. 프로필 알약 — 연한 노랑 바탕 + 진한 글자 · 대비 4.5 이상 (D-76 · 2026-11-04)", async ({
+  test("1b. 프로필 알약 — 회색 바탕 + 진한 남색 이름 · 대비 4.5 이상 (LOCKER-1 시안 2p · D-76 바꿈)", async ({
     page,
   }) => {
     await page.goto("/");
@@ -79,12 +79,13 @@ test.describe("D-1.1 Fix — 4 critical flows", () => {
     await expect(avatar).toBeVisible({ timeout: 5000 });
     const colors = await avatar.evaluate((el) => {
       const probe = document.createElement("span");
-      probe.style.color = "var(--color-aura)";
+      probe.style.color = "var(--color-profile-pill)";
       document.body.appendChild(probe);
       const aura = getComputedStyle(probe).color;
       probe.remove();
-      const name = el.querySelector("span:nth-child(2)") as HTMLElement;
-      return { aura, bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(name).color };
+      const pill = el.querySelector('[data-size="nav"]') as HTMLElement;
+      const name = pill.querySelector("span:nth-child(2)") as HTMLElement;
+      return { aura, bg: getComputedStyle(pill).backgroundColor, fg: getComputedStyle(name).color };
     });
     expect(colors.bg).toBe(colors.aura);
     const rgb = (s: string) => (s.match(/\d+/g) ?? []).slice(0, 3).map(Number);
@@ -120,7 +121,8 @@ test.describe("D-1.1 Fix — 4 critical flows", () => {
     page,
   }) => {
     await page.goto("/account");
-
+    // LOCKER-1 — 삭제 입구는 [설정 수정] → 계정 설정 안으로 옮겼다(시안 2g)
+    await page.getByTestId("locker-settings-open").click();
     await page
       .getByRole("button", { name: /내 데이터 삭제 요청|delete my data/i })
       .click();
@@ -154,6 +156,7 @@ test.describe("D-1.1 Fix — 4 critical flows", () => {
     const sdk = ensureAdmin();
 
     await page.goto("/account");
+    await page.getByTestId("locker-settings-open").click();
     await page
       .getByRole("button", { name: /내 데이터 삭제 요청|delete my data/i })
       .click();

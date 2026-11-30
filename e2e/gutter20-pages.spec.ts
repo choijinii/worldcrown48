@@ -40,7 +40,7 @@ const PAGES: PageCase[] = [
   { name: "아레나 홈", path: "/arena", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true },
   // .page 여백 바깥 · .inner 최대 970
   { name: "Record Room", path: "/records", expectedLeft: (vw) => Math.max(GUTTER, centered(970)(vw)), banner: true },
-  { name: "Locker Room", path: "/account", expectedLeft: (vw) => Math.max(GUTTER, centered(970)(vw)), banner: true },
+  { name: "Locker Room", path: "/account", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true }, // LOCKER-1 — 최대 폭 1320 · h1 = "LOCKER ROOM"
   // .lp-inner 최대 800 — 여백이 그 안에 있다
   { name: "사전등록", path: "/launch", expectedLeft: (vw) => centered(800)(vw) + GUTTER, banner: true },
   // .listWrap · 기사 지면 최대 760 — 여백이 그 안에 있다

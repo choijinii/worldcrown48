@@ -23,7 +23,7 @@ export function LockerGuest(): JSX.Element {
   return (
     <main className={styles.page} data-testid="locker-guest" data-locker-guest="">
       <div className={styles.inner}>
-        <p className={styles.eyebrow}>{t("locker.guest.eyebrow")}</p>
+        <h1 className={styles.eyebrow}>{t("locker.guest.eyebrow")}</h1>
         <div className={styles.grid}>
           <div className={styles.colWide}>
             <section className={styles.guestCard}>
@@ -33,7 +33,7 @@ export function LockerGuest(): JSX.Element {
                 <path d="M16 40 H40" />
                 <circle cx="28" cy="13" r="2" />
               </svg>
-              <h1 className={styles.guestTitle}>{t("locker.guest.signInTitle")}</h1>
+              <h2 className={styles.guestTitle}>{t("locker.guest.signInTitle")}</h2>
               <p className={styles.guestDesc}>{t("locker.guest.signInDesc")}</p>
               <button type="button" className={styles.signIn} onClick={signIn} data-testid="locker-guest-signin">
                 <span aria-hidden="true">G</span>

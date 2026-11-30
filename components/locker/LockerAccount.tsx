@@ -50,7 +50,7 @@ export function LockerAccount({ user }: { user: User }): JSX.Element {
   return (
     <main className={styles.page} data-testid="locker-account">
       <div className={styles.inner}>
-        <p className={styles.eyebrow}>{t("locker.guest.eyebrow")}</p>
+        <h1 className={styles.eyebrow}>{t("locker.guest.eyebrow")}</h1>
         <div className={styles.grid}>
           <div className={styles.colMain}>
             {mode === "profile" ? (
