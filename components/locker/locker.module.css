@@ -1,0 +1,436 @@
+/*
+ * LOCKER-1 — 라커룸(/account) 틀 · 시안 Pre-launch 2a · 2b · 2g · 2i · 2j. 흰 바탕(D-40) · 색은 토큰만.
+ *   데스크톱: 최대 1320 · 좌우 20 · 3칸 = 1fr · 1fr · 372(뉴스) · 간격 24 · 맨 아래 가로 띠 배너
+ *   휴대폰(≤ 1199): 한 줄로 쌓기 — 프로필 → (PR B · C 칸) → 뉴스 칸(300×250) → 맨 아래 320×100
+ */
+.page {
+  min-height: 100vh;
+  padding: 48px var(--page-gutter) 80px;
+  box-sizing: border-box;
+  background: var(--color-surface-light);
+  color: var(--color-text-light);
+  font-family: var(--font-sans);
+}
+.inner {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.eyebrow {
+  margin: 0 0 32px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: var(--color-text-light);
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 372px;
+  gap: 24px;
+  align-items: start;
+}
+.colMain {
+  grid-column: 1 / span 1;
+  min-width: 0;
+}
+.colMid {
+  grid-column: 2 / span 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.colWide {
+  grid-column: 1 / span 2;
+  min-width: 0;
+}
+.colSide {
+  grid-column: 3 / span 1;
+  grid-row: 1 / span 3;
+  min-width: 0;
+}
+.card {
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface-light);
+  padding: 20px 18px;
+  box-sizing: border-box;
+}
+.cardActive {
+  border-color: var(--color-royal);
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface-light);
+  color: var(--color-royal);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btnDanger {
+  color: var(--color-crimson);
+}
+.linkBtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--color-royal);
+  font: 500 13px var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.iconBtn {
+  border: 0;
+  background: none;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-royal);
+  cursor: pointer;
+}
+.pillRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.photoRow {
+  display: flex;
+  gap: 14px;
+}
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--color-text-sub-light);
+  margin-bottom: 6px;
+}
+.counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.inputRow {
+  display: flex;
+  gap: 8px;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-light);
+  font: 500 16px var(--font-sans);
+  color: var(--color-text-light);
+  background: var(--color-surface-light);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-royal);
+  box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+.inputRow .btn {
+  height: 44px;
+}
+.rule {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--color-text-sub-light);
+}
+.error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-crimson);
+}
+.divider {
+  border: 0;
+  border-top: 1px solid var(--color-border-soft);
+  margin: 18px 0;
+}
+.label {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-light);
+}
+.hint {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: var(--color-text-sub-light);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chip {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface-light);
+  color: var(--color-royal);
+  font: 500 14px var(--font-sans);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] {
+  background: var(--color-royal);
+  border-color: var(--color-royal);
+  color: var(--color-white);
+}
+.done {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-royal);
+}
+.done::before {
+  content: "✓ ";
+}
+.small {
+  font-size: 12px;
+  color: var(--color-text-sub-light);
+  margin: 0 0 4px;
+}
+.value {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-text-light);
+  word-break: break-all;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.cookieList {
+  margin: 10px 0 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 2px;
+  font-size: 14px;
+}
+.cookieList dt,
+.cookieList dd {
+  margin: 0;
+}
+.cookieList dd {
+  text-align: right;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-border-soft);
+  cursor: pointer;
+  padding: 0;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-surface-light);
+  transition: transform 0.15s ease;
+}
+.switch[aria-checked="true"] {
+  background: var(--color-royal);
+  border-color: var(--color-royal);
+}
+.switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+.links {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.links a {
+  color: var(--color-royal);
+  text-underline-offset: 3px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.empty {
+  min-height: 1px;
+}
+.sideTitle {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--color-royal);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+.sideAd {
+  padding: 20px 0;
+  display: flex;
+  justify-content: center;
+}
+.below {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-border-soft);
+  display: flex;
+  justify-content: center;
+}
+/* 창(내 정보 · 로그아웃) */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--color-deep-twil) 45%, transparent);
+}
+.dialog {
+  width: 100%;
+  max-width: 420px;
+  background: var(--color-surface-light);
+  border: 1px solid var(--color-royal);
+  padding: 24px;
+  box-sizing: border-box;
+  color: var(--color-text-light);
+}
+.dialogTitle {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.dl {
+  margin: 16px 0 20px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.dl dt {
+  color: var(--color-text-sub-light);
+}
+.dl dd {
+  margin: 0;
+  font-weight: 600;
+  word-break: break-all;
+}
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+/* 로그인 전 라커룸(시안 2i · 2j) */
+.guestCard {
+  border: 1px solid var(--color-border-light);
+  padding: 72px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.crown {
+  width: 56px;
+  height: 56px;
+  color: var(--color-royal);
+}
+.guestTitle {
+  margin: 8px 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+.guestDesc {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-sub-light);
+}
+.signIn {
+  margin-top: 12px;
+  height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--color-royal);
+  background: var(--color-surface-light);
+  color: var(--color-royal);
+  font: 600 15px var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.notice {
+  margin-top: 16px;
+  max-width: 520px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-light);
+  text-align: left;
+}
+@media (max-width: 1199px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .colMain,
+  .colMid,
+  .colWide,
+  .colSide {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@media (max-width: 767px) {
+  .page {
+    padding-top: 32px;
+  }
+  .eyebrow {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .guestCard {
+    padding: 48px 16px;
+  }
+  .guestTitle {
+    font-size: 21px;
+  }
+}

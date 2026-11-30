@@ -75,8 +75,18 @@ interface AuthState {
 
   // Called by AuthProvider on every onAuthStateChanged tick.
   setUser: (user: User | null) => void;
-  signInWithGoogle: (triggerPoint?: SignInTriggerPoint) => Promise<void>;
+  signInWithGoogle: (triggerPoint?: SignInTriggerPoint, opts?: GoogleSignInOptions) => Promise<void>;
   signOut: () => Promise<void>;
+}
+
+export interface GoogleSignInOptions {
+  /** LOCKER-1 — [다른 계정으로 로그인]: 구글 계정 고르는 창을 띄운다. */
+  selectAccount?: boolean;
+}
+
+/** 구글 로그인 창 설정. 기본은 빈 값(계정이 하나면 바로 들어가는 지금 동작 그대로). */
+export function googleCustomParams(opts: GoogleSignInOptions = {}): Record<string, string> {
+  return opts.selectAccount ? { prompt: "select_account" } : {};
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -85,7 +95,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setUser: (user) => set({ user, loading: false }),
 
-  signInWithGoogle: async (triggerPoint: SignInTriggerPoint = "other") => {
+  signInWithGoogle: async (triggerPoint: SignInTriggerPoint = "other", opts: GoogleSignInOptions = {}) => {
     const auth = getAuthInstance();
     // Handoff §9 trap 7 — persistence is set inside getAuthInstance() once
     // and cached as a promise; await it here so the popup call is gated on
@@ -105,6 +115,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
 
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters(googleCustomParams(opts));
     try {
       await signInWithPopup(auth, provider);
     } catch (err) {

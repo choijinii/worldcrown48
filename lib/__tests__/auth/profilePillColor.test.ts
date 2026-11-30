@@ -1,10 +1,10 @@
 /**
- * 로그인 뒤 프로필 알약 색 (2026-11-04 대표 · 원장 D-76).
+ * 로그인 뒤 프로필 알약 색 — LOCKER-1 시안 2p(2026-11-29 · 지시서 §3)가 원장 D-76 의 연한 노랑 알약을 바꿨다.
  *
- * 잡으려는 사고: 알약 바탕이 메뉴바와 거의 같은 반투명 흰색이고 이름 글자는 밝은 지면용
- * 진한 남색이라, 다크 메뉴바 위에서 이름이 읽히지 않았다(대비 약 1.1).
- * 정해진 모양: 바탕 = Aura Yellow(--color-aura) · 글자 = 진한 남색(--color-royal · 2026-11-07 무대 토큰에서 옮김) ·
- * 대비 4.5 이상. 로그인 전 "로그인" 알약(진한 노랑)과 사진 알약은 이 테스트 밖이다.
+ * 정해진 모양: 알약 바탕 = 회색(--color-profile-pill · #E6EAF0) · 이름 = 진한 남색(--color-profile-name · #241754) ·
+ * 사진 없으면 원 = --color-profile-dot(#D4DCE3) + 첫 글자(진한 남색). 메뉴바(UserAvatar)와 라커룸 프로필이 같은 부품
+ * (components/locker/ProfilePill)을 쓴다. 대비 4.5 이상(바탕 · 원 둘 다).
+ * 잡으려는 사고(2026-11-04): 메뉴바 위에서 이름이 읽히지 않는 색 조합.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -13,10 +13,13 @@ import path from "node:path";
 const ROOT = path.resolve(__dirname, "../../..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 
+/** 토큰 값 — var(--다른토큰) 이면 따라간다. */
 function tokenHex(css: string, name: string): string {
-  const m = css.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`));
+  const m = css.match(new RegExp(`${name}:\\s*([^;]+);`));
   if (!m) throw new Error(`token ${name} not found`);
-  return m[1];
+  const v = m[1].trim();
+  const ref = v.match(/^var\((--[a-z0-9-]+)\)$/);
+  return ref ? tokenHex(css, ref[1]) : v;
 }
 
 function luminance(hex: string): number {
@@ -30,33 +33,31 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** 프로필 알약 단추(data-testid="user-avatar")의 인라인 style 덩어리 */
-function avatarButtonStyle(src: string): string {
-  const start = src.indexOf('data-testid="user-avatar"');
-  const end = src.indexOf("<AvatarPill", start);
-  return src.slice(start, end);
-}
+describe("프로필 알약 = 회색 바탕 + 진한 남색 이름(시안 2p)", () => {
+  const css = read("app/globals.css");
+  const pill = read("components/locker/profilePill.module.css");
 
-/** 이름 글자 span 의 style 덩어리 */
-function nameStyle(src: string): string {
-  const start = src.indexOf("<AvatarPill user={user} />");
-  return src.slice(start, src.indexOf("{display}", start));
-}
-
-describe("로그인 뒤 프로필 알약 = 연한 노랑 바탕 + 진한 글자", () => {
-  const src = read("components/auth/UserAvatar.tsx");
-
-  it("알약 바탕은 Aura Yellow 토큰이다", () => {
-    expect(avatarButtonStyle(src)).toMatch(/background:\s*"var\(--color-aura\)"/);
+  it("토큰 값이 시안과 같다", () => {
+    expect(tokenHex(css, "--color-profile-pill").toUpperCase()).toBe("#E6EAF0");
+    expect(tokenHex(css, "--color-profile-dot").toUpperCase()).toBe("#D4DCE3");
+    expect(tokenHex(css, "--color-profile-name").toUpperCase()).toBe("#241754");
   });
 
-  it("이름 글자는 진한 남색 토큰이다", () => {
-    expect(nameStyle(src)).toMatch(/color:\s*"var\(--color-royal\)"/);
+  it("알약 부품이 토큰을 쓴다(바탕 · 원 · 이름)", () => {
+    expect(pill).toMatch(/background:\s*var\(--color-profile-pill\)/);
+    expect(pill).toMatch(/background:\s*var\(--color-profile-dot\)/);
+    expect(pill).toMatch(/color:\s*var\(--color-profile-name\)/);
   });
 
-  it("두 토큰의 글자 대비가 4.5 이상이다", () => {
-    const aura = tokenHex(read("app/globals.css"), "--color-aura");
-    const ink = tokenHex(read("app/globals.css"), "--color-royal");
-    expect(contrast(aura, ink)).toBeGreaterThanOrEqual(4.5);
+  it("메뉴바 알약(UserAvatar)이 같은 부품을 쓴다 — 노랑 알약은 없다", () => {
+    const src = read("components/auth/UserAvatar.tsx");
+    expect(src).toMatch(/<ProfilePill[^>]*size="nav"/);
+    expect(src).not.toMatch(/--color-aura/);
+  });
+
+  it("이름 글자 대비 4.5 이상(바탕 · 원 둘 다)", () => {
+    const name = tokenHex(css, "--color-profile-name");
+    expect(contrast(tokenHex(css, "--color-profile-pill"), name)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tokenHex(css, "--color-profile-dot"), name)).toBeGreaterThanOrEqual(4.5);
   });
 });

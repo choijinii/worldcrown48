@@ -12,13 +12,13 @@ export const DISPLAY_NAME_MAX = 24;
 export const FAVORITE_CATEGORIES_MAX = 20;
 
 /** 한글(음절 · 자모) · 로마자 · 숫자. 규칙 쪽 정규식과 같은 글자 집합. */
-const NAME_CHARS = /^[\p{Script=Hangul}\p{Script=Latin}0-9]+$/u;
+const NAME_CHARS = new RegExp("^[\\p{Script=Hangul}\\p{Script=Latin}0-9]+$", "u");
 
 export type DisplayNameCheck = "ok" | "short" | "long" | "chars";
 
 export function validateDisplayName(raw: string): DisplayNameCheck {
   const s = raw.trim();
-  const len = [...s].length;
+  const len = Array.from(s).length;
   if (len < DISPLAY_NAME_MIN) return "short";
   if (len > DISPLAY_NAME_MAX) return "long";
   return NAME_CHARS.test(s) ? "ok" : "chars";
@@ -50,8 +50,26 @@ export function shouldStampProfileComplete(prev: ProfilePart | null | undefined,
   return isProfileComplete(next);
 }
 
+/**
+ * 메뉴바 · 라커룸 알약에 보일 이름 · 사진 (시안 2p).
+ * 사진: 라커룸에서 사진을 한 번이라도 다뤘으면(avatarUpdatedAt 있음) 그 사진만 — 지웠으면 첫 글자.
+ * 아직 안 다뤘으면 구글 사진(지금 동작 그대로).
+ */
+export function pillView(input: {
+  user: { displayName: string | null; email: string | null; photoURL: string | null };
+  profile: Pick<UserProfileDoc, "displayName" | "avatarPath" | "avatarUpdatedAt"> | null;
+  avatarUrl: string | null;
+  lang?: "ko" | "en" | "es";
+}): { name: string; photo: string | null; initial: string } {
+  const { user, profile, avatarUrl, lang = "ko" } = input;
+  const name = profile?.displayName || user.displayName || user.email || (lang === "ko" ? "팬" : "Fan");
+  const managed = profile?.avatarUpdatedAt != null;
+  const photo = managed ? (profile?.avatarPath ? avatarUrl : null) : user.photoURL;
+  return { name, photo: photo || null, initial: profileInitial(name) };
+}
+
 /** 사진이 없을 때 동그라미에 넣는 첫 글자(로마자는 대문자). */
 export function profileInitial(name: string | null | undefined): string {
-  const first = [...(name ?? "").trim()][0];
+  const first = Array.from((name ?? "").trim())[0];
   return first ? first.toUpperCase() : "?";
 }
