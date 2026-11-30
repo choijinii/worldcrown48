@@ -48,12 +48,12 @@ export function LockerGuest(): JSX.Element {
           <aside className={styles.colSide} data-testid="locker-news">
             <h2 className={styles.sideTitle}>{t("locker.news.title")}</h2>
             <div className={styles.sideAd}>
-              <BannerSlot slot="locker-side" variant="rect" onSignIn={signIn} />
+              <BannerSlot slot="locker-side" variant="rect" onSignIn={signIn} className={styles.slot} />
             </div>
           </aside>
         </div>
         <div className={styles.below}>
-          <BannerSlot slot="locker-below" variant="leaderboard" onSignIn={signIn} />
+          <BannerSlot slot="locker-below" variant="leaderboard" onSignIn={signIn} className={styles.slot} />
         </div>
       </div>
     </main>

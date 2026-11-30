@@ -30,6 +30,7 @@ import {
   uploadAvatar,
 } from "@/lib/locker/userProfileClient";
 import { useMyProfile } from "@/lib/locker/useMyProfile";
+import { cookieSummary } from "@/lib/locker/cookieSummary";
 import { policyLinkHref } from "@/lib/policySectionId";
 import styles from "./locker.module.css";
 
@@ -64,12 +65,12 @@ export function LockerAccount({ user }: { user: User }): JSX.Element {
             <h2 className={styles.sideTitle}>{t("locker.news.title")}</h2>
             {/* PR C — 기사 3개 다음에 300×250 */}
             <div className={styles.sideAd}>
-              <BannerSlot slot="locker-side" variant="rect" />
+              <BannerSlot slot="locker-side" variant="rect" className={styles.slot} />
             </div>
           </aside>
         </div>
         <div className={styles.below}>
-          <BannerSlot slot="locker-below" variant="leaderboard" />
+          <BannerSlot slot="locker-below" variant="leaderboard" className={styles.slot} />
         </div>
       </div>
     </main>
@@ -312,7 +313,8 @@ function SettingsCard({ user, profile, onClose }: { user: User; profile: UserPro
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [newsBusy, setNewsBusy] = useState(false);
-  const prefs = consent.preferences;
+  // 동의를 저장한 적이 없으면 필수 말고는 꺼짐(창의 처음 값을 지금 값처럼 보이지 않는다).
+  const summary = cookieSummary(consent.preferences, consent.lastSavedAt);
   const newsOn = profile?.newsEmail === true;
   const L = lang as Lang;
 
@@ -341,7 +343,7 @@ function SettingsCard({ user, profile, onClose }: { user: User; profile: UserPro
         <dt>{COOKIE_NAMES.essential[L]}</dt>
         <dd>{t("locker.cookie.alwaysOn")}</dd>
         {(["functional", "analytics", "marketing"] as const).map((k) => (
-          <CookieLine key={k} name={COOKIE_NAMES[k][L]} on={prefs[k]} />
+          <CookieLine key={k} name={COOKIE_NAMES[k][L]} on={summary[k] === "on"} />
         ))}
       </dl>
       <p className={styles.small} style={{ marginTop: 6 }} data-testid="locker-cookie-saved">

@@ -434,3 +434,18 @@
     font-size: 21px;
   }
 }
+/* 배너 자리(공용 BannerSlot · 라이트 면) — 아레나 홈 광고 칸과 같은 모양. 300×250 크기는 여기서 준다. */
+.slot {
+  background: var(--color-bg-light);
+  outline: 1px solid var(--color-border-light);
+}
+.slot button,
+.slot a,
+.slot div {
+  color: var(--color-text-light);
+}
+.slot[data-banner-variant="rect"] {
+  width: 300px;
+  max-width: 100%;
+  min-height: 250px;
+}
