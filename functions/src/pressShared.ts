@@ -13,13 +13,11 @@ import { adminDb } from "./admin";
 import { PRESS_MODEL, PRESS_THINKING } from "./core/models";
 import { resolvePressMonthlyLimit } from "./core/pressBudget";
 import type { PressDeps } from "./core/pressDraftCore";
+import { PRESS_MAX_TOKENS } from "./core/pressPrompt";
 import { newNewsSlug, writeNewsDraft } from "./newsShared";
 
 export const PRESS_USAGE_COLLECTION = "press_usage";
 export const PRESS_RUNS_COLLECTION = "press_runs";
-
-/** 3언어 기사 한 건이 잘리지 않을 만큼(검색 결과는 읽기 쪽이라 여기 안 든다). */
-const PRESS_MAX_TOKENS = 8000;
 
 /** Firestore ALREADY_EXISTS. */
 const ALREADY_EXISTS = 6;

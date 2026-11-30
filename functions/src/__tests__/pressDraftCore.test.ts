@@ -234,3 +234,27 @@ describe("pressDraftsEnabled — 켜고 끄는 한 곳", () => {
     expect(pressDraftsEnabled({ FUNCTIONS_EMULATOR: "true", ANTHROPIC_BASE_URL: "http://127.0.0.1:9313" })).toBe(true);
   });
 });
+
+// ── PRESS-1 PR 2a — 긴 기사(paragraph 7개)도 그대로 저장된다 ───────────────────
+describe("runDailyPress — 7~8단락 기사(PR 2a)", () => {
+  const longLang = (t: string) => ({
+    title: `${t} 제목`,
+    subhead: `${t} 부제`,
+    blocks: [
+      { type: "lead", text: `${t} 훅` },
+      ...Array.from({ length: 7 }, (_, i) => ({ type: "paragraph", text: `${t} 사실 ${i + 1}` })),
+      { type: "closer", text: `${t} 끝` },
+    ],
+  });
+
+  it("세 언어 모두 lead + paragraph 7 + closer 가 끝까지 남는다", async () => {
+    const long = reply({ ko: longLang("ko"), en: longLang("en"), es: longLang("es") });
+    const f = fake({ responses: [aiResponse(long), aiResponse(long)] });
+    expect((await runDailyPress(f.deps)).kpop).toBe("created");
+    const d = f.saved.find((x) => x.category === "kpop")!;
+    for (const l of ["ko", "en", "es"] as const) {
+      expect(d.body[l]).toHaveLength(9);
+      expect(d.body[l][8]).toEqual({ type: "closer", text: `${l} 끝` });
+    }
+  });
+});

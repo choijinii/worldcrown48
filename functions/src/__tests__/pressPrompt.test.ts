@@ -2,7 +2,13 @@
  * PRESS-1 PR 1 · 3-2 — TIO 지시문(킥 v0.1 4절 전문 · 기사 뼈대 · 금지 낱말 · 최근 24시간 · 키워드 목록 · 3언어 JSON).
  */
 import { describe, expect, it } from "vitest";
-import { PRESS_KEYWORD_MEANING, PRESS_WRITING_RULES, buildPressPrompt } from "../core/pressPrompt";
+import {
+  PRESS_KEYWORD_MEANING,
+  PRESS_LENGTH_RULE,
+  PRESS_MAX_TOKENS,
+  PRESS_WRITING_RULES,
+  buildPressPrompt,
+} from "../core/pressPrompt";
 import { PRESS_PHOTO_KEYWORDS } from "../_news/articleDoc";
 import { FORBIDDEN_WAR_WORDS } from "../core/newsPrompts";
 
@@ -89,5 +95,37 @@ describe("buildPressPrompt", () => {
     expect(r).toContain("옛 본문 한 줄");
     expect(r).toContain("https://bbc.com/a");
     expect(r).toContain("첫 문장을 더 짧게");
+  });
+});
+
+// ── PRESS-1 PR 2a — 길이(결정 B · 대표 2026-11-27) ──────────────────────────
+describe("buildPressPrompt — 길이 1,500자 · 7~8단락(PR 2a)", () => {
+  const NO_FABRICATION =
+    "사실이 모자라면 짧게 써도 된다. 길이를 채우려고 같은 말을 되풀이하거나 확인 안 된 내용을 지어내지 않는다.";
+  const daily = buildPressPrompt({ category: "kpop", todayKst: "2026-11-28" });
+  const rewrite = buildPressPrompt({
+    category: "creator",
+    todayKst: "2026-11-28",
+    rewrite: { oldTitle: "옛", oldText: "옛 본문", oldSources: [], note: "더 길게" },
+  });
+
+  it("뼈대 = lead 1 → paragraph 5~7 → closer 1 (옛 1~4 는 없다)", () => {
+    for (const p of [daily, rewrite]) {
+      expect(p).toContain("맨 앞 lead 1개 → paragraph 5~7개 → 맨 끝 closer 1개");
+      expect(p).not.toContain("paragraph 1~4개");
+    }
+  });
+
+  it("목표 = 한국어 본문 1,500자 안팎", () => {
+    for (const p of [daily, rewrite]) expect(p).toContain("한국어 본문(제목 · 부제 제외) 1,500자 안팎");
+  });
+
+  it("'지어내지 않는다' 문장을 글자 그대로(PRESS_LENGTH_RULE 에도)", () => {
+    expect(PRESS_LENGTH_RULE).toContain(NO_FABRICATION);
+    for (const p of [daily, rewrite]) expect(p).toContain(NO_FABRICATION);
+  });
+
+  it("쓰기 한도 = 16,000 토큰(세 언어가 잘리지 않게)", () => {
+    expect(PRESS_MAX_TOKENS).toBe(16_000);
   });
 });
