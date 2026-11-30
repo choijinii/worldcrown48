@@ -528,6 +528,12 @@ input { font: inherit; }
   /* Text anchor (Twilight Indigo) */
   --color-royal: #241754;
   --color-deep-twil: #0E0944;
+
+  /* LOCKER-1 — 프로필 알약(메뉴바 · 라커룸 · 시안 2p): 바탕 #E6EAF0 · 사진 없을 때 원 #D4DCE3 · 이름 #241754.
+     D-76 의 연한 노랑 알약(--color-aura)을 바꾼다. 값은 위 토큰을 가리킨다(같은 색 · 다른 뜻). */
+  --color-profile-pill: var(--color-border-soft);
+  --color-profile-dot: var(--color-border-light);
+  --color-profile-name: var(--color-royal);
 }
 
 [data-theme="light"],

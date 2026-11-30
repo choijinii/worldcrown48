@@ -1,0 +1,61 @@
+/* LOCKER-1 — 프로필 알약(시안 2p). 사진 원 높이 = 알약 높이 · 가로로 길게 · 색은 토큰만. */
+.pill {
+  --h: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--h);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-right: 22px;
+  border-radius: 999px;
+  background: var(--color-profile-pill);
+  color: var(--color-profile-name);
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+.pill[data-size="locker"] {
+  --h: 56px;
+  gap: 14px;
+  padding-right: 32px;
+}
+.dot {
+  flex: none;
+  width: var(--h);
+  height: var(--h);
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-profile-dot);
+  color: var(--color-profile-name);
+  font-weight: 600;
+  font-size: calc(var(--h) * 0.38);
+}
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+.pill[data-size="locker"] .name {
+  font-size: 20px;
+}
+@media (max-width: 767px) {
+  .pill[data-size="locker"] {
+    --h: 48px;
+    padding-right: 24px;
+  }
+  .pill[data-size="locker"] .name {
+    font-size: 17px;
+  }
+}

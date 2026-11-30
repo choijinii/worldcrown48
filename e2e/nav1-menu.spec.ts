@@ -521,8 +521,10 @@ for (const [name, vp, banner] of [
       const guest = page.getByTestId("locker-guest");
       await expect(guest).toBeVisible();
       await expect(page).toHaveURL(/\/account\?lang=ko$/);
-      await expect(page.getByRole("heading", { level: 1, name: "Locker Room" })).toBeVisible();
-      await expect(guest).toContainText("로그인과 함께 크라운 카드와 기록을 모아 볼 수 있어요.");
+      // LOCKER-1 PR A — 로그인 전 라커룸 새 문구(부록 B · 대표 승인 2026-11-30)
+      await expect(page.getByRole("heading", { level: 1, name: "LOCKER ROOM" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "로그인하고 내 라커룸을 열어 보세요" })).toBeVisible();
+      await expect(guest).toContainText("완주 기록 · 배지 · 크라운 카드를 한곳에서 볼 수 있어요.");
       // 버튼 이름 = 저장 잠금 승인본 cta("로그인") — 앞의 G 표식은 장식(aria-hidden)
       await expect(page.getByTestId("locker-guest-signin")).toHaveAccessibleName("로그인");
       // 메뉴바는 다크 그대로, 현재 항목 Locker Room

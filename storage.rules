@@ -58,6 +58,25 @@ service firebase.storage {
                                 || request.resource.contentType.matches('image/.*'));
       allow delete: if isAdminWriter();
     }
+    // LOCKER-1 PR A — 라커룸 프로필 사진.
+    //   avatar-upload : 본인(구글 · 익명 아님)만 올리고 지운다 · jpg · png · webp · 2MB 이하.
+    //                   setAvatar 함수가 읽어 정사각 256×256 JPEG 로 줄인 뒤 지운다.
+    //   avatar.jpg    : 본인만 읽는다 · 쓰기는 setAvatar(admin SDK)만.
+    function isSignedInOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    match /users/{uid}/avatar-upload {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+                            && request.resource.size <= 2 * 1024 * 1024
+                            && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+    match /users/{uid}/avatar.jpg {
+      allow read: if isSignedInOwner(uid);
+      allow write: if false;
+    }
     match /{allPaths=**} {
       allow read, write: if false;
     }

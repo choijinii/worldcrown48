@@ -10,6 +10,7 @@
  *   - cookieConsents/{uid}   (E-1 consent record)
  *   - userPrefs/{uid}        (language / theme)
  *   - votes where userId==uid (chunked — Firestore batches cap at 500)
+ *   - users/{uid} 아래 기록(newsEmailLog) · Storage users/{uid}/ 사진 (LOCKER-1 · core/lockerErase)
  *
  * What we preserve:
  *   - auditLog entry recording the deletion with SHA-256(uid). The hash
@@ -26,7 +27,8 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import * as crypto from "node:crypto";
-import { adminAuth, adminDb } from "./admin";
+import { adminAuth, adminDb, adminStorage } from "./admin";
+import { eraseLockerProfile } from "./core/lockerErase";
 import { ALLOWED_ORIGINS } from "./cors";
 import { addRecountRequestToBatch, type ServerTime } from "./core/rankingAccumStore";
 
@@ -123,6 +125,9 @@ export const onUserDelete = onCall(
     // BATCH_LIMIT — that's the only termination signal that doesn't race
     // against eventual-consistency reads of just-deleted docs.
     const deletedVotes = await deleteUserVotes(adminDb, uid);
+
+    // Pass 2b (LOCKER-1): users/{uid} 아래 기록(소식 메일 동의 기록) · Storage users/{uid}/ 사진.
+    await eraseLockerProfile(adminDb, adminStorage.bucket(), uid);
 
     // Pass 3: Auth account. If this fails, the Firestore state is already
     // erased; the caller can retry and the head batch will no-op the

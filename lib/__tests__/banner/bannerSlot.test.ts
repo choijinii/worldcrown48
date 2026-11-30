@@ -153,6 +153,21 @@ describe("자리 이름 목록 (D-21)", () => {
     expect(r.source).toBe("default");
   });
 
+  it("LOCKER-1 — 라커룸 뉴스 칸 300×250 자리 locker-side 가 있다(지시서 §3 · D-21)", () => {
+    expect(BANNER_SLOT_NAMES).toContain("locker-side");
+  });
+
+  it("LOCKER-1 — 라커룸 두 자리: 로그인한 팬에겐 같은 기존 문구를 누르지 않는 글자로(자기 자신을 가리키는 링크 ✕ · 대표 11-30)", () => {
+    for (const slot of ["locker-side", "locker-below"] as const) {
+      expect(resolveBanner([], slot, NOW, "member")).toEqual({
+        source: "default",
+        notice: { titleKey: "banner.default.member.title", action: "text" },
+      });
+      // 로그인 전 라커룸은 지금처럼 로그인 유도
+      expect(resolveBanner([], slot, NOW, "guest")).toEqual({ source: "default", notice: defaultNotice("guest") });
+    }
+  });
+
   it("PRE-REG-1 — 사전등록 페이지 맨 아래 자리 launch-below 가 있다(원장 D-21 적용)", () => {
     expect(BANNER_SLOT_NAMES).toContain("launch-below");
   });
@@ -168,7 +183,7 @@ describe("자리 이름 목록 (D-21)", () => {
 
   it("다른 자리의 기본 공지는 그대로(launch-below 만 바뀐다)", () => {
     // pitch-between 의 런칭 전 기본 공지는 D-59 시험이 따로 본다.
-    for (const slot of BANNER_SLOT_NAMES.filter((n) => n !== "launch-below" && !n.startsWith("pitch-") && !(n in ARENA_AD_BOX_NOTICES))) {
+    for (const slot of BANNER_SLOT_NAMES.filter((n) => n !== "launch-below" && !n.startsWith("pitch-") && !n.startsWith("locker-") && !(n in ARENA_AD_BOX_NOTICES))) {
       expect(resolveBanner([], slot, NOW, "guest")).toEqual({ source: "default", notice: defaultNotice("guest") });
       expect(resolveBanner([], slot, NOW, "member")).toEqual({ source: "default", notice: defaultNotice("member") });
     }

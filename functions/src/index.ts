@@ -148,6 +148,8 @@ export const hashIp = onCall(
 
 // D-1 Locker Room callables.
 export { onUserDelete } from "./onUserDelete";
+// LOCKER-1 PR A — 라커룸 프로필 사진(정사각 256×256).
+export { setAvatar } from "./setAvatar";
 export { linkSessionVote } from "./linkSessionVote";
 
 // B-1 The Lab — AI Fill (operator-only Tournament seeding).

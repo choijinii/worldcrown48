@@ -206,3 +206,43 @@ describe("pitch/promo — 읽기 공개 · 쓰기 관리자만", () => {
     await assertFails(getBytes(ref(testEnv.unauthenticatedContext().storage(), "pitch/other/launch.mp4")));
   });
 });
+
+// LOCKER-1 PR A — 라커룸 프로필 사진.
+//   users/{uid}/avatar-upload : 본인(구글 · 익명 아님)만 올리고 지운다 · jpg · png · webp · 2MB 이하 · 읽기 본인
+//   users/{uid}/avatar.jpg    : 읽기 본인 · 쓰기 금지(setAvatar 함수가 256×256 으로 줄여 쓴다)
+describe("users/{uid} — 프로필 사진", () => {
+  const UP = "users/fan-1/avatar-upload";
+  const AV = "users/fan-1/avatar.jpg";
+  const png = { contentType: "image/png" };
+  const webp = { contentType: "image/webp" };
+  it("본인은 jpg · png · webp 원본을 올리고 지운다", async () => {
+    await assertSucceeds(uploadBytes(ref(google("fan-1"), UP), JPG, jpeg));
+    await assertSucceeds(uploadBytes(ref(google("fan-1"), UP), PNG, png));
+    await assertSucceeds(uploadBytes(ref(google("fan-1"), UP), JPG, webp));
+    await assertSucceeds(deleteObject(ref(google("fan-1"), UP)));
+  });
+  it("2MB 넘으면 · 그림이 아니면(gif 포함) 거부", async () => {
+    await assertFails(uploadBytes(ref(google("fan-1"), UP), new Uint8Array(2 * 1024 * 1024 + 1), jpeg));
+    await assertFails(uploadBytes(ref(google("fan-1"), UP), JPG, { contentType: "text/html" }));
+    await assertFails(uploadBytes(ref(google("fan-1"), UP), JPG, { contentType: "image/gif" }));
+  });
+  it("남의 사진 자리 · 익명 · 로그인 안 함은 거부", async () => {
+    await assertFails(uploadBytes(ref(google("fan-2"), UP), JPG, jpeg));
+    const anon = testEnv.authenticatedContext("fan-1", { firebase: { sign_in_provider: "anonymous" } }).storage();
+    await assertFails(uploadBytes(ref(anon, UP), JPG, jpeg));
+    await assertFails(uploadBytes(ref(testEnv.unauthenticatedContext().storage(), UP), JPG, jpeg));
+    await seed(UP);
+    await assertFails(deleteObject(ref(google("fan-2"), UP)));
+  });
+  it("줄인 사진(avatar.jpg)은 본인만 읽고 · 아무도 직접 쓰지 못한다", async () => {
+    await seed(AV);
+    await assertSucceeds(getBytes(ref(google("fan-1"), AV)));
+    await assertFails(getBytes(ref(google("fan-2"), AV)));
+    await assertFails(getBytes(ref(testEnv.unauthenticatedContext().storage(), AV)));
+    await assertFails(uploadBytes(ref(google("fan-1"), AV), JPG, jpeg));
+    await assertFails(deleteObject(ref(google("fan-1"), AV)));
+  });
+  it("users/ 아래 다른 이름은 닫혀 있다", async () => {
+    await assertFails(uploadBytes(ref(google("fan-1"), "users/fan-1/other.jpg"), JPG, jpeg));
+  });
+});

@@ -509,19 +509,15 @@ header.wc-nav {
     padding: 0 8px !important;
     font-size: 10px !important;
   }
-  /* 정본 GNB.jsx 휴대폰 — 프로필 알약 높이 30 · 사진 34×22 · 이름 12px (D-76) */
-  header.wc-nav [data-testid="user-avatar"] {
-    height: 30px !important;
-    gap: 6px !important;
-    padding: 0 10px 0 3px !important;
+  /* LOCKER-1 시안 2p 휴대폰 — 프로필 알약 높이 30 · 사진 원 30 · 이름 12px(D-76 의 34×22 사진 알약을 바꿈) */
+  header.wc-nav [data-testid="user-avatar"] [data-size="nav"] {
+    --h: 30px;
+    gap: 6px;
+    padding-right: 14px;
   }
-  header.wc-nav [data-testid="user-avatar"] > span:first-child {
-    width: 34px !important;
-    height: 22px !important;
-  }
-  header.wc-nav [data-testid="user-avatar"] > span:nth-child(2) {
+  header.wc-nav [data-testid="user-avatar"] [data-size="nav"] > span:nth-child(2) {
     max-width: 72px;
-    font-size: 12px !important;
+    font-size: 12px;
   }
   header.wc-nav .wc-nav-actions button[aria-label="Sign in with Google"] {
     height: 30px !important;
