@@ -287,3 +287,115 @@ describe("selectWeeklyCaches — 자동 · 손 두 길이 같은 기준", () => 
     expect(prompts[0]).toContain("진행 중 1위");
   });
 });
+
+// ── NEWS-3 PR 3a · 결정 P — 차트 발표 뒤: 마감 결과 초안 · 중간 기사(장기 1위 · 1위 독주) ───────────
+import { runAfterChart } from "../core/newsDraftRunners";
+import { INTERIM_DEFAULTS, type ArchiveGenLike } from "../core/newsAfterChartCore";
+
+const H = 3_600_000;
+const NOW = Date.parse("2026-12-26T12:15:00Z");
+const g = (leader: string, s1: number, s2: number): ArchiveGenLike => ({
+  runsTotal: 30,
+  rows: [
+    { rank: 1, contestantId: leader, name: leader === "c1" ? "방탄소년단" : leader, crownScore: s1 },
+    { rank: 2, contestantId: "c2", name: "세븐틴", crownScore: s2 },
+  ],
+});
+
+function afterChartDeps(opts: {
+  tournaments: { id: string; data: Record<string, unknown> }[];
+  cacheAt?: number;
+  gens?: ArchiveGenLike[];
+}) {
+  const b = base();
+  const prompts: string[] = [];
+  b.createMessage = vi.fn(async (p: string) => {
+    prompts.push(p);
+    return fakeAi(p);
+  });
+  b.nowMs = () => NOW;
+  const written = b.written as unknown as { origin: string; tournamentId?: string; template: string }[];
+  return {
+    b,
+    prompts,
+    written,
+    deps: {
+      ...b,
+      loadCandidates: async () => opts.tournaments,
+      loadRankingCache: async () => ({ ...cache, runsTotal: 30, generatedAtMs: opts.cacheAt ?? NOW - 15 * 60_000 }),
+      loadArchiveGens: async () => opts.gens ?? [],
+      existingDraftKeys: async (tid: string) => written.filter((w) => w.tournamentId === tid).map((w) => ({ origin: w.origin, tournamentId: w.tournamentId })),
+      loadInterimSettings: async () => ({ ...INTERIM_DEFAULTS }),
+    },
+  };
+}
+
+const closed = { ...real, status: "active", tournamentDeadline: NOW - 3 * H };
+const open = { ...real, status: "active", tournamentDeadline: NOW + 10 * 24 * H };
+
+describe("runAfterChart — 마감 결과 초안(결정 P)", () => {
+  it("마감 지난 공개 대회 → 결과 초안 1건(origin event_deadline · template result) · 두 번 돌려도 1건", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: closed }] });
+    await runAfterChart(x.deps);
+    await runAfterChart(x.deps);
+    expect(x.written.filter((w) => w.origin === "event_deadline")).toHaveLength(1);
+    expect(x.written[0]).toMatchObject({ template: "result", tournamentId: "t1", status: "draft" });
+    expect(x.prompts[0]).toContain("[3층 · 마감과 최종 크라운]");
+  });
+  it("첫 완주 때 만든 옛 결과 초안(event_champion)이 있어도 마감 결과는 따로 만든다", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: closed }] });
+    x.written.push({ origin: "event_champion", tournamentId: "t1", template: "result" });
+    await runAfterChart(x.deps);
+    expect(x.written.filter((w) => w.origin === "event_deadline")).toHaveLength(1);
+  });
+  it("시험 · 숨김 · 마감 뒤 발표 전 → 0건", async () => {
+    for (const data of [{ ...closed, e2e: true }, { ...closed, status: "hidden" }]) {
+      const x = afterChartDeps({ tournaments: [{ id: "t1", data }] });
+      await runAfterChart(x.deps);
+      expect(x.written).toHaveLength(0);
+    }
+    const y = afterChartDeps({ tournaments: [{ id: "t1", data: closed }], cacheAt: NOW - 4 * H });
+    await runAfterChart(y.deps);
+    expect(y.written).toHaveLength(0);
+  });
+});
+
+describe("runAfterChart — 중간 기사(장기 1위 · 1위 독주)", () => {
+  it("14번 연속 1위 → 장기 1위 1건 · 13번 → 0건", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: open }], gens: Array(14).fill(g("c1", 520, 500)) });
+    await runAfterChart(x.deps);
+    expect(x.written.map((w) => w.origin)).toEqual(["event_streak"]);
+    expect(x.written[0].template).toBe("streak");
+    expect(x.prompts[0]).toContain("[3층 · 장기 1위]");
+    expect(x.prompts[0]).toContain("14번 연속");
+    const y = afterChartDeps({ tournaments: [{ id: "t1", data: open }], gens: Array(13).fill(g("c1", 520, 500)) });
+    await runAfterChart(y.deps);
+    expect(y.written).toHaveLength(0);
+  });
+  it("100점 이상 4번 연속 → 1위 독주 1건 · 99점 → 0건 · 대회당 한 번", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: open }], gens: Array(4).fill(g("c1", 600, 500)) });
+    await runAfterChart(x.deps);
+    await runAfterChart(x.deps);
+    expect(x.written.map((w) => w.origin)).toEqual(["event_runaway"]);
+    expect(x.prompts[0]).toContain("[3층 · 1위 독주]");
+    const y = afterChartDeps({ tournaments: [{ id: "t1", data: open }], gens: Array(4).fill(g("c1", 599, 500)) });
+    await runAfterChart(y.deps);
+    expect(y.written).toHaveLength(0);
+  });
+  it("마감 지난 대회에는 중간 기사를 만들지 않는다 · 숨김 대회도", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: { ...open, status: "hidden" } }], gens: Array(14).fill(g("c1", 700, 500)) });
+    await runAfterChart(x.deps);
+    expect(x.written).toHaveLength(0);
+  });
+  it("새 초안에는 stats · matchups 블록이 없다(AI 가 보내도 뺀다)", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: closed }] });
+    x.b.createMessage = vi.fn(async (p: string) =>
+      /번역/.test(p) && /\((en|es)\)/.test(p)
+        ? JSON.stringify({ title: "T", subhead: "S", body: [{ type: "lead", text: "l" }] })
+        : JSON.stringify({ title: "제목", subhead: "부제", blocks: [{ type: "lead", text: "본문" }, { type: "stats", items: [{ n: "48", l: "CONTESTANTS" }] }, { type: "matchups", pairs: [{ left: { group: "A", title: "a" }, right: { group: "B", title: "b" } }], note: "n" }] }),
+    );
+    await runAfterChart({ ...x.deps, createMessage: x.b.createMessage });
+    const d = x.written[0] as unknown as { body: Record<string, { type: string }[]> };
+    for (const l of ["ko", "en", "es"]) expect(d.body[l].map((b) => b.type)).toEqual(["lead"]);
+  });
+});

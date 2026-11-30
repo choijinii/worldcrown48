@@ -47,7 +47,10 @@ export async function assembleLocalizedDraft(
 ): Promise<Omit<ArticleDoc, "createdAt">> {
   // 1. Haiku draft in the source language.
   const reply = await deps.createMessage(args.prompt);
-  const parsed = parseNewsDraftReply(reply);
+  const raw = parseNewsDraftReply(reply);
+  // NEWS-3 결정 O(대표 2026-11-29) — 숫자 칸(stats) · VS 칸(matchups)은 새 초안에 넣지 않는다(지시문이 막고, 와도 여기서 뺀다).
+  // 이미 발행된 옛 기사의 지면 보여 주기는 그대로(ArticleView).
+  const parsed = { ...raw, body: raw.body.filter((b) => b.type !== "stats" && b.type !== "matchups") };
 
   // 2. Translate into the other two languages (source slot untouched).
   const translated = await translateArticleCore(

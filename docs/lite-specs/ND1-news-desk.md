@@ -59,7 +59,7 @@
 | 번역 | `functions/src/core/translateArticleCore.ts` (Option A) |
 | 초안 파이프라인 | `functions/src/core/newsDraftPipeline.ts` · `newsDraftAssembly.ts` · `newsRateLimit.ts` |
 | callable | `functions/src/generateNewsDraft.ts` (requireAdmin FIRST · 20/KST일) |
-| 트리거·크론 | `onTournamentOpened.ts` · `onChampionForNews.ts`(onChampionConfirmed 무수정) · `scheduleWeeklyNews.ts` |
+| 트리거·크론 | `onTournamentOpened.ts` · ~~`onChampionForNews.ts`~~(첫 완주 결과 초안 — NEWS-3 · 원장 D-125 로 없앰) → `scheduleNewsAfterChart.ts`(마감 결과 · 장기 1위 · 1위 독주 · 차트 발표 15분 뒤) · `scheduleWeeklyNews.ts` |
 | 콘솔 | `app/admin/newsdesk/` · `components/admin/newsdesk/` |
 | 공개 지면 | `app/news/` · `components/news/`(ArticleView·AiReport·NewsList·NewsRail) |
 | 미디어 그릇 | `lib/media/mediaSlot.ts` · `components/media/MediaSlot.tsx` (clip=예약만) |

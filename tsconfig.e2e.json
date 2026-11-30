@@ -2,6 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "incremental": false,
+    // NEWS-3 — e2e 가 functions 코드(정규식 u 깃발)를 가져온다. 타입 검사만 하고 내보내지 않으므로 대상만 올린다.
+    "target": "ES2020",
     "types": ["node"]
   },
   "include": ["e2e/**/*.ts", "playwright.config.ts", "playwright.emulator.config.ts"],
