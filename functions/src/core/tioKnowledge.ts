@@ -6,8 +6,9 @@
  *
  * "스킬" = 지시문 묶음 한 장이다(모델을 다시 가르치는 것이 아님 — 매번 먼저 읽힌다).
  * 층마다 상한(TIO_LAYER_LIMITS)은 시험(tioKnowledge.test.ts)이 막는다 — 길면 AI 가 뒤쪽 규칙을 덜 지킨다.
- * 외신(press) 장은 자리만 있다 — 외신 지시문(pressPrompt.ts)을 옮기는 일은 A줄 newsdesk 탭 몫.
+ * 외신(press) 장 = pressChapter.ts(PRESS-1 PR 2-1 · A줄 newsdesk 탭이 옮김).
  */
+import { PRESS_KIND_SKILL } from "./pressChapter";
 import { WIN_LOSS_WORDS } from "./winLossWords";
 import { CHART_RATE_TERMS, NON_CANONICAL_RATE_NAMES_KO, UNTRANSLATABLE_PROPER_NOUNS } from "./displayTerms";
 
@@ -176,7 +177,7 @@ export const TIO_STYLE_SKILL = [
  * "뒤처졌다"로 쓰지 않는다). 대회 이름 · Champion 같은 그때그때 값은 할 일 줄(task)에 남는다.
  */
 export const TIO_KIND_SKILLS: Record<NewsKind, string> = {
-  press: "",
+  press: PRESS_KIND_SKILL,
   open:
     "[3층 · 개막 기사] 개막을 알리는 기사를 쓴다. 훅은 이 대회가 묻는 질문 하나로 연다. 가운데는 어떤 엔트리들이 모였는지 여러 이름을 함께 비춘다 — 첫 라운드 대진을 맞대결이나 누가 이길까로 쓰지 않는다. 킥은 의외의 이름 하나를 비추고, 설렘 한 줄로 닫는다. 엔트리 수 · 지원 언어 같은 숫자를 자랑하지 않는다.",
   result:

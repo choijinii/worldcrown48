@@ -115,9 +115,9 @@ describe("2층 문체 스킬", () => {
 });
 
 describe("3층 종류별 스킬", () => {
-  it("일곱 장 — 외신은 자리만(빈 글) · NEWS-3 장기 1위 · 1위 독주", () => {
+  it("일곱 장 — 외신 장(PRESS-1 PR 2-1) · NEWS-3 장기 1위 · 1위 독주", () => {
     expect(Object.keys(TIO_KIND_SKILLS).sort()).toEqual(["column", "open", "press", "result", "runaway", "streak", "weekly"]);
-    expect(TIO_KIND_SKILLS.press).toBe("");
+    expect(TIO_KIND_SKILLS.press.startsWith("[3층 · 외신 종합]")).toBe(true);
     // NEWS-3 — 개막은 대회가 묻는 질문 + 모인 엔트리 여럿(설계서 7절) · 숫자 칸 · VS 칸 문장 없음
     expect(TIO_KIND_SKILLS.open).toContain("이 대회가 묻는 질문");
     for (const k of Object.keys(TIO_KIND_SKILLS) as (keyof typeof TIO_KIND_SKILLS)[]) {
