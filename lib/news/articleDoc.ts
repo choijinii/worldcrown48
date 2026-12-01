@@ -43,17 +43,32 @@ export const ARTICLE_ORIGINS = [
 export type ArticleOrigin = (typeof ARTICLE_ORIGINS)[number];
 
 // ── PRESS-1 3-1 — 외신 종합 기사 칸 (옛 기사에는 없다) ───────────────────────
-export const ARTICLE_CATEGORIES = ["kpop", "creator"] as const;
-export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
+/**
+ * 분야 = Firestore `categories` 의 카테고리 id 를 소문자로(PRESS-1 PR 2-1 · 결정 A · F — 새 분야가 열리면 코드를 고치지
+ * 않고 늘어난다). 매일 자동으로 쓰는 분야 목록은 functions `PRESS_CATEGORIES`(kpop · creator) 따로.
+ */
+export type ArticleCategory = string;
+const CATEGORY_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+export function isValidArticleCategory(v: unknown): v is ArticleCategory {
+  return typeof v === "string" && CATEGORY_RE.test(v);
+}
 
 /**
  * 기본 그림 키워드 목록 — TIO 지시문 · 서버 검사 · Storage 폴더(`news-default/{분야}/{키워드}/`)가
  * 모두 이 한 곳을 읽는다(지시서 3-4 · 킥 v0.2 결정 2). 키워드를 더할 때 = 여기 한 줄 + 폴더 하나.
  */
-export const PRESS_PHOTO_KEYWORDS: Readonly<Record<ArticleCategory, readonly string[]>> = {
+export const PRESS_PHOTO_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   kpop: ["default", "comeback", "chart", "reverse-run", "debut", "stage", "broadcast", "award", "concert", "fandom", "challenge"],
   creator: ["default", "record", "collab", "youtube", "sns", "cover", "revenue", "business", "event", "challenge"],
 };
+
+const DEFAULT_ONLY: readonly string[] = ["default"];
+
+/** 그 분야의 키워드 목록 — 목록이 없는 새 분야는 default 만. */
+export function pressKeywordsFor(category: ArticleCategory): readonly string[] {
+  return Object.prototype.hasOwnProperty.call(PRESS_PHOTO_KEYWORDS, category) ? PRESS_PHOTO_KEYWORDS[category] : DEFAULT_ONLY;
+}
 
 /** 초안 1건의 다시 쓰기 상한(킥 v0.2 결정 3 · 4). */
 export const PRESS_REWRITE_MAX = 2;
@@ -97,7 +112,7 @@ function isHttpUrl(v: unknown): v is string {
 /** 목록 밖 · 다른 분야의 키워드 · 빈 값 → "default". */
 export function normalizePhotoKeyword(category: ArticleCategory, value: unknown): string {
   const v = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return PRESS_PHOTO_KEYWORDS[category]?.includes(v) ? v : "default";
+  return pressKeywordsFor(category).includes(v) ? v : "default";
 }
 
 export function isValidArticleSource(s: unknown): s is ArticleSource {
@@ -267,7 +282,7 @@ function pressFieldsFor(origin: ArticleOrigin, press: PressFields | undefined): 
     return {};
   }
   if (!press) throw new Error("cron_press needs press fields");
-  if (!ARTICLE_CATEGORIES.includes(press.category)) throw new Error(`invalid category: ${String(press.category)}`);
+  if (!isValidArticleCategory(press.category)) throw new Error(`invalid category: ${String(press.category)}`);
   if (!Array.isArray(press.sources) || !press.sources.every(isValidArticleSource)) {
     throw new Error("invalid sources");
   }
