@@ -12,7 +12,8 @@ import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "./admin";
-import { badgeStampsFor, isAnonymousAccount, shouldCountCompletion, type RoundProgressLike } from "./core/runCountCore";
+import { isAnonymousAccount, shouldCountCompletion, type RoundProgressLike } from "./core/runCountCore";
+import { countRunInTx } from "./core/runCountStore";
 
 export const onRunCompleted = onDocumentUpdated("roundProgress/{progressId}", async (event) => {
   const before = event.data?.before.data() as RoundProgressLike | undefined;
@@ -24,22 +25,6 @@ export const onRunCompleted = onDocumentUpdated("roundProgress/{progressId}", as
   const account = await adminAuth.getUser(uid).catch(() => null);
   if (isAnonymousAccount(account)) return;
 
-  const userRef = adminDb.collection("users").doc(uid);
-  const logRef = userRef.collection("completedRunLog").doc(progressId);
-  await adminDb.runTransaction(async (tx) => {
-    const [log, user] = await Promise.all([tx.get(logRef), tx.get(userRef)]);
-    if (log.exists) return;
-    const prev = Number(user.data()?.completedRuns ?? 0) || 0;
-    const next = prev + 1;
-    const stamps = badgeStampsFor(prev, next);
-    tx.create(logRef, { tournamentId: after!.tournamentId, at: FieldValue.serverTimestamp() });
-    const update: Record<string, unknown> = {
-      uid,
-      completedRuns: FieldValue.increment(1),
-      updatedAt: FieldValue.serverTimestamp(),
-    };
-    if (stamps.length) update.badges = Object.fromEntries(stamps.map((id) => [id, { earnedAt: FieldValue.serverTimestamp() }]));
-    tx.set(userRef, update, { merge: true });
-    if (stamps.length) logger.info("onRunCompleted: badge earned", { stamps, next });
-  });
+  const counted = await countRunInTx(adminDb, uid, progressId, after!.tournamentId as string, FieldValue);
+  if (counted) logger.info("onRunCompleted: counted", { progressId });
 });
