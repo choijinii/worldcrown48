@@ -558,6 +558,22 @@ export const MESSAGES = {
   "locker.zero.otherAccount": { ko: "다른 계정으로 로그인", en: "Sign in with another account", es: "Entrar con otra cuenta" },
   "locker.zero.lostAccount": { ko: "구글 계정을 쓸 수 없게 되었다면 hello@worldcrown48.com 으로 알려 주세요.", en: "If you can no longer use your Google account, let us know at hello@worldcrown48.com.", es: "Si ya no puedes usar tu cuenta de Google, avísanos en hello@worldcrown48.com." },
 
+  // LOCKER-1 PR B — 완주 기록 · 배지 · 젬 자리. 부록 A(2026-11-27) · 부록 B 젬 2줄(2026-11-30) 글자 그대로.
+  "locker.completed.title": { ko: "완주 기록", en: "Completed", es: "Completadas" },
+  "locker.completed.count": { ko: "{n}번 완주", en: "{n} entries", es: "{n} participaciones" },
+  "locker.badge.next": { ko: "다음 배지: {badge} · {n}번 남음", en: "Next badge: {badge} · {n} to go", es: "Próxima insignia: {badge} · faltan {n}" },
+  "locker.badge.amberExtra": { ko: "+ 내가 만든 대회 중 1,000번 이상 완주된 대회 20개", en: "+ 20 of your tournaments completed 1,000+ times", es: "+ 20 de tus torneos completados más de 1.000 veces" },
+  "locker.badges.title": { ko: "내 배지", en: "My badges", es: "Mis insignias" },
+  "locker.badges.none": { ko: "100번 완주하면 첫 배지를 받아요.", en: "Complete 100 entries to earn your first badge.", es: "Completa 100 participaciones para ganar tu primera insignia." },
+  "locker.badge.congrats": { ko: "축하해요! {badge}을 받았어요.", en: "Congratulations! You earned the {badge}.", es: "¡Felicidades! Ganaste la {badge}." },
+  "locker.badge.turquoise": { ko: "터쿼이즈 크라운", en: "Turquoise Crown", es: "Corona Turquesa" },
+  "locker.badge.crimson": { ko: "크림슨 크라운", en: "Crimson Crown", es: "Corona Carmesí" },
+  "locker.badge.amber": { ko: "앰버 크라운", en: "Amber Crown", es: "Corona Ámbar" },
+  "locker.badge.navy": { ko: "네이비 크라운", en: "Navy Crown", es: "Corona Marino" },
+  "locker.gems.title": { ko: "내 젬 · 토너먼트 만들기", en: "My Gems · Create a tournament", es: "Mis Gems · Crear un torneo" },
+  "locker.gems.soon": { ko: "크라운 젬은 곧 열려요.", en: "Crown Gems are coming soon.", es: "Las Crown Gems llegarán pronto." },
+  "locker.gems.soonDesc": { ko: "10번 완주하면 첫 젬을 받아요.", en: "Complete 10 entries to earn your first Gem.", es: "Completa 10 participaciones para ganar tu primera Gem." },
+
   // ── The Lab create flow (Domain 2, /admin/lab) — B-2 i18n (스코프 #8) ──
   // ko values are kept verbatim so the ?lang=ko Lab E2E selectors still match.
   "lab.header.title": { ko: "Tournament 만들기", en: "Create Tournament", es: "Crear Tournament" },

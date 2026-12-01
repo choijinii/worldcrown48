@@ -8,7 +8,8 @@
  *   3칸: 관심 카테고리 뉴스(기사 = PR C) · 300×250 배너 locker-side
  *   아래: 가로 띠 배너 locker-below. 프로필 칸 안에는 배너를 두지 않는다(지시서 §3).
  *
- * "기록이 보이지 않나요?" 안내(ZeroRecordHint)는 PR A 에서 숨긴다(대표 2026-11-30) — PR B 가 완주 수와 함께 켠다.
+ * PR B: 2칸 = 완주 기록 · 내 젬(가) · 내 배지(LockerProgress) · 이름 옆 가장 높은 배지 · 축하 한 번 ·
+ * "기록이 보이지 않나요?"(ZeroRecordHint)는 0번 완주 · 배지 없음일 때만(대표 2026-11-30).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
@@ -30,6 +31,9 @@ import {
   uploadAvatar,
 } from "@/lib/locker/userProfileClient";
 import { useMyProfile } from "@/lib/locker/useMyProfile";
+import { earnedBadges, highestBadge, showZeroHint, unseenBadges, type BadgeState } from "@/lib/locker/badges";
+import { markBadgesSeen } from "@/lib/locker/userProfileClient";
+import { BadgesCard, CompletedCard, GemsCard, badgeSrc } from "@/components/locker/LockerProgress";
 import { COOKIE_ROW_NAMES, cookieSummary } from "@/lib/locker/cookieSummary";
 import { policyLinkHref } from "@/lib/policySectionId";
 import styles from "./locker.module.css";
@@ -44,7 +48,7 @@ function fmtDate(d: Date | null | undefined): string {
 
 export function LockerAccount({ user }: { user: User }): JSX.Element {
   const { t } = useT();
-  const { profile, avatarUrl } = useMyProfile();
+  const { profile, avatarUrl, ready } = useMyProfile();
   const [mode, setMode] = useState<"profile" | "settings">("profile");
 
   return (
@@ -54,13 +58,17 @@ export function LockerAccount({ user }: { user: User }): JSX.Element {
         <div className={styles.grid}>
           <div className={styles.colMain}>
             {mode === "profile" ? (
-              <ProfileCard user={user} profile={profile} avatarUrl={avatarUrl} onOpenSettings={() => setMode("settings")} />
+              <ProfileCard user={user} profile={profile} ready={ready} avatarUrl={avatarUrl} onOpenSettings={() => setMode("settings")} />
             ) : (
               <SettingsCard user={user} profile={profile} onClose={() => setMode("profile")} />
             )}
           </div>
           {/* PR B — 완주 기록 · 젬 · 배지 */}
-          <div className={styles.colMid} data-testid="locker-col-progress" />
+          <div className={styles.colMid} data-testid="locker-col-progress">
+            <CompletedCard completedRuns={badgeState(profile).completedRuns} />
+            <GemsCard />
+            <BadgesCard state={badgeState(profile)} />
+          </div>
           <aside className={styles.colSide} data-testid="locker-news">
             <h2 className={styles.sideTitle}>{t("locker.news.title")}</h2>
             {/* PR C — 기사 3개 다음에 300×250 */}
@@ -77,19 +85,30 @@ export function LockerAccount({ user }: { user: User }): JSX.Element {
   );
 }
 
+/** 배지 계산 입력 — 내 대회 수는 유저 대회(MVP 1.5) 전이라 0. */
+function badgeState(profile: UserProfileDoc | null): BadgeState {
+  return { completedRuns: Number(profile?.completedRuns ?? 0) || 0, ownedTournaments: 0, badges: profile?.badges ?? null };
+}
+
 function ProfileCard({
   user,
   profile,
+  ready,
   avatarUrl,
   onOpenSettings,
 }: {
   user: User;
   profile: UserProfileDoc | null;
+  /** users/{uid} 를 한 번 읽었는지 — 문서가 아직 없는 처음 온 팬도 "읽음"(0번 완주). */
+  ready: boolean;
   avatarUrl: string | null;
   onOpenSettings: () => void;
 }): JSX.Element {
   const { t, lang } = useT();
   const view = pillView({ user, profile, avatarUrl, lang: lang as Lang });
+  const state = badgeState(profile);
+  const earned = earnedBadges(state);
+  const top = highestBadge(earned);
 
   return (
     <section className={styles.card} data-testid="locker-profile">
@@ -101,11 +120,19 @@ function ProfileCard({
         </button>
       </div>
       <div className={styles.pillRow}>
-        <ProfilePill name={view.name} photo={view.photo} initial={view.initial} size="locker" testId="locker-pill" />
+        <ProfilePill
+          name={view.name}
+          photo={view.photo}
+          initial={view.initial}
+          size="locker"
+          testId="locker-pill"
+          badge={top ? { src: badgeSrc(top, 96), label: t(`locker.badge.${top}` as "locker.badge.turquoise") } : null}
+        />
         <PhotoControls uid={user.uid} hasPhoto={Boolean(profile?.avatarPath)} />
       </div>
       <NameField uid={user.uid} profile={profile} fallback={user.displayName ?? ""} />
-      {/* ZeroRecordHint — PR A 에서는 숨김(대표 2026-11-30). PR B 가 "0번 완주 · 배지 없음"일 때 켠다. */}
+      <Congrats uid={user.uid} profile={profile} earned={earned} />
+      {ready && showZeroHint(state) ? <ZeroRecordHint /> : null}
       <hr className={styles.divider} />
       <CategoryField uid={user.uid} profile={profile} lang={lang as Lang} />
       {profile?.profileCompletedAt != null ? (
@@ -500,5 +527,49 @@ function ConfirmDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+/** "기록이 보이지 않나요?" — 0번 완주 · 배지 없음일 때만(대표 2026-11-30 · 부록 B). */
+function ZeroRecordHint(): JSX.Element {
+  const { t } = useT();
+  const signIn = useAuthStore((s) => s.signInWithGoogle);
+  return (
+    <div className={styles.zeroHint} data-testid="locker-zero-hint">
+      <p>{t("locker.zero.hint")}</p>
+      <button
+        type="button"
+        className={styles.linkBtn}
+        data-testid="locker-other-account"
+        onClick={() => void signIn("account", { selectAccount: true }).catch(() => {})}
+      >
+        {t("locker.zero.otherAccount")}
+      </button>
+      <p className={styles.small}>{t("locker.zero.lostAccount")}</p>
+    </div>
+  );
+}
+
+/**
+ * 배지를 처음 받은 순간 한 번: "축하해요! {배지 이름}을 받았어요." — 보이자마자 본 것으로 적는다(badgeSeen).
+ * 문서가 처음 읽힌 뒤에만 판단한다(로딩 중 깜빡임 · 두 번 보임 방지).
+ */
+function Congrats({ uid, profile, earned }: { uid: string; profile: UserProfileDoc | null; earned: ReturnType<typeof earnedBadges> }): JSX.Element | null {
+  const { t } = useT();
+  const [shown, setShown] = useState<string | null>(null);
+  const unseen = profile ? unseenBadges(earned, profile.badgeSeen) : [];
+  const key = unseen.join(",");
+  useEffect(() => {
+    if (!profile || unseen.length === 0) return;
+    const top = highestBadge(unseen);
+    if (top) setShown(top);
+    void markBadgesSeen(uid, [...(profile.badgeSeen ?? []), ...unseen]).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, uid]);
+  if (!shown) return null;
+  return (
+    <p className={styles.congrats} role="status" data-testid="locker-congrats">
+      {t("locker.badge.congrats", { badge: t(`locker.badge.${shown}` as "locker.badge.turquoise") })}
+    </p>
   );
 }

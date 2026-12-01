@@ -35,6 +35,11 @@ export interface UserProfileDoc {
   updatedAt?: unknown;
   avatarPath?: string;
   avatarUpdatedAt?: unknown;
+  /** LOCKER-1 PR B — 서버(onRunCompleted · 채우기 스크립트)만 쓴다. */
+  completedRuns?: number;
+  badges?: Partial<Record<"turquoise" | "crimson" | "amber" | "navy", unknown>>;
+  /** 축하를 본 배지 이름 — 본인이 쓴다. */
+  badgeSeen?: string[];
 }
 
 type ProfilePart = Pick<UserProfileDoc, "displayName" | "favoriteCategories" | "profileCompletedAt">;

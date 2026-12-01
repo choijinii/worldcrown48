@@ -449,3 +449,35 @@
   max-width: 100%;
   min-height: 250px;
 }
+/* LOCKER-1 PR B — "기록이 보이지 않나요?" · 축하 한 번 · 2칸 순서(데스크톱 완주 → 젬 → 배지 · 휴대폰 완주 → 배지 → 젬) */
+.zeroHint {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface-soft);
+  font-size: 14px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.zeroHint p {
+  margin: 0;
+}
+.congrats {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--color-gold);
+  background: var(--color-gold-subtle);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+.colMid > [data-order="completed"] { order: 1; }
+.colMid > [data-order="gems"] { order: 2; }
+.colMid > [data-order="badges"] { order: 3; }
+@media (max-width: 1199px) {
+  .colMid > [data-order="badges"] { order: 2; }
+  .colMid > [data-order="gems"] { order: 3; }
+}
