@@ -35,11 +35,15 @@ describe("isPressArticle", () => {
 describe("articleCrumb", () => {
   const press = { template: "column", origin: "cron_press", category: "kpop" };
 
-  it("외신 + 분야 → '{분야 이름} · WORLD PRESS' (언어별 이름)", () => {
+  it("외신 + 분야 → '{분야 이름} · WORLD PRESS' — 홈 분야 탭과 같은 글자(영어 이름 대문자 · 3언어 공통)", () => {
     expect(articleCrumb(press, CATS, "ko")).toBe("K-POP · WORLD PRESS");
     const creator = { ...press, category: "creator" };
-    expect(articleCrumb(creator, CATS, "ko")).toBe("크리에이터 · WORLD PRESS");
-    expect(articleCrumb(creator, CATS, "es")).toBe("CREADORES · WORLD PRESS");
+    for (const lang of ["ko", "en", "es"] as const) expect(articleCrumb(creator, CATS, lang)).toBe("CREATOR · WORLD PRESS");
+  });
+
+  it("영어 이름이 비면 카테고리 id 대문자(홈 탭과 같은 규칙)", () => {
+    const cats = [{ id: "KDRAMA", name: { ko: "케이드라마", en: "", es: "" } }];
+    expect(articleCrumb({ ...press, category: "kdrama" }, cats, "ko")).toBe("KDRAMA · WORLD PRESS");
   });
 
   it("카테고리를 아직 못 읽었거나 목록에 없는 분야 → 'WORLD PRESS'", () => {

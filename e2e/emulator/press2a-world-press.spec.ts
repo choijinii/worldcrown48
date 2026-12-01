@@ -21,6 +21,7 @@ import {
 const DAY = 86_400_000;
 const PRESS_SLUG = "20261128-press01";
 const OPEN_SLUG = "20261128-open001";
+const CREATOR_SLUG = "20261128-press02";
 const PRESS_TITLE = "외신 시험 기사";
 const OPEN_TITLE = "개막 시험 기사";
 
@@ -53,10 +54,9 @@ async function seedArticle(slug: string, o: { title: string; origin: string; tem
 test.beforeEach(async () => {
   await resetEmulators();
   const now = Date.now();
-  for (const [id, order] of [["KPOP", 1], ["CREATOR", 2]] as const) {
-    const name = id === "KPOP" ? "K-POP" : "CREATOR";
-    await db().collection("categories").doc(id).set({ name: { ko: name, en: name, es: name }, status: "live", phase: 1, order });
-  }
+  // 이름은 실서비스 카테고리 데이터와 같은 모양(ko · es 가 영어와 다르다) — 분류 글자는 영어 이름 대문자여야 한다.
+  await db().collection("categories").doc("KPOP").set({ name: { ko: "K-POP", en: "K-POP", es: "K-POP" }, status: "live", phase: 1, order: 1 });
+  await db().collection("categories").doc("CREATOR").set({ name: { ko: "크리에이터", en: "Creator", es: "CREADOR" }, status: "live", phase: 1, order: 2 });
   await db()
     .collection("tournaments")
     .doc("kpT1")
@@ -74,6 +74,7 @@ test.beforeEach(async () => {
   // 외신이 더 최신 · 조회도 더 많다 — 그래도 LATEST · HOT 에 나오면 안 된다.
   await seedArticle(OPEN_SLUG, { title: OPEN_TITLE, origin: "event_open", template: "open", publishedMs: now - 2 * 3_600_000, tournamentId: "kpT1" });
   await seedArticle(PRESS_SLUG, { title: PRESS_TITLE, origin: "cron_press", template: "column", publishedMs: now - 3_600_000, category: "kpop" });
+  await seedArticle(CREATOR_SLUG, { title: "CREATOR 분야 시험 글", origin: "cron_press", template: "column", publishedMs: now - 3 * 3_600_000, category: "creator" });
   const today = new Date(now + 9 * 3_600_000).toISOString().slice(0, 10).replace(/-/g, "");
   await db().collection("news_views").doc(PRESS_SLUG).set({ total: 50, [`d${today}`]: 30 });
 });
@@ -87,6 +88,12 @@ test("① 외신 기사 지면 — 서명 · 'K-POP · WORLD PRESS' (KO · EN ·
     await expect(page.getByText("K-POP · WORLD PRESS", { exact: true })).toBeVisible({ timeout: 30_000 });
     if (lang === "ko") await expectNoForbiddenWords(page);
     await page.screenshot({ path: `test-results-emulator/press2a-article-${lang}-1440.png`, clip: { x: 0, y: 0, width: 1440, height: 700 } });
+  }
+  // CREATOR 외신 — 카테고리 이름의 ko · es("크리에이터" · "CREADOR")가 아니라 홈 탭과 같은 "CREATOR"
+  for (const lang of ["ko", "es"] as const) {
+    await page.goto(`/news/${CREATOR_SLUG}?lang=${lang}`);
+    await expect(page.getByText("CREATOR · WORLD PRESS", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/크리에이터 · WORLD PRESS|CREADOR · WORLD PRESS/)).toHaveCount(0);
   }
   // 개막 기사 지면 — 서명은 같고 분류는 옛 표시 그대로
   await page.goto(`/news/${OPEN_SLUG}?lang=ko`);
