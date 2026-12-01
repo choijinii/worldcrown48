@@ -464,13 +464,16 @@ service cloud.firestore {
       return d.uid is string
         && d.keys().hasOnly(['uid', 'displayName', 'favoriteCategories', 'newsEmail', 'newsEmailAt',
                              'profileCompletedAt', 'updatedAt', 'avatarPath', 'avatarUpdatedAt',
-                             'badges', 'completedRuns'])
+                             'badges', 'completedRuns', 'badgeSeen'])
         && d.updatedAt == request.time
         && (!('displayName' in d) || (d.displayName is string
               && d.displayName.matches('^[\\p{Hangul}\\p{Latin}0-9]{2,24}$')))
         && (!('favoriteCategories' in d) || (d.favoriteCategories is list
               && d.favoriteCategories.size() <= 20))
-        && (!('newsEmail' in d) || d.newsEmail is bool);
+        && (!('newsEmail' in d) || d.newsEmail is bool)
+        // LOCKER-1 PR B — 축하를 본 배지 이름(본인이 쓴다 · 4개 이하 · 아는 이름만)
+        && (!('badgeSeen' in d) || (d.badgeSeen is list && d.badgeSeen.size() <= 4
+              && d.badgeSeen.toSet().difference(['turquoise', 'crimson', 'amber', 'navy'].toSet()).size() == 0));
     }
     function usersProfileComplete(d) {
       return 'displayName' in d && 'favoriteCategories' in d
@@ -498,6 +501,12 @@ service cloud.firestore {
                  || (request.resource.data.profileCompletedAt == request.time
                      && usersProfileComplete(request.resource.data))));
       allow delete: if false;
+
+      // LOCKER-1 PR B — 판마다 "센 표지"(onRunCompleted · 채우기 스크립트만 쓴다). 본인은 읽기만.
+      match /completedRunLog/{progressId} {
+        allow read: if isProfileOwner(uid);
+        allow write: if false;
+      }
 
       // 소식 메일 켜고 끈 기록(동의 기록) — 만들기만. 계정 삭제 때 함수가 함께 지운다.
       match /newsEmailLog/{logId} {

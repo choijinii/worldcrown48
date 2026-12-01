@@ -148,6 +148,27 @@ describe("users — 소식 메일", () => {
   });
 });
 
+describe("LOCKER-1 PR B — badgeSeen(축하 본 기록)은 본인 · completedRunLog 는 서버만", () => {
+  it("본인은 badgeSeen 을 쓴다(배지 이름 목록 · 4개 이하)", async () => {
+    await assertSucceeds(setDoc(doc(fan(), "users/fan-1"), base("fan-1", { badgeSeen: ["turquoise"] })));
+    await assertSucceeds(updateDoc(doc(fan(), "users/fan-1"), { badgeSeen: ["turquoise", "crimson", "amber", "navy"], updatedAt: serverTimestamp() }));
+  });
+  it("모르는 이름 · 5개 이상 · 목록 아님은 거부", async () => {
+    await assertFails(setDoc(doc(fan(), "users/fan-1"), base("fan-1", { badgeSeen: ["gold"] })));
+    await assertFails(setDoc(doc(fan(), "users/fan-1"), base("fan-1", { badgeSeen: ["turquoise", "crimson", "amber", "navy", "navy"] })));
+    await assertFails(setDoc(doc(fan(), "users/fan-1"), base("fan-1", { badgeSeen: "turquoise" })));
+  });
+  it("completedRunLog 는 본인도 쓰거나 지우지 못한다(읽기만)", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users/fan-1/completedRunLog/p1"), { tournamentId: "t1", at: new Date(0) });
+    });
+    await assertSucceeds(getDoc(doc(fan(), "users/fan-1/completedRunLog/p1")));
+    await assertFails(getDoc(doc(fan("fan-2"), "users/fan-1/completedRunLog/p1")));
+    await assertFails(setDoc(doc(fan(), "users/fan-1/completedRunLog/p2"), { tournamentId: "t1", at: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(fan(), "users/fan-1/completedRunLog/p1")));
+  });
+});
+
 describe("users/{uid}/newsEmailLog — 동의 기록은 만들기만", () => {
   const entry = (extra: Record<string, unknown> = {}) => ({ on: true, at: serverTimestamp(), lang: "ko", ...extra });
   it("본인은 기록을 남기고 읽는다", async () => {
