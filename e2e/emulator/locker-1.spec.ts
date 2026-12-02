@@ -87,8 +87,8 @@ test("② 처음 온 팬 — 프로필 칸 · 배너 2곳 글자 · 프로필 �
   await expect(profile.locator("[data-banner-slot]")).toHaveCount(0);
   const side = await page.locator('[data-banner-slot="locker-side"]').boundingBox();
   expect([side?.width, side?.height]).toEqual([300, 250]);
-  // "기록이 보이지 않나요?" — PR A 에서는 숨김(대표 2026-11-30)
-  await expect(page.getByText("기록이 보이지 않나요?")).toHaveCount(0);
+  // "기록이 보이지 않나요?" — PR B: 0번 완주 · 배지 없음이면 보인다(대표 2026-11-30)
+  await expect(page.getByTestId("locker-zero-hint")).toContainText("기록이 보이지 않나요?");
   await expectNoForbiddenWords(page);
   await shot(page, "locker-first-fan-1440");
   await page.setViewportSize({ width: 390, height: 844 });

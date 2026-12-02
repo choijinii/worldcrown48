@@ -172,6 +172,8 @@ export { advanceRound } from "./advanceRound";
 
 // C-2 The Arena — Crown Card generation (roundProgress.complete → Storage PNG + doc).
 export { onChampionConfirmed } from "./onChampionConfirmed";
+// LOCKER-1 PR B — 라커룸 완주 수(같은 roundProgress 완주 순간 · 익명 계정은 안 셈).
+export { onRunCompleted } from "./onRunCompleted";
 
 // C-3 The Arena — ranking cache + anomaly detection (1h cron, asia-northeast3).
 export { scheduleRankingCache } from "./scheduleRankingCache";

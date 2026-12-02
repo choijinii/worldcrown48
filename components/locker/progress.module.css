@@ -1,0 +1,154 @@
+/* LOCKER-1 PR B — 라커룸 2칸(완주 기록 · 젬 · 배지). 흰 바탕 · 색은 토큰만 · 앰버는 글자색으로 쓰지 않는다. */
+.card {
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface-light);
+  padding: 20px 18px;
+  box-sizing: border-box;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+.mono {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-sub-light);
+}
+.count {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--color-royal);
+}
+.big {
+  font-size: 88px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--color-deep-twil);
+}
+.unit {
+  font-size: 22px;
+  font-weight: 500;
+}
+.gemBox {
+  padding: 16px;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface-soft);
+}
+.gems {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+  opacity: 0.45;
+  filter: saturate(0.6);
+}
+.gemSoon {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+.gemDesc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-sub-light);
+}
+.badgeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.none {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface-soft);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-light);
+}
+.badgeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 64px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--color-text-sub-light);
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+.badge[data-earned] {
+  opacity: 1;
+  filter: none;
+  color: var(--color-text-light);
+}
+.next {
+  border-left: 1px solid var(--color-border-soft);
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nextLine {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-light);
+}
+.nextLine img {
+  flex: none;
+  margin-top: 1px;
+}
+.extra {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-sub-light);
+}
+.bar {
+  height: 4px;
+  background: var(--color-border-soft);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-gold);
+}
+@media (max-width: 767px) {
+  .badgeRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .next {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--color-border-soft);
+    padding-top: 12px;
+  }
+  .big {
+    font-size: 64px;
+  }
+}

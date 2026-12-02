@@ -11,12 +11,15 @@ export function ProfilePill({
   initial,
   size,
   testId,
+  badge,
 }: {
   name: string;
   photo: string | null;
   initial: string;
   size: "nav" | "locker";
   testId?: string;
+  /** LOCKER-1 PR B — 라커룸 프로필에서만: 가진 것 중 가장 높은 배지 하나(작게 · 살짝 반짝임). */
+  badge?: { src: string; label: string } | null;
 }): JSX.Element {
   return (
     <span className={styles.pill} data-size={size} data-testid={testId}>
@@ -29,6 +32,13 @@ export function ProfilePill({
         )}
       </span>
       <span className={styles.name}>{name}</span>
+      {badge ? (
+        <span className={styles.badge} data-testid={testId ? `${testId}-badge` : undefined} title={badge.label}>
+          <span className={styles.halo} aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={badge.src} alt={badge.label} />
+        </span>
+      ) : null}
     </span>
   );
 }

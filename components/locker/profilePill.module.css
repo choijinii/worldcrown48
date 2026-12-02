@@ -59,3 +59,32 @@
     font-size: 17px;
   }
 }
+/* LOCKER-1 PR B — 이름 옆 배지(라커룸 프로필에서만 · 살짝 반짝임 · 움직임 줄이기면 멈춤) */
+.badge {
+  position: relative;
+  flex: none;
+  width: calc(var(--h) * 0.5);
+  height: calc(var(--h) * 0.5);
+  margin-left: -4px;
+}
+.badge img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.halo {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-gold-glow), transparent 70%);
+  animation: badge-glow 2.6s ease-in-out infinite;
+}
+@keyframes badge-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 0.9; transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo { animation: none; }
+}

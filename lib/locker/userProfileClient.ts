@@ -94,3 +94,8 @@ export async function avatarDownloadUrl(path: string | undefined): Promise<strin
     return null;
   }
 }
+
+/** 축하를 본 배지를 적는다(본인 칸 · 규칙: 아는 이름 4개 이하). */
+export async function markBadgesSeen(uid: string, seen: string[]): Promise<void> {
+  await setDoc(doc(getDb(), "users", uid), { uid, badgeSeen: Array.from(new Set(seen)).slice(0, 4), updatedAt: serverTimestamp() }, { merge: true });
+}
