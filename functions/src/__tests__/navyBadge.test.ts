@@ -28,6 +28,32 @@ describe("planNavyGrants", () => {
     expect(plan.already).toEqual(["h1"]);
     expect(plan.missingEmails).toEqual(["nobody@example.com"]);
   });
+  it("1차로 받은 테스터는 2차 명단이 더해져 다시 돌려도 '이미 받음'으로 건너뛴다(대표 12-02)", () => {
+    const accounts = [
+      { email: "worldcrown48@gmail.com", uid: "op" },
+      { email: "both.waves@example.com", uid: "bw" },
+      { email: "wave2.only@example.com", uid: "w2" },
+    ];
+    // 1차: 운영자 + 1차 명단(두 차례 모두 하는 테스터 포함)
+    const first = planNavyGrants({
+      operatorEmails: ["worldcrown48@gmail.com"],
+      allowlist: ["both.waves@example.com"],
+      accounts,
+      alreadyNavy: [],
+    });
+    expect(first.grant.map((g) => g.uid)).toEqual(["op", "bw"]);
+    expect(first.grant.find((g) => g.uid === "bw")?.source).toBe("beta");
+    // 2차: 명단에 2차 메일이 더해지고, 두 차례 테스터 메일이 한 번 더 들어와도 다시 주지 않는다
+    const second = planNavyGrants({
+      operatorEmails: ["worldcrown48@gmail.com"],
+      allowlist: ["both.waves@example.com", "wave2.only@example.com", "Both.Waves@example.com"],
+      accounts,
+      alreadyNavy: first.grant.map((g) => g.uid),
+    });
+    expect(second.grant.map((g) => g.uid)).toEqual(["w2"]);
+    expect(second.already).toEqual(["op", "bw"]);
+    expect(second.missingEmails).toEqual([]);
+  });
   it("출력용 메일 가리기", () => {
     expect(maskEmail("tester.one@example.com")).toBe("t***@example.com");
   });
