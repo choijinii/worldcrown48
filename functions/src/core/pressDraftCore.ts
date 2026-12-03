@@ -5,7 +5,8 @@
  *   ① 이번 달 쓴 금액 ≥ 한도 → AI 호출 0 · "limit" (그날 표지도 만들지 않는다 — 한도를 올리면 다시 돌릴 수 있게)
  *   ② (크론만) 그날 표지 `press_runs/{YYYY-MM-DD}_{분야}` 만들기 — 이미 있으면 "skipped_exists"(두 번 돌아도 1건)
  *   ③ AI 1번(웹 검색 max_uses 6) · pause_turn 이면 남은 검색 수로 이어 부름 — 요청마다 사용량을 달 문서에 더함
- *   ④ 응답 읽기 — 깨짐 · 잘림(max_tokens) · 검색 결과에 있던 출처 0 → 저장 0 · "error"
+ *   ④ 응답 읽기 — 기사(JSON) 대신 물으면 같은 대화에 PRESS_FOLLOW_UP 한 번만 더(대표 2026-12-03) ·
+ *      그래도 기사가 아니면 저장 0 · 이유 기록 · 깨짐 · 잘림(max_tokens) · 검색 결과에 있던 출처 0 → 저장 0 · "error"
  *   ⑤ 초안 저장(buildLocalizedArticleDraft — status 'draft' 고정 · 자동 발행 없음)
  * 한 분야의 실패는 다른 분야를 멈추지 않는다.
  */
@@ -13,13 +14,16 @@ import { buildLocalizedArticleDraft, type ArticleCategory, type ArticleDoc, type
 import { PRESS_MAX_SEARCHES, decidePressCall, pressMonthDocId, pressRequestCost } from "./pressBudget";
 import { buildPressPrompt } from "./pressPrompt";
 import type { NewsPolicyLine } from "./tioKnowledge";
-import { PressReplyError, collectSearchResults, filterSources, parsePressReply, replyText, usageOf } from "./pressReply";
+import { PressReplyError, type ParsedPressReply, collectSearchResults, filterSources, parsePressReply, replyText, usageOf } from "./pressReply";
 
 /** 크론이 도는 분야 순서. */
 export const PRESS_CATEGORIES: readonly ArticleCategory[] = ["kpop", "creator"];
 
 /** pause_turn 이어 부르기 상한(검색 6번을 다 쓰면 그 전에 끝난다). */
 const MAX_REQUESTS = 3;
+
+/** 되묻기 때 같은 대화에 한 번만 더 보내는 말 — 대표 문장 2026-12-03(글자 그대로). */
+export const PRESS_FOLLOW_UP = "확인된 사실만 쓴다. 모자라면 짧게 쓴다. 지어내지 않는다. 지금 기사를 끝낸다.";
 
 /** SDK 응답에서 필요한 것만. */
 export interface PressAiResponse {
@@ -46,8 +50,11 @@ export interface PressDeps {
   claimRun: (runId: string) => Promise<boolean>;
   monthSpentUsd: (monthId: string) => Promise<number>;
   addUsage: (monthId: string, rec: PressUsageRecord) => Promise<void>;
-  /** AI 1번. priorContent = pause_turn 이어 부르기 때 앞 응답의 content. */
-  request: (args: { prompt: string; maxUses: number; priorContent?: unknown[] }) => Promise<PressAiResponse>;
+  /**
+   * AI 1번. priorContent = 앞 응답의 content(pause_turn 이어 부르기 · 되묻기 한 번 더).
+   * followUp 이 있으면 priorContent 뒤에 사용자 말 한 줄을 더한다.
+   */
+  request: (args: { prompt: string; maxUses: number; priorContent?: unknown[]; followUp?: string }) => Promise<PressAiResponse>;
   saveDraft: (doc: Omit<ArticleDoc, "createdAt">) => Promise<void>;
   /** 4층 TIOZ 편집 방침 줄 전체(config/newsPolicy) — 외신 · 전체 줄만 고르는 일은 지시문 조립이 한다. */
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
@@ -136,25 +143,29 @@ export async function generatePressDraft(
   let searches = 0;
   let usd = 0;
   let stopReason: string | null = null;
+  const ask = async (args: { maxUses: number; priorContent?: unknown[]; followUp?: string }): Promise<PressAiResponse> => {
+    const resp = await deps.request({ prompt, ...args });
+    const usage = usageOf(resp.usage);
+    const cost = pressRequestCost(usage);
+    const rec: PressUsageRecord = {
+      usd: cost.usd,
+      searches: usage?.searches ?? PRESS_MAX_SEARCHES,
+      inputTokens: usage?.inputTokens ?? 0,
+      outputTokens: usage?.outputTokens ?? 0,
+      overLongContext: cost.overLongContext,
+      unknown: cost.unknown,
+    };
+    await deps.addUsage(month, rec);
+    if (rec.overLongContext) deps.logError(`press: ${category} — request over 100K input tokens (5x price)`, rec);
+    searches += rec.searches;
+    usd += rec.usd;
+    stopReason = resp.stopReason;
+    return resp;
+  };
   try {
     for (let i = 0; i < MAX_REQUESTS; i++) {
-      const resp = await deps.request({ prompt, maxUses: PRESS_MAX_SEARCHES - searches, priorContent: i > 0 ? [...content] : undefined });
-      const usage = usageOf(resp.usage);
-      const cost = pressRequestCost(usage);
-      const rec: PressUsageRecord = {
-        usd: cost.usd,
-        searches: usage?.searches ?? PRESS_MAX_SEARCHES,
-        inputTokens: usage?.inputTokens ?? 0,
-        outputTokens: usage?.outputTokens ?? 0,
-        overLongContext: cost.overLongContext,
-        unknown: cost.unknown,
-      };
-      await deps.addUsage(month, rec);
-      if (rec.overLongContext) deps.logError(`press: ${category} — request over 100K input tokens (5x price)`, rec);
+      const resp = await ask({ maxUses: PRESS_MAX_SEARCHES - searches, priorContent: i > 0 ? [...content] : undefined });
       content.push(...resp.content);
-      searches += rec.searches;
-      usd += rec.usd;
-      stopReason = resp.stopReason;
       if (stopReason !== "pause_turn" || searches >= PRESS_MAX_SEARCHES) break;
     }
   } catch (e) {
@@ -166,8 +177,34 @@ export async function generatePressDraft(
   try {
     if (stopReason === "max_tokens") throw new PressReplyError("reply truncated (max_tokens)");
     if (stopReason === "pause_turn") throw new PressReplyError("reply still paused after search cap");
-    const parsed = parsePressReply(replyText(content));
-    const sources = filterSources(parsed.sources, collectSearchResults(content), day);
+    let parsed: ParsedPressReply;
+    let allContent = content;
+    try {
+      parsed = parsePressReply(replyText(content));
+    } catch (first) {
+      // 기사 대신 물었다 — 같은 대화에 한 번만 더. 도구는 0 을 받지 않아 1(최소).
+      deps.logInfo(`press: ${category} — no article in reply, one follow-up`, { reason: String(first), reply: replyText(content).slice(0, 300) });
+      let again: PressAiResponse;
+      try {
+        again = await ask({ maxUses: 1, priorContent: [...content], followUp: PRESS_FOLLOW_UP });
+      } catch (e) {
+        deps.logError(`press: ${category} — AI call failed (follow-up)`, e);
+        return { outcome: "error" };
+      }
+      if (stopReason === "max_tokens") throw new PressReplyError("reply truncated (max_tokens) after follow-up");
+      try {
+        parsed = parsePressReply(replyText(again.content));
+      } catch (second) {
+        // 그날 그 분야는 초안 없이 넘어가고 이유만 기록(대표 2026-12-03). 크론 표지는 남아 그날 다시 돌지 않는다.
+        deps.logError(`press: ${category} — no article after follow-up, no draft`, {
+          reason: String(second),
+          reply: replyText(again.content).slice(0, 300),
+        });
+        return { outcome: "error" };
+      }
+      allContent = [...content, ...again.content];
+    }
+    const sources = filterSources(parsed.sources, collectSearchResults(allContent), day);
     if (sources.length === 0) throw new PressReplyError("no source from the actual search results");
 
     // ⑤ 저장 — 초안만.

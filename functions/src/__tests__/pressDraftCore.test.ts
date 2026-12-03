@@ -63,6 +63,7 @@ interface Fake {
   usage: PressUsageRecord[];
   prompts: string[];
   maxUses: number[];
+  calls: { priorContent?: unknown[]; followUp?: string }[];
   runs: Set<string>;
   errors: string[];
 }
@@ -74,6 +75,7 @@ function fake(
   const usage: PressUsageRecord[] = [];
   const prompts: string[] = [];
   const maxUses: number[] = [];
+  const calls: Fake["calls"] = [];
   const runs = new Set<string>();
   const errors: string[] = [];
   const queue = [...(opts.responses ?? [])];
@@ -93,9 +95,10 @@ function fake(
       usage.push(rec);
       spent += rec.usd;
     },
-    request: async ({ prompt, maxUses: m }) => {
+    request: async ({ prompt, maxUses: m, priorContent, followUp }) => {
       prompts.push(prompt);
       maxUses.push(m);
+      calls.push({ priorContent, followUp });
       if (opts.throwAi) throw new Error("network down");
       return queue.shift() ?? aiResponse(reply());
     },
@@ -106,7 +109,7 @@ function fake(
     logInfo: () => {},
     logError: (m) => errors.push(m),
   };
-  return { deps, saved, usage, prompts, maxUses, runs, errors };
+  return { deps, saved, usage, prompts, maxUses, calls, runs, errors };
 }
 
 describe("runDailyPress — 06:40 크론 한 번", () => {
@@ -147,12 +150,12 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
     expect(f.prompts).toHaveLength(2);
   });
 
-  it("깨진 응답이면 저장 0 · 오류 기록 · 비용은 기록(돈은 이미 썼다) · 다른 분야는 계속", async () => {
-    const f = fake({ responses: [aiResponse("JSON 아님"), aiResponse(reply())] });
+  it("깨진 응답이 한 번 더 보내도 깨지면 저장 0 · 오류 기록 · 비용은 기록(돈은 이미 썼다) · 다른 분야는 계속", async () => {
+    const f = fake({ responses: [aiResponse("JSON 아님"), aiResponse("또 JSON 아님"), aiResponse(reply())] });
     const out = await runDailyPress(f.deps);
     expect(out).toEqual({ kpop: "error", creator: "created" });
     expect(f.saved.map((d) => d.category)).toEqual(["creator"]);
-    expect(f.usage).toHaveLength(2);
+    expect(f.usage).toHaveLength(3);
     expect(f.errors.some((e) => e.includes("kpop"))).toBe(true);
   });
 
@@ -187,6 +190,42 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
     const out = await runDailyPress(f.deps);
     expect(out).toEqual({ kpop: "created", creator: "limit" });
     expect(f.prompts).toHaveLength(1);
+  });
+});
+
+describe("되묻기 — 같은 대화에 한 번만 더(대표 2026-12-03)", () => {
+  const ASK = "I can't produce the article yet. Should I search more?";
+
+  it("기사 대신 물으면 앞 답을 그대로 이어 붙여 정해진 한 줄을 보내고 · 그 답이 기사면 저장", async () => {
+    const first = aiResponse(ASK, { usage: { input_tokens: 35_000, output_tokens: 900, server_tool_use: { web_search_requests: 2 } } });
+    const f = fake({ responses: [first, aiResponse(reply(), { usage: { input_tokens: 38_000, output_tokens: 3_000, server_tool_use: { web_search_requests: 0 } } })] });
+    const r = await generatePressDraft("kpop", f.deps, { claim: true });
+    expect(r.outcome).toBe("created");
+    expect(f.saved).toHaveLength(1);
+    expect(f.calls).toHaveLength(2);
+    expect(f.calls[0].followUp).toBeUndefined();
+    expect(f.calls[1].followUp).toBe("확인된 사실만 쓴다. 모자라면 짧게 쓴다. 지어내지 않는다. 지금 기사를 끝낸다.");
+    expect(f.calls[1].priorContent).toEqual(first.content);
+    // 도구는 0 을 받지 않는다 — 더 찾지 않게 1 이 최소
+    expect(f.maxUses[1]).toBe(1);
+    expect(f.usage).toHaveLength(2);
+    expect(f.saved[0].evidence.stats[0]).toEqual({ label: "웹 검색", value: "2" });
+  });
+
+  it("두 번째도 기사가 아니면 세 번째는 없다 · 저장 0 · 이유를 기록 · 그날 표지는 남아 다시 돌지 않는다", async () => {
+    const f = fake({ responses: [aiResponse(ASK), aiResponse("Still need more sources.")] });
+    const r = await generatePressDraft("kpop", f.deps, { claim: true });
+    expect(r.outcome).toBe("error");
+    expect(f.calls).toHaveLength(2);
+    expect(f.saved).toHaveLength(0);
+    expect(f.errors.some((e) => e.includes("kpop") && e.includes("no article after follow-up"))).toBe(true);
+    expect(f.runs.has("2026-11-27_kpop")).toBe(true);
+  });
+
+  it("기사(JSON)인데 출처가 없을 때는 한 번 더 보내지 않는다(되묻기만 고친다)", async () => {
+    const f = fake({ responses: [aiResponse(reply({ sources: [{ outlet: "X", title: "x", url: "https://made-up.example/x" }] }))] });
+    expect((await generatePressDraft("kpop", f.deps)).outcome).toBe("error");
+    expect(f.calls).toHaveLength(1);
   });
 });
 
