@@ -39,6 +39,8 @@ interface ShareMenuProps {
   category?: string;
   /** 판(회차) 열쇠 (EVENT_SPEC v1.2 ⑩) — 공유·저장이 **어느 판의** 카드에서 나왔는지 묶는다. */
   matchSessionId?: string;
+  /** LOCKER-1 PR C — 크라운 카드 창 밖(라커룸 크게 보는 창)에서 열 때 늘 보이게. 기본은 부모 data-crown="menu" 가 켠다. */
+  standalone?: boolean;
 }
 
 function strings(lang: "ko" | "en") {
@@ -67,7 +69,7 @@ function strings(lang: "ko" | "en") {
   };
 }
 
-export function ShareMenu({ data, onBack, tournamentId, initialFmt = "story", canSave = true, category, matchSessionId }: ShareMenuProps): JSX.Element {
+export function ShareMenu({ data, onBack, tournamentId, initialFmt = "story", canSave = true, category, matchSessionId, standalone = false }: ShareMenuProps): JSX.Element {
   const { lang } = useI18n();
   const t = strings(lang === "ko" ? "ko" : "en");
   const [fmt, setFmt] = useState<FormatKey>(initialFmt);
@@ -141,7 +143,7 @@ export function ShareMenu({ data, onBack, tournamentId, initialFmt = "story", ca
   };
 
   return (
-    <div className={styles.shareMenu}>
+    <div className={standalone ? `${styles.shareMenu} ${styles.shareMenuStandalone}` : styles.shareMenu} data-testid="share-menu">
       <div className={styles.smTop}>
         <button type="button" className={styles.smBack} onClick={onBack} aria-label={t.back}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

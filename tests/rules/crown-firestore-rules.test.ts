@@ -21,7 +21,7 @@ import {
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where } from "firebase/firestore";
+import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, where } from "firebase/firestore";
 
 const VOTER = "voter-uid";
 const OTHER = "other-uid";
@@ -118,6 +118,14 @@ describe("crown_cards — 내 카드 목록(LOCKER-1 PR C)", () => {
     await seed();
     const db = testEnv.authenticatedContext(VOTER).firestore();
     await assertFails(getDocs(query(collection(db, "crown_cards"), limit(5))));
+  });
+
+  it("내 카드 수 세기(같은 조건 count)는 허용 · 남의 카드 수는 거절", async () => {
+    await seed();
+    const db = testEnv.authenticatedContext(VOTER).firestore();
+    const n = await assertSucceeds(getCountFromServer(query(collection(db, "crown_cards"), where("voterUid", "==", VOTER))));
+    expect(n.data().count).toBe(2);
+    await assertFails(getCountFromServer(query(collection(db, "crown_cards"), where("voterUid", "==", OTHER))));
   });
 
   it("로그인하지 않으면 내 카드 목록도 거절", async () => {

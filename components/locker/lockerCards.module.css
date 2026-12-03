@@ -1,0 +1,305 @@
+/* LOCKER-1 PR C — 내 크라운 카드 줄 · 크게 보는 창 (시안 Pre-launch 2a · view 창). 색은 토큰만. */
+.box {
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 36px;
+}
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text-light);
+}
+.count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-sub-light);
+}
+.rail {
+  position: relative;
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-surface-light);
+  color: var(--color-royal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.arrow:hover {
+  border-color: var(--color-royal);
+}
+.prev {
+  left: -6px;
+}
+.next {
+  right: -6px;
+}
+.scroller {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 2px;
+  padding: 4px 2px 12px;
+  scrollbar-width: thin;
+}
+.item {
+  flex: 0 0 calc((100% - 48px) / 5);
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-border);
+  overflow: hidden;
+  background: var(--color-bg-deep);
+  cursor: pointer;
+}
+.card:focus-visible {
+  outline: 2px solid var(--color-royal);
+  outline-offset: 2px;
+}
+.cardImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg-deep) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 60%, transparent);
+  display: flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+}
+.foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 10px 8px;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--color-bg-deep) 90%, transparent), transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: left;
+}
+.empty {
+  border: 1px dashed var(--color-border-light);
+  border-radius: var(--radius-border);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.emptyIcon {
+  width: 48px;
+  height: 48px;
+  opacity: 0.5;
+}
+.emptyText {
+  margin: 0;
+  max-width: 260px;
+  font-size: 15px;
+  color: var(--color-text-sub-light);
+}
+.gold {
+  height: 44px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-border);
+  background: var(--color-gold);
+  color: var(--color-deep-twil);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.gold:hover {
+  background: var(--color-gold-hover);
+}
+
+/* 크게 보는 창 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: color-mix(in srgb, var(--color-bg-deep) 86%, transparent);
+  overflow-y: auto;
+}
+.dialog {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  box-sizing: border-box;
+  color: var(--color-text);
+}
+.dlgTop {
+  width: min(520px, 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pos {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+.close {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.dlgArrow {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 40%, transparent);
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.dlgArrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.big {
+  height: min(560px, 62vh);
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-border);
+  overflow: hidden;
+  background: var(--color-bg-deep);
+}
+.bigImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.metaChip {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 60%, transparent);
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-gold);
+}
+.shareBtn {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 22px;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-border);
+  background: var(--color-gold);
+  color: var(--color-deep-twil);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shareBtn:hover {
+  background: var(--color-gold-hover);
+  border-color: var(--color-gold-hover);
+}
+.sharePanel {
+  width: min(520px, 100%);
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--color-bg-default);
+  border: 1px solid var(--color-border-gold);
+  border-radius: var(--radius-border);
+}
+
+@media (max-width: 767px) {
+  .item {
+    flex-basis: calc((100% - 24px) / 2.3);
+  }
+  .arrow {
+    display: none;
+  }
+  .stage {
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+  }
+  .big {
+    height: auto;
+    width: min(100%, 62vh * 0.8);
+    flex: 1 1 auto;
+  }
+}

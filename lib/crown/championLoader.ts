@@ -71,7 +71,11 @@ function initialOf(name: string): string {
  * (crownCardName, 없으면 한글). `displayName` = 카드 바깥 문구("Your Crown is …"·공유 문구)에
  * 쓰는 화면 언어의 이름(localizedName).
  */
-export function toCrownData(champion: Contestant, tournament: Tournament, lang: Lang): CrownData {
+export function toCrownData(
+  champion: Pick<Contestant, "name" | "nameI18n" | "media">,
+  tournament: Pick<Tournament, "id" | "title" | "campaignSlug">,
+  lang: Lang,
+): CrownData {
   const cardName = crownCardName(champion);
   return {
     initial: initialOf(cardName),

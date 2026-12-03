@@ -1,0 +1,83 @@
+/* LOCKER-1 PR C — 3칸 관심 카테고리 뉴스 한 줄(시안 2a). 색은 토큰만. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item {
+  display: flex;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  color: inherit;
+  text-decoration: none;
+}
+.item:hover .title {
+  text-decoration: underline;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cat {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--color-text-sub-light);
+}
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-text-light);
+  overflow-wrap: anywhere;
+}
+.when {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-text-sub-light);
+}
+.thumb {
+  width: 96px;
+  height: 72px;
+  flex: none;
+  border-radius: var(--radius-border);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-light);
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.thumbIcon {
+  width: 28px;
+  height: 28px;
+  opacity: 0.5;
+}
+.empty {
+  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+.emptyIcon {
+  width: 40px;
+  height: 40px;
+  opacity: 0.5;
+}
+.emptyTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-light);
+}
+.emptyBody {
+  font-size: 13px;
+  color: var(--color-text-sub-light);
+}
