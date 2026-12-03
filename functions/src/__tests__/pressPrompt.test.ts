@@ -10,7 +10,8 @@ import {
   buildPressPrompt,
 } from "../core/pressPrompt";
 import { PRESS_PHOTO_KEYWORDS } from "../_news/articleDoc";
-import { FORBIDDEN_WAR_WORDS } from "../core/newsPrompts";
+import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS, TIO_KIND_SKILLS, TIO_LAYER_LIMITS, type NewsPolicyLine } from "../core/tioKnowledge";
+import { PRESS_KIND_SKILL } from "../core/pressChapter";
 
 const KICK_V01_SECTION4 = [
   "사실(누가 · 무엇 · 언제 · 몇 위)만 가져오고, 남의 문장 · 표현 · 구성은 옮기지 않는다.",
@@ -29,7 +30,7 @@ describe("PRESS_WRITING_RULES", () => {
 });
 
 describe("buildPressPrompt", () => {
-  const p = buildPressPrompt({ category: "kpop", todayKst: "2026-11-27" });
+  const p = buildPressPrompt({ category: "kpop", todayKst: "2026-11-27", policyLines: [] });
 
   it("쓰기 규칙 · 기사 뼈대(훅 · 사실 · 끝 한 줄) · 최근 24시간 · 오늘 날짜", () => {
     expect(p).toContain(PRESS_WRITING_RULES);
@@ -40,7 +41,7 @@ describe("buildPressPrompt", () => {
   });
 
   it("금지 낱말(LANGUAGE.md) + 전투 은유 금지어를 모두 적는다", () => {
-    for (const w of ["표", "투표", "참가자", "후보자", "48명", "FIFA", ...FORBIDDEN_WAR_WORDS]) {
+    for (const w of ["표", "투표", "참가자", "후보자", "48명", "FIFA", ...FORBIDDEN_WAR_WORDS, ...EXTRA_WAR_WORDS]) {
       expect(p).toContain(w);
     }
   });
@@ -49,7 +50,7 @@ describe("buildPressPrompt", () => {
     for (const k of PRESS_PHOTO_KEYWORDS.kpop) expect(p).toContain(`${k}(`);
     expect(p).not.toContain("revenue");
     expect(p).toMatch(/하나만/);
-    const c = buildPressPrompt({ category: "creator", todayKst: "2026-11-27" });
+    const c = buildPressPrompt({ category: "creator", todayKst: "2026-11-27", policyLines: [] });
     for (const k of PRESS_PHOTO_KEYWORDS.creator) expect(c).toContain(`${k}(`);
     expect(c).not.toContain("reverse-run");
   });
@@ -58,12 +59,12 @@ describe("buildPressPrompt", () => {
     const rule =
       "열애 · 결혼 · 이혼 · 건강 · 가족 같은 사생활 소식은 기사의 주제로 고르지 않는다. 음악 · 활동 · 기록 · 사업 소식을 주제로 고른다. 다만 그런 기사 안에서, 본인이 공개 발표한 사실을 배경 설명으로 한두 문장 언급하는 것은 된다.";
     expect(p).toContain(rule);
-    expect(buildPressPrompt({ category: "creator", todayKst: "2026-11-27" })).toContain(rule);
+    expect(buildPressPrompt({ category: "creator", todayKst: "2026-11-27", policyLines: [] })).toContain(rule);
   });
 
   it("키워드마다 뜻(킥 v0.2 키워드 폴더 표)을 붙이고 · 기사 중심 소식과 맞을 때만 고르게 한다", () => {
     for (const cat of ["kpop", "creator"] as const) {
-      const q = buildPressPrompt({ category: cat, todayKst: "2026-11-27" });
+      const q = buildPressPrompt({ category: cat, todayKst: "2026-11-27", policyLines: [] });
       for (const k of PRESS_PHOTO_KEYWORDS[cat]) {
         expect(PRESS_KEYWORD_MEANING[k], `${k} 뜻 없음`).toBeTruthy();
         expect(q).toContain(`${k}(${PRESS_KEYWORD_MEANING[k]})`);
@@ -84,6 +85,7 @@ describe("buildPressPrompt", () => {
     const r = buildPressPrompt({
       category: "creator",
       todayKst: "2026-11-27",
+      policyLines: [],
       rewrite: {
         oldTitle: "옛 제목",
         oldText: "옛 본문 한 줄",
@@ -102,10 +104,11 @@ describe("buildPressPrompt", () => {
 describe("buildPressPrompt — 길이 1,500자 · 7~8단락(PR 2a)", () => {
   const NO_FABRICATION =
     "사실이 모자라면 짧게 써도 된다. 길이를 채우려고 같은 말을 되풀이하거나 확인 안 된 내용을 지어내지 않는다.";
-  const daily = buildPressPrompt({ category: "kpop", todayKst: "2026-11-28" });
+  const daily = buildPressPrompt({ category: "kpop", todayKst: "2026-11-28", policyLines: [] });
   const rewrite = buildPressPrompt({
     category: "creator",
     todayKst: "2026-11-28",
+    policyLines: [],
     rewrite: { oldTitle: "옛", oldText: "옛 본문", oldSources: [], note: "더 길게" },
   });
 
@@ -127,5 +130,56 @@ describe("buildPressPrompt — 길이 1,500자 · 7~8단락(PR 2a)", () => {
 
   it("쓰기 한도 = 16,000 토큰(세 언어가 잘리지 않게)", () => {
     expect(PRESS_MAX_TOKENS).toBe(16_000);
+  });
+});
+
+// ── PRESS-1 PR 2-1 — 지식 층 연결(추가지시1 §2-4 · 2-5) · 단락 길이(대표 2026-12-01) ──────────
+describe("buildPressPrompt — TIO 기본 지식 층(PR 2-1)", () => {
+  const policy: NewsPolicyLine[] = [
+    { text: "외신에만 쓰는 줄", reason: "r", addedAt: "2026-12-01", kinds: ["press"] },
+    { text: "모든 기사 줄", reason: "r", addedAt: "2026-12-01" },
+    { text: "개막에만 쓰는 줄", reason: "r", addedAt: "2026-12-01", kinds: ["open"] },
+  ];
+  const p = buildPressPrompt({ category: "kpop", todayKst: "2026-12-01", policyLines: policy });
+
+  it("1층 사실표 → 2층 문체 → 3층 외신 장 → 4층 편집 방침 → 출력 모양 순서", () => {
+    const order = ["[1층", "[2층", "[3층 · 외신 종합]", "[4층", '"photoKeyword": string'].map((m) => p.indexOf(m));
+    for (const i of order) expect(i).toBeGreaterThanOrEqual(0);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("3층 외신 장 = TIO_KIND_SKILLS.press · 상한 3,000자 안", () => {
+    expect(TIO_KIND_SKILLS.press).toBe(PRESS_KIND_SKILL);
+    expect(PRESS_KIND_SKILL.length).toBeLessThanOrEqual(TIO_LAYER_LIMITS.kind);
+    expect(PRESS_KIND_SKILL).toContain(PRESS_WRITING_RULES);
+    expect(PRESS_KIND_SKILL).toContain(PRESS_LENGTH_RULE);
+  });
+
+  it("단락 길이 한 줄(대표 2026-12-01) · '짧게 써도 된다' 문장은 그대로", () => {
+    expect(PRESS_LENGTH_RULE).toContain("단락마다 한국어 180~250자.");
+    expect(p).toContain("단락마다 한국어 180~250자.");
+    expect(p).toContain("사실이 모자라면 짧게 써도 된다. 길이를 채우려고 같은 말을 되풀이하거나 확인 안 된 내용을 지어내지 않는다.");
+  });
+
+  it("편집 방침 — 외신 줄 · 전체 줄은 들어가고 개막 줄은 빠진다", () => {
+    expect(p).toContain("- 외신에만 쓰는 줄");
+    expect(p).toContain("- 모든 기사 줄");
+    expect(p).not.toContain("개막에만 쓰는 줄");
+  });
+
+  it("전투 은유 '전쟁'(EXTRA_WAR_WORDS)도 외신 금지 낱말에", () => {
+    expect(p).toContain("전쟁");
+  });
+
+  it("키워드 목록 없는 새 분야 — 라벨은 카테고리 이름 · 키워드는 default 만", () => {
+    const q = buildPressPrompt({ category: "kdrama", categoryLabel: "K-DRAMA(케이드라마)", todayKst: "2026-12-01", policyLines: [] });
+    expect(q).toContain("분야: K-DRAMA(케이드라마)");
+    expect(q).toContain("default(");
+    expect(q).not.toContain("comeback(");
+  });
+
+  it("라벨을 안 주면 kpop · creator 는 지금 글자 · 그 밖은 id 대문자", () => {
+    expect(p).toContain("분야: K-POP(케이팝 가수 · 그룹 · 음악 산업)");
+    expect(buildPressPrompt({ category: "kdrama", todayKst: "2026-12-01", policyLines: [] })).toContain("분야: KDRAMA");
   });
 });

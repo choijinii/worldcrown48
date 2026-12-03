@@ -5,14 +5,15 @@
 import { describe, expect, it } from "vitest";
 import {
   ARTICLE_ORIGINS,
-  ARTICLE_CATEGORIES,
   PRESS_PHOTO_KEYWORDS,
   PRESS_REWRITE_MAX,
   buildLocalizedArticleDraft,
   canTransition,
   isDraftOnlyOrigin,
+  isValidArticleCategory,
   isValidArticlePhoto,
   normalizePhotoKeyword,
+  pressKeywordsFor,
   type LocalizedArticleDraftInput,
   type PressFields,
 } from "../news/articleDoc";
@@ -45,8 +46,13 @@ describe("상수", () => {
   it("새 출처 cron_press 가 끝에 더해지고 옛 5개는 그대로(NEWS-3 이 그 뒤에 셋을 더함)", () => {
     expect(ARTICLE_ORIGINS.slice(0, 6)).toEqual(["event_open", "event_champion", "cron_weekly", "manual_ai", "manual_blank", "cron_press"]);
   });
-  it("분야 = kpop · creator", () => {
-    expect(ARTICLE_CATEGORIES).toEqual(["kpop", "creator"]);
+  it("분야 = 카테고리 id 소문자(PR 2-1 · 결정 A · F — 새 분야가 열리면 코드 고치지 않고 늘어남)", () => {
+    for (const ok of ["kpop", "creator", "kdrama", "e-sports", "anime-webtoon"]) expect(isValidArticleCategory(ok), ok).toBe(true);
+    for (const bad of ["KPOP", "", " kpop", "a b", "-x", "x".repeat(41), 3, null]) expect(isValidArticleCategory(bad), String(bad)).toBe(false);
+  });
+  it("키워드 목록이 없는 분야 → default 만", () => {
+    expect(pressKeywordsFor("kdrama")).toEqual(["default"]);
+    expect(pressKeywordsFor("kpop")).toBe(PRESS_PHOTO_KEYWORDS.kpop);
   });
   it("키워드 목록(지시서 3-4 · 킥 v0.2 결정 2)", () => {
     expect(PRESS_PHOTO_KEYWORDS.kpop).toEqual([
@@ -71,6 +77,10 @@ describe("normalizePhotoKeyword", () => {
     expect(normalizePhotoKeyword("kpop", "record")).toBe("default");
     expect(normalizePhotoKeyword("creator", "")).toBe("default");
     expect(normalizePhotoKeyword("creator", 42)).toBe("default");
+  });
+  it("키워드 목록이 없는 분야 → 늘 default", () => {
+    expect(normalizePhotoKeyword("kdrama", "chart")).toBe("default");
+    expect(normalizePhotoKeyword("kdrama", "default")).toBe("default");
   });
 });
 
@@ -129,8 +139,16 @@ describe("buildLocalizedArticleDraft — 외신 종합", () => {
     }
   });
 
-  it("분야가 목록 밖이면 거절", () => {
-    expect(() => buildLocalizedArticleDraft(input({ press: press({ category: "drama" as never }) }))).toThrow();
+  it("새 분야(카테고리 id) 도 받는다 · 사진 키워드는 default", () => {
+    const doc = buildLocalizedArticleDraft(input({ press: press({ category: "kdrama", photoKeyword: "chart" }) }));
+    expect(doc.category).toBe("kdrama");
+    expect(doc.photoKeyword).toBe("default");
+  });
+
+  it("분야 모양이 틀리면 거절(대문자 · 빈 글자 · 띄어쓰기)", () => {
+    for (const c of ["KPOP", "", "k pop"]) {
+      expect(() => buildLocalizedArticleDraft(input({ press: press({ category: c }) })), c).toThrow();
+    }
   });
 
   it("출처 한 줄이라도 모양이 틀리면 거절(주소 http(s) · 매체 · 제목 · 날짜)", () => {

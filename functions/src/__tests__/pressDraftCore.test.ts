@@ -12,6 +12,7 @@ import {
   type PressUsageRecord,
 } from "../core/pressDraftCore";
 import type { ArticleDoc } from "../_news/articleDoc";
+import type { NewsPolicyLine } from "../core/tioKnowledge";
 
 const NOW = Date.parse("2026-11-27T06:40:00+09:00");
 
@@ -66,7 +67,9 @@ interface Fake {
   errors: string[];
 }
 
-function fake(opts: { responses?: PressAiResponse[]; spent?: number; limit?: number; throwAi?: boolean } = {}): Fake {
+function fake(
+  opts: { responses?: PressAiResponse[]; spent?: number; limit?: number; throwAi?: boolean; policy?: NewsPolicyLine[] } = {},
+): Fake {
   const saved: Fake["saved"] = [];
   const usage: PressUsageRecord[] = [];
   const prompts: string[] = [];
@@ -99,6 +102,7 @@ function fake(opts: { responses?: PressAiResponse[]; spent?: number; limit?: num
     saveDraft: async (doc) => {
       saved.push(doc);
     },
+    loadPolicyLines: async () => opts.policy ?? [],
     logInfo: () => {},
     logError: (m) => errors.push(m),
   };
@@ -195,7 +199,7 @@ describe("pause_turn 이어 부르기", () => {
       ],
     });
     const r = await generatePressDraft("kpop", f.deps);
-    expect(r).toBe("created");
+    expect(r.outcome).toBe("created");
     expect(f.maxUses).toEqual([6, 2]);
     expect(f.usage.map((u) => u.searches)).toEqual([4, 2]);
   });
@@ -213,7 +217,8 @@ describe("다시 쓰기(PR 2 콜러블이 쓰는 길)", () => {
     const r = await generatePressDraft("creator", f.deps, {
       rewrite: { of: "20261127-aaaaaa", count: 1, note: "숫자를 더", oldTitle: "옛", oldText: "옛 본문", oldSources: [] },
     });
-    expect(r).toBe("created");
+    expect(r.outcome).toBe("created");
+    expect(r.slug).toBe(f.saved[0].slug);
     expect(f.runs.size).toBe(0);
     expect(f.prompts[0]).toContain("숫자를 더");
     expect(f.saved[0].rewriteCount).toBe(1);
@@ -256,5 +261,47 @@ describe("runDailyPress — 7~8단락 기사(PR 2a)", () => {
       expect(d.body[l]).toHaveLength(9);
       expect(d.body[l][8]).toEqual({ type: "closer", text: `${l} 끝` });
     }
+  });
+});
+
+// ── PRESS-1 PR 2-1 — 손 생성 · 편집 방침 · 새 분야 ──────────────────────────────
+describe("generatePressDraft — 손 생성(PR 2-1 · 결정 F)", () => {
+  it("표지를 쓰지 않는다 — 같은 날 크론 초안이 있어도 또 만든다 · slug 를 돌려준다", async () => {
+    const f = fake();
+    await runDailyPress(f.deps);
+    const r = await generatePressDraft("kpop", f.deps);
+    expect(r.outcome).toBe("created");
+    expect(f.saved.filter((d) => d.category === "kpop")).toHaveLength(2);
+    expect(r.slug).toBe(f.saved[f.saved.length - 1].slug);
+  });
+
+  it("편집 방침 — 외신 줄 · 전체 줄은 지시문에 · 개막 줄은 빠진다", async () => {
+    const f = fake({
+      policy: [
+        { text: "외신 줄", reason: "r", addedAt: "2026-12-01", kinds: ["press"] },
+        { text: "전체 줄", reason: "r", addedAt: "2026-12-01" },
+        { text: "개막 줄", reason: "r", addedAt: "2026-12-01", kinds: ["open"] },
+      ],
+    });
+    await generatePressDraft("kpop", f.deps);
+    expect(f.prompts[0]).toContain("- 외신 줄");
+    expect(f.prompts[0]).toContain("- 전체 줄");
+    expect(f.prompts[0]).not.toContain("개막 줄");
+  });
+
+  it("새 분야 — 라벨이 지시문에 · 사진 키워드는 default 로 저장", async () => {
+    const f = fake();
+    const r = await generatePressDraft("kdrama", f.deps, { label: "K-DRAMA(케이드라마)" });
+    expect(r.outcome).toBe("created");
+    expect(f.prompts[0]).toContain("분야: K-DRAMA(케이드라마)");
+    expect(f.saved[0].category).toBe("kdrama");
+    expect(f.saved[0].photoKeyword).toBe("default");
+  });
+
+  it("한도면 AI 0 · slug 없음", async () => {
+    const f = fake({ spent: 15 });
+    const r = await generatePressDraft("kpop", f.deps);
+    expect(r).toEqual({ outcome: "limit" });
+    expect(f.prompts).toHaveLength(0);
   });
 });

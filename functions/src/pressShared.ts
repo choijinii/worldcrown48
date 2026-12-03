@@ -1,6 +1,6 @@
 /**
  * pressShared — TIO 외신 초안(PRESS-1)의 SDK · Firestore 어댑터. 판단은 core/pressDraftCore · pressBudget 에 있다.
- * 크론(schedulePressDrafts)과 PR 2 의 [다시 쓰기] 콜러블이 같은 deps 를 쓴다.
+ * 크론(schedulePressDrafts)과 뉴스데스크 콜러블(pressDesk.ts — 손 생성 · 다시 쓰기)이 같은 deps 를 쓴다.
  *
  *   press_usage/{YYYY-MM}           달마다 쓴 금액 · 검색 수 · 토큰(문서 id = 기간 · 정리 크론 없음)
  *   press_runs/{YYYY-MM-DD}_{분야}  그날 표지 — create() 가 두 번째 실행을 막는다
@@ -14,7 +14,7 @@ import { PRESS_MODEL, PRESS_THINKING } from "./core/models";
 import { resolvePressMonthlyLimit } from "./core/pressBudget";
 import type { PressDeps } from "./core/pressDraftCore";
 import { PRESS_MAX_TOKENS } from "./core/pressPrompt";
-import { newNewsSlug, writeNewsDraft } from "./newsShared";
+import { loadNewsPolicyLines, newNewsSlug, writeNewsDraft } from "./newsShared";
 
 export const PRESS_USAGE_COLLECTION = "press_usage";
 export const PRESS_RUNS_COLLECTION = "press_runs";
@@ -75,6 +75,7 @@ export function makePressDeps(apiKey: string): PressDeps {
       return { content: resp.content as unknown[], usage: resp.usage, stopReason: resp.stop_reason };
     },
     saveDraft: (doc) => writeNewsDraft(doc),
+    loadPolicyLines: () => loadNewsPolicyLines(),
     logInfo: (m, data) => logger.info(m, data ?? {}),
     logError: (m, e) => logger.error(m, e),
   };

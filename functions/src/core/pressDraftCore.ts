@@ -12,6 +12,7 @@
 import { buildLocalizedArticleDraft, type ArticleCategory, type ArticleDoc, type ArticleSource } from "../_news/articleDoc";
 import { PRESS_MAX_SEARCHES, decidePressCall, pressMonthDocId, pressRequestCost } from "./pressBudget";
 import { buildPressPrompt } from "./pressPrompt";
+import type { NewsPolicyLine } from "./tioKnowledge";
 import { PressReplyError, collectSearchResults, filterSources, parsePressReply, replyText, usageOf } from "./pressReply";
 
 /** 크론이 도는 분야 순서. */
@@ -48,11 +49,19 @@ export interface PressDeps {
   /** AI 1번. priorContent = pause_turn 이어 부르기 때 앞 응답의 content. */
   request: (args: { prompt: string; maxUses: number; priorContent?: unknown[] }) => Promise<PressAiResponse>;
   saveDraft: (doc: Omit<ArticleDoc, "createdAt">) => Promise<void>;
+  /** 4층 TIOZ 편집 방침 줄 전체(config/newsPolicy) — 외신 · 전체 줄만 고르는 일은 지시문 조립이 한다. */
+  loadPolicyLines: () => Promise<NewsPolicyLine[]>;
   logInfo: (m: string, data?: Record<string, unknown>) => void;
   logError: (m: string, e?: unknown) => void;
 }
 
 export type PressOutcome = "created" | "skipped_exists" | "limit" | "error";
+
+/** 초안 1건 결과 — 만들었으면 slug(뉴스데스크가 바로 그 초안을 연다). */
+export interface PressResult {
+  outcome: PressOutcome;
+  slug?: string;
+}
 
 export interface PressRewrite {
   of: string;
@@ -87,12 +96,15 @@ export function pressDraftsEnabled(env: Readonly<Record<string, string | undefin
   return true;
 }
 
-/** 분야 하나의 초안. 크론은 claim 을 켜고, 다시 쓰기(PR 2)는 rewrite 를 넘긴다. */
+/**
+ * 분야 하나의 초안. 크론은 claim 을 켠다. 뉴스데스크 손 생성 · 다시 쓰기(PR 2-1)는 claim 없이 — 같은 날 있어도 만든다
+ * (한도는 같이 셈). label = 지시문 "분야:" 글자(새 분야는 카테고리 이름 · 없으면 pressCategoryLabel).
+ */
 export async function generatePressDraft(
   category: ArticleCategory,
   deps: PressDeps,
-  opts: { claim?: boolean; rewrite?: PressRewrite } = {},
-): Promise<PressOutcome> {
+  opts: { claim?: boolean; rewrite?: PressRewrite; label?: string } = {},
+): Promise<PressResult> {
   const now = deps.now();
   const day = kstDayFmt.format(new Date(now));
   const month = pressMonthDocId(now);
@@ -100,18 +112,20 @@ export async function generatePressDraft(
   // ① 한도 — 호출 전에.
   if (decidePressCall(await deps.monthSpentUsd(month), deps.limitUsd).status === "limit_reached") {
     deps.logInfo(`press: ${category} — monthly limit reached, no AI call`, { month, limitUsd: deps.limitUsd });
-    return "limit";
+    return { outcome: "limit" };
   }
 
   // ② 그날 표지(크론만).
   if (opts.claim && !(await deps.claimRun(`${day}_${category}`))) {
     deps.logInfo(`press: ${category} — draft already made today, skip`, { day });
-    return "skipped_exists";
+    return { outcome: "skipped_exists" };
   }
 
   const prompt = buildPressPrompt({
     category,
+    categoryLabel: opts.label,
     todayKst: day,
+    policyLines: await deps.loadPolicyLines(),
     rewrite: opts.rewrite
       ? { oldTitle: opts.rewrite.oldTitle, oldText: opts.rewrite.oldText, oldSources: opts.rewrite.oldSources, note: opts.rewrite.note }
       : undefined,
@@ -145,7 +159,7 @@ export async function generatePressDraft(
     }
   } catch (e) {
     deps.logError(`press: ${category} — AI call failed`, e);
-    return "error";
+    return { outcome: "error" };
   }
 
   // ④ 읽기.
@@ -182,10 +196,10 @@ export async function generatePressDraft(
     });
     await deps.saveDraft(draft);
     deps.logInfo(`press: ${category} — draft ${draft.slug}`, { searches, usd, sources: sources.length });
-    return "created";
+    return { outcome: "created", slug: draft.slug };
   } catch (e) {
     deps.logError(`press: ${category} — reply rejected, nothing saved`, e);
-    return "error";
+    return { outcome: "error" };
   }
 }
 
@@ -194,7 +208,7 @@ export async function runDailyPress(deps: PressDeps): Promise<Record<ArticleCate
   const out = {} as Record<ArticleCategory, PressOutcome>;
   for (const c of PRESS_CATEGORIES) {
     try {
-      out[c] = await generatePressDraft(c, deps, { claim: true });
+      out[c] = (await generatePressDraft(c, deps, { claim: true })).outcome;
     } catch (e) {
       deps.logError(`press: ${c} — unexpected failure`, e);
       out[c] = "error";
