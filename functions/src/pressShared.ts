@@ -61,9 +61,11 @@ export function makePressDeps(apiKey: string): PressDeps {
         );
       logger.info("press usage", { model: PRESS_MODEL, month, ...rec });
     },
-    request: async ({ prompt, maxUses, priorContent }) => {
+    request: async ({ prompt, maxUses, priorContent, followUp }) => {
       const messages: Anthropic.MessageParam[] = [{ role: "user", content: prompt }];
       if (priorContent) messages.push({ role: "assistant", content: priorContent as Anthropic.ContentBlockParam[] });
+      // 되묻기 한 번 더(대표 2026-12-03) — 앞 답 뒤에 사용자 말 한 줄.
+      if (followUp) messages.push({ role: "user", content: followUp });
       const resp = await anthropic.messages.create({
         model: PRESS_MODEL,
         max_tokens: PRESS_MAX_TOKENS,

@@ -23,6 +23,29 @@ const KICK_V01_SECTION4 = [
   "월크48 낱말 규칙 · 기사 뼈대(1절 11 · 12) 그대로.",
 ];
 
+/** 대표 결정 2026-12-03 — 되묻기 고침 네 줄(글자 그대로). */
+const NO_ASK_LINES = [
+  "소식이 모자라면 검색어를 바꿔 더 찾는다. 최근 24시간 → 최근 7일 → 가장 최근의 큰 소식 순서로 넓힌다.",
+  "찾은 사실(이름 · 곡명 · 숫자)을 검색어로 한 번 더 검색해 배경과 맥락을 더 찾는다.",
+  "확인된 사실은 구체적으로 쓴다(이름 · 날짜 · 숫자 · 곡명 · 순위). 조심하는 것은 확인 안 된 내용뿐이다. 확인된 내용을 줄이지 않는다. 이 일은 자동으로 돈다. 사람에게 묻지 않고 찾은 사실로 기사를 끝낸다.",
+  "기사 뼈대 = 앞 훅(lead) → 가운데 사실(paragraph) → 배경 → 킥(마지막 paragraph — 반전 · 콜백 · 의외의 강조 중 하나) → 끝 한 줄(closer).",
+];
+
+describe("되묻기 고침(대표 2026-12-03)", () => {
+  it("3층 외신 장에 네 줄을 글자 그대로 · 옛 뼈대 줄은 없다", () => {
+    for (const line of NO_ASK_LINES) expect(PRESS_KIND_SKILL).toContain(line);
+    expect(PRESS_KIND_SKILL).not.toContain("기사 뼈대 = 앞 훅(lead) · 가운데 사실(paragraph) · 끝 한 줄(closer).");
+    expect(PRESS_KIND_SKILL.length).toBeLessThanOrEqual(TIO_LAYER_LIMITS.kind);
+  });
+
+  it("조립된 지시문(매일 · 다시 쓰기)에도 네 줄이 있다", () => {
+    for (const rewrite of [undefined, { oldTitle: "옛", oldText: "옛 본문", oldSources: [], note: "더 길게" }]) {
+      const p = buildPressPrompt({ category: "kpop", todayKst: "2026-12-04", policyLines: [], rewrite });
+      for (const line of NO_ASK_LINES) expect(p).toContain(line);
+    }
+  });
+});
+
 describe("PRESS_WRITING_RULES", () => {
   it("킥 v0.1 4절 일곱 줄을 글자 그대로 담는다", () => {
     for (const line of KICK_V01_SECTION4) expect(PRESS_WRITING_RULES).toContain(line);
