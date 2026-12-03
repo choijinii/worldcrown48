@@ -21,7 +21,7 @@ import {
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where } from "firebase/firestore";
 
 const VOTER = "voter-uid";
 const OTHER = "other-uid";
@@ -86,6 +86,44 @@ describe("crown_cards — owner/featured read", () => {
     });
     const db = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(db, `crown_cards/${VOTER}_t1`)));
+  });
+});
+
+// LOCKER-1 PR C — 라커룸 "내 크라운 카드" 목록: 카드에 적힌 주인(voterUid)이 나면 목록으로 읽는다.
+describe("crown_cards — 내 카드 목록(LOCKER-1 PR C)", () => {
+  async function seed() {
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `crown_cards/${VOTER}_t1`), { ...card(VOTER), createdAt: new Date(1) });
+      await setDoc(doc(c.firestore(), `crown_cards/${VOTER}_t2_r2`), { ...card(VOTER), id: `${VOTER}_t2_r2`, createdAt: new Date(2) });
+      await setDoc(doc(c.firestore(), `crown_cards/${OTHER}_t1`), { ...card(OTHER), createdAt: new Date(3) });
+    });
+  }
+
+  it("내 카드만 고르는 목록(voterUid == 나 · 최근 것부터)은 허용", async () => {
+    await seed();
+    const db = testEnv.authenticatedContext(VOTER).firestore();
+    const snap = await assertSucceeds(
+      getDocs(query(collection(db, "crown_cards"), where("voterUid", "==", VOTER), orderBy("createdAt", "desc"), limit(24))),
+    );
+    expect(snap.docs.map((d) => d.id)).toEqual([`${VOTER}_t2_r2`, `${VOTER}_t1`]);
+  });
+
+  it("남의 카드를 고르는 목록은 거절", async () => {
+    await seed();
+    const db = testEnv.authenticatedContext(VOTER).firestore();
+    await assertFails(getDocs(query(collection(db, "crown_cards"), where("voterUid", "==", OTHER))));
+  });
+
+  it("주인을 고르지 않은 전체 목록은 거절", async () => {
+    await seed();
+    const db = testEnv.authenticatedContext(VOTER).firestore();
+    await assertFails(getDocs(query(collection(db, "crown_cards"), limit(5))));
+  });
+
+  it("로그인하지 않으면 내 카드 목록도 거절", async () => {
+    await seed();
+    const db = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDocs(query(collection(db, "crown_cards"), where("voterUid", "==", VOTER))));
   });
 });
 

@@ -316,8 +316,13 @@ service cloud.firestore {
     // the doc — same not-yet-existing-doc trap as roundProgress (HF-1.6). The
     // `featured` public branch still reads resource.data, so it's guarded by
     // `resource != null` to avoid denying on a missing doc.
+    // LOCKER-1 PR C — 라커룸 "내 크라운 카드" 목록: list 는 문서 id 로 가릴 수 없어서(위 HF-1.6 주석)
+    // 카드에 적힌 주인 voterUid 로 가린다. 쿼리가 where voterUid == 나 를 걸어야만 통과한다.
+    // get 은 아래 read 그대로(아직 없는 문서도 id 로 판정).
     match /crown_cards/{cardId} {
-      allow read: if request.auth != null
+      allow list: if request.auth != null
+                  && resource.data.voterUid == request.auth.uid;
+      allow get: if request.auth != null
                   && (cardId.split('_')[0] == request.auth.uid
                       || (resource != null
                           && resource.data.featured == true));
