@@ -20,7 +20,7 @@ export type Lang = "ko" | "en" | "es";
 export const LANGS: readonly Lang[] = ["ko", "en", "es"] as const;
 
 /** NEWS-3(대표 2026-11-30) — streak = 장기 1위 · runaway = 1위 독주(마감 전 중간 기사). */
-export const ARTICLE_TEMPLATES = ["open", "result", "weekly", "column", "streak", "runaway"] as const;
+export const ARTICLE_TEMPLATES = ["open", "result", "weekly", "column", "streak", "runaway", "editorial", "feature"] as const;
 export type ArticleTemplate = (typeof ARTICLE_TEMPLATES)[number];
 
 export const ARTICLE_STATUSES = ["draft", "published", "archived"] as const;
@@ -39,6 +39,8 @@ export const ARTICLE_ORIGINS = [
   /** NEWS-3 결정 P — 마감 전 중간 기사: 장기 1위 · 1위 독주. */
   "event_streak",
   "event_runaway",
+  /** NEWS-3 결정 R — 사설 · 기획 대화(대표 ↔ TIO)로 기획한 뒤 [초안 만들기]. */
+  "manual_planned",
 ] as const;
 export type ArticleOrigin = (typeof ARTICLE_ORIGINS)[number];
 
@@ -266,7 +268,7 @@ export interface ArticleDoc {
 
 /** 생성 뒤 검사 경고 한 칸 — rule 금지 낱말 · 틀린 숫자 · 비정본 비율 이름 · 순위를 정한다는 비율 / field "title" · "subhead" · "body.N". */
 export interface ArticleCheckWarning {
-  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss";
+  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch";
   lang: Lang;
   field: string;
   match: string;

@@ -12,6 +12,7 @@ import { buildSlug, type ArticleDoc } from "./_news/articleDoc";
 import type { ExistingDraftKey } from "./core/newsDraftAssembly";
 import { NEWS_POLICY_DOC, policyLinesFromDoc } from "./core/newsPolicyCore";
 import type { NewsPolicyLine } from "./core/tioKnowledge";
+import { NEWS_TOPICS_DOC, topicsFrom, type NewsTopics } from "./core/newsSettingsCore";
 
 const NEWS_MAX_TOKENS = 2048;
 
@@ -85,4 +86,9 @@ export async function writeNewsDraft(
 export async function loadNewsPolicyLines(): Promise<NewsPolicyLine[]> {
   const snap = await adminDb.doc(NEWS_POLICY_DOC).get();
   return snap.exists ? policyLinesFromDoc(snap.data()) : [];
+}
+
+/** NEWS-3 결정 S — 기사거리 켬 · 끔(config/newsTopics · 없으면 모두 켬). */
+export async function loadNewsTopics(): Promise<NewsTopics> {
+  return topicsFrom((await adminDb.doc(NEWS_TOPICS_DOC).get()).data());
 }

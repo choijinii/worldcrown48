@@ -24,7 +24,7 @@ import {
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
 
-export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss";
+export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch";
 
 /** 초안 문서 checkWarnings[] 한 칸 — A줄 newsdesk 탭이 이 모양을 읽는다. */
 export interface CheckWarning {
@@ -227,6 +227,64 @@ export function findWinLoss(lang: Lang, text: string): string[] {
   return collect(text, WIN_LOSS[lang]).map((m) => (lang === "es" && /^eliminad/i.test(m) ? "eliminado" : m));
 }
 
+/**
+ * 검사 5 lang_mismatch(결정 Q · 빨강 · NEWS-3 PR 3b) — 세 언어 판을 코드가 맞대 본다.
+ *   숫자: 한국어 판에 있는 수가 영어 · 스페인어 판에도 있어야 한다(천 단위 · 소수점 표기 차이는 같은 수로 본다).
+ *   이름: 한국어 판에 영문 그대로 쓴 이름(엔트리 · 대회 · 고유명사)이 다른 판에도 있어야 한다.
+ * 한국어로만 쓴 이름(방탄소년단 등)의 영어 대응은 여기서 보지 않는다 — 노랑(AI 번역 감사)이 본다.
+ */
+function normNum(s: string): string {
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) return s.replace(/[.,]/g, "");
+  const n = Number(s.replace(",", "."));
+  return Number.isFinite(n) ? String(n) : s;
+}
+/**
+ * 꼭 같아야 하는 수만 — 소수(64.2) · 퍼센트(62%) · 세 자리 이상(812 · 1,204). 한국어 수 단위(만 · 억 · 천 · 조)가 붙은 수
+ * ("41만 장" ↔ "410,000") · 두 자리 이하 순위 · 횟수("1위" ↔ "leads")는 언어마다 다르게 쓰여 여기서 맞대지 않는다(노랑이 뜻을 본다).
+ */
+function numbersOf(text: string, onlyExact: boolean): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of text.matchAll(/\d+(?:[.,]\d+)*(?![\d.,])(\s?[%만억천조])?/gu)) {
+    const raw = m[0].replace(/\s?[%만억천조]$/u, "");
+    const unit = (m[1] ?? "").trim();
+    if (onlyExact) {
+      if (/[만억천조]/u.test(unit)) continue;
+      const exact = unit === "%" || /[.,]\d+$/.test(raw) && !/^\d{1,3}([.,]\d{3})+$/.test(raw) || raw.replace(/[.,]/g, "").length >= 3;
+      if (!exact) continue;
+    }
+    out.set(normNum(raw), raw);
+  }
+  return out;
+}
+function latinNamesOf(text: string): string[] {
+  return [...new Set([...text.matchAll(/(?<![A-Za-z])[A-Za-z][A-Za-z0-9'&-]+/gu)].map((m) => m[0]))];
+}
+function allText(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, lang: Lang): string {
+  const parts = [d.title?.[lang] ?? "", d.subhead?.[lang] ?? ""];
+  for (const b of d.body?.[lang] ?? []) {
+    const { prose, labels } = blockTexts(b);
+    parts.push(...prose, ...labels);
+    if (b.type === "stats") parts.push(...b.items.map((i) => i.n));
+  }
+  return parts.join("\n");
+}
+
+export function findLangMismatch(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }): CheckWarning[] {
+  const ko = allText(d, "ko");
+  const koNums = numbersOf(ko, true);
+  const koNames = latinNamesOf(ko);
+  const out: CheckWarning[] = [];
+  for (const lang of ["en", "es"] as const) {
+    const t = allText(d, lang);
+    if (!t.trim()) continue;
+    const nums = numbersOf(t, false);
+    for (const [n, raw] of koNums) if (!nums.has(n)) out.push({ rule: "lang_mismatch", lang, field: "article", match: raw });
+    const lower = t.toLowerCase();
+    for (const name of koNames) if (!lower.includes(name.toLowerCase())) out.push({ rule: "lang_mismatch", lang, field: "article", match: name });
+  }
+  return out;
+}
+
 /** 블록에서 읽을 글(고유명사 칸 matchups group · title 과 숫자 칸 stats.n 은 데이터라 빼고, 퍼센트는 문장만). */
 function blockTexts(b: ArticleBlock): { prose: string[]; labels: string[] } {
   switch (b.type) {
@@ -269,6 +327,7 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
       for (const match of findWinLoss(lang, t ?? "")) push({ rule: "win_loss", lang, field, match });
     }
   };
+  for (const w of findLangMismatch(d)) push(w);
   for (const lang of LANGS) {
     scan(lang, "title", [d.title?.[lang] ?? ""]);
     scan(lang, "subhead", [d.subhead?.[lang] ?? ""]);

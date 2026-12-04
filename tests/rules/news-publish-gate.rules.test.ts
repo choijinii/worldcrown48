@@ -32,9 +32,12 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "news/ok"), base("설렘", { checkWarnings: [], checkedText: text("설렘"), checkBlocked: false }));
+    await setDoc(doc(db, "news/ok"), base("설렘", { checkWarnings: [], checkedText: text("설렘"), checkBlocked: false, proofBlocked: false }));
+    // NEWS-3 결정 Q — 노랑이 남은 초안 · 노랑 검사가 아직 안 된 초안
+    await setDoc(doc(db, "news/proof-open"), base("설렘", { checkWarnings: [], checkedText: text("설렘"), checkBlocked: false, proofBlocked: true }));
+    await setDoc(doc(db, "news/proof-missing"), base("설렘", { checkWarnings: [], checkedText: text("설렘"), checkBlocked: false }));
     await setDoc(doc(db, "news/warn"), base("애정 전쟁", { checkWarnings: W, checkedText: text("애정 전쟁"), checkBlocked: true }));
-    await setDoc(doc(db, "news/cleared"), base("애정 전쟁", { checkWarnings: W, checkedText: text("애정 전쟁"), checkBlocked: false, clearedWarnings: [{ ...W[0], by: "op", at: 1 }] }));
+    await setDoc(doc(db, "news/cleared"), base("애정 전쟁", { checkWarnings: W, checkedText: text("애정 전쟁"), checkBlocked: false, proofBlocked: false, clearedWarnings: [{ ...W[0], by: "op", at: 1 }] }));
     await setDoc(doc(db, "news/legacy"), base("옛 초안"));
     await setDoc(doc(db, "news/pub"), base("설렘", { status: "published", checkWarnings: [], checkedText: text("설렘"), checkBlocked: false }));
     await setDoc(doc(db, "news_check_clears/c1"), { slug: "cleared", by: "op", warnings: W });
@@ -62,6 +65,20 @@ describe("결정 J — 초안 → 발행", () => {
   });
   it("발행된 상태로 바로 만들기 → 막힌다", async () => {
     await assertFails(setDoc(doc(admin(), "news/new"), base("설렘", { status: "published" })));
+  });
+});
+
+describe("NEWS-3 결정 Q — 노랑", () => {
+  it("노랑이 남았으면(proofBlocked) 발행 거절", async () => {
+    await assertFails(publish("proof-open"));
+  });
+  it("노랑 검사가 아직 안 된 초안(proofBlocked 없음)도 거절", async () => {
+    await assertFails(publish("proof-missing"));
+  });
+  it("관리자도 노랑 칸을 바꾸지 못한다", async () => {
+    for (const k of ["proofBlocked", "proofItems", "proofCheckedText", "proofKept", "proofStatus"]) {
+      await assertFails(updateDoc(doc(admin(), "news/proof-open"), { [k]: k === "proofBlocked" ? false : [] }));
+    }
   });
 });
 

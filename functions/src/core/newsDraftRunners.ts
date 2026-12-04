@@ -23,6 +23,7 @@ import { decideInterim, resultDue, type ArchiveGenLike, type InterimSettings } f
 import { assembleLocalizedDraft } from "./newsDraftPipeline";
 import { newsDraftExists, type ExistingDraftKey } from "./newsDraftAssembly";
 import type { NewsPolicyLine } from "./tioKnowledge";
+import { TOPIC_DEFAULTS, type NewsTopics } from "./newsSettingsCore";
 
 type Doc = Record<string, unknown>;
 
@@ -39,6 +40,18 @@ export interface NewsRunnerBase {
   logInfo: (message: string) => void;
   /** NEWS-1 4층 — config/newsPolicy 의 줄. 읽기가 실패하면 빈 목록으로 초안을 계속 만든다. */
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
+  /** NEWS-3 결정 S — 기사거리 켬 · 끔(config/newsTopics). 없거나 읽기 실패면 모두 켬. */
+  loadTopics?: () => Promise<NewsTopics>;
+}
+
+async function topicsOf(deps: NewsRunnerBase): Promise<NewsTopics> {
+  if (!deps.loadTopics) return TOPIC_DEFAULTS;
+  try {
+    return await deps.loadTopics();
+  } catch (e) {
+    deps.logError("news topics read failed — all topics on", e);
+    return TOPIC_DEFAULTS;
+  }
 }
 
 async function policyOf(deps: NewsRunnerBase): Promise<NewsPolicyLine[]> {
@@ -59,7 +72,7 @@ function rankingsOf(data: Doc | undefined): RankingRowLike[] {
 const toMs = (v: unknown): number | null =>
   typeof v === "number" ? v : ((v as { toMillis?: () => number } | null)?.toMillis?.() ?? null);
 
-export type OpenOutcome = "test-tournament" | "exists" | "written";
+export type OpenOutcome = "test-tournament" | "exists" | "written" | "topic-off";
 
 /** 개막 초안 — 대회가 'active' 로 만들어진 순간. */
 export async function runOpenDraft(
@@ -68,6 +81,7 @@ export async function runOpenDraft(
   deps: NewsRunnerBase & { existingDraftKeys: (tid: string) => Promise<ExistingDraftKey[]> },
 ): Promise<OpenOutcome> {
   if (isTestTournament(data)) return "test-tournament";
+  if (!(await topicsOf(deps)).open) return "topic-off";
   // 멱등 — 대회 하나에 개막 초안 하나(origin + tournamentId).
   if (newsDraftExists(await deps.existingDraftKeys(tournamentId), "event_open", tournamentId)) return "exists";
 
@@ -188,7 +202,8 @@ export async function runWeeklyDraft(
     loadRankingCaches: () => Promise<{ id: string; data: Doc }[]>;
     loadTournaments: (ids: string[]) => Promise<Map<string, Doc | undefined>>;
   },
-): Promise<{ outcome: "exists" | "written"; tournaments: number }> {
+): Promise<{ outcome: "exists" | "written" | "topic-off"; tournaments: number }> {
+  if (!(await topicsOf(deps)).weekly) return { outcome: "topic-off", tournaments: 0 };
   const day = deps.kstDay();
   if (await deps.weeklyDraftExistsToday(day)) return { outcome: "exists", tournaments: 0 };
 
@@ -235,11 +250,13 @@ export async function runAfterChart(deps: AfterChartDeps): Promise<{ results: st
   const out = { results: [] as string[], streaks: [] as string[], runaways: [] as string[] };
   const now = deps.nowMs();
   const settings = await deps.loadInterimSettings();
+  const topics = await topicsOf(deps);
   for (const { id, data } of await deps.loadCandidates()) {
     try {
       if (isTestTournament(data) || data.status !== "active") continue;
       const deadlineMs = toMs(data.tournamentDeadline);
       if (deadlineMs !== null && deadlineMs <= now) {
+        if (!topics.result) continue;
         const cacheData = await deps.loadRankingCache(id);
         const due = resultDue(data, cacheData && { runsTotal: runsTotalFromCache(cacheData), generatedAtMs: cacheData.generatedAtMs }, now, settings.minRuns);
         if (!due) continue;
@@ -249,7 +266,8 @@ export async function runAfterChart(deps: AfterChartDeps): Promise<{ results: st
       }
       // ② 마감 전 — 중간 기사
       const gens = await deps.loadArchiveGens(id, Math.max(settings.streakPublishes, settings.runawayPublishes));
-      const d = decideInterim(gens, settings);
+      const decided = decideInterim(gens, settings);
+      const d = { streak: topics.streak ? decided.streak : null, runaway: topics.runaway ? decided.runaway : null };
       if (!d.streak && !d.runaway) continue;
       const keys = await deps.existingDraftKeys(id);
       const cacheData = await deps.loadRankingCache(id);

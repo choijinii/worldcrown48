@@ -1,0 +1,152 @@
+/**
+ * NEWS-3 PR 3b · 결정 Q(대표 승인 2026-11-30) — 발행 전 검사: 맞춤법 · 다국어 번역 감사.
+ *   빨강(발행 잠금) = 세 언어 판의 숫자 · 이름 불일치(lang_mismatch · 코드가 맞대 봄)
+ *   노랑(확인 필요) = 맞춤법 · 띄어쓰기 · 철자 · 번역 뜻 차이(AI) — [제안대로 고치기] 또는 [그대로 두기]로 처리돼야 발행
+ */
+import { describe, expect, it } from "vitest";
+import { checkDraftText, findLangMismatch } from "../core/newsCheck";
+import {
+  PROOF_DAILY_LIMIT,
+  buildProofPrompt,
+  mergeProof,
+  parseProofReply,
+  planProofResolve,
+  proofLangsToRun,
+  proofItemId,
+} from "../core/newsProofCore";
+import type { ArticleBlock } from "../_news/articleDoc";
+
+const L = (ko: string, en: string, es: string) => ({ ko, en, es });
+const B = (ko: string, en: string, es: string): { ko: ArticleBlock[]; en: ArticleBlock[]; es: ArticleBlock[] } => ({
+  ko: [{ type: "lead", text: ko }],
+  en: [{ type: "lead", text: en }],
+  es: [{ type: "lead", text: es }],
+});
+const art = (ko: string, en: string, es: string) => ({ title: L("제목", "Title", "Título"), subhead: L("", "", ""), body: B(ko, en, es) });
+
+describe("빨강 — 세 언어 판 숫자 · 이름 맞대기(lang_mismatch)", () => {
+  it("숫자가 한 판에 없으면 잡힌다 · 천 단위 · 소수점 표기 차이는 같은 수", () => {
+    expect(findLangMismatch(art("Crown Score 812 · 선택율 64.2%", "Crown Score 812 and Picks 64.2%", "Crown Score 812 y Elecciones 64,2 %"))).toEqual([]);
+    expect(findLangMismatch(art("참여 팬 1,204명", "1,204 fans", "1.204 fans"))).toEqual([]);
+    expect(findLangMismatch(art("Crown Score 812", "Crown Score 821", "Crown Score 812"))).toEqual([{ rule: "lang_mismatch", lang: "en", field: "article", match: "812" }]);
+  });
+  it("한국어 판의 영문 이름(엔트리 · 대회)이 다른 판에 없으면 잡힌다", () => {
+    expect(findLangMismatch(art("IVE의 Wonyoung 이 1위", "IVE's Wonyoung leads", "Wonyoung de IVE lidera"))).toEqual([]);
+    expect(findLangMismatch(art("IVE의 Wonyoung 이 1위", "IVE leads", "Wonyoung de IVE lidera"))).toEqual([{ rule: "lang_mismatch", lang: "en", field: "article", match: "Wonyoung" }]);
+  });
+  it("checkDraftText 가 함께 적는다(빨강)", () => {
+    const w = checkDraftText(art("Crown Score 812", "Crown Score 821", "Crown Score 812"));
+    expect(w).toContainEqual({ rule: "lang_mismatch", lang: "en", field: "article", match: "812" });
+  });
+});
+
+const doc = (ko: string, extra: Record<string, unknown> = {}) => ({ ...art(ko, "The fans chose", "Los fans eligieron"), ...extra });
+
+describe("노랑 — 어느 판을 다시 볼지 · AI 지시 · 답 읽기", () => {
+  it("처음엔 세 판 모두 · 검사한 판과 같으면 다시 부르지 않음 · 바뀐 판만", () => {
+    const d = doc("팬들이 골랐다");
+    expect(proofLangsToRun(d)).toEqual(["ko", "en", "es"]);
+    const m = mergeProof(d, ["ko", "en", "es"], [], 1);
+    const after = { ...d, ...m };
+    expect(proofLangsToRun(after)).toEqual([]);
+    expect(proofLangsToRun({ ...after, body: { ...after.body, en: [{ type: "lead", text: "Fans chose" }] } })).toEqual(["en"]);
+  });
+  it("AI 지시 — 그 판들의 글 · 한국어 원문 · 답 모양(JSON)", () => {
+    const p = buildProofPrompt(doc("팬들이 골랐다"), ["en"]);
+    expect(p).toContain("The fans chose");
+    expect(p).toContain("팬들이 골랐다");
+    expect(p).toContain('"items"');
+  });
+  it("답 읽기 — 모양이 틀린 줄은 버리고 요청한 판만", () => {
+    const items = parseProofReply(
+      JSON.stringify({ items: [
+        { lang: "ko", field: "body.0", original: "골랐다", suggestion: "골랐다.", reason: "마침표" },
+        { lang: "en", field: "title", original: "Tilte", suggestion: "Title", reason: "철자" },
+        { lang: "ko", field: "body.0" },
+      ] }),
+      ["ko"],
+    );
+    expect(items).toEqual([{ lang: "ko", field: "body.0", original: "골랐다", suggestion: "골랐다.", reason: "마침표" }]);
+    expect(parseProofReply("엉망", ["ko"])).toBeNull();
+  });
+});
+
+describe("노랑 — 합치기 · 처리 · 잠금", () => {
+  const item = { lang: "ko" as const, field: "body.0", original: "골랐다", suggestion: "골랐습니다", reason: "높임" };
+  it("새 노랑은 남음(open) → 잠김 · 바뀌지 않은 판의 노랑은 그대로", () => {
+    const d = doc("팬들이 골랐다");
+    const m1 = mergeProof(d, ["ko", "en", "es"], [item, { ...item, lang: "en", original: "chose", suggestion: "picked" }], 1);
+    expect(m1.proofBlocked).toBe(true);
+    expect(m1.proofItems.map((i) => [i.lang, i.state])).toEqual([["ko", "open"], ["en", "open"]]);
+    const m2 = mergeProof({ ...d, ...m1 }, ["ko"], [], 2);
+    expect(m2.proofItems.map((i) => i.lang)).toEqual(["en"]);
+  });
+  it("[그대로 두기] → kept · 기록 · 다시 검사에서 같은 노랑이 나와도 kept", () => {
+    const d = doc("팬들이 골랐다");
+    const m1 = mergeProof(d, ["ko", "en", "es"], [item], 1);
+    const id = proofItemId(item);
+    const r = planProofResolve({ ...d, ...m1 }, { itemId: id, action: "keep" }, "op", 5);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.patch.proofItems![0]).toMatchObject({ state: "kept", by: "op", at: 5 });
+    expect(r.patch.proofBlocked).toBe(false);
+    const m2 = mergeProof({ ...d, ...m1, ...r.patch, body: { ...d.body, ko: [{ type: "lead", text: "팬들이 골랐다 !" }] } }, ["ko"], [item], 6);
+    expect(m2.proofItems[0].state).toBe("kept");
+    expect(m2.proofBlocked).toBe(false);
+  });
+  it("[제안대로 고치기] → 본문에 바른 글 · 같은 글이 여러 곳이면 all 로 모두", () => {
+    const d = { ...doc("골랐다. 또 골랐다"), title: L("골랐다", "Title", "Título") };
+    const m1 = mergeProof(d, ["ko", "en", "es"], [item], 1);
+    const one = planProofResolve({ ...d, ...m1 }, { itemId: proofItemId(item), action: "fix" }, "op", 5);
+    expect(one.ok && one.patch.body!.ko[0]).toEqual({ type: "lead", text: "골랐습니다. 또 골랐다" });
+    const all = planProofResolve({ ...d, ...m1 }, { itemId: proofItemId(item), action: "fix", all: true }, "op", 5);
+    expect(all.ok && all.patch.body!.ko[0]).toEqual({ type: "lead", text: "골랐습니다. 또 골랐습니다" });
+    expect(all.ok && all.patch.title).toEqual(L("골랐습니다", "Title", "Título"));
+    expect(all.ok && all.patch.proofItems![0]).toMatchObject({ state: "fixed", by: "op" });
+  });
+  it("없는 노랑 · 이미 처리된 노랑 · 원래 글이 이제 없음 → 거절", () => {
+    const d = doc("팬들이 골랐다");
+    const m1 = mergeProof(d, ["ko", "en", "es"], [item], 1);
+    expect(planProofResolve({ ...d, ...m1 }, { itemId: "x", action: "keep" }, "op", 1)).toEqual({ ok: false, code: "not-found" });
+    const kept = planProofResolve({ ...d, ...m1 }, { itemId: proofItemId(item), action: "keep" }, "op", 1);
+    if (!kept.ok) throw new Error("x");
+    expect(planProofResolve({ ...d, ...m1, ...kept.patch }, { itemId: proofItemId(item), action: "keep" }, "op", 1)).toEqual({ ok: false, code: "already-resolved" });
+    const gone = { ...d, ...m1, body: { ...d.body, ko: [{ type: "lead", text: "새 글" }] } };
+    expect(planProofResolve(gone, { itemId: proofItemId(item), action: "fix" }, "op", 1)).toEqual({ ok: false, code: "text-changed" });
+  });
+  it("하루 상한 200번", () => {
+    expect(PROOF_DAILY_LIMIT).toBe(200);
+  });
+});
+
+// ── 노랑 실행(주입식 · AI 가짜) ─────────────────────────────────────────────
+import { runProofCheck } from "../core/newsProofCore";
+
+describe("runProofCheck — 바뀐 판만 · 하루 상한 · AI 실패", () => {
+  const reply = JSON.stringify({ items: [{ lang: "en", field: "body.0", original: "chose", suggestion: "picked", reason: "뜻" }] });
+  it("바뀐 판이 없으면 AI 를 부르지 않고 null", async () => {
+    const d0 = doc("팬들이 골랐다");
+    const d = { ...d0, ...mergeProof(d0, ["ko", "en", "es"], [], 1) };
+    let calls = 0;
+    expect(await runProofCheck(d, { reserveCall: async () => true, createMessage: async () => { calls += 1; return reply; }, nowMs: () => 2 })).toBeNull();
+    expect(calls).toBe(0);
+  });
+  it("처음 → 한 번 불러 노랑을 넣는다 · 남음 → 잠김", async () => {
+    const prompts: string[] = [];
+    const p = await runProofCheck(doc("팬들이 골랐다"), { reserveCall: async () => true, createMessage: async (q) => { prompts.push(q); return reply; }, nowMs: () => 2 });
+    expect(prompts).toHaveLength(1);
+    expect(p!.proofItems.map((i) => [i.lang, i.state])).toEqual([["en", "open"]]);
+    expect(p!.proofBlocked).toBe(true);
+    expect(p!.proofStatus).toBe("done");
+  });
+  it("하루 상한에 닿으면 부르지 않고 unavailable — 노랑 없이 지나간다(빨강은 그대로)", async () => {
+    let calls = 0;
+    const p = await runProofCheck(doc("팬들이 골랐다"), { reserveCall: async () => false, createMessage: async () => { calls += 1; return reply; }, nowMs: () => 2 });
+    expect(calls).toBe(0);
+    expect(p).toMatchObject({ proofStatus: "unavailable", proofBlocked: false, proofItems: [] });
+  });
+  it("AI 답이 엉망이거나 오류면 unavailable", async () => {
+    expect(await runProofCheck(doc("x"), { reserveCall: async () => true, createMessage: async () => "엉망", nowMs: () => 2 })).toMatchObject({ proofStatus: "unavailable", proofBlocked: false });
+    expect(await runProofCheck(doc("x"), { reserveCall: async () => true, createMessage: async () => { throw new Error("down"); }, nowMs: () => 2 })).toMatchObject({ proofStatus: "unavailable" });
+  });
+});

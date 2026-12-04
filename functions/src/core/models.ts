@@ -47,3 +47,10 @@ export const PRESS_MODEL = "claude-haiku-5-5";
  * 검색 결과를 3언어 JSON 기사로 옮기는 일이라 사고 예산이 품질을 올리지 않고, 사고 토큰은 쓰기 요금으로 붙는다.
  */
 export const PRESS_THINKING = { type: "disabled" } as const;
+
+/**
+ * NEWS-3 PR 3b(결정 Q · 대표 승인 2026-11-30) — 발행 전 검사의 노랑(맞춤법 · 번역 뜻 차이) · 사설 · 기획 대화 모델.
+ * 싸고 빠른 Haiku 5.5(외신과 같은 모델 · 요금 core/pressBudget.ts PRESS_PRICING). thinking 은 명시적 비활성(AI-1 교훈).
+ */
+export const NEWS_AUDIT_MODEL = PRESS_MODEL;
+export const NEWS_AUDIT_THINKING = PRESS_THINKING;

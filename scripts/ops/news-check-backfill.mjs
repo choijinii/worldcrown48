@@ -4,6 +4,9 @@
  *
  *   node scripts/ops/news-check-backfill.mjs list    — 읽기만. 검사 기록이 없거나 글과 어긋난 기사 수와 목록(쓰기 0)
  *   node scripts/ops/news-check-backfill.mjs apply   — 그 기사에만 checkWarnings · checkedText · checkBlocked 를 적는다
+ *   node scripts/ops/news-check-backfill.mjs proof-list  — NEWS-3 결정 Q: 노랑 검사를 한 번도 안 받은 기사(proofCheckedText 없음) 수(쓰기 0)
+ *   node scripts/ops/news-check-backfill.mjs proof-touch — 그 기사에 proofRequestedAt 한 칸만 적는다 → onNewsCheck 가 노랑 검사를 돈다
+ *     (AI 호출 = 기사 수만큼 · 하루 상한 200 안 · 1건 약 0.1센트)
  *
  * 적는 칸은 그 셋뿐 — 제목 · 본문 · 상태 · 발행 시각은 건드리지 않는다. 판단은 함수 코드와 같은 것
  * (functions/lib/core/newsCheckState.js checkPatchFor — 먼저 `cd functions && npm run build`).
@@ -77,9 +80,28 @@ async function listAll(token) {
 
 async function main() {
   const mode = process.argv[2];
-  if (mode !== "list" && mode !== "apply") throw new Error("사용: list | apply");
+  if (!["list", "apply", "proof-list", "proof-touch"].includes(mode)) throw new Error("사용: list | apply | proof-list | proof-touch");
   const token = await accessToken();
   const docs = await listAll(token);
+  if (mode.startsWith("proof")) {
+    const need = docs.filter((d) => d.data.title && d.data.body && d.data.proofCheckedText === undefined);
+    console.log(JSON.stringify({ at: new Date().toISOString(), mode, total: docs.length, need: need.length }));
+    if (mode === "proof-list") return;
+    let written = 0, skipped = 0, failed = 0;
+    for (const d of need) {
+      const res = await fetch(`${BASE}/news/${d.id}?updateMask.fieldPaths=proofRequestedAt&currentDocument.updateTime=${encodeURIComponent(d.updateTime)}`, {
+        method: "PATCH",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ fields: { proofRequestedAt: { timestampValue: new Date().toISOString() } } }),
+      });
+      if (res.ok) written += 1;
+      else if (res.status === 400 || res.status === 409 || res.status === 412) skipped += 1;
+      else failed += 1;
+      await new Promise((r) => setTimeout(r, 300)); // 트리거 · AI 를 한꺼번에 몰지 않게
+    }
+    console.log(JSON.stringify({ written, skipped, failed }));
+    return;
+  }
   const need = docs.filter((d) => d.data.title && d.data.body && recheckPatch(d.data) !== null);
   const rows = need.map((d) => {
     const p = checkPatchFor(d.data);
