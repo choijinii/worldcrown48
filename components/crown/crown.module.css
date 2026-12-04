@@ -206,6 +206,7 @@
 /* share menu */
 .shareMenu { display: none; padding: 0 var(--space-6) var(--space-6); max-height: 100%; overflow-y: auto; }
 .sfCrown[data-crown="menu"] .shareMenu { display: block; }
+.shareMenuStandalone { display: block; padding: 0; }
 .sfCrown[data-crown="menu"] .shareActions { display: none; }
 .sfCrown[data-crown="menu"] .crownModalHead,
 .sfCrown[data-crown="menu"] .crownCard { display: none; }

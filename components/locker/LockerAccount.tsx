@@ -34,6 +34,8 @@ import { useMyProfile } from "@/lib/locker/useMyProfile";
 import { earnedBadges, highestBadge, showZeroHint, unseenBadges, type BadgeState } from "@/lib/locker/badges";
 import { markBadgesSeen } from "@/lib/locker/userProfileClient";
 import { BadgesCard, CompletedCard, GemsCard, badgeSrc } from "@/components/locker/LockerProgress";
+import { LockerCards } from "@/components/locker/LockerCards";
+import { LockerNews } from "@/components/locker/LockerNews";
 import { COOKIE_ROW_NAMES, cookieSummary } from "@/lib/locker/cookieSummary";
 import { policyLinkHref } from "@/lib/policySectionId";
 import styles from "./locker.module.css";
@@ -69,9 +71,14 @@ export function LockerAccount({ user }: { user: User }): JSX.Element {
             <GemsCard />
             <BadgesCard state={badgeState(profile)} />
           </div>
+          {/* PR C — 내 크라운 카드(1·2칸 폭 · 2번째 줄). 휴대폰은 젬 다음 · 뉴스 앞(DOM 순서). */}
+          <div className={styles.colWide}>
+            <LockerCards uid={user.uid} />
+          </div>
           <aside className={styles.colSide} data-testid="locker-news">
             <h2 className={styles.sideTitle}>{t("locker.news.title")}</h2>
             {/* PR C — 기사 3개 다음에 300×250 */}
+            <LockerNews favorites={profile?.favoriteCategories ?? []} />
             <div className={styles.sideAd}>
               <BannerSlot slot="locker-side" variant="rect" className={styles.slot} />
             </div>

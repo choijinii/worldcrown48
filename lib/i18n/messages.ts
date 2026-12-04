@@ -573,6 +573,16 @@ export const MESSAGES = {
   "locker.gems.title": { ko: "내 젬 · 토너먼트 만들기", en: "My Gems · Create a tournament", es: "Mis Gems · Crear un torneo" },
   "locker.gems.soon": { ko: "크라운 젬은 곧 열려요.", en: "Crown Gems are coming soon.", es: "Las Crown Gems llegarán pronto." },
   "locker.gems.soonDesc": { ko: "10번 완주하면 첫 젬을 받아요.", en: "Complete 10 entries to earn your first Gem.", es: "Completa 10 participaciones para ganar tu primera Gem." },
+  // LOCKER-1 PR C — 내 크라운 카드. 제목 · 빈 상태 = 부록 A(2026-11-27) · 나머지 6줄 = 대표 승인 2026-12-03
+  // (카드 수: en/es 는 1장일 때 단수 — lib/locker/lockerCards.cardCountKey).
+  "locker.cards.title": { ko: "내 크라운 카드", en: "My Crown Cards", es: "Mis Crown Cards" },
+  "locker.cards.empty": { ko: "아직 크라운 카드가 없어요. 첫 대회를 완주해 보세요.", en: "No Crown Cards yet. Complete your first tournament.", es: "Aún no tienes Crown Cards. Completa tu primer torneo." },
+  "locker.cards.count.one": { ko: "{n}장", en: "{n} card", es: "{n} tarjeta" },
+  "locker.cards.count.other": { ko: "{n}장", en: "{n} cards", es: "{n} tarjetas" },
+  "locker.cards.share": { ko: "공유하기", en: "Share", es: "Compartir" },
+  "locker.cards.prev": { ko: "이전 카드", en: "Previous card", es: "Tarjeta anterior" },
+  "locker.cards.next": { ko: "다음 카드", en: "Next card", es: "Tarjeta siguiente" },
+  "locker.cards.alt": { ko: "{name} 크라운 카드", en: "{name} Crown Card", es: "Crown Card de {name}" },
 
   // ── The Lab create flow (Domain 2, /admin/lab) — B-2 i18n (스코프 #8) ──
   // ko values are kept verbatim so the ?lang=ko Lab E2E selectors still match.
