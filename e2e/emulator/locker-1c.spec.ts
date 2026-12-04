@@ -3,9 +3,10 @@
  *
  *   ① 카드 0장 — 빈 상태 글자 + [참가하기] → The Pitch · "0장"
  *   ② 카드 수 단수 · 복수 — 1 card / 1 tarjeta / 1장 · 2 cards / 2 tarjetas(대표 12-03)
- *   ③ 7장 — 최근 것부터 · 4:5 그림 · ‹ › · 크게 보기("1 / 7" · 첫 장 ‹ 막힘 · › 로 2 / 7) · Esc 로 닫힘
- *   ④ [공유하기] → 같은 창 안 지금 공유 흐름(ShareMenu · 4:5 미리 보기) · 뒤로 → 크게 보기
- *   ⑤ 관심 뉴스 — KPOP 기사만 3개(외신 포함) · 맞는 기사 없으면 전체 최신 3개('가') · 3개 다음 300×250
+ *   ③ 7장 — 최근 것부터 · 9:16 스토리형 그림(시안 정본 · 대표 눈검사 2026-12-04) · 한 화면 5장 · ‹ › ·
+ *      크게 보기("1 / 7" · 9:16 · 첫 장 ‹ 막힘 · › 로 2 / 7) · Esc 로 닫힘
+ *   ④ [공유하기] → 같은 창 안 지금 공유 흐름(ShareMenu · 스토리가 먼저 골라짐) · 뒤로 → 크게 보기
+ *   ⑤ 관심 뉴스 — 기사 3개 → 300×250 → 그 아래 기사 3개 · 관심 카테고리(KPOP · 외신 포함)가 먼저, 모자라면 전체 최신
  *   ⑥ 1440 · 390 캡처 · 가로 넘침 0 · 휴대폰 순서 젬 → 카드 → 뉴스 · 프로필 칸 안 배너 0
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -97,7 +98,7 @@ for (const [n, lang, text] of [
   });
 }
 
-test("③ 7장 — 최근 것부터 · 4:5 그림 · 줄 넘기기 · 크게 보기 · Esc", async ({ page }) => {
+test("③ 7장 — 최근 것부터 · 9:16 그림 · 한 화면 5장 · 줄 넘기기 · 크게 보기 · Esc", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await setProfile();
   await seedCards(7);
@@ -107,11 +108,19 @@ test("③ 7장 — 최근 것부터 · 4:5 그림 · 줄 넘기기 · 크게 보
   await expect(cards).toHaveCount(7);
   await expect(cards.first()).toHaveAttribute("data-card-id", `${FAN.uid}_t7`);
   await expect(cards.last()).toHaveAttribute("data-card-id", `${FAN.uid}_t1`);
-  // 첫 장 그림 — 4:5 · 대체 글 "{이름} 크라운 카드"
+  // 첫 장 그림 — 9:16 스토리형 · 대체 글 "{이름} 크라운 카드"
   const img = page.getByTestId("locker-card-img").first();
   await expect(img).toHaveAttribute("alt", "Hana 크라운 카드");
   const ratio = await img.evaluate((el) => (el as HTMLImageElement).naturalWidth / (el as HTMLImageElement).naturalHeight);
-  expect(ratio).toBeCloseTo(1080 / 1350, 3);
+  expect(ratio).toBeCloseTo(1080 / 1920, 3);
+  // 칸 모양도 9:16 · 한 화면 5장(6번째 카드는 줄 밖)
+  const b0 = (await cards.first().boundingBox())!;
+  expect(b0.width / b0.height).toBeCloseTo(9 / 16, 2);
+  const rail = (await page.getByTestId("locker-cards-rail").boundingBox())!;
+  const b4 = (await cards.nth(4).boundingBox())!;
+  const b5 = (await cards.nth(5).boundingBox())!;
+  expect(b4.x + b4.width).toBeLessThanOrEqual(rail.x + rail.width + 1);
+  expect(b5.x).toBeGreaterThanOrEqual(rail.x + rail.width - 3);
   await expect(cards.first()).toContainText("K-POP");
   await expect(cards.first()).toContainText("2026.11.16");
   // › 로 줄이 넘어간다
@@ -129,6 +138,8 @@ test("③ 7장 — 최근 것부터 · 4:5 그림 · 줄 넘기기 · 크게 보
   await expect(page.getByTestId("locker-card-prev")).toBeDisabled();
   await expect(page.getByTestId("locker-card-close")).toHaveAttribute("aria-label", "닫기");
   await expect(view.getByRole("button", { name: "공유하기" })).toBeVisible();
+  const big = (await page.getByTestId("locker-card-big").boundingBox())!;
+  expect(big.width / big.height).toBeCloseTo(9 / 16, 2);
   await shot(page, "locker-c-view-1440");
   await page.getByTestId("locker-card-next").click();
   await expect(page.getByTestId("locker-card-pos")).toHaveText("2 / 7");
@@ -153,7 +164,8 @@ test("④ [공유하기] → 같은 창 안 지금 공유 흐름 · 뒤로 → �
   const menu = page.getByTestId("share-menu");
   await expect(menu).toBeVisible();
   await expect(menu).toContainText("Share your Crown Card");
-  await expect(menu).toContainText("1080 × 1350 px · PNG");
+  // 사이트 다른 곳과 같게 스토리(9:16)가 먼저 골라져 열린다
+  await expect(menu).toContainText("1080 × 1920 px · PNG");
   await expect(menu.getByRole("button", { name: "Download" })).toBeEnabled();
   await shot(page, "locker-c-share-1440");
   await menu.getByRole("button", { name: "Back to card" }).click();
@@ -182,31 +194,40 @@ async function seedNews() {
   }
 }
 
-test("⑤ 관심 뉴스 — KPOP 고른 팬은 KPOP 기사만 3개(외신 포함) · 3개 다음 300×250", async ({ page }) => {
+test("⑤ 관심 뉴스 — 기사 3개 → 300×250 → 기사 3개 · KPOP 기사가 먼저(외신 포함), 모자란 자리는 전체 최신", async ({ page }) => {
   await setProfile({ favoriteCategories: ["KPOP"] });
   await seedCards(2);
   await seedNews();
   await openLocker(page);
   const items = page.getByTestId("locker-news-item");
-  await expect(items).toHaveCount(3);
-  expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-slug")))).toEqual(["press-kpop", "kpop-1", "kpop-2"]);
+  await expect(items).toHaveCount(6);
+  expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-slug")))).toEqual(["press-kpop", "kpop-1", "kpop-2", "kpop-3", "creator-new", "weekly"]);
   await expect(items.first()).toContainText("K-POP");
-  const lastNews = (await items.last().boundingBox())!;
+  await expect(page.getByTestId("locker-news-list").getByTestId("locker-news-item")).toHaveCount(3);
+  await expect(page.getByTestId("locker-news-list-below").getByTestId("locker-news-item")).toHaveCount(3);
+  const third = (await items.nth(2).boundingBox())!;
+  const fourth = (await items.nth(3).boundingBox())!;
   const side = (await page.locator('[data-banner-slot="locker-side"]').boundingBox())!;
-  expect(side.y).toBeGreaterThan(lastNews.y + lastNews.height - 1);
+  expect(side.y).toBeGreaterThan(third.y + third.height - 1);
+  expect(fourth.y).toBeGreaterThan(side.y + side.height - 1);
   expect([side.width, side.height]).toEqual([300, 250]);
 });
 
-test("⑤ 관심 뉴스 '가' — 맞는 기사가 없으면 전체 최신 3개", async ({ page }) => {
+test("⑤ 관심 뉴스 — 맞는 기사가 없으면 전체 최신으로 채운다 · 기사가 3개 이하면 배너 아래는 비움", async ({ page }) => {
   await db().collection("categories").doc("KDRAMA").set({ name: { ko: "K-DRAMA", en: "K-DRAMA", es: "K-DRAMA" }, status: "live", phase: 2, order: 3 });
   await setProfile({ favoriteCategories: ["KDRAMA"] });
   await seedCards(2);
   await seedNews();
   await openLocker(page);
   const items = page.getByTestId("locker-news-item");
-  await expect(items).toHaveCount(3);
-  expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-slug")))).toEqual(["creator-new", "press-kpop", "kpop-1"]);
+  await expect(items).toHaveCount(6);
+  expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-slug")))).toEqual(["creator-new", "press-kpop", "kpop-1", "weekly", "kpop-2", "kpop-3"]);
   await expect(page.getByTestId("locker-news")).toContainText("관심 카테고리 뉴스");
+  for (const slug of ["weekly", "kpop-2", "kpop-3"]) await db().doc(`news/${slug}`).delete();
+  await page.reload();
+  await expect(items).toHaveCount(3);
+  await expect(page.getByTestId("locker-news-list-below")).toHaveCount(0);
+  await expect(page.locator('[data-banner-slot="locker-side"]')).toBeVisible();
 });
 
 test("⑥ 1440 · 390 — 가로 넘침 0 · 휴대폰 순서 젬 → 카드 → 뉴스 · 배너 2곳 · 프로필 칸 안 배너 0", async ({ page }) => {
@@ -235,9 +256,17 @@ test("⑥ 1440 · 390 — 가로 넘침 0 · 휴대폰 순서 젬 → 카드 →
   const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
   expect(await y("locker-gems")).toBeLessThan(await y("locker-cards"));
   expect(await y("locker-cards")).toBeLessThan(await y("locker-news"));
+  // 휴대폰 카드 칸 = 168px · 9:16(시안)
+  const m0 = (await page.getByTestId("locker-card").first().boundingBox())!;
+  expect(Math.round(m0.width)).toBe(168);
+  expect(m0.width / m0.height).toBeCloseTo(9 / 16, 2);
   await shot(page, "locker-c-390");
   await page.getByTestId("locker-card").first().click();
   await expect(page.getByTestId("locker-card-big")).toBeVisible();
+  const mb = (await page.getByTestId("locker-card-big").boundingBox())!;
+  expect(mb.width / mb.height).toBeCloseTo(9 / 16, 2);
+  expect(mb.x).toBeGreaterThanOrEqual(0);
+  expect(mb.x + mb.width).toBeLessThanOrEqual(390);
   const overflow2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow2).toBeLessThanOrEqual(0);
   await shot(page, "locker-c-view-390");
