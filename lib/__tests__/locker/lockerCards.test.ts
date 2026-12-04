@@ -115,3 +115,12 @@ describe("lockerCardData — 카드 그림 재료", () => {
     expect(d.photoUrl).toBeUndefined();
   });
 });
+
+describe("LOCKER_CARD_FORMAT", () => {
+  it("카드 줄 · 크게 보는 창의 그림은 세로 9:16 스토리형(시안 정본 · 대표 눈검사 2026-12-04)", async () => {
+    const { LOCKER_CARD_FORMAT } = await import("@/lib/locker/lockerCards");
+    const { FORMATS } = await import("@/lib/crown/formats");
+    expect(LOCKER_CARD_FORMAT).toBe("story");
+    expect(FORMATS[LOCKER_CARD_FORMAT].w / FORMATS[LOCKER_CARD_FORMAT].h).toBeCloseTo(9 / 16, 5);
+  });
+});

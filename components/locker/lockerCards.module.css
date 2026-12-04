@@ -76,7 +76,7 @@
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 9 / 16;
   padding: 0;
   border: none;
   border-radius: var(--radius-border);
@@ -98,8 +98,8 @@
 }
 .chip {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 10px;
+  left: 10px;
   height: 22px;
   padding: 0 9px;
   border-radius: 999px;
@@ -118,7 +118,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 20px 10px 8px;
+  padding: 24px 10px 10px;
   background: linear-gradient(0deg, color-mix(in srgb, var(--color-bg-deep) 90%, transparent), transparent);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -228,7 +228,7 @@
 }
 .big {
   height: min(560px, 62vh);
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 9 / 16;
   border-radius: var(--radius-border);
   overflow: hidden;
   background: var(--color-bg-deep);
@@ -286,20 +286,23 @@
 }
 
 @media (max-width: 767px) {
+  .scroller {
+    gap: 10px;
+    scrollbar-width: none;
+  }
   .item {
-    flex-basis: calc((100% - 24px) / 2.3);
+    flex-basis: 168px;
   }
   .arrow {
     display: none;
   }
   .stage {
-    gap: 8px;
+    gap: 6px;
     width: 100%;
     justify-content: center;
   }
   .big {
-    height: auto;
-    width: min(100%, 62vh * 0.8);
-    flex: 1 1 auto;
+    height: min(420px, 62vh);
+    flex: none;
   }
 }

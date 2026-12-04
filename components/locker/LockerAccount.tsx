@@ -5,7 +5,7 @@
  *
  *   1칸: 내 프로필(큰 알약 · 사진 · 표시 이름 · 관심 카테고리 · 마친 시각) ↔ [설정 수정] 뒤 계정 설정(같은 자리 · 같은 크기)
  *   2칸: 완주 기록 · 젬 · 배지 자리(PR B) — 이번엔 비어 있다
- *   3칸: 관심 카테고리 뉴스(기사 = PR C) · 300×250 배너 locker-side
+ *   3칸: 관심 카테고리 뉴스 — 기사 3개 → 300×250 배너 locker-side → 그 아래 기사 3개
  *   아래: 가로 띠 배너 locker-below. 프로필 칸 안에는 배너를 두지 않는다(지시서 §3).
  *
  * PR B: 2칸 = 완주 기록 · 내 젬(가) · 내 배지(LockerProgress) · 이름 옆 가장 높은 배지 · 축하 한 번 ·
@@ -77,11 +77,15 @@ export function LockerAccount({ user }: { user: User }): JSX.Element {
           </div>
           <aside className={styles.colSide} data-testid="locker-news">
             <h2 className={styles.sideTitle}>{t("locker.news.title")}</h2>
-            {/* PR C — 기사 3개 다음에 300×250 */}
-            <LockerNews favorites={profile?.favoriteCategories ?? []} />
-            <div className={styles.sideAd}>
-              <BannerSlot slot="locker-side" variant="rect" className={styles.slot} />
-            </div>
+            {/* 기사 3개 → 300×250 → 그 아래 기사 3개(대표 승인 2026-11-27) */}
+            <LockerNews
+              favorites={profile?.favoriteCategories ?? []}
+              banner={
+                <div className={styles.sideAd}>
+                  <BannerSlot slot="locker-side" variant="rect" className={styles.slot} />
+                </div>
+              }
+            />
           </aside>
         </div>
         <div className={styles.below}>

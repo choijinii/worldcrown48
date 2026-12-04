@@ -3,9 +3,10 @@
 /**
  * LockerCards — 라커룸 "내 크라운 카드" 줄 · 크게 보는 창 · [공유하기] (LOCKER-1 PR C · 지시서 §4-8 · 시안 2a 카드 줄 · view 창).
  *
- *   줄: 1·2칸 폭 · 최근 것부터 · 한 화면 5장 · ‹ › · 끝에 닿으면 다음 24장. 썸네일 = 지금 모양 세로 4:5(feed) —
- *       화면에 들어온 카드만 브라우저가 그린다(서버 PNG 는 1200×630 뿐). 시안의 9:16 · "No." 는 크라운 카드 새 디자인 때.
- *   창: 어두운 덮개 · "3 / 12" · 닫기 · ‹ › · 큰 카드 · 카테고리/날짜 · 금색 [공유하기] → 같은 창 안에서 지금 공유 흐름(ShareMenu).
+ *   줄: 1·2칸 폭 · 최근 것부터 · 한 화면 5장(휴대폰은 168px 칸) · ‹ › · 끝에 닿으면 다음 24장.
+ *       그림 = 시안대로 세로 9:16 스토리형(story · 대표 눈검사 2026-12-04 — 4:5 는 지시서의 잘못) —
+ *       화면에 들어온 카드만 브라우저가 그린다(서버 PNG 는 1200×630 뿐). "No." 는 CARD-NO-1.
+ *   창: 어두운 덮개 · "3 / 12" · 닫기 · ‹ › · 큰 카드 · 카테고리/날짜 · 금색 [공유하기] → 같은 창 안에서 지금 공유 흐름(ShareMenu · 사이트 다른 곳처럼 스토리가 먼저).
  *   빈 상태: "아직 크라운 카드가 없어요. …" + [참가하기] → The Pitch.
  */
 import Link from "next/link";
@@ -17,7 +18,7 @@ import { loadCategories } from "@/lib/taxonomy/loadCategories";
 import type { CrownData } from "@/lib/crown/formats";
 import { crownBlob, loadCrownImage } from "@/components/crown/CrownCanvasPreview";
 import { ShareMenu } from "@/components/crown/ShareMenu";
-import { cardCountKey, formatCardDate, lockerCardData, type LockerCard } from "@/lib/locker/lockerCards";
+import { LOCKER_CARD_FORMAT, cardCountKey, formatCardDate, lockerCardData, type LockerCard } from "@/lib/locker/lockerCards";
 import {
   countMyCards,
   loadChampion,
@@ -37,7 +38,7 @@ function waitImage(img: HTMLImageElement | null): Promise<void> {
   });
 }
 
-/** 카드 한 장의 그림(4:5 PNG 주소) · 이름 — 카드 id + 언어마다 한 번만 굽는다(줄과 창이 같이 쓴다). */
+/** 카드 한 장의 그림(9:16 PNG 주소) · 이름 — 카드 id + 언어마다 한 번만 굽는다(줄과 창이 같이 쓴다). */
 const baked = new Map<string, Promise<{ url: string | null; data: CrownData }>>();
 function bake(card: LockerCard, lang: Lang): Promise<{ url: string | null; data: CrownData }> {
   const key = `${card.id}|${lang}`;
@@ -48,7 +49,7 @@ function bake(card: LockerCard, lang: Lang): Promise<{ url: string | null; data:
       const data = lockerCardData(card, champ, null, lang);
       const crown = loadCrownImage();
       await waitImage(crown);
-      const blob = await crownBlob("feed", data, crown).catch(() => null);
+      const blob = await crownBlob(LOCKER_CARD_FORMAT, data, crown).catch(() => null);
       return { url: blob ? URL.createObjectURL(blob) : null, data };
     })();
     baked.set(key, p);
@@ -284,7 +285,6 @@ function CardDialog({
               data={share}
               onBack={() => setShare(null)}
               tournamentId={card.tournamentId}
-              initialFmt="feed"
               canSave
               category={card.category ?? undefined}
               standalone
