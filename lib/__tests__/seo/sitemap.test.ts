@@ -218,6 +218,21 @@ describe("SEO-2 언어별 주소 안내 (hreflang)", () => {
   });
 });
 
+describe("LANDING-1 — 피치는 /pitch · /apply 는 싣지 않는다", () => {
+  const urls = buildSitemapEntries({ deployEnv: "production", tournaments: [], articles: [] }).map((e) => e.url);
+
+  it("/pitch 는 데이터가 없어도 ko·en·es 언어판과 함께 싣는다", () => {
+    expect(urls).toContain(`${SITE_URL}/pitch`);
+    for (const l of ["ko", "en", "es"]) expect(urls).toContain(`${SITE_URL}/pitch?lang=${l}`);
+  });
+
+  it("/apply(신청 박스로 넘기는 길)는 비공개 길이고 사이트맵에 없다", () => {
+    expect(isPrivatePath("/apply")).toBe(true);
+    expect(isPrivatePath("/applyx")).toBe(false);
+    expect(urls.some((u) => u.includes("/apply"))).toBe(false);
+  });
+});
+
 describe("SEO-1 robots.txt", () => {
   it("Sitemap 줄이 사이트맵 주소를 가리키고, /admin/ 차단은 그대로다", () => {
     const r = robots();

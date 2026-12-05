@@ -18,6 +18,8 @@ export const CURTAIN_TARGET = "/launch";
 export const BETA_PATH = "/beta";
 /** 유튜브 심사 전용 문(REVIEW-PASS-1) — 화면이 없다. middleware 가 열쇠를 보고 바로 넘긴다. */
 export const REVIEW_PATH = "/review";
+/** 신청 박스로 넘기는 길(LANDING-1) — 화면이 없다. middleware 가 /launch#beta 또는 /#beta 로 넘긴다(lib/landing/apply.ts). */
+export const APPLY_PATH = "/apply";
 
 export interface CurtainEnv {
   LAUNCH_CURTAIN?: string;
@@ -42,10 +44,11 @@ function underPrefix(pathname: string, prefix: string): boolean {
 /**
  * 커튼이 막지 않는 길 — 사전등록 · 정책(늘 열려 있어야 한다) · 관리자 · 내부 · 정적 파일 ·
  * 베타 초대 페이지 `/beta`(BETA-PASS-1 — 명단 로그인으로 통과증을 받는 문) ·
- * 심사 전용 문 `/review`(REVIEW-PASS-1 — 열쇠를 보고 middleware 가 넘긴다).
+ * 심사 전용 문 `/review`(REVIEW-PASS-1 — 열쇠를 보고 middleware 가 넘긴다) ·
+ * 신청 박스로 넘기는 길 `/apply`(LANDING-1 — middleware 가 커튼보다 먼저 넘긴다).
  */
 export function isCurtainExempt(pathname: string): boolean {
-  if (["/launch", "/policies", "/admin", "/api", "/_next", BETA_PATH, REVIEW_PATH].some((p) => underPrefix(pathname, p))) {
+  if (["/launch", "/policies", "/admin", "/api", "/_next", BETA_PATH, REVIEW_PATH, APPLY_PATH].some((p) => underPrefix(pathname, p))) {
     return true;
   }
   if (pathname.startsWith("/favicon")) return true;

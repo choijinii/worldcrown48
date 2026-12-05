@@ -49,6 +49,8 @@ describe("isCurtainOn — 스위치 · 시각", () => {
 
 describe("isCurtainExempt — 허용 목록", () => {
   const exempt = [
+    "/apply", // LANDING-1 — 신청 박스로 넘기는 길
+    "/apply/now",
     "/launch",
     "/launch/",
     "/policies/privacy",
@@ -66,7 +68,7 @@ describe("isCurtainExempt — 허용 목록", () => {
     "/beta",
     "/beta/",
   ];
-  const blocked = ["/", "/arena/abc", "/arena", "/records", "/news/1", "/account", "/launchpad", "/administrator", "/policiesx", "/betax"];
+  const blocked = ["/", "/arena/abc", "/arena", "/records", "/news/1", "/account", "/launchpad", "/administrator", "/policiesx", "/betax", "/applyx", "/pitch"];
   for (const p of exempt) it(`열림: ${p}`, () => expect(isCurtainExempt(p)).toBe(true));
   for (const p of blocked) it(`막힘: ${p}`, () => expect(isCurtainExempt(p)).toBe(false));
 });

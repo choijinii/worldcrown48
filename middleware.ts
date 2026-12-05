@@ -1,5 +1,5 @@
 /**
- * Edge middleware — 네 가지 일.
+ * Edge middleware — 다섯 가지 일.
  *
  * 1) /admin 아래에 noindex 를 붙인다. Firebase 로그인은 브라우저(IndexedDB)에 있어서 Edge
  *    middleware 는 방문자가 운영자인지 볼 수 없다(handoff §9 trap #13). 진짜 막기는 화면의
@@ -12,9 +12,12 @@
  * 4) 유튜브 심사(REVIEW-PASS-1) — `/review?k=<열쇠>` 의 열쇠가 맞으면 쿠키 `wc48_review` 를 심고 / 로 307
  *    (열쇠는 주소에서 뗀다). 틀리면 /launch 로 307. 커튼이 없으면(꺼짐 · 런칭 뒤) / 로 307. 화면은 없다.
  *    유효한 `wc48_review` 쿠키는 커튼을 지난다(검증 = lib/launch/reviewPass.ts · 비밀 = REVIEW_PASS_SECRET).
+ * 5) 신청 박스로 넘기기(LANDING-1) — `/apply` 는 런칭 전 /launch#beta, 런칭 뒤 /#beta 로 307(쿼리 그대로 · noindex).
+ *    판정 = lib/landing/apply.ts. 화면은 없다.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdminPath } from "@/lib/lab/adminGate";
+import { applyRedirect } from "@/lib/landing/apply";
 import { BETA_COOKIE, verifyBetaPass } from "@/lib/launch/betaPass";
 import { REVIEW_COOKIE, reviewCookieString, reviewKeyExpiryMs, verifyReviewKey } from "@/lib/launch/reviewPass";
 import {
@@ -59,6 +62,13 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
   const env = { LAUNCH_CURTAIN: process.env.LAUNCH_CURTAIN, LAUNCH_AT: process.env.LAUNCH_AT };
   const nowMs = Date.now();
+
+  const applyTo = applyRedirect(req.nextUrl, { ...env, BETA2_CLOSE_AT: process.env.BETA2_CLOSE_AT }, nowMs);
+  if (applyTo) {
+    const res = NextResponse.redirect(applyTo, 307);
+    res.headers.set("X-Robots-Tag", NOINDEX);
+    return res;
+  }
 
   if (betaRedirectAfterLaunch(pathname, env, nowMs)) {
     const to = new URL(req.nextUrl.href);
