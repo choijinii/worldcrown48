@@ -9,7 +9,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { subscribeAllArticles, type ArticleRecord } from "@/lib/news/newsClient";
+import { getPressUsage, subscribeAllArticles, type ArticleRecord, type PressUsage } from "@/lib/news/newsClient";
+import { useT } from "@/lib/i18n/useT";
 import { DraftQueue } from "./DraftQueue";
 import { GeneratePanel } from "./GeneratePanel";
 import { ArticleEditor } from "./ArticleEditor";
@@ -19,6 +20,21 @@ export function NewsDesk(): JSX.Element {
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [usage, setUsage] = useState<PressUsage | null>(null);
+  const { t } = useT();
+
+  // PRESS-1 PR 2-2 — 이번 달 외신 금액(숫자만) · 한도면 알림. 기사 목록이 바뀔 때(새 초안 · 다시 쓰기) 다시 읽는다.
+  const articleCount = articles.length;
+  useEffect(() => {
+    let alive = true;
+    void getPressUsage()
+      .then((u) => alive && setUsage(u))
+      .catch((e) => console.error("[NewsDesk] getPressUsage", e));
+    return () => {
+      alive = false;
+    };
+  }, [articleCount]);
+  const limited = usage?.limited ?? false;
 
   useEffect(() => {
     return subscribeAllArticles(
@@ -47,6 +63,16 @@ export function NewsDesk(): JSX.Element {
             News <em>Desk</em>
           </div>
           <div className={styles.sub}>승인제 뉴스 팩토리 · 자동 발행 없음</div>
+          {usage ? (
+            <div className={styles.usage} data-testid="press-usage">
+              ${usage.usd.toFixed(2)} / ${usage.limitUsd.toFixed(2)}
+            </div>
+          ) : null}
+          {limited ? (
+            <div className={styles.limitNote} role="status" data-testid="press-limit">
+              {t("newsdesk.limitReached")}
+            </div>
+          ) : null}
         </div>
         <a className={`${styles.btn} ${styles.small}`} href="/news" target="_blank" rel="noreferrer">
           /news 보기 ↗
@@ -55,7 +81,7 @@ export function NewsDesk(): JSX.Element {
 
       <div className={styles.layout}>
         <div className={styles.col}>
-          <GeneratePanel onCreated={setSelectedSlug} />
+          <GeneratePanel onCreated={setSelectedSlug} limited={limited} />
           <DraftQueue
             articles={articles}
             selectedSlug={selectedSlug}
@@ -65,7 +91,7 @@ export function NewsDesk(): JSX.Element {
         </div>
         <div className={styles.col}>
           {selected ? (
-            <ArticleEditor article={selected} onChanged={() => undefined} />
+            <ArticleEditor article={selected} limited={limited} onSelect={setSelectedSlug} />
           ) : (
             <div className={styles.panel}>
               <div className={styles.empty}>
