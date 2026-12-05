@@ -77,6 +77,27 @@ export function rewriteState(p: { rewriteCount: number; limited: boolean }): { n
 }
 
 /**
+ * 저장 응답(빈 단락을 버린 본문)을 편집기에 넣어도 되는가 — 보낸 뒤 다른 기사를 골랐거나 본문을 더 고쳤으면 넣지 않는다.
+ */
+export function acceptSaveResult(p: {
+  sentSlug: string;
+  currentSlug: string;
+  sentBody: LocalizedBlocks;
+  currentBody: LocalizedBlocks;
+}): boolean {
+  return p.sentSlug === p.currentSlug && sameValue(p.sentBody, p.currentBody);
+}
+
+/** 실패 알림 글 — 새 문구를 만들지 않고 서버가 준 이유(메시지 · details.code)를 그대로 보인다. */
+export function errorToastText(e: unknown): string {
+  const msg = typeof (e as { message?: unknown } | null)?.message === "string" ? (e as { message: string }).message : "";
+  const d = (e as { details?: { code?: unknown } } | null)?.details;
+  const code = typeof d?.code === "string" ? d.code : "";
+  if (msg && code) return `${msg} (${code})`;
+  return msg || code || String(e);
+}
+
+/**
  * 편집 방침 줄의 "쓸 기사 종류" 한 개 켜고 끄기 — 비면 kinds 칸을 없앤다(= 전체).
  * 이 화면이 보이지 않는 칸(group · enabled · 승인 문구가 없는 종류)은 그대로 둔다.
  */

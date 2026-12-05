@@ -330,3 +330,34 @@ test("⑥ 편집 방침 — 규칙 더하기 · 외신 · 저장 → 규칙 1/30
   await expect(page.getByTestId("policy-text")).toHaveValue("[E2E 화면] 외신 기사는 첫 문장에 날짜를 쓴다.");
   await page.screenshot({ path: `${SHOTS}/6-policy.png`, fullPage: true });
 });
+
+test("⑦ 빈 단락째 저장한 뒤 다른 곳에서 고친 글을 받아들인다(기준이 낡지 않음)", async ({ page }) => {
+  test.setTimeout(180_000);
+  const slug = await pressDraft();
+  await openDesk(page, "ko");
+  await selectBySlug(page, slug);
+  await page.getByTestId("para-add").first().click(); // 채우지 않은 빈 단락 → 저장 때 버려짐
+  const title = page.getByTestId("edit-title");
+  await title.fill("빈 단락째 저장");
+  await page.getByTestId("save-article").click();
+  await expect(page.getByTestId("publish-article")).toBeEnabled({ timeout: 30_000 });
+  // 다른 탭 · 다른 관리자가 부제를 고침
+  const sub = (await news(slug).get()).get("subhead") as Record<string, string>;
+  await news(slug).update({ subhead: { ...sub, ko: "밖에서 고친 부제" } });
+  await expect(page.getByTestId("edit-subhead")).toHaveValue("밖에서 고친 부제", { timeout: 20_000 });
+  await expect(page.getByTestId("publish-article")).toBeEnabled({ timeout: 30_000 });
+});
+
+test("⑧ 편집 방침을 못 불러오면 [규칙 더하기] · [저장]이 꺼진다(있던 줄을 지우지 않음)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await callFn("saveNewsPolicy", { lines: [{ text: "[E2E] 있던 줄", reason: "E2E", group: "ban", enabled: false }] });
+  await page.route("**/getNewsPolicy", (r) => r.abort());
+  await page.goto("/admin/newsdesk/policy?lang=ko");
+  await signInAsAdmin(page);
+  await dismissConsent(page);
+  await page.waitForTimeout(3_000);
+  await expect(page.getByTestId("policy-add")).toBeDisabled();
+  await expect(page.getByTestId("policy-save")).toBeDisabled();
+  const lines = (await db().doc("config/newsPolicy").get()).get("lines") as { text: string }[];
+  expect(lines.map((l) => l.text)).toEqual(["[E2E] 있던 줄"]);
+});

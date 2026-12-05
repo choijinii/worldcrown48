@@ -39,7 +39,15 @@ import {
   canRemoveBlock,
   applyAcrossLangs,
 } from "@/lib/news/blockEdit";
-import { openWarnings, publishGate, rewriteState, sameValue, type DeskText } from "@/lib/news/deskState";
+import {
+  acceptSaveResult,
+  errorToastText,
+  openWarnings,
+  publishGate,
+  rewriteState,
+  sameValue,
+  type DeskText,
+} from "@/lib/news/deskState";
 import { EvidencePanel } from "./EvidencePanel";
 import styles from "./newsdesk.module.css";
 
@@ -71,6 +79,8 @@ export function ArticleEditor({
   /** 마지막으로 서버에서 채운 글 — 이것과 같으면 "고침 없음"이라 서버 변경을 받아들인다. */
   const seeded = useRef<DeskText>(server);
   const slugRef = useRef(article.slug);
+  const bodyRef = useRef(body);
+  bodyRef.current = body;
 
   const local: DeskText = { title, subhead, body };
   const serverKey = JSON.stringify(server);
@@ -127,12 +137,18 @@ export function ArticleEditor({
       setBusy(false);
     }
   }
-  const serverMessage = (fallback: string) => (e: unknown) => (e as Error)?.message || fallback;
 
   const handleSave = () =>
     run(async () => {
-      const saved = await saveArticleFields(article.slug, { title, subhead, body });
-      setBody(saved); // 버린 빈 단락까지 맞춘다 — 서버 글과 같아져 "고침 없음"이 된다.
+      const sentSlug = article.slug;
+      const sentBody = body;
+      const saved = await saveArticleFields(sentSlug, { title, subhead, body });
+      // 버린 빈 단락까지 맞추고 기준도 저장한 글로 옮긴다 — 그 뒤 다른 곳의 고침을 받아들일 수 있게.
+      // 저장을 기다리는 사이 다른 기사를 골랐거나 본문을 더 고쳤으면 넣지 않는다.
+      if (acceptSaveResult({ sentSlug, currentSlug: slugRef.current, sentBody, currentBody: bodyRef.current })) {
+        setBody(saved);
+        seeded.current = { title, subhead, body: saved };
+      }
       showToast("저장되었습니다.");
     }, () => "저장에 실패했어요.");
 
@@ -149,13 +165,13 @@ export function ArticleEditor({
       showToast("기사를 내렸습니다.");
     }, () => "내리기에 실패했어요.");
 
-  const handleClear = () => run(() => clearNewsCheckWarnings(article.slug), serverMessage("경고를 풀지 못했어요."));
+  const handleClear = () => run(() => clearNewsCheckWarnings(article.slug), errorToastText);
 
   const handleDiscard = () =>
     run(async () => {
       await discardDraft(article);
       onSelect(null);
-    }, serverMessage("버리지 못했어요."));
+    }, errorToastText);
 
   const handleRewrite = () =>
     run(async () => {
@@ -237,6 +253,7 @@ export function ArticleEditor({
             className={styles.textarea}
             value={subhead[lang] ?? ""}
             onChange={(e) => setSubhead((s) => ({ ...s, [lang]: e.target.value }))}
+            data-testid="edit-subhead"
           />
         </div>
 

@@ -13,8 +13,8 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { showToast } from "@/lib/toast";
-import { callableCode, getNewsPolicy, saveNewsPolicy, type NewsPolicyLine } from "@/lib/news/newsClient";
-import { togglePolicyKind } from "@/lib/news/deskState";
+import { getNewsPolicy, saveNewsPolicy, type NewsPolicyLine } from "@/lib/news/newsClient";
+import { errorToastText, togglePolicyKind } from "@/lib/news/deskState";
 import styles from "./newsdesk.module.css";
 
 export const POLICY_MAX_LINES = 30;
@@ -31,9 +31,9 @@ export function NewsPolicyEditor(): JSX.Element {
     void getNewsPolicy()
       .then((r) => alive && setLines(r.lines))
       .catch((e) => {
+        // 못 불러오면 null 그대로 — [규칙 더하기] · [저장]이 꺼져 있어 빈 목록으로 있던 줄을 덮어쓰지 못한다.
         console.error("[NewsPolicyEditor] load", e);
-        if (alive) setLines([]);
-        showToast((e as Error)?.message || "편집 방침을 불러오지 못했어요.");
+        showToast(errorToastText(e));
       });
     return () => {
       alive = false;
@@ -51,8 +51,7 @@ export function NewsPolicyEditor(): JSX.Element {
       showToast("저장되었습니다.");
     } catch (e) {
       console.error("[NewsPolicyEditor] save", e);
-      const code = callableCode(e);
-      showToast(`${(e as Error)?.message || "저장에 실패했어요."}${code ? ` (${code})` : ""}`);
+      showToast(errorToastText(e));
     } finally {
       setBusy(false);
     }

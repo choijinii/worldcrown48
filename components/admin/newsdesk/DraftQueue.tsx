@@ -13,7 +13,7 @@ import type { MessageKey } from "@/lib/i18n/messages";
 import { showToast } from "@/lib/toast";
 import { discardDraft, type ArticleRecord } from "@/lib/news/newsClient";
 import { firstFilledLang } from "@/lib/news/renderArticle";
-import { QUEUE_FILTERS, filterQueue, formatQueueStamp, openWarnings, type QueueFilter } from "@/lib/news/deskState";
+import { QUEUE_FILTERS, errorToastText, filterQueue, formatQueueStamp, openWarnings, type QueueFilter } from "@/lib/news/deskState";
 import styles from "./newsdesk.module.css";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -41,7 +41,7 @@ export function DraftQueue({
       if (a.slug === selectedSlug) onSelect(null);
     } catch (e) {
       console.error("[DraftQueue] discard", e);
-      showToast((e as Error)?.message || "버리지 못했어요.");
+      showToast(errorToastText(e));
     }
   }
 

@@ -2,7 +2,7 @@
  * PRESS-1 PR 2-2 — 뉴스데스크 화면의 순수 판단: [발행] 문 · 거름 단추 · 카드 날짜 · 다시 쓰기 · 남은 경고 · 옛 기사 읽기.
  */
 import { describe, expect, it } from "vitest";
-import { publishGate, filterQueue, formatQueueStamp, rewriteState, openWarnings, togglePolicyKind } from "../news/deskState";
+import { publishGate, filterQueue, formatQueueStamp, rewriteState, openWarnings, togglePolicyKind, acceptSaveResult, errorToastText } from "../news/deskState";
 import { toArticleRecord, type ArticleRecord } from "../news/articleRecord";
 import type { ArticleCheckWarning, LocalizedBlocks } from "../news/articleDoc";
 
@@ -82,6 +82,26 @@ describe("openWarnings", () => {
     const r = rec({ checkWarnings: [w("표"), w("투표")], clearedWarnings: [{ ...w("표"), by: "u", at: 1 }] });
     expect(openWarnings(r).map((x) => x.match)).toEqual(["투표"]);
   });
+});
+
+describe("acceptSaveResult — 늦게 온 저장 응답을 받아도 되는가", () => {
+  const body = B;
+  it("same article and body unchanged since send → apply", () => {
+    expect(acceptSaveResult({ sentSlug: "a", currentSlug: "a", sentBody: body, currentBody: body })).toBe(true);
+  });
+  it("another article was selected meanwhile → ignore (no cross-article overwrite)", () => {
+    expect(acceptSaveResult({ sentSlug: "a", currentSlug: "b", sentBody: body, currentBody: body })).toBe(false);
+  });
+  it("body typed into while saving → ignore (keep the new typing)", () => {
+    const typed = { ...body, ko: [{ type: "lead" as const, text: "a+" }] };
+    expect(acceptSaveResult({ sentSlug: "a", currentSlug: "a", sentBody: body, currentBody: typed })).toBe(false);
+  });
+});
+
+describe("errorToastText — 새 문구 없이 서버가 준 이유를 보인다", () => {
+  it("server message first", () => expect(errorToastText({ message: "아직 다시 검사 중입니다.", details: { code: "check-pending" } })).toBe("아직 다시 검사 중입니다. (check-pending)"));
+  it("code only when no message", () => expect(errorToastText({ details: { code: "too-many-lines" } })).toBe("too-many-lines"));
+  it("falls back to the raw string form", () => expect(errorToastText("x")).toBe("x"));
 });
 
 describe("togglePolicyKind", () => {
