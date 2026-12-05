@@ -68,8 +68,9 @@ test("주소의 utm 을 실어 등록 → 성공 · 시험 모음에 저장(진�
   await page.goto("/launch?utm_source=x&utm_medium=y&lang=ko");
   await expect(page.locator("#preregister")).toBeVisible();
   // 보관 기간 한 줄(원장 D-57) — 끝 낱말이 처리방침 1.1 로 간다.
-  await expect(page.locator(".wl-retention")).toContainText("정식 개막 후 12개월 보관");
-  await expect(page.locator(".wl-retention a")).toHaveAttribute("href", "/policies/privacy?lang=ko#1.1");
+  // 보관 기간 줄은 2차 베타 박스에도 있다(대표 2026-12-06) — 사전 등록 박스 안의 것을 본다.
+  await expect(page.locator("#preregister .wl-retention")).toContainText("정식 개막 후 12개월 보관");
+  await expect(page.locator("#preregister .wl-retention a")).toHaveAttribute("href", "/policies/privacy?lang=ko#1.1");
 
   const e = email("a");
   made.push(e);
