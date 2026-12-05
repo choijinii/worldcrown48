@@ -45,6 +45,13 @@
   --color-black: #000000;   /* 네이티브 컨트롤(select option 등) 기본 잉크 */
   --color-text-dim: #9A9AA5; /* 중립 그레이 오버레이 위 보조 텍스트 (Crown 복귀 배너) */
 
+  /* 랜딩 페이지 1번 "떠오르는 매치" — 매치마다 무대 뒤에 번지는 빛 (LANDING-1 · 클로드 디자인 확정 시안 값).
+     순서 = lib/landing/matches.ts 의 order. 다음 토너먼트 때 그림과 함께 바꾼다. */
+  --landing-glow-1: #3B1E8F;
+  --landing-glow-2: #7A0A2A;
+  --landing-glow-3: #6B0F1A;
+  --landing-glow-4: #5A1466;
+
   /* news print surface — 뉴스 지면 팔레트 (TOK-1 W3)
      기사 본문은 다크 앱 안의 '지면'이라 자체 명암 체계를 가진다. 값은 기존
      news.module.css / NewsRail.module.css의 --wc-* 를 그대로 옮긴 것. */
