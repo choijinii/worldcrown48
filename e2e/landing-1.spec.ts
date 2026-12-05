@@ -59,6 +59,10 @@ test.describe("런칭 전", () => {
     // 만들지 않기로 한 것 — [모든 대회 보기] 단추 · 배너 자리.
     await expect(page.getByText("모든 대회 보기")).toHaveCount(0);
     await expect(page.locator("[data-banner-slot]")).toHaveCount(0);
+    // 2차 베타 박스에도 보관 기간 줄(대표 12/06 — 승인 문구 launch.waitlist.retention 그대로 · 끝 낱말 = 처리방침 링크).
+    const beta2Retention = page.locator("#beta .wl-retention");
+    await expect(beta2Retention).toHaveText("등록 정보는 정식 개막 후 12개월 보관 · 요청하면 바로 삭제 · 개인정보처리방침");
+    await expect(beta2Retention.locator("a")).toHaveAttribute("href", /\/policies\/privacy.*#1\.1$/);
 
     const pick = page.getByTestId("landing-pick-1");
     await expect(pick).toHaveText("참가하기");
@@ -215,6 +219,9 @@ test.describe("런칭 뒤", () => {
 
   test("⑫ 2차 베타 신청이 런칭 뒤에도 저장된다", async ({ page }) => {
     await page.goto(`${POST}/?lang=en`);
+    await expect(page.locator("#beta .wl-retention")).toHaveText(
+      "Kept for 12 months after the official opening · deleted right away on request · Privacy Policy",
+    );
     const email = `e2e-${RUN}-post@wc48.test`;
     await page.getByTestId("beta2-email").fill(email);
     await page.getByTestId("beta2-submit").click();

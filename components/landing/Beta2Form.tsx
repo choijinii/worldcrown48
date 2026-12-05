@@ -3,7 +3,7 @@
 /**
  * Beta2Form — 랜딩 페이지 2차 베타 신청 칸 (LANDING-1 §4-8 · 결정 C "신청은 아주 쉽고 간단해야 한다").
  *
- * 이메일 한 칸 + 단추 + 동의 한 줄(읽는 글 — 구글 신청서에서 쓰던 승인 문구). 등록 함수 registerBeta2 가
+ * 이메일 한 칸 + 단추 + 동의 한 줄(읽는 글 — 구글 신청서에서 쓰던 승인 문구) + 보관 기간 한 줄. 등록 함수 registerBeta2 가
  * 정규화 · 중복 판정 · 저장을 서버에서 한다. 브라우저는 신청 명단을 읽지도 쓰지도 못한다.
  * 로그인 없이 부른다 — 익명 계정을 만들지 않는다(원장 D-41).
  *
@@ -15,6 +15,7 @@ import { track } from "@/lib/analytics";
 import { useT } from "@/lib/i18n/useT";
 import { useAnalyticsConsent } from "@/components/policy/CookieConsentProvider";
 import { firstTouch, firstTouchEventParams } from "@/lib/launch/firstTouch";
+import { retentionNoteParts, retentionPolicyHref } from "@/lib/launch/retentionNote";
 import { waitlistPayload, type WaitlistOutcome } from "@/lib/launch/waitlistSubmit";
 import { callRegisterBeta2 } from "@/lib/landing/beta2Submit";
 import type { LandingVariant } from "@/lib/landing/variant";
@@ -29,6 +30,7 @@ export function Beta2Form({ variant }: { variant: LandingVariant }): JSX.Element
   const { t, lang } = useT();
   const analyticsConsent = useAnalyticsConsent();
   const inputId = useId();
+  const retention = retentionNoteParts(t("launch.waitlist.retention"));
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -97,6 +99,11 @@ export function Beta2Form({ variant }: { variant: LandingVariant }): JSX.Element
         </>
       )}
       <p className="wl-privacy">{t("landing.beta.consent")}</p>
+      {/* 보관 기간 — 사전 등록 박스와 같은 승인 문구 그대로(대표 2026-12-06). 끝 낱말 = 처리방침 링크. */}
+      <p className="wl-retention">
+        {retention.before}
+        {retention.link && <a href={retentionPolicyHref(lang)}>{retention.link}</a>}
+      </p>
     </div>
   );
 }
