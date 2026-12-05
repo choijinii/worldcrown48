@@ -2,7 +2,7 @@
  * PRESS-1 PR 2-2 — 뉴스데스크 화면의 순수 판단: [발행] 문 · 거름 단추 · 카드 날짜 · 다시 쓰기 · 남은 경고 · 옛 기사 읽기.
  */
 import { describe, expect, it } from "vitest";
-import { publishGate, filterQueue, formatQueueStamp, rewriteState, openWarnings } from "../news/deskState";
+import { publishGate, filterQueue, formatQueueStamp, rewriteState, openWarnings, togglePolicyKind } from "../news/deskState";
 import { toArticleRecord, type ArticleRecord } from "../news/articleRecord";
 import type { ArticleCheckWarning, LocalizedBlocks } from "../news/articleDoc";
 
@@ -81,6 +81,18 @@ describe("openWarnings", () => {
   it("hides warnings already cleared (same rule · lang · field · match)", () => {
     const r = rec({ checkWarnings: [w("표"), w("투표")], clearedWarnings: [{ ...w("표"), by: "u", at: 1 }] });
     expect(openWarnings(r).map((x) => x.match)).toEqual(["투표"]);
+  });
+});
+
+describe("togglePolicyKind", () => {
+  it("adds and removes a kind, dropping kinds when empty (= all)", () => {
+    const on = togglePolicyKind({ text: "a", reason: "b" }, "press");
+    expect(on.kinds).toEqual(["press"]);
+    expect("kinds" in togglePolicyKind(on, "press")).toBe(false);
+  });
+  it("keeps fields this screen does not show (group · enabled · column)", () => {
+    const line = { text: "a", reason: "b", group: "ban" as const, enabled: false, kinds: ["column"], addedAt: "2026-12-01" };
+    expect(togglePolicyKind(line, "open")).toEqual({ ...line, kinds: ["column", "open"] });
   });
 });
 

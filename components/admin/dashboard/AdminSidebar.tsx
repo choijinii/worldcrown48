@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useAuthStore } from "@/lib/authStore";
 import { track } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/useT";
 import type { Lang } from "@/lib/cookieConsent";
 
 function strings(lang: Lang) {
@@ -51,6 +52,7 @@ interface AdminSidebarProps {
 export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps): JSX.Element {
   const { lang } = useI18n();
   const t = strings(lang);
+  const { t: tm } = useT();
   const user = useAuthStore((s) => s.user);
   const name = user?.displayName ?? user?.email ?? "Operator";
   const initial = name.charAt(0).toUpperCase();
@@ -118,6 +120,19 @@ export function AdminSidebar({ collapsed, onToggle }: AdminSidebarProps): JSX.El
           </svg>
           <span className="sb-label">{t.newsDesk}</span>
           <span className="sb-mvp">M1</span>
+        </Link>
+        {/* PRESS-1 PR 2-2(추가지시1) — News Desk 아래 길 하나 · 이름 = 편집 방침 페이지 제목(승인 문구). PR 4 설정창으로 옮길 수 있다. */}
+        <Link
+          className="sb-item"
+          href="/admin/newsdesk/policy"
+          onClick={() => void track("admin_sidebar_nav", { target: "newsdesk_policy" })}
+          title={tm("newsdesk.policy.title")}
+          data-testid="sidebar-news-policy"
+        >
+          <svg className="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="20" y2="12" /><line x1="8" y1="18" x2="20" y2="18" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+          </svg>
+          <span className="sb-label">{tm("newsdesk.policy.title")}</span>
         </Link>
       </nav>
 

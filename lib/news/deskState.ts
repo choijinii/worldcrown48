@@ -10,6 +10,7 @@
  */
 import { PRESS_REWRITE_MAX, type ArticleCheckWarning, type ArticleStatus, type LocalizedBlocks, type LocalizedText } from "./articleDoc";
 import type { ArticleRecord } from "./articleRecord";
+import type { NewsPolicyLine } from "./newsClient";
 
 export interface DeskText {
   title: LocalizedText;
@@ -73,6 +74,18 @@ export function formatQueueStamp(ms: number | null): string {
 
 export function rewriteState(p: { rewriteCount: number; limited: boolean }): { n: number; disabled: boolean } {
   return { n: p.rewriteCount, disabled: p.limited || p.rewriteCount >= PRESS_REWRITE_MAX };
+}
+
+/**
+ * 편집 방침 줄의 "쓸 기사 종류" 한 개 켜고 끄기 — 비면 kinds 칸을 없앤다(= 전체).
+ * 이 화면이 보이지 않는 칸(group · enabled · 승인 문구가 없는 종류)은 그대로 둔다.
+ */
+export function togglePolicyKind(line: NewsPolicyLine, kind: string): NewsPolicyLine {
+  const cur = line.kinds ?? [];
+  const kinds = cur.includes(kind) ? cur.filter((k) => k !== kind) : [...cur, kind];
+  const rest: NewsPolicyLine = { ...line };
+  delete rest.kinds;
+  return kinds.length === 0 ? rest : { ...rest, kinds };
 }
 
 const keyOf = (w: ArticleCheckWarning) => `${w.rule}|${w.lang}|${w.field}|${w.match}`;
