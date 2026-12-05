@@ -379,7 +379,7 @@ test("⑫ 홍보 장 — 움직임 줄이기 설정이면 영상 없이 정지 �
 
 test("⑬ 이어서 하기 알약 — 메뉴바 안 언어 토글 바로 앞 · 옛 자리 없음 · 화면마다 메뉴바 높이·언어 토글 자리 그대로", async ({ page, context }) => {
   const errors = collectConsoleErrors(page);
-  const pages = ["/?lang=ko", "/arena?lang=ko", "/arena/kp1?lang=ko", "/arena/imgT1/ranking?lang=ko", "/arena/imgT1/champion?lang=ko", "/news/20261119-new001?lang=ko", "/policies/privacy?lang=ko"];
+  const pages = ["/pitch?lang=ko", "/arena?lang=ko", "/arena/kp1?lang=ko", "/arena/imgT1/ranking?lang=ko", "/arena/imgT1/champion?lang=ko", "/news/20261119-new001?lang=ko", "/policies/privacy?lang=ko"];
   const measure = () =>
     page.evaluate(() => {
       const r = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? null;
@@ -435,7 +435,7 @@ test("⑭ 대회 장을 누르면 대기실 · 화살표와 점은 장만 넘기
   await expect(hero).toHaveAttribute("data-slide", "3");
   await page.getByTestId("pitch-hero-prev").click();
   await expect(hero).toHaveAttribute("data-slide", "2");
-  await expect(page).toHaveURL(/\/\?lang=ko$/);
+  await expect(page).toHaveURL(/\/pitch\?lang=ko$/);
   const slide = page.getByTestId("pitch-hero-slide-imgT1");
   await expect(slide).toHaveCSS("cursor", "pointer");
   await page.screenshot({ path: "test-results-emulator/pitch2-hero-tournament-1440.png" });
@@ -488,7 +488,7 @@ test.describe("⑭ 390 터치", () => {
     await swipe(page, b.x + b.width * 0.5, b.x + b.width * 0.5 - 22, y);
     await page.waitForTimeout(800);
     await expect(hero).toHaveAttribute("data-slide", "0");
-    await expect(page).toHaveURL(/\/\?lang=ko$/);
+    await expect(page).toHaveURL(/\/pitch\?lang=ko$/);
     await page.touchscreen.tap(b.x + b.width * 0.5, y);
     await expect(page).toHaveURL(/\/arena$/);
   });

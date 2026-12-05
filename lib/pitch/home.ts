@@ -149,13 +149,14 @@ export function readPitchParams(search: string, categoryIds: readonly string[]):
   return { cat: categoryFromParam(q.get("cat"), categoryIds), page: Number.isFinite(n) && n >= 1 ? n : 1 };
 }
 
-/** 홈 주소 — 전체 탭 · 1쪽은 주소에서 뺀다. 화면 언어(`?lang=`)는 남긴다. */
+/** 피치 주소 — 전체 탭 · 1쪽은 주소에서 뺀다. 화면 언어(`?lang=`)는 남긴다. */
 export function pitchHref(o: { cat: string | null; page: number; lang?: string | null }): string {
   const parts: string[] = [];
   if (o.cat) parts.push(`cat=${encodeURIComponent(categoryParam(o.cat))}`);
   if (o.page > 1) parts.push(`page=${o.page}`);
   if (o.lang) parts.push(`lang=${encodeURIComponent(o.lang)}`);
-  return parts.length ? `/?${parts.join("&")}` : "/";
+  // LANDING-1 — 첫 화면(/)은 랜딩 페이지. 피치는 /pitch.
+  return parts.length ? `/pitch?${parts.join("&")}` : "/pitch";
 }
 
 /** 홈 뉴스 카드 한 건 — 평범한 값만. */

@@ -246,7 +246,7 @@ test("② 차트 — 번역 흉내 · 언어 ko → en → es · 멈추지 않�
 });
 
 for (const [label, path] of [
-  ["③ 피치", "/"],
+  ["③ 피치", "/pitch"],
   ["④ 아레나 홈", "/arena"],
 ] as const) {
   test(`${label} — 번역 흉내 · 언어 ko → en → es · 멈추지 않음`, async ({ browser }) => {
@@ -264,7 +264,7 @@ for (const [label, path] of [
       if (to !== "ko") await expectNoStaleKorean(page);
     }
     await expect(page.locator("body")).not.toContainText("Application error");
-    await page.screenshot({ path: shot(`${path === "/" ? "pitch" : "arena-home"}-after-switch.png`) });
+    await page.screenshot({ path: shot(`${path === "/pitch" ? "pitch" : "arena-home"}-after-switch.png`) });
     await expectNoNoTranslateMark(page);
     await expectNoConsoleErrors(errors);
   });
