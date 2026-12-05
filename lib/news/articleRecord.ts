@@ -8,6 +8,8 @@ import {
   emptyLocalizedText,
   emptyLocalizedBlocks,
   type ArticleDoc,
+  type ArticleCheckWarning,
+  type ArticleSource,
   type ArticleStatus,
   type ArticleTemplate,
   type LocalizedText,
@@ -15,9 +17,13 @@ import {
 } from "./articleDoc";
 
 export interface ArticleRecord
-  extends Omit<ArticleDoc, "createdAt" | "publishedAt"> {
+  extends Omit<ArticleDoc, "createdAt" | "publishedAt" | "checkWarnings" | "clearedWarnings" | "sources" | "rewriteCount"> {
   createdAtMs: number | null;
   publishedAtMs: number | null;
+  checkWarnings: ArticleCheckWarning[];
+  clearedWarnings: NonNullable<ArticleDoc["clearedWarnings"]>;
+  sources: ArticleSource[];
+  rewriteCount: number;
 }
 
 export function toMs(v: unknown): number | null {
@@ -45,5 +51,13 @@ export function toArticleRecord(
     category: typeof data.category === "string" && data.category ? (data.category as ArticleDoc["category"]) : undefined,
     createdAtMs: toMs(data.createdAt),
     publishedAtMs: toMs(data.publishedAt),
+    // PRESS-1 PR 2-2 — 편집기가 읽는 칸(검사 · 출처 · 다시 쓰기). 옛 기사에는 없으므로 안전한 기본값.
+    checkWarnings: Array.isArray(data.checkWarnings) ? (data.checkWarnings as ArticleCheckWarning[]) : [],
+    checkedText: data.checkedText && typeof data.checkedText === "object" ? (data.checkedText as ArticleDoc["checkedText"]) : undefined,
+    checkBlocked: typeof data.checkBlocked === "boolean" ? data.checkBlocked : undefined,
+    clearedWarnings: Array.isArray(data.clearedWarnings) ? (data.clearedWarnings as ArticleRecord["clearedWarnings"]) : [],
+    sources: Array.isArray(data.sources) ? (data.sources as ArticleSource[]) : [],
+    rewriteCount: typeof data.rewriteCount === "number" ? data.rewriteCount : 0,
+    photoKeyword: typeof data.photoKeyword === "string" ? data.photoKeyword : undefined,
   };
 }
