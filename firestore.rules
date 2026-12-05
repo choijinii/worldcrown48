@@ -185,6 +185,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── beta2Applicants (LANDING-1) ────────────────────────────────
+    // 2차 베타 신청 명단. 브라우저는 읽기·쓰기 전부 거부 — 등록 함수 registerBeta2(Admin SDK)만 쓴다.
+    // 시험 메일(@wc48.test)은 beta2Applicants_test 로 간다. 기본 거부가 이미 막지만 뜻을 적어 둔다.
+    match /beta2Applicants/{docId} {
+      allow read, write: if false;
+    }
+    match /beta2Applicants_test/{docId} {
+      allow read, write: if false;
+    }
+
     // ── cookieConsents ─────────────────────────────────────────────
     // Each user owns the doc at /cookieConsents/{their-uid}. No one else
     // can read or write it — the consent record is legally sensitive PII
