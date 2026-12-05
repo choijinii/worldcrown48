@@ -75,7 +75,7 @@ async function anonUid(page: Page): Promise<string> {
 }
 
 async function openComplete(page: Page, who: "login" | "guest", tid: string, champion: string): Promise<void> {
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await dismissConsent(page);
   let uid: string;
   if (who === "login") {

@@ -116,7 +116,7 @@ const heroSlideIds = (page: Page) =>
 
 test("① 홈 → K-POP 탭 → 카드 → /arena?t= · ⑧ 그림 표지 · ⑩ 숨김·마감 대회 없음 · ⑤ 배너 ②③ · ⑥ 바닥 띠 · WORLD PRESS 기사 없음", async ({ page }) => {
   const errors = collectConsoleErrors(page);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
 
   // 히어로 = 홍보 1 → 최신 1(kp7 · 판 수 0) → 판 수 많은 순 3(imgT1 30 · kp5 20 · 그다음 최신 발행순 cr1) — kp7 은 뒤 3장에 없다
   await expect.poll(() => heroSlideIds(page), { timeout: 30_000 }).toEqual(["pitch-hero-promo", "kp7", "imgT1", "kp5", "cr1"]);
@@ -218,7 +218,7 @@ test("⑰ CHARTS — 오른쪽 작은 차트 0개면 큰 차트가 가로 전체
   // 작은 차트 3개 → 2×2 의 남는 한 칸이 흰색이다(회색 바탕이 비치지 않는다).
   await seedCache("kp1", 12, ["하나", "둘", "셋"], Date.now() - 5 * 60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(page.getByTestId("pitch-chart-small")).toHaveCount(3, { timeout: 30_000 });
   await expect(page.getByTestId("pitch-chart-grid")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await page.getByTestId("pitch-chart-grid").scrollIntoViewIfNeeded();
@@ -230,7 +230,7 @@ test("⑰ CHARTS — 오른쪽 작은 차트 0개면 큰 차트가 가로 전체
   await db().collection("ranking_cache").doc("endedT").delete();
   for (const w of [1440, 390]) {
     await page.setViewportSize({ width: w, height: 900 });
-    await page.goto("/?lang=ko");
+    await page.goto("/pitch?lang=ko");
     const main = page.getByTestId("pitch-chart-main");
     await expect(main).toHaveAttribute("href", "/arena/imgT1/ranking", { timeout: 30_000 });
     await expect(page.getByTestId("pitch-chart-grid")).toHaveCount(0);
@@ -244,7 +244,7 @@ test("⑰ CHARTS — 오른쪽 작은 차트 0개면 큰 차트가 가로 전체
 });
 
 test("② Trending 2쪽 넘김 — 6장/쪽 · 주소 ?page=2", async ({ page }) => {
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const grid = page.getByTestId("pitch-trending-grid");
   await expect(grid.locator("a.tcard")).toHaveCount(6, { timeout: 30_000 });
   await page.getByTestId("pitch-trending-page-2").click();
@@ -256,7 +256,7 @@ test("② Trending 2쪽 넘김 — 6장/쪽 · 주소 ?page=2", async ({ page })
 
 test("③ 히어로 10초 자동 넘김 · 마우스 올리면 멈춤(시계 모킹)", async ({ page }) => {
   await page.clock.install();
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const hero = page.getByTestId("pitch-hero");
   await expect.poll(() => heroSlideIds(page), { timeout: 30_000 }).toHaveLength(5);
   await expect(hero).toHaveAttribute("data-slide", "0");
@@ -275,7 +275,7 @@ test("③ 히어로 10초 자동 넘김 · 마우스 올리면 멈춤(시계 모
 test("④ 390 — 오른쪽 칸이 히어로 아래 · CHARTS 1열 4줄(그림 80)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = collectConsoleErrors(page);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const hero = await page.getByTestId("pitch-hero").boundingBox();
   await expect(page.getByTestId("pitch-side-chart")).toBeVisible({ timeout: 30_000 });
   const side = await page.getByTestId("pitch-hero-side").boundingBox();
@@ -293,7 +293,7 @@ test("④ 390 — 오른쪽 칸이 히어로 아래 · CHARTS 1열 4줄(그림 8
 
 test("⑤ 배너 ① 런칭 뒤(시각 모킹) — 사전등록 안내가 기본 공지로 돌아간다", async ({ page }) => {
   await page.clock.setFixedTime(LAUNCH_AT_MS + 3_600_000);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const slot = page.locator("[data-banner-slot='pitch-between']");
   await expect(slot).toBeVisible({ timeout: 30_000 });
   await expect(slot.locator("a[href='/launch']")).toHaveCount(0);
@@ -304,7 +304,7 @@ test("⑤ 배너 ① 런칭 뒤(시각 모킹) — 사전등록 안내가 기본
 test("⑦ 3언어 — 열 머리글은 영어 그대로 · 콘솔 오류 0", async ({ page }) => {
   for (const lang of ["ko", "en", "es"]) {
     const errors = collectConsoleErrors(page);
-    await page.goto(`/?lang=${lang}`);
+    await page.goto(`/pitch?lang=${lang}`);
     const newsroom = page.getByTestId("pitch-newsroom");
     await expect(newsroom.getByText("LATEST", { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(newsroom.getByText("HOT", { exact: true })).toBeVisible();
@@ -317,7 +317,7 @@ test("⑦ 3언어 — 열 머리글은 영어 그대로 · 콘솔 오류 0", asy
 });
 
 test("⑨ 대표 매치 엔트리를 내리면 표지가 앞 번호 엔트리로 바뀐다(D-35 · D-93)", async ({ page }) => {
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const heroA = page.getByTestId("hero-cover-imgT1").getByTestId("vsthumb-a-img");
   const cardA = page.getByTestId("tcard-cover-imgT1").getByTestId("vsthumb-a-img");
   await expect(heroA).toHaveAttribute("src", /imgT1%2F0_600\.jpg/, { timeout: 30_000 });
@@ -332,7 +332,7 @@ test("⑨ 대표 매치 엔트리를 내리면 표지가 앞 번호 엔트리로
 
 test("⑫ 홍보 장 — 1440 음소거 · 자동 · 반복 영상 · 누르면 /arena · 390 은 영상 없이 정지 그림 (추가 지시 ②)", async ({ page }) => {
   const errors = collectConsoleErrors(page);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const promo = page.getByTestId("pitch-hero-promo");
   const video = page.getByTestId("pitch-hero-promo-video");
   await expect(video).toHaveCount(1, { timeout: 30_000 });
@@ -359,7 +359,7 @@ test("⑫ 홍보 장 — 1440 음소거 · 자동 · 반복 영상 · 누르면 
 test("⑫ 홍보 장 — 390 은 영상을 불러오지 않고 정지 그림만", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = collectConsoleErrors(page);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const promo = page.getByTestId("pitch-hero-promo");
   await expect(page.getByTestId("pitch-hero-promo-poster")).toHaveAttribute("src", /pitch%2Fpromo%2Flaunch\.jpg/, { timeout: 30_000 });
   await expect(promo).toHaveAttribute("data-promo-mode", "still");
@@ -371,7 +371,7 @@ test("⑫ 홍보 장 — 390 은 영상을 불러오지 않고 정지 그림만"
 
 test("⑫ 홍보 장 — 움직임 줄이기 설정이면 영상 없이 정지 그림", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(page.getByTestId("pitch-hero-promo-poster")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1000);
   await expect(page.locator("video")).toHaveCount(0);
@@ -415,7 +415,7 @@ test("⑬ 이어서 하기 알약 — 메뉴바 안 언어 토글 바로 앞 · 
     expect(pb!.x + pb!.width).toBeLessThanOrEqual(lb!.x);
   }
   // 홈 제목 줄에는 GLOBAL FAN ARENA 만
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(page.locator(".title-row")).toHaveText("GLOBAL FAN ARENA");
   await page.screenshot({ path: "test-results-emulator/pitch2-pill-1440.png", clip: { x: 0, y: 0, width: 1440, height: 120 } });
   await expectNoConsoleErrors(errors);
@@ -425,7 +425,7 @@ test("⑬ 이어서 하기 알약 — 메뉴바 안 언어 토글 바로 앞 · 
 test("⑭ 대회 장을 누르면 대기실 · 화살표와 점은 장만 넘기고 이동하지 않음 · 손가락 모양 · Tab → Enter", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await page.clock.install();
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const hero = page.getByTestId("pitch-hero");
   await expect.poll(() => heroSlideIds(page), { timeout: 30_000 }).toHaveLength(5);
   await hero.hover();
@@ -446,7 +446,7 @@ test("⑭ 대회 장을 누르면 대기실 · 화살표와 점은 장만 넘기
   await expect(page).toHaveURL(/\/arena\?t=imgT1$/);
 
   // 키보드 — Tab 으로 첫 장 링크에 닿고 Enter 로 열린다
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const promo = page.getByTestId("pitch-hero-promo");
   await expect(promo).toBeVisible({ timeout: 30_000 });
   let reached = false;
@@ -475,7 +475,7 @@ test.describe("⑭ 390 터치", () => {
   };
 
   test("옆으로 밀면 장 넘기기(이동 없음) · 조금 밀다 떼도 이동 없음 · 가만히 누르면 이동", async ({ page }) => {
-    await page.goto("/?lang=ko");
+    await page.goto("/pitch?lang=ko");
     const hero = page.getByTestId("pitch-hero");
     await expect.poll(() => heroSlideIds(page), { timeout: 30_000 }).toHaveLength(5);
     const b = (await hero.boundingBox())!;
@@ -498,7 +498,7 @@ test.describe("⑭ 390 터치", () => {
 test("⑮ 홈 탭 = 둥근 알약 · 고른 탭 진한 남색 · 오른쪽 뉴스 1건은 위에 붙는다", async ({ page }) => {
   // 기사 1건만 남긴다
   for (const slug of ["20261119-new002", "20261118-old001", "20261110-old002"]) await db().collection("news").doc(slug).delete();
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const tabs = page.getByTestId("pitch-trending-tabs");
   await expect(tabs).toBeVisible({ timeout: 30_000 });
   const all = page.getByTestId("pitch-trending-tab-all");
@@ -532,7 +532,7 @@ test.describe("⑮ 390 제목 둘째 줄과 점", () => {
       title: "아주 긴 제목 — 2026년 가장 다시 보고 싶은 무대를 고르는 시험 대회 제목 줄바꿈 확인",
       "titleI18n.ko": "아주 긴 제목 — 2026년 가장 다시 보고 싶은 무대를 고르는 시험 대회 제목 줄바꿈 확인",
     });
-    await page.goto("/?lang=ko");
+    await page.goto("/pitch?lang=ko");
     const hero = page.getByTestId("pitch-hero");
     await expect.poll(() => heroSlideIds(page), { timeout: 30_000 }).toHaveLength(5);
     await page.getByTestId("pitch-hero-dots").locator(".hero-dot").nth(1).click();
@@ -551,7 +551,7 @@ test.describe("⑮ 390 제목 둘째 줄과 점", () => {
 // ── 시안 P-1 대조 2차(대표 2026-11-19) — 구역 제목 · 내용 폭 1320 · 바닥 띠 © 줄 ──
 test("⑯ 구역 제목 News Room · Charts(머리글 · 작은 표시는 대문자) · 1440 내용 폭 1320 · 바닥 띠 © 줄", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(page.getByTestId("pitch-hero-side")).toBeVisible({ timeout: 30_000 });
   const titles = await page.locator(".sec-title").allInnerTexts();
   expect(titles).toEqual(["Trending Tournaments", "News Room", "Charts"]);
@@ -614,7 +614,7 @@ for (const w of [1440, 768, 390] as const) {
     const errors = collectConsoleErrors(page);
     await page.setViewportSize({ width: w, height: 900 });
     await page.clock.setFixedTime(LAUNCH_AT_MS + 3_600_000);
-    await page.goto("/?lang=ko");
+    await page.goto("/pitch?lang=ko");
     await expectBandBetweenHeroAndTrending(page);
     const band = page.getByTestId("pitch-tioz-band");
     const img = page.getByTestId("pitch-tioz-band-img");
@@ -651,7 +651,7 @@ for (const w of [1440, 768, 390] as const) {
 test("TIOZ-BAND-ON 1440 — 그림을 못 불러오면 v1.0 글자 띠(TIOZ.AI)가 그 자리에 남는다", async ({ page }) => {
   await page.route("**/pitch/tioz/**", (r) => r.abort());
   await page.clock.setFixedTime(LAUNCH_AT_MS + 3_600_000);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const band = page.getByTestId("pitch-tioz-band");
   await expect(band).toHaveAttribute("data-band", "text", { timeout: 30_000 });
   await expect(band).toHaveText("TIOZ.AI");
@@ -660,7 +660,7 @@ test("TIOZ-BAND-ON 1440 — 그림을 못 불러오면 v1.0 글자 띠(TIOZ.AI)�
 
 test("TIOZ-BAND-ON 1440 — 런칭 전(커튼) 시각이면 띠 없음", async ({ page }) => {
   await page.clock.setFixedTime(LAUNCH_AT_MS - 3_600_000);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(page.getByTestId("pitch-trending")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("pitch-tioz-band")).toHaveCount(0);
   await expect(page.getByText("TIOZ.AI", { exact: true })).toHaveCount(0);
@@ -670,7 +670,7 @@ test("TIOZ-BAND-ON 1440 — 런칭 전(커튼) 시각이면 띠 없음", async (
 test("TIOZ-BAND-ON 390 — 런칭 전(커튼) 시각이면 띠 없음", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(LAUNCH_AT_MS - 3_600_000);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(page.getByTestId("pitch-trending")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("pitch-tioz-band")).toHaveCount(0);
 });

@@ -36,6 +36,9 @@ test("②③ 맞는 열쇠 → / 피치 · 아레나 · 뉴스 · 기록실도 �
   const landed = new URL(page.url());
   expect(landed.pathname).toBe("/");
   expect(landed.search).toBe(""); // 열쇠는 주소에서 뗀다
+  await expect(page.getByTestId("landing")).toBeVisible(); // LANDING-1 — 첫 화면은 랜딩 페이지
+  await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena"); // 통과한 창은 [참가하기]가 매치 무대로
+  await page.goto(`${ON}/pitch?lang=ko`);
   await expect(page.locator("main.pitch")).toBeVisible();
   await shot(page, "review-valid-key-pitch-1440");
 

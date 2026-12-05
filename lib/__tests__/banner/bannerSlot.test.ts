@@ -168,22 +168,13 @@ describe("자리 이름 목록 (D-21)", () => {
     }
   });
 
-  it("PRE-REG-1 — 사전등록 페이지 맨 아래 자리 launch-below 가 있다(원장 D-21 적용)", () => {
-    expect(BANNER_SLOT_NAMES).toContain("launch-below");
+  it("LANDING-1 — 랜딩 페이지에는 배너 자리가 없다(결정 B) · 옛 launch-below 자리는 없어졌다", () => {
+    expect(BANNER_SLOT_NAMES as readonly string[]).not.toContain("launch-below");
   });
 
-  it("launch-below 의 기본 공지는 누르지 않는 글자 배너 하나 — 비로그인·로그인 같음(원장 D-60)", () => {
-    for (const audience of ["guest", "member"] as const) {
-      expect(resolveBanner([], "launch-below" satisfies BannerSlotName, NOW, audience)).toEqual({
-        source: "default",
-        notice: { titleKey: "banner.launch.title", action: "text" },
-      });
-    }
-  });
-
-  it("다른 자리의 기본 공지는 그대로(launch-below 만 바뀐다)", () => {
+  it("다른 자리의 기본 공지는 그대로", () => {
     // pitch-between 의 런칭 전 기본 공지는 D-59 시험이 따로 본다.
-    for (const slot of BANNER_SLOT_NAMES.filter((n) => n !== "launch-below" && !n.startsWith("pitch-") && !n.startsWith("locker-") && !(n in ARENA_AD_BOX_NOTICES))) {
+    for (const slot of BANNER_SLOT_NAMES.filter((n) => !n.startsWith("pitch-") && !n.startsWith("locker-") && !(n in ARENA_AD_BOX_NOTICES))) {
       expect(resolveBanner([], slot, NOW, "guest")).toEqual({ source: "default", notice: defaultNotice("guest") });
       expect(resolveBanner([], slot, NOW, "member")).toEqual({ source: "default", notice: defaultNotice("member") });
     }
@@ -269,7 +260,7 @@ describe("D-59 — 런칭 전 pitch-between 기본 공지 = 사전등록 안내"
     for (const slot of BANNER_SLOT_NAMES.filter((s) => s !== "pitch-between")) {
       expect(resolveBanner([], slot, BEFORE, "guest")).toEqual({
         source: "default",
-        notice: defaultNotice("guest", slot), // launch-below 는 D-60 글자 배너
+        notice: defaultNotice("guest", slot),
       });
     }
   });
@@ -310,7 +301,7 @@ describe("ARENA-2 — 아레나 홈 배너 자리", () => {
       "arena-side-active": { titleKey: "banner.arena.sideActive.title", action: "link", href: "/news" },
       "arena-side-closed": { titleKey: "banner.arena.sideClosed.title", action: "link", href: "/records" },
       // PR 2 — 추천 대회 뉴스 칸 → 새 대회가 먼저 열리는 The Pitch
-      "arena-side-recommend": { titleKey: "banner.arena.sideRecommend.title", action: "link", href: "/" },
+      "arena-side-recommend": { titleKey: "banner.arena.sideRecommend.title", action: "link", href: "/pitch" },
     } as const;
     for (const [slot, notice] of Object.entries(expected)) {
       for (const audience of ["guest", "member"] as const) {

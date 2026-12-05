@@ -72,7 +72,8 @@ const LAB: NavItem = { key: "lab", label: "The Lab", href: "/admin/lab" };
 
 /** 팬 메뉴 나무(The Lab 제외). 순서가 곧 화면 순서. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { key: "pitch", label: "The Pitch", href: "/" },
+  // LANDING-1 — 첫 화면(/)은 랜딩 페이지. 대회 목록 피치는 /pitch (대표 확정 2026-12-06).
+  { key: "pitch", label: "The Pitch", href: "/pitch" },
   {
     key: "arena",
     label: "The Arena",
@@ -182,7 +183,7 @@ function under(pathname: string, base: string): boolean {
  * 목적지라 Record Room, 매치·크라운 카드는 The Arena.
  */
 export function activeNavKey(pathname: string): NavKey | null {
-  if (pathname === "/") return "pitch";
+  if (under(pathname, "/pitch")) return "pitch";
   if (under(pathname, "/arena")) return pathname.endsWith("/ranking") ? "records" : "arena";
   if (under(pathname, "/records")) return "records";
   if (under(pathname, "/news")) return "newsroom";

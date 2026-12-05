@@ -74,7 +74,7 @@ describe("메뉴바 항목 (§0-B 1 · 10 · 정본 1 · 28)", () => {
       menubarItems({ admin: true, labPublic: false }).map((n) => [n.key, n.href]),
     );
     expect(href).toEqual({
-      pitch: "/",
+      pitch: "/pitch", // LANDING-1 — 첫 화면(/)은 랜딩 페이지, 피치는 /pitch
       arena: "/arena",
       lab: "/admin/lab",
       records: "/records",
@@ -222,7 +222,8 @@ describe("3개 언어 라벨", () => {
 
 describe("현재 항목 판정", () => {
   it.each([
-    ["/", "pitch"],
+    ["/pitch", "pitch"],
+    ["/", null], // LANDING-1 — 랜딩 페이지는 어느 메뉴에도 속하지 않는다
     ["/arena", "arena"],
     ["/arena/abc", "arena"],
     ["/arena/abc/champion", "arena"],

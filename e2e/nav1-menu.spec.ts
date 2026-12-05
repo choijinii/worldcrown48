@@ -125,7 +125,7 @@ test.describe("데스크톱 1280", () => {
 
   test("The Arena · Newsroom = 바로 가기(펼침 없음) · Record Room 펼침 줄 = 그 화면", async ({ page, baseURL }) => {
     await prime(page, baseURL);
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await page.getByTestId("nav-item-arena").hover();
     await expect(page.getByTestId("nav-dropdown-arena")).toHaveCount(0);
     await page.getByTestId("nav-item-arena").click();
@@ -141,7 +141,7 @@ test.describe("데스크톱 1280", () => {
 
   test("서랍 — 첫 줄 초점 · ▸ 펼침(aria-expanded) · 흐린 줄 · 바깥 누름 닫힘 + ☰로 복귀 · 관리자 묶음 없음", async ({ page, baseURL }) => {
     await prime(page, baseURL);
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await page.getByTestId("nav-burger").click();
     const drawer = page.getByTestId("nav-drawer");
     await expect(drawer).toBeVisible();
@@ -168,7 +168,7 @@ test.describe("데스크톱 1280", () => {
 
   test("서랍 ② 하위 있는 대분류를 누르면 펼침만 — 주소 그대로 · 서랍 열린 채", async ({ page, baseURL }) => {
     await prime(page, baseURL);
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     const before = page.url();
     await page.getByTestId("nav-burger").click();
     const drawer = page.getByTestId("nav-drawer");
@@ -185,7 +185,7 @@ test.describe("데스크톱 1280", () => {
 
   test("서랍 ③ 하위 줄(Charts)을 누르면 이동하고 서랍은 열린 채", async ({ page, baseURL }) => {
     await prime(page, baseURL);
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await page.getByTestId("nav-burger").click();
     await page.getByTestId("drawer-item-records").click();
     await page.getByTestId("drawer-sub-charts").click();
@@ -196,7 +196,7 @@ test.describe("데스크톱 1280", () => {
 
   test("서랍 ④ 닫힘은 바깥 누르기 · ✕ · Esc 세 가지", async ({ page, baseURL }) => {
     await prime(page, baseURL);
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     const drawer = page.getByTestId("nav-drawer");
     const burger = page.getByTestId("nav-burger");
 

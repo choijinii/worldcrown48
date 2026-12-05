@@ -1,0 +1,265 @@
+/* 랜딩 페이지 신청 박스 (LANDING-1 §4-8) — 값 = 클로드 디자인 확정 시안(Main.dc.html · L1-post.dc.html).
+   박스 안 폼(사전 등록 WaitlistForm · 2차 베타 Beta2Form)은 같은 wl-* 클래스를 쓴다 — 모양은 여기 한 곳. */
+
+.section {
+  padding: 88px 80px 72px;
+}
+.headline {
+  margin: 0 0 44px;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+/* 박스가 하나뿐인 런칭 전(2차 베타만 닫힘) — 2칸 격자의 한 칸 너비로 가운데. */
+.single {
+  max-width: 624px;
+  margin: 0 auto;
+}
+
+.box {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 40px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent);
+  border-radius: 2px;
+  /* 메뉴바가 fixed 라서, #beta 로 내려왔을 때 박스 머리가 메뉴바에 가리지 않게. */
+  scroll-margin-top: 96px;
+}
+.wide {
+  max-width: 1040px;
+  margin: 0 auto;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 48px;
+}
+.wideCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.wideForm {
+  flex: none;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+.boxTitle {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+}
+.lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+.list {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  font-size: 16px;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.deadline {
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.deadlineLabel {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.deadlineDate {
+  font-size: 17px;
+  font-weight: 700;
+}
+.form {
+  margin-top: auto;
+}
+
+/* ── 박스 안 폼 (wl-*) ── */
+.box :global(.wl-form) {
+  display: flex;
+  gap: 10px;
+}
+.box :global(.wl-field) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.box :global(.wl-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.box :global(.wl-field input) {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--color-text) 35%, transparent);
+  border-radius: 2px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+.box :global(.wl-field input::placeholder) {
+  color: var(--color-text-sub);
+}
+.box :global(.wl-field input:focus-visible) {
+  outline: none;
+  border-color: var(--color-gold);
+}
+.box :global(.wl-form.is-error .wl-field input) {
+  border-color: var(--color-crimson);
+}
+.box :global(.wl-submit) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 30px;
+  background: var(--color-gold);
+  color: var(--color-bg-void);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  border: 0;
+  border-radius: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.box :global(.wl-submit:hover) {
+  background: var(--color-gold-hover);
+}
+.box :global(.wl-submit:focus-visible) {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+.box :global(.wl-submit[disabled]) {
+  opacity: 0.6;
+  cursor: progress;
+}
+.box :global(.wl-spinner) {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--color-bg-void) 30%, transparent);
+  border-top-color: var(--color-bg-void);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.box :global(.wl-msg) {
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.box :global(.wl-msg.err) {
+  color: var(--color-crimson);
+  font-weight: 500;
+}
+.box :global(.wl-success) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--color-gold);
+  border-radius: 2px;
+  color: var(--color-gold);
+  font-weight: 700;
+}
+.box :global(.wl-privacy),
+.box :global(.wl-retention),
+.box :global(.wl-deletion) {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+.box :global(.wl-retention a),
+.box :global(.wl-deletion a) {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .box :global(.wl-spinner) {
+    animation: none;
+  }
+}
+
+/* ── 좁은 화면 — 박스는 한 줄에 하나 ── */
+@media (max-width: 1000px) {
+  .section {
+    padding: 64px 32px 56px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wide {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .wideForm {
+    width: auto;
+  }
+}
+@media (max-width: 600px) {
+  .section {
+    padding: 48px 20px 40px;
+  }
+  .headline {
+    margin-bottom: 28px;
+    font-size: 28px;
+  }
+  .box {
+    padding: 24px 20px;
+  }
+  .boxTitle {
+    font-size: 24px;
+  }
+  .box :global(.wl-form) {
+    flex-direction: column;
+  }
+}

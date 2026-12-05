@@ -58,8 +58,6 @@ const GUTTER_RULES: Array<[file: string, selector: string]> = [
   ["components/arenaHome/arenaHome.module.css", ".page"], // 아레나 홈
   ["components/records/chartsList.module.css", ".page"], // Record Room
   ["components/locker/locker.module.css", ".page"], // Locker Room(로그인 전 · 로그인 — LOCKER-1)
-  ["app/globals.css", ".lp-inner"], // 사전등록
-  ["app/globals.css", ".lp-banner"], // 사전등록 배너 줄
   ["components/news/news.module.css", ".listWrap"], // 뉴스 목록
   ["components/news/news.module.css", ".masthead"], // 뉴스 기사 지면
   ["components/news/news.module.css", ".rail"],

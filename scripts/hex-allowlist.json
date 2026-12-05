@@ -22,11 +22,6 @@
       "reason": "brand-fixed: Google 로고 red — 서드파티 브랜드 팔레트 (ADR-TOK-3)"
     },
     {
-      "file": "components/launch/LaunchHero.tsx",
-      "hex": "#FCD006",
-      "reason": "로고 마크 SVG — ADR-TOK-4가 로고 SVG를 스윕 대상에서 제외. 크라운 마크는 브랜드 자산이라 테마를 따라 변하지 않는다"
-    },
-    {
       "file": "components/admin/dashboard/VoteSpeedChart.tsx",
       "hex": "#FCD006",
       "reason": "Recharts stroke/fill — SVG presentation attribute, var() 브라우저 편차 리스크, 후속 킥에서 재검토"

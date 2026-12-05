@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   title: "WorldCrown48 — Who Rules the World?",
   description:
     "WorldCrown48 — the global fan arena. A WorldCrown48 tournament is open. Pick who you love. Crown your Champion.",
+  // LANDING-1 — `/launch` 와 `/` 는 같은 랜딩 페이지다. 검색에는 `/` 를 대표 주소로 알린다.
+  alternates: { canonical: "https://www.worldcrown48.com/" },
   openGraph: {
     title: "전 세계 팬들의 선택이 모이는 곳",
     description: "A global fan arena where every pick counts toward crowning one Champion.",

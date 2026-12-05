@@ -1544,13 +1544,6 @@ export const MESSAGES = {
   },
   // ARENA-1 (원장 D-21) — 배너 자리 기본 공지. 관리자가 아무것도 넣지 않았을 때 보인다
   // (빈칸 런칭 금지). 문구 = ARENA-1 PR 1 §5 게이트 1(게스트)·4(로그인) 대표 승인 2026-09-19.
-  // PRE-REG-1 눈검사 고침 — /launch 맨 아래 배너(launch-below) 기본 글자. 누르지 않는다(원장 D-60).
-  // 대외 글이라 혜택 숫자·배지·The Lab·날짜를 쓰지 않는다.
-  "banner.launch.title": {
-    ko: "사전등록에 참가하세요! 먼저 온 사람에게 혜택이 기다립니다.",
-    en: "Join the Waitlist! Something special awaits those who come first.",
-    es: "¡Únete a la lista! Algo especial espera a quienes lleguen primero.",
-  },
   // ARENA-2 — 아레나 홈 광고 칸(300×250 · 300×90 · D-69)의 기본 공지. 링크는 lib/banner/bannerSlot ARENA_AD_BOX_NOTICES.
   "banner.arena.beside.title": {
     ko: "모든 대회의 차트는 Record Room에서",

@@ -115,7 +115,7 @@ test("② /news 목록 — 외신은 'K-POP · WORLD PRESS' · 개막은 TOURNAM
 
 test("③ 홈 뉴스룸 — 외신은 LATEST · HOT 에 없다(전체 · K-POP 탭)", async ({ page }) => {
   const errors = collectConsoleErrors(page);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await dismissConsent(page);
   const latest = page.getByTestId("pitch-news-col-latest");
   const hot = page.getByTestId("pitch-news-col-hot");
@@ -132,7 +132,7 @@ test("③ 홈 뉴스룸 — 외신은 LATEST · HOT 에 없다(전체 · K-POP �
 
 test("③-390 홈 뉴스룸(390 폭) — 외신은 LATEST · HOT 에 없다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await dismissConsent(page);
   const newsroom = page.getByTestId("pitch-newsroom");
   await expect(newsroom.getByTestId("pitch-news-latest-item").first()).toContainText(OPEN_TITLE, { timeout: 30_000 });

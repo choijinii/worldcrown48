@@ -167,7 +167,7 @@ export function LockerCards({ uid }: { uid: string }): JSX.Element {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/wc48-crown-circle-outline.svg" alt="" className={styles.emptyIcon} />
           <p className={styles.emptyText}>{t("locker.cards.empty")}</p>
-          <Link href="/" className={styles.gold} data-testid="locker-cards-cta">
+          <Link href="/pitch" className={styles.gold} data-testid="locker-cards-cta">
             {t("pitch.card.cta")}
           </Link>
         </div>

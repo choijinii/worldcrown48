@@ -366,7 +366,7 @@ test("[E2E] [이미지 생성] → 47칸 그림 · 끝 알림 · [새 이미지 
 
   // VS 표지(피치) · 차트 아바타
   await db().collection("tournaments").doc(tid).update({ featured: true });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const cover = page.getByTestId("vsthumb-a-img").first();
   await expect(cover).toHaveAttribute("src", new RegExp(`${tid}%2F0_600\\.jpg`), { timeout: 30_000 });
   await page.screenshot({ path: shot("r5-pitch-cover-1440.png") });

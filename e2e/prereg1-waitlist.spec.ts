@@ -37,8 +37,10 @@ async function hideConsentBar(page: Page, baseURL: string | undefined) {
 }
 
 async function submit(page: Page, value: string) {
-  await page.getByLabel("이메일 주소").fill(value);
-  await page.getByRole("button", { name: "웨이트리스트 참여" }).click();
+  // LANDING-1 — 사전 등록 칸은 랜딩 페이지의 사전 등록 박스(#preregister) 안에 있다. 옆에 2차 베타 박스가 있어 범위를 좁힌다.
+  const box = page.locator("#preregister");
+  await box.getByLabel("이메일 주소").fill(value);
+  await box.getByRole("button", { name: "사전 등록", exact: true }).click();
 }
 
 async function testDoc(e: string) {
@@ -46,6 +48,14 @@ async function testDoc(e: string) {
 }
 
 test.describe.configure({ mode: "serial" });
+
+// LANDING-1 — 런칭 시각(LAUNCH_AT)이 지나면 랜딩 페이지에 사전 등록 박스가 없다(2차 베타 박스 하나만).
+// 그때는 이 시험이 볼 대상이 없으므로 건너뛴다 — 등록 함수 자체는 functions 유닛 · 통합 시험이 계속 본다.
+test.beforeEach(async ({ page }) => {
+  await page.goto("/launch?lang=ko");
+  const phase = await page.getByTestId("landing").getAttribute("data-landing-phase");
+  test.skip(phase === "post", "런칭 뒤 — 사전 등록 박스 없음 (LANDING-1)");
+});
 
 test.afterAll(async () => {
   if (made.length === 0) return;
@@ -56,7 +66,7 @@ test.afterAll(async () => {
 test("주소의 utm 을 실어 등록 → 성공 · 시험 모음에 저장(진짜 모음엔 없음)", async ({ page, baseURL }) => {
   await hideConsentBar(page, baseURL);
   await page.goto("/launch?utm_source=x&utm_medium=y&lang=ko");
-  await expect(page.getByTestId("launch-illustration")).toBeVisible();
+  await expect(page.locator("#preregister")).toBeVisible();
   // 보관 기간 한 줄(원장 D-57) — 끝 낱말이 처리방침 1.1 로 간다.
   await expect(page.locator(".wl-retention")).toContainText("정식 개막 후 12개월 보관");
   await expect(page.locator(".wl-retention a")).toHaveAttribute("href", "/policies/privacy?lang=ko#1.1");

@@ -84,6 +84,9 @@ test("② 명단 계정 — 확인됨 → [월크48 들어가기] → / 피치 �
 
   await page.getByTestId("beta-enter").click();
   await page.waitForURL(`${ON}/`);
+  await expect(page.getByTestId("landing")).toBeVisible(); // LANDING-1 — 첫 화면은 랜딩 페이지
+  await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena"); // 통과한 창은 [참가하기]가 매치 무대로
+  await page.goto(`${ON}/pitch?lang=ko`);
   await expect(page.locator("main.pitch")).toBeVisible();
   await shot(page, "beta-entered-pitch-1440");
 

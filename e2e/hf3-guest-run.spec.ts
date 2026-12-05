@@ -229,7 +229,7 @@ async function triggerLink(page: Page, anonUid: string): Promise<void> {
     },
     { key: PENDING_ANON_UID_KEY, uid: anonUid },
   );
-  await page.goto("/");
+  await page.goto("/pitch");
 }
 
 /** A fresh anonymous browser context (bypasses Vercel Preview Protection). */

@@ -1,0 +1,318 @@
+/* 랜딩 페이지 1번 "떠오르는 매치" (LANDING-1 §4-5).
+   자리 · 키프레임 · 이징 = 클로드 디자인 확정 시안 Main.dc.html 값 그대로(D-85: 코드에 들어온 뒤로는 이 파일이 정본).
+   무대는 1440×800 고정 좌표. 화면이 넓으면 1440 에서 멈춰 가운데, 좁으면 비율을 지켜 통째로 줄인다. */
+
+/* 줄이기 — .fit 의 너비(cqw)로 배율을 구한다. tan(atan2(길이, 길이)) = 단위 없는 비율. */
+.fit {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.frame {
+  position: relative;
+  height: min(800px, calc(100cqw * 800 / 1440));
+  overflow: hidden;
+}
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1440px;
+  height: 800px;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transform: translateX(-50%) scale(min(1, tan(atan2(100cqw, 1440px))));
+}
+
+/* ── 움직이는 조각 공통 ── 한 바퀴 32초, 매치마다 8초씩 늦게(인라인 --d). */
+.an {
+  position: absolute;
+  opacity: 0;
+  animation: 32s linear infinite both;
+  animation-delay: var(--d, 0s);
+}
+/* 매치 한 벌. 보이지 않는 동안은 눌리지 않게 통째로 숨긴다 — 네 매치의 [참가하기]가 같은 자리에 겹쳐 있다. */
+.match {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  animation: on 32s linear infinite both;
+  animation-delay: var(--d, 0s);
+}
+.stage:hover .an,
+.stage:hover .match {
+  animation-play-state: paused;
+}
+
+.glow {
+  inset: 0;
+  animation-name: tn;
+  background: radial-gradient(ellipse 80% 70% at 50% 48%, var(--glow) 0, var(--color-bg-void) 78%);
+}
+
+/* 배경 틀 · 엔트리 틀 — 1280×430 */
+.panel {
+  left: 80px;
+  top: 230px;
+  width: 1280px;
+  height: 430px;
+  transform-origin: 50% 100%;
+}
+.bg {
+  animation-name: bg;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-bg-void);
+}
+.fg {
+  animation-name: fg;
+}
+.half {
+  position: absolute;
+  top: 0;
+  width: 720px;
+  height: 430px;
+  overflow: hidden;
+}
+.halfA {
+  left: 0;
+}
+/* 가림막(mask)은 불투명도만 쓴다 — 색 값은 아무 불투명 토큰이면 된다. */
+.halfB {
+  left: 560px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--color-bg-void) 22%);
+  mask-image: linear-gradient(90deg, transparent 0, var(--color-bg-void) 22%);
+}
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 230px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--color-bg-void) 90%, transparent));
+}
+.entry {
+  position: absolute;
+  top: -260px;
+  width: 800px;
+  height: 690px;
+  overflow: hidden;
+}
+.entryA {
+  left: -80px;
+  -webkit-mask-image: linear-gradient(90deg, var(--color-bg-void) 0, var(--color-bg-void) 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, var(--color-bg-void) 0, var(--color-bg-void) 88%, transparent 100%);
+}
+.entryB {
+  left: 560px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--color-bg-void) 12%);
+  mask-image: linear-gradient(90deg, transparent 0, var(--color-bg-void) 12%);
+}
+.img {
+  position: absolute;
+  max-width: none;
+}
+
+/* 제목 · [참가하기] */
+.caption {
+  animation-name: tt;
+  left: 128px;
+  top: 436px;
+  width: 600px;
+  margin: 0;
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--color-gold);
+  font-weight: 600;
+}
+.title {
+  display: block;
+  margin-top: 8px;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.3;
+  word-break: keep-all;
+  text-shadow: 0 2px 18px color-mix(in srgb, var(--color-bg-void) 90%, transparent);
+}
+.pick {
+  animation-name: tt;
+  left: 128px;
+  top: 568px;
+  width: 320px;
+  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-gold);
+  color: var(--color-bg-void);
+  font-size: 18px;
+  font-weight: 800;
+  border-radius: 2px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pick:hover {
+  background: var(--color-gold-hover);
+}
+.pick:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* 작은 그림 4장 */
+.thumb {
+  top: 612px;
+  width: 150px;
+  height: 84px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 25%, transparent);
+  background: var(--color-bg-default);
+}
+.thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.thumbOn {
+  border-color: var(--color-gold);
+}
+.thumbOn img {
+  opacity: 1;
+}
+.thumbNo {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  color: var(--color-text);
+}
+.t0 { animation-name: t0; }
+.t1 { animation-name: t1; }
+.t2 { animation-name: t2; }
+.t3 { animation-name: t3; }
+
+/* VS — 맨 위. 매치 무대와 같은 글꼴. */
+.vs {
+  animation-name: vz;
+  left: 620px;
+  top: 290px;
+  width: 200px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 150px;
+  line-height: 1;
+  color: var(--color-gold);
+  text-shadow: var(--arena-vs-shadow);
+}
+
+/* 위에서 내리는 빛 — 아주 옅게 */
+.beam {
+  position: absolute;
+  left: 50%;
+  top: -60px;
+  width: 1300px;
+  height: 560px;
+  transform: translateX(-50%);
+  opacity: 0.5;
+  pointer-events: none;
+  background: conic-gradient(
+    from 150deg at 50% 0,
+    transparent 0deg,
+    color-mix(in srgb, var(--color-text) 5%, transparent) 30deg,
+    transparent 60deg
+  );
+}
+
+/* ── 키프레임 (시안 값 그대로) ── */
+@keyframes on {
+  0% { visibility: hidden; }
+  0.05%, 24.95% { visibility: visible; }
+  25%, 100% { visibility: hidden; }
+}
+@keyframes tn {
+  0% { opacity: 0; }
+  2.2%, 23.4% { opacity: 1; }
+  25.6%, 100% { opacity: 0; }
+}
+@keyframes bg {
+  0% { opacity: 0; transform: perspective(1100px) translateZ(-900px) translateY(-20px) rotateX(84deg); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  4.4% { opacity: 1; transform: none; }
+  23.5% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  24.9% { opacity: 0; transform: perspective(1100px) translateY(62%) scale(2.3); }
+  25%, 100% { opacity: 0; transform: perspective(1100px) translateZ(-900px) translateY(-20px) rotateX(84deg); }
+}
+@keyframes fg {
+  0%, 1% { opacity: 0; transform: perspective(1100px) translateZ(-800px) translateY(150px) scale(.8); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  5.6% { opacity: 1; transform: none; }
+  23.1% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  24.3% { opacity: 0; transform: perspective(1100px) translateY(75%) scale(2.9); }
+  24.4%, 100% { opacity: 0; transform: perspective(1100px) translateZ(-800px) translateY(150px) scale(.8); }
+}
+@keyframes tt {
+  0%, 2.8% { opacity: 0; transform: translateY(70px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  6% { opacity: 1; transform: none; }
+  22.7% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  23.6% { opacity: 0; transform: translateY(40px); }
+  23.7%, 100% { opacity: 0; transform: translateY(70px); }
+}
+@keyframes vz {
+  0%, 3.6% { opacity: 0; transform: translateY(110px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  7% { opacity: 1; transform: none; }
+  22.9% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  23.8% { opacity: 0; transform: translateY(60px) scale(1.6); }
+  23.9%, 100% { opacity: 0; transform: translateY(110px); }
+}
+@keyframes t0 {
+  0%, 4% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  5.6% { opacity: 1; transform: none; }
+  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  23.4% { opacity: 0; transform: translateY(30px); }
+  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+}
+@keyframes t1 {
+  0%, 4.5% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  6.1% { opacity: 1; transform: none; }
+  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  23.4% { opacity: 0; transform: translateY(30px); }
+  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+}
+@keyframes t2 {
+  0%, 5% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  6.6% { opacity: 1; transform: none; }
+  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  23.4% { opacity: 0; transform: translateY(30px); }
+  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+}
+@keyframes t3 {
+  0%, 5.5% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  7.1% { opacity: 1; transform: none; }
+  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  23.4% { opacity: 0; transform: translateY(30px); }
+  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+}
+
+/* 움직임 줄이기 — 1번 매치를 움직임 없이 그대로. */
+@media (prefers-reduced-motion: reduce) {
+  .an,
+  .match {
+    animation: none;
+  }
+  .first {
+    visibility: visible;
+  }
+  .first .an,
+  .glowFirst {
+    opacity: 1;
+  }
+}

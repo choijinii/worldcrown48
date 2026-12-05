@@ -26,7 +26,7 @@ test.describe("커튼 켜짐 — 시크릿 창", () => {
       expect(res?.status()).toBe(200);
       expect(new URL(page.url()).pathname).toBe("/launch");
       expect(new URL(page.url()).search).toBe("?lang=ko");
-      await expect(page.locator("main.lp")).toBeVisible();
+      await expect(page.getByTestId("landing")).toBeVisible(); // LANDING-1 — /launch 는 랜딩 페이지
       await expect(page.locator("header.wc-nav")).toBeHidden();
       await expect(page.getByTestId("nav-burger")).toBeHidden();
       if (path === "/") await shot(page, "curtain-on-launch-1440");
@@ -65,9 +65,12 @@ test.describe("커튼 켜짐 — 관리자 쿠키", () => {
     await context.addCookies([{ name: "wc48_preview", value: "1", url: ON }]);
   });
 
-  test("/ 가 피치를 그린다", async ({ page }) => {
+  test("/ 가 랜딩 페이지를 그리고 /pitch 가 피치를 그린다 (LANDING-1)", async ({ page }) => {
     await page.goto(`${ON}/?lang=ko`);
     expect(new URL(page.url()).pathname).toBe("/");
+    await expect(page.getByTestId("landing")).toBeVisible();
+    await page.goto(`${ON}/pitch?lang=ko`);
+    expect(new URL(page.url()).pathname).toBe("/pitch");
     await expect(page.locator("main.pitch")).toBeVisible();
     await expect(page.getByTestId("pitch-hero")).toBeVisible(); // PITCH-2 §11.2 ⑪ — 관리자 쿠키 창에서 새 홈(쿠키 없는 창 → /launch 는 위 ①)
     await shot(page, "curtain-on-preview-cookie-pitch-1440");
@@ -80,17 +83,21 @@ test.describe("커튼 켜짐 — 관리자 쿠키", () => {
 });
 
 test.describe("커튼 없음", () => {
-  test("LAUNCH_CURTAIN=off → / 는 피치 · /launch 에 메뉴바", async ({ page }) => {
+  test("LAUNCH_CURTAIN=off → / 는 랜딩 페이지 · /pitch 는 피치 · /launch 에 메뉴바", async ({ page }) => {
     await page.goto(`${OFF}/?lang=ko`);
     expect(new URL(page.url()).pathname).toBe("/");
+    await expect(page.getByTestId("landing")).toBeVisible();
+    await page.goto(`${OFF}/pitch?lang=ko`);
     await expect(page.locator("main.pitch")).toBeVisible();
     await page.goto(`${OFF}/launch?lang=ko`);
     await expect(page.getByTestId("nav-burger")).toBeVisible();
   });
 
-  test("런칭 시각이 지나면 → / 는 피치 · /launch 에 메뉴바", async ({ page }) => {
+  test("런칭 시각이 지나면 → / 는 랜딩 페이지 · /pitch 는 피치 · /launch 에 메뉴바", async ({ page }) => {
     await page.goto(`${PAST}/?lang=ko`);
     expect(new URL(page.url()).pathname).toBe("/");
+    await expect(page.getByTestId("landing")).toBeVisible();
+    await page.goto(`${PAST}/pitch?lang=ko`);
     await expect(page.locator("main.pitch")).toBeVisible();
     await page.goto(`${PAST}/launch?lang=ko`);
     await expect(page.getByTestId("nav-burger")).toBeVisible();

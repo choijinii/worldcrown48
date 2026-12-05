@@ -28,8 +28,6 @@ export const BANNER_SLOT_NAMES = [
   "locker-below",
   /** LOCKER-1 — 로그인한 라커룸 3칸 "관심 카테고리 뉴스" 안 기사 3개 다음(300×250 · 지시서 §3 · D-21). */
   "locker-side",
-  /** PRE-REG-1 — `/launch` 맨 아래(SNS 링크 아래 · 970×90 · 728×90 · 320×100 · D-74). 등록 칸 근처에 두지 않는다. */
-  "launch-below",
   /** ARENA-2 — 아레나 홈 진행 중 목록 아래 가로 띠(970×90 · 728×90 · 320×100 · D-74 · D-21). */
   "arena-between",
   /** ARENA-2 — 가로 띠 오른쪽 칸(300×90 · 데스크톱만 · D-69). */
@@ -125,12 +123,10 @@ export const ARENA_AD_BOX_NOTICES = {
   "arena-beside": { titleKey: "banner.arena.beside.title", action: "link", href: "/records" },
   "arena-side-active": { titleKey: "banner.arena.sideActive.title", action: "link", href: "/news" },
   "arena-side-closed": { titleKey: "banner.arena.sideClosed.title", action: "link", href: "/records" },
-  "arena-side-recommend": { titleKey: "banner.arena.sideRecommend.title", action: "link", href: "/" },
+  "arena-side-recommend": { titleKey: "banner.arena.sideRecommend.title", action: "link", href: "/pitch" },
 } as const satisfies Partial<Record<BannerSlotName, DefaultNotice>>;
 
 export function defaultNotice(audience: BannerAudience, slot?: string): DefaultNotice {
-  // 사전등록 페이지 맨 아래는 사전등록 참가 안내 글자 하나 — 로그인 유도를 하지 않는다(원장 D-60).
-  if (slot === "launch-below") return { titleKey: "banner.launch.title", action: "text" };
   // PITCH-2 지시서 8절 — 홈 배너 ② = 이미 승인된 member 공지 글(누구에게나 같은 글자) ·
   // ③ = 6절 8번(대표 승인 11/17) — 비로그인은 눌러 로그인, 로그인한 팬에게는 글자만.
   if (slot === "pitch-news-below") return { titleKey: "banner.default.member.title", action: "text" };

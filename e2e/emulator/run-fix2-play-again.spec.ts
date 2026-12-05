@@ -33,7 +33,7 @@ test.beforeEach(async () => {
 
 async function signInFan(page: Page, uid: string): Promise<void> {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await dismissConsent(page);
   const token = await adminApp().auth().createCustomToken(uid);
   await page.waitForFunction(() => typeof (window as unknown as { __wc48SignIn?: unknown }).__wc48SignIn === "function");

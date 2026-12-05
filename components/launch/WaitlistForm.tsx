@@ -17,17 +17,21 @@
  * GA 이벤트 이름은 그대로(waitlist_submit · waitlist_duplicate — 8/31). 처음 경로를
  * first_utm_* 로 붙인다. track() 이 분석 동의 문을 지난다(COOKIE-1).
  *
- * Magnetic submit: subtle mouse-tracking translate on the button. Gated on
- * prefers-reduced-motion (no movement when reduced).
+ * LANDING-1 (2026-12-06) — 이 폼은 랜딩 페이지의 사전 등록 박스 안에 놓인다(런칭 전만). 동작은 그대로,
+ * 글자와 모양만 박스에 맞춘다: 머리글은 박스 제목이 대신하고, 칸 · 단추 글자는 승인본
+ * (landing.emailLabel · landing.prereg.submit). 모양(wl-* 클래스)은 박스가 정한다
+ * (components/landing/SignupBoxes.module.css). 단추가 커서를 따라 움직이던 효과는 뺐다(시안에 없음).
+ * `variant` = 반달 교대 시안 번호 — waitlist_submit 이벤트에 붙여 두 시안을 비교한다(§4-9).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { hashEmail, track } from "@/lib/analytics";
 import { useT } from "@/lib/i18n/useT";
 import { useAnalyticsConsent } from "@/components/policy/CookieConsentProvider";
 import { firstTouch, firstTouchEventParams } from "@/lib/launch/firstTouch";
 import { callRegisterWaitlist, waitlistPayload } from "@/lib/launch/waitlistSubmit";
 import { DELETION_REQUEST_EMAIL, retentionNoteParts, retentionPolicyHref } from "@/lib/launch/retentionNote";
+import type { LandingVariant } from "@/lib/landing/variant";
 
 type WaitlistState =
   | "default"
@@ -40,37 +44,12 @@ type WaitlistState =
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function WaitlistForm() {
+export function WaitlistForm({ variant }: { variant?: LandingVariant } = {}) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<WaitlistState>("default");
-  const submitRef = useRef<HTMLButtonElement>(null);
+  const inputId = useId();
   const { t, lang } = useT();
   const analyticsConsent = useAnalyticsConsent();
-
-  // ── Magnetic submit (matches Cinematic pattern from design system) ──
-  useEffect(() => {
-    const btn = submitRef.current;
-    if (!btn) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const strength = 0.3;
-    const onMove = (e: MouseEvent) => {
-      if (btn.disabled) return;
-      const r = btn.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
-      btn.style.transform = `translate(${(dx * strength).toFixed(2)}px,${(dy * strength).toFixed(2)}px)`;
-    };
-    const onLeave = () => {
-      btn.style.transform = "translate(0,0)";
-    };
-    btn.addEventListener("mousemove", onMove);
-    btn.addEventListener("mouseleave", onLeave);
-    return () => {
-      btn.removeEventListener("mousemove", onMove);
-      btn.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -90,6 +69,7 @@ export function WaitlistForm() {
       const email_hash = await hashEmail(v);
       void track(outcome === "success" ? "waitlist_submit" : "waitlist_duplicate", {
         email_hash,
+        ...(variant ? { variant } : {}),
         ...firstTouchEventParams(utm),
       });
     }
@@ -123,8 +103,6 @@ export function WaitlistForm() {
 
   return (
     <section className="waitlist" data-state={state} aria-label="Waitlist">
-      <p className="wl-head">{t("launch.waitlist.head")}</p>
-
       {state === "success" ? (
         <div className="wl-success" role="status" aria-live="polite">
           <span aria-hidden="true">✓</span> {t("launch.waitlist.success")}
@@ -133,11 +111,14 @@ export function WaitlistForm() {
         <>
           <form className={formClass} onSubmit={handleSubmit} noValidate>
             <div className="wl-field">
+              <label className="wl-label" htmlFor={inputId}>
+                {t("landing.emailLabel")}
+              </label>
               <input
+                id={inputId}
                 type="email"
-                placeholder={t("launch.waitlist.placeholder")}
+                placeholder={t("landing.emailLabel")}
                 autoComplete="email"
-                aria-label={t("launch.waitlist.emailLabel")}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -154,7 +135,6 @@ export function WaitlistForm() {
               />
             </div>
             <button
-              ref={submitRef}
               type="submit"
               className="wl-submit"
               disabled={state === "loading"}
@@ -164,7 +144,7 @@ export function WaitlistForm() {
                   <span className="wl-spinner" aria-hidden="true" /> {t("launch.waitlist.submitting")}
                 </>
               ) : (
-                t("launch.waitlist.submit")
+                t("landing.prereg.submit")
               )}
             </button>
           </form>

@@ -381,7 +381,7 @@ test.describe("ARENA-2 — 아레나 홈", () => {
   test("⑦ 피치 카드 → /arena?t= (대기실을 거쳐 매치로 · D-71)", async ({ page, baseURL }) => {
     await page.setViewportSize(DESKTOP);
     await prime(page, baseURL);
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     const card = page.locator(`.pitch .tcard[href='/arena?t=${A1}']`);
     await expect(card).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".pitch .tcard[href^='/arena/']")).toHaveCount(0);

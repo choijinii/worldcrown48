@@ -122,7 +122,7 @@ test.describe("THUMB-1 — The Pitch", () => {
 
   test("① 화이트 · 카드 커버 = 16:9 VS 장면 · 제목은 커버 안 · 참가하기", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     const pitch = page.locator("main.pitch");
     await expect(pitch).toHaveAttribute("data-theme", "light");
     await expect(pitch).toHaveCSS("background-color", "rgb(255, 255, 255)"); // --color-surface-light (PITCH-2 시안 v2 흰 바탕)
@@ -146,7 +146,7 @@ test.describe("THUMB-1 — The Pitch", () => {
     const slot = page.locator("[data-banner-slot='pitch-between']");
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/?lang=ko");
+    await page.goto("/pitch?lang=ko");
     await expect(slot).toHaveAttribute("data-banner-variant", "leaderboard");
     const d = await slot.boundingBox();
     expect([Math.round(d!.width), Math.round(d!.height)]).toEqual([970, 90]);
@@ -184,7 +184,7 @@ test.describe("THUMB-1 — The Pitch", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
 
       // 고른 그대로 — A = 3번(a, 22%) · B = 4번(b, 78%)
-      await page.goto("/?lang=en");
+      await page.goto("/pitch?lang=en");
       const cover = page.locator(`.tcard-cover:has([data-testid='tcard-cover-${s.id}'])`);
       await expect(cover).toHaveAttribute("data-cover-a", s.c[2]);
       await expect(cover).toHaveAttribute("data-cover-b", s.c[3]);
