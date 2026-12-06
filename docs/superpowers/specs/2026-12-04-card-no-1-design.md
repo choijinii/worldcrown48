@@ -62,7 +62,7 @@
 `writeCardWithSerial(db, cardRef, record, { uid, numbered, now }, fv)` — 한 트랜잭션:
 1. 카드 읽기 → 있으면 끝(두 번 신호 · 번호 하나)
 2. `numbered` 가 아니면 번호 없이 카드만 저장
-3. `card_serials/{연도}` · `users/{uid}` 읽기 → `no = last + 1` · 등급 고르기(지금 시각 기준)
+3. `card_serials/{연도}` · `users/{uid}` 읽기 → `no = last + 1` · 등급 고르기(이 순간 계정 문서에 받은 시각이 적혀 있는 가장 높은 배지 — 새 카드는 시각을 비교하지 않는다. 함수와 DB 의 시계가 조금 달라도 100번째 판 카드가 `T` 를 놓치지 않게)
 4. 카드 저장(번호 필드 포함) + 카운터 `last = no`
 
 Firestore 트랜잭션은 부딪히면 다시 돈다 → 20장이 동시에 와도 겹침 0 · 빠짐 0.

@@ -5,7 +5,7 @@
  *
  *   줄: 1·2칸 폭 · 최근 것부터 · 한 화면 5장(휴대폰은 168px 칸) · ‹ › · 끝에 닿으면 다음 24장.
  *       그림 = 시안대로 세로 9:16 스토리형(story · 대표 눈검사 2026-12-04 — 4:5 는 지시서의 잘못) —
- *       화면에 들어온 카드만 브라우저가 그린다(서버 PNG 는 1200×630 뿐). "No." 는 CARD-NO-1.
+ *       화면에 들어온 카드만 브라우저가 그린다(서버 PNG 는 1200×630 뿐). 아래 줄 오른쪽 금색 "No. 26N-0000002" = 서버가 매긴 일련번호(CARD-NO-1 · 없으면 비움).
  *   창: 어두운 덮개 · "3 / 12" · 닫기 · ‹ › · 큰 카드 · 카테고리/날짜 · 금색 [공유하기] → 같은 창 안에서 지금 공유 흐름(ShareMenu · 사이트 다른 곳처럼 스토리가 먼저).
  *   빈 상태: "아직 크라운 카드가 없어요. …" + [참가하기] → The Pitch.
  */
@@ -218,7 +218,14 @@ function CardThumb({ card, lang, cat, onOpen }: { card: LockerCard; lang: Lang; 
         <img src={v.url} alt={alt} className={styles.cardImg} data-testid="locker-card-img" />
       ) : null}
       {cat ? <span className={styles.chip}>{cat}</span> : null}
-      <span className={styles.foot}>{formatCardDate(card.createdAtMs)}</span>
+      <span className={styles.foot}>
+        <span>{formatCardDate(card.createdAtMs)}</span>
+        {card.serialLabel ? (
+          <span className={styles.serial} data-testid="locker-card-serial">
+            {card.serialLabel}
+          </span>
+        ) : null}
+      </span>
     </button>
   );
 }
@@ -309,6 +316,11 @@ function CardDialog({
             <div className={styles.meta}>
               {cat ? <span className={styles.metaChip}>{cat}</span> : null}
               <span>{formatCardDate(card.createdAtMs)}</span>
+              {card.serialLabel ? (
+                <span className={styles.metaSerial} data-testid="locker-card-view-serial">
+                  {card.serialLabel}
+                </span>
+              ) : null}
             </div>
             <button type="button" className={styles.shareBtn} onClick={() => void openShare()} data-testid="locker-card-share-open">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

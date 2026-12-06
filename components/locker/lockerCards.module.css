@@ -125,6 +125,17 @@
   font-weight: 600;
   color: var(--color-text);
   text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+/* CARD-NO-1 — 일련번호(시안 No. 자리 · 금색). 칸이 좁으면 날짜 아래 줄로 내려간다. */
+.serial {
+  font-weight: 700;
+  color: var(--color-gold);
+  white-space: nowrap;
 }
 .empty {
   border: 1px dashed var(--color-border-light);
@@ -241,11 +252,18 @@
 }
 .meta {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
+}
+.metaSerial {
+  font-weight: 700;
+  color: var(--color-gold);
+  white-space: nowrap;
 }
 .metaChip {
   height: 22px;

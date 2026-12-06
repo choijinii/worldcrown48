@@ -70,7 +70,13 @@ describe("toLockerCard — 카드 문서 읽기", () => {
       tournamentTitle: "여름 무대 48",
       category: "KPOP",
       createdAtMs: ms,
+      serialLabel: "",
     });
+  });
+  it("일련번호 표시 글(CARD-NO-1) — 있으면 그대로 · 없거나 글이 아니면 빈 글", () => {
+    expect(toLockerCard("x", { ...good, serialLabel: "No. 26N-0000002" })?.serialLabel).toBe("No. 26N-0000002");
+    expect(toLockerCard("x", good)?.serialLabel).toBe("");
+    expect(toLockerCard("x", { ...good, serialLabel: 7 })?.serialLabel).toBe("");
   });
   it("엔트리 id 나 대회 id 가 없으면 null(줄에서 뺀다)", () => {
     expect(toLockerCard("x", { ...good, championContestantId: "" })).toBeNull();
@@ -96,7 +102,7 @@ describe("formatCardDate — 한국 시각 날짜", () => {
 });
 
 describe("lockerCardData — 카드 그림 재료", () => {
-  const card = { id: "u1_t1", tournamentId: "t1", championContestantId: "c9", tournamentTitle: "여름 무대 48", category: "KPOP", createdAtMs: 1 };
+  const card = { id: "u1_t1", tournamentId: "t1", championContestantId: "c9", tournamentTitle: "여름 무대 48", category: "KPOP", createdAtMs: 1, serialLabel: "" };
   const champ = { name: "서라", nameI18n: { ko: "서라", en: "Seora", es: "Seora" } };
   it("카드 이름은 영어 · 제목은 카드에 적힌 대회 이름 · 대회 문서를 못 읽으면 캠페인 = 대회 id", () => {
     const d = lockerCardData(card, champ, null, "ko");

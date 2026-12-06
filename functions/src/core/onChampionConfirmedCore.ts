@@ -11,6 +11,7 @@
 import type { CrownData } from "../_crown/formats";
 import { crownCardName } from "../_crown/cardName";
 import { campaignForTournament } from "../_crown/campaignSlugValidation";
+import { isAnonymousAccount } from "./runCountCore";
 
 const VICTORY_PATH = "48 → 24 → 12 → 6 → THE FINAL";
 export interface RoundProgressData {
@@ -32,6 +33,17 @@ export function shouldGenerateCrownCard(
   if (after.complete !== true) return false;
   // Must carry a real Champion + identity.
   return Boolean(after.championId && after.userId && after.tournamentId);
+}
+
+/**
+ * CARD-NO-1 — 이 카드가 일련번호를 받는 계정의 것인가. 로그인 수단이 있는 계정만 번호를 받는다.
+ * 익명 계정(게스트 판) · 없는 계정은 번호 없음. 계정 조회가 실패해도 번호 없이 카드는 저장한다 —
+ * 그런 카드는 지난 카드 채우기 스크립트가 나중에 채운다.
+ */
+export function isNumberedAccount(
+  lookup: { ok: true; user: { providerData?: readonly unknown[] } | null } | { ok: false },
+): boolean {
+  return lookup.ok && !isAnonymousAccount(lookup.user);
 }
 
 /**

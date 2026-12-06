@@ -16,12 +16,19 @@
  * Storage 경로에도 회차가 들어간다 — 문서만 나누고 그림이 하나면 2판째가 1판째 그림을
  * 덮어써서 AC 5(지난 카드 보존)가 실패한다(§9 함정 10).
  *
+ * CARD-NO-1 (대표 2026-12-03 ~ 12-04): 로그인 계정의 카드는 저장되는 그 트랜잭션에서 연도별 일련번호와
+ * 등급 글자를 받는다(core/cardSerialStore). 익명 계정 카드는 번호가 없다 — 로그인 뒤 linkSessionVote 가
+ * 구글 uid 로 다시 완주시킨 판이 이 트리거를 다시 지나며 그 순간 번호를 받는다. 번호 앞에 완주를 먼저 센다
+ * (onRunCompleted 와 같은 표지 · 두 번 세지 않음) — 100번째 완주 판의 카드가 첫 T 카드가 되게.
+ *
  * Region inherits `asia-northeast3` from setGlobalOptions in index.ts.
  */
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminDb, adminStorage } from "./admin";
-import { championPhoto, crownPngInput, shouldGenerateCrownCard, type RoundProgressData } from "./core/onChampionConfirmedCore";
+import { adminAuth, adminDb, adminStorage } from "./admin";
+import { championPhoto, crownPngInput, isNumberedAccount, shouldGenerateCrownCard, type RoundProgressData } from "./core/onChampionConfirmedCore";
+import { writeCardWithSerial } from "./core/cardSerialStore";
+import { countRunInTx } from "./core/runCountStore";
 import { buildCrownCardRecord, crownCardId } from "./core/crownCardRecord";
 import { crownCardStoragePath } from "./_run/runDocId";
 import { renderCrownPng } from "./core/canvasServer";
@@ -146,6 +153,20 @@ export const onChampionConfirmed = onDocumentUpdated(
       imageUrl,
       runIndex,
     });
-    await cardRef.set({ ...record, createdAt: FieldValue.serverTimestamp() });
+    // CARD-NO-1 — 로그인 계정이면 완주를 먼저 세고(100번째 판 = 첫 T 카드), 카드 쓰기와 번호를 한 트랜잭션으로.
+    const numbered = isNumberedAccount(
+      await adminAuth.getUser(voterUid).then(
+        (user) => ({ ok: true as const, user }),
+        (err: { code?: string }) =>
+          err?.code === "auth/user-not-found" ? { ok: true as const, user: null } : { ok: false as const },
+      ),
+    );
+    if (numbered) {
+      // 세기가 실패해도 카드는 만든다(완주 수는 onRunCompleted 가 따로 센다).
+      await countRunInTx(adminDb, voterUid, event.params.progressId, tournamentId, FieldValue).catch((err) =>
+        console.warn(`[onChampionConfirmed] run count before serial failed for ${cardId}:`, err),
+      );
+    }
+    await writeCardWithSerial(adminDb, cardRef, { ...record }, { uid: voterUid, numbered, now: new Date() }, FieldValue);
   },
 );
