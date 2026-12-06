@@ -10,6 +10,8 @@
  * [참가하기](D-23 — 참가하기 / Pick Now / Elige ahora):
  *   pickMode "arena"  → 그 대회의 매치 무대 `/arena/{tournamentId}`
  *   pickMode "scroll" → 런칭 전 커튼 때문에 무대에 못 들어간다 — 페이지 아래 신청 박스로 부드럽게 스크롤
+ * 휴대폰(좁은 화면): 장면(배경 · 엔트리 · VS)만 위에 잘라 넣고, 제목 → 폭 전체 [참가하기] → 작은 그림 4장을
+ *   장면 아래로 내린다(클로드 디자인 시안 M-mobile · 대표 2026-12-06). 그래서 겹 3 은 장면 밖 `.info` 에 둔다.
  * 엔트리 이름은 화면에 쓰지 않는다(대표 2026-12-05). 익명 계정을 만들지 않는다(원장 D-41).
  */
 import type { CSSProperties } from "react";
@@ -39,32 +41,33 @@ export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
 
   return (
     <div className={s.fit}>
-      <div className={s.frame}>
-        <div className={s.stage} data-testid="landing-stage">
-          {LANDING_MATCHES.map((m) => (
-            <div
-              key={`glow-${m.order}`}
-              className={`${s.an} ${s.glow}${m.order === 1 ? ` ${s.glowFirst}` : ""}`}
-              style={{ "--d": `${matchDelayS(m.order)}s`, "--glow": m.glow } as CSSProperties}
-              aria-hidden="true"
-            />
-          ))}
+      <div className={s.frame} data-testid="landing-frame">
+        {LANDING_MATCHES.map((m) => (
+          <div
+            key={`glow-${m.order}`}
+            className={`${s.an} ${s.glow}${m.order === 1 ? ` ${s.glowFirst}` : ""}`}
+            style={{ "--d": `${matchDelayS(m.order)}s`, "--glow": m.glow } as CSSProperties}
+            aria-hidden="true"
+          />
+        ))}
 
+        {/* 장면 — 배경 · 엔트리 · VS. 1440×800 고정 좌표를 통째로 줄인다. */}
+        <div className={s.stage} data-testid="landing-stage">
           {LANDING_MATCHES.map((m) => {
             const bgA = backdropImagePos(m.geo.A);
             const bgB = backdropImagePos(m.geo.B);
             const fgA = entryImagePos(m.geo.A, "A");
             const fgB = entryImagePos(m.geo.B, "B");
-            const href = pickHref(target, m);
             return (
               <div
                 key={m.order}
                 className={`${s.match}${m.order === 1 ? ` ${s.first}` : ""}`}
                 style={{ "--d": `${matchDelayS(m.order)}s` } as CSSProperties}
                 data-testid={`landing-match-${m.order}`}
+                aria-hidden="true"
               >
                 {/* 겹 1 — 배경(엔트리를 지우고 메운 그림) */}
-                <div className={`${s.an} ${s.panel} ${s.bg}`} aria-hidden="true">
+                <div className={`${s.an} ${s.panel} ${s.bg}`}>
                   <div className={`${s.half} ${s.halfA}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className={s.img} src={m.art.bA} alt="" style={bgA} />
@@ -77,7 +80,7 @@ export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
                 </div>
 
                 {/* 겹 2 — 엔트리(오려 낸 그림). 틀 위로 올라온다. 이름은 쓰지 않는다. */}
-                <div className={`${s.an} ${s.panel} ${s.fg}`} aria-hidden="true">
+                <div className={`${s.an} ${s.panel} ${s.fg}`}>
                   <div className={`${s.entry} ${s.entryA}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className={s.img} src={m.art.fA} alt="" style={fgA} />
@@ -88,36 +91,8 @@ export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
                   </div>
                 </div>
 
-                {/* 겹 3 — 제목 · [참가하기] · 작은 그림 4장 */}
-                <p className={`${s.an} ${s.caption}`} data-testid={`landing-title-${m.order}`}>
-                  <span className={s.tag}>
-                    {no(m.order)} / {TOTAL}
-                  </span>
-                  <span className={s.title}>{m.title[lang]}</span>
-                </p>
-                <a
-                  className={`${s.an} ${s.pick}`}
-                  href={href}
-                  onClick={(e) => onPick(e, target, m)}
-                  data-testid={`landing-pick-${m.order}`}
-                >
-                  {t("landing.pick")}
-                </a>
-                {LANDING_MATCHES.map((th, i) => (
-                  <span
-                    key={th.order}
-                    className={`${s.an} ${s.thumb} ${THUMB_ANIM[i]}${th.order === m.order ? ` ${s.thumbOn}` : ""}`}
-                    style={{ left: thumbLeft(i) }}
-                    aria-hidden="true"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={th.art.s} alt="" />
-                    <span className={`${s.tag} ${s.thumbNo}`}>{no(th.order)}</span>
-                  </span>
-                ))}
-
-                {/* 겹 4 — VS 맨 위 */}
-                <span className={`${s.an} ${s.vs}`} aria-hidden="true" data-testid={`landing-vs-${m.order}`}>
+                {/* 겹 4 — VS */}
+                <span className={`${s.an} ${s.vs}`} data-testid={`landing-vs-${m.order}`}>
                   VS
                 </span>
               </div>
@@ -126,6 +101,46 @@ export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
 
           <div className={s.beam} aria-hidden="true" />
         </div>
+      </div>
+
+      {/* 겹 3 — 제목 · [참가하기] · 작은 그림 4장.
+          넓은 화면: 장면 위에 같은 1440×800 좌표로 겹친다. 좁은 화면(휴대폰): 장면 아래로 내려 폭 가득(시안 M-mobile). */}
+      <div className={s.info}>
+        {LANDING_MATCHES.map((m) => (
+          <div
+            key={m.order}
+            className={`${s.match} ${s.infoMatch}${m.order === 1 ? ` ${s.first}` : ""}`}
+            style={{ "--d": `${matchDelayS(m.order)}s` } as CSSProperties}
+          >
+            <p className={`${s.an} ${s.caption}`} data-testid={`landing-title-${m.order}`}>
+              <span className={s.tag}>
+                {no(m.order)} / {TOTAL}
+              </span>
+              <span className={s.title}>{m.title[lang]}</span>
+            </p>
+            <a
+              className={`${s.an} ${s.pick}`}
+              href={pickHref(target, m)}
+              onClick={(e) => onPick(e, target, m)}
+              data-testid={`landing-pick-${m.order}`}
+            >
+              {t("landing.pick")}
+            </a>
+            <div className={s.thumbs} aria-hidden="true" data-testid={`landing-thumbs-${m.order}`}>
+              {LANDING_MATCHES.map((th, i) => (
+                <span
+                  key={th.order}
+                  className={`${s.an} ${s.thumb} ${THUMB_ANIM[i]}${th.order === m.order ? ` ${s.thumbOn}` : ""}`}
+                  style={{ "--x": `${thumbLeft(i)}px` } as CSSProperties}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={th.art.s} alt="" />
+                  <span className={`${s.tag} ${s.thumbNo}`}>{no(th.order)}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

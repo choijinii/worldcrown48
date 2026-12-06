@@ -4,6 +4,7 @@
 
 /* 줄이기 — .fit 의 너비(cqw)로 배율을 구한다. tan(atan2(길이, 길이)) = 단위 없는 비율. */
 .fit {
+  position: relative;
   container-type: inline-size;
   width: 100%;
   max-width: 1440px;
@@ -40,8 +41,8 @@
   animation: on 32s linear infinite both;
   animation-delay: var(--d, 0s);
 }
-.stage:hover .an,
-.stage:hover .match {
+.fit:hover .an,
+.fit:hover .match {
   animation-play-state: paused;
 }
 
@@ -114,7 +115,21 @@
   max-width: none;
 }
 
-/* 제목 · [참가하기] */
+/* 제목 · [참가하기] · 작은 그림 — 넓은 화면에서는 장면 위에 같은 1440×800 좌표로 겹친다. */
+.info {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1440px;
+  height: 800px;
+  transform-origin: 50% 0;
+  transform: translateX(-50%) scale(min(1, tan(atan2(100cqw, 1440px))));
+  pointer-events: none;
+}
+.thumbs {
+  position: absolute;
+  inset: 0;
+}
 .caption {
   animation-name: tt;
   left: 128px;
@@ -154,6 +169,7 @@
   border-radius: 2px;
   text-decoration: none;
   white-space: nowrap;
+  pointer-events: auto;
 }
 .pick:hover {
   background: var(--color-gold-hover);
@@ -165,6 +181,7 @@
 
 /* 작은 그림 4장 */
 .thumb {
+  left: var(--x);
   top: 612px;
   width: 150px;
   height: 84px;
@@ -300,6 +317,80 @@
   22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
   23.4% { opacity: 0; transform: translateY(30px); }
   23.5%, 100% { opacity: 0; transform: translateY(46px); }
+}
+
+/* ── 휴대폰(좁은 화면) — 클로드 디자인 시안 M-mobile.dc.html 값 그대로 ──
+   장면(배경 · 엔트리 · VS)만 위에 잘라 넣고(390 폭에 높이 260 · 무대 0.42 배 · 위로 40 올림),
+   그 아래로 제목 → 폭 전체 [참가하기] → 작은 그림 4장. 폭이 달라지면 장면은 같은 비율로 따라간다.
+   제목이 세 줄이 되어도 겹치지 않게 아래 묶음은 흐름 배치로 둔다(시안은 두 줄 기준 자리 82 · 148). */
+@container (max-width: 640px) {
+  .frame {
+    height: calc(100cqw * 260 / 390);
+  }
+  .stage {
+    transform: translateX(-50%) translateY(calc(100cqw * -40 / 390)) scale(tan(atan2(100cqw, 928.5714px)));
+  }
+  .info {
+    position: relative;
+    left: auto;
+    width: auto;
+    height: auto;
+    transform: none;
+    display: grid;
+    padding: 0 20px 24px;
+  }
+  .infoMatch {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .caption {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    min-height: 78px;
+  }
+  .caption .tag {
+    display: block;
+    line-height: 1.2;
+  }
+  .title {
+    margin-top: 6px;
+    font-size: 21px;
+    line-height: 1.35;
+  }
+  .pick {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    display: flex;
+    margin-top: 4px;
+    min-height: 52px;
+    font-size: 17px;
+  }
+  .thumbs {
+    position: relative;
+    inset: auto;
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .thumb {
+    position: relative;
+    left: auto;
+    top: auto;
+    flex: none;
+    width: 80px;
+    height: 45px;
+  }
+  .thumbNo {
+    display: none;
+  }
 }
 
 /* 움직임 줄이기 — 1번 매치를 움직임 없이 그대로. */
