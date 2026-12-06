@@ -246,7 +246,8 @@ test.describe("런칭 뒤", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`${POST}/?lang=ko&landing=1`);
       const bar = await page.locator(".wc-nav-bar").boundingBox();
-      const stage = await page.getByTestId("landing-stage").boundingBox();
+      // 보이는 틀을 잰다 — 휴대폰에서는 무대 위쪽을 틀이 잘라 낸다(시안 M-mobile).
+      const stage = await page.getByTestId("landing-frame").boundingBox();
       const title = await page.getByTestId("landing-title-1").boundingBox();
       const vs = await page.getByTestId("landing-vs-1").boundingBox();
       expect(bar && stage && title && vs).toBeTruthy();
@@ -280,7 +281,8 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
         const stage = await page.getByTestId("landing-stage").boundingBox();
         expect(stage).toBeTruthy();
         expect(stage!.width).toBeLessThanOrEqual(1440.5);
-        expect(stage!.width).toBeCloseTo(Math.min(width, 1440), 0);
+        // 390 은 휴대폰 배치 — 무대를 0.42 배로 두고 위쪽만 잘라 보인다(시안 M-mobile).
+        expect(stage!.width).toBeCloseTo(width === 390 ? 1440 * 0.42 : Math.min(width, 1440), 0);
         expect(stage!.x + stage!.width / 2).toBeCloseTo(width / 2, 0);
         expect(stage!.height / stage!.width).toBeCloseTo(800 / 1440, 2);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -296,8 +298,8 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
     await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await expect(page.getByTestId("landing-title-1")).toBeVisible();
     await expect(page.getByTestId("landing-vs-1")).toBeVisible();
-    const running = await page.getByTestId("landing-stage").evaluate((el) =>
-      el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+    const running = await page.getByTestId("landing-frame").evaluate((el) =>
+      el.parentElement!.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
     );
     expect(running).toBe(0);
     await page.waitForTimeout(9_000);
@@ -313,6 +315,102 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
     await page.waitForTimeout(9_000);
     await expect(page.getByTestId("landing-pick-1")).toBeVisible();
     await expect(page.getByTestId("landing-pick-2")).toBeHidden();
+  });
+});
+
+test.describe("1번 휴대폰 배치 (시안 M-mobile)", () => {
+  test("㉑ 390 — 장면은 위에 잘라 넣고, 그 아래로 제목 → 폭 전체 [참가하기] → 작은 그림 4장", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    const box = async (id: string) => {
+      const b = await page.getByTestId(id).boundingBox();
+      expect(b, id).toBeTruthy();
+      return b!;
+    };
+    const frame = await box("landing-frame");
+    const vs = await box("landing-vs-1");
+    const title = await box("landing-title-1");
+    const pick = await box("landing-pick-1");
+    const thumbs = await box("landing-thumbs-1");
+
+    // 장면 — 시안: 390 폭에 높이 260, 무대는 0.42 배로 가운데.
+    expect(frame.width).toBeCloseTo(390, 0);
+    expect(frame.height).toBeCloseTo(260, 0);
+    const stage = await box("landing-stage");
+    expect(stage.width).toBeCloseTo(1440 * 0.42, 0);
+    expect(vs.y).toBeGreaterThanOrEqual(frame.y);
+    expect(vs.y + vs.height).toBeLessThanOrEqual(frame.y + frame.height);
+
+    // 장면 아래 — 제목 → [참가하기] → 작은 그림.
+    const frameBottom = frame.y + frame.height;
+    expect(title.y).toBeGreaterThanOrEqual(frameBottom - 0.5);
+    expect(title.x).toBeCloseTo(20, 0);
+    expect(pick.y).toBeGreaterThanOrEqual(title.y + title.height);
+    expect(pick.x).toBeCloseTo(20, 0);
+    expect(pick.width).toBeCloseTo(350, 0);
+    expect(pick.height).toBeGreaterThanOrEqual(52);
+    expect(thumbs.y).toBeGreaterThanOrEqual(pick.y + pick.height);
+    const sizes = await page.getByTestId("landing-thumbs-1").locator("> span").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.width), Math.round(r.height), Math.round(r.left)];
+      }),
+    );
+    expect(sizes).toEqual([[80, 45, 20], [80, 45, 110], [80, 45, 200], [80, 45, 290]]);
+    await expect(page.getByTestId("landing-title-1").locator("span").last()).toHaveCSS("font-size", "21px");
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await shot(page, "mobile-rising-390-top");
+
+    // [참가하기] — 런칭 전은 2차 베타 박스로.
+    await page.getByTestId("landing-pick-1").click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await expect(page.locator("#beta")).toBeInViewport();
+  });
+
+  test("㉒ 390 — 세 언어 모두 제목이 [참가하기]와 겹치지 않는다 · 8초 뒤 둘째 매치로 넘어간다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const lang of ["ko", "en", "es"]) {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
+      const title = (await page.getByTestId("landing-title-1").boundingBox())!;
+      const pick = (await page.getByTestId("landing-pick-1").boundingBox())!;
+      expect(pick.y, lang).toBeGreaterThanOrEqual(title.y + title.height);
+      await shot(page, `mobile-rising-390-${lang}`);
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    await expect(page.getByTestId("landing-pick-1")).toBeVisible();
+    await expect(page.getByTestId("landing-pick-2")).toBeHidden();
+    await expect(page.getByTestId("landing-pick-2")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("landing-pick-1")).toBeHidden();
+    const title2 = (await page.getByTestId("landing-title-2").boundingBox())!;
+    const pick2 = (await page.getByTestId("landing-pick-2").boundingBox())!;
+    expect(pick2.y).toBeGreaterThanOrEqual(title2.y + title2.height - 1);
+  });
+
+  test("㉓ 1440 — 컴퓨터 배치는 그대로(제목 · [참가하기] · 작은 그림이 장면 안)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    const frame = (await page.getByTestId("landing-frame").boundingBox())!;
+    const title = (await page.getByTestId("landing-title-1").boundingBox())!;
+    const pick = (await page.getByTestId("landing-pick-1").boundingBox())!;
+    const thumbs = await page.getByTestId("landing-thumbs-1").locator("> span").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.width), Math.round(r.height)];
+      }),
+    );
+    expect(frame.height).toBeCloseTo(800, 0);
+    expect(title.x).toBeCloseTo(128, 0);
+    expect(title.y - frame.y).toBeCloseTo(436, 0);
+    expect(pick.x).toBeCloseTo(128, 0);
+    expect(pick.y - frame.y).toBeCloseTo(568, 0);
+    expect(pick.width).toBeCloseTo(320, 0);
+    expect(thumbs).toEqual([[150, 84], [150, 84], [150, 84], [150, 84]]);
   });
 });
 
