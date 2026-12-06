@@ -5,7 +5,7 @@
  * 런칭 뒤 + 2차 베타 닫힘. 실서비스에 닿지 않는다 — 신청은 시험 메일(@wc48.test)로 에뮬레이터에 저장된다.
  * 캡처는 test-results-landing/precheck/ 에 모은다(사전 점검 표의 증거).
  *
- * PR A — 2번 "영화관 스크린"은 아직 없다(PR B). `?landing=2` · 16일 이후에도 1번이 보이는 것까지만 본다.
+ * 1번 장면을 보는 시험은 `?landing=1`, 2번 장면을 보는 시험은 `?landing=2` 로 못 박는다 — 시험이 도는 날짜(반달 교대)에 흔들리지 않게.
  * 15일/16일 날짜 고정은 유닛(lib/__tests__/landing/variant.test.ts)이 증거다 — 브라우저 시계로는 서버 날짜를 못 바꾼다.
  */
 import { mkdirSync } from "node:fs";
@@ -47,7 +47,7 @@ test.describe("런칭 전", () => {
   test("① / → /launch → 박스 2개 → [참가하기] → 2차 베타 박스로 스크롤 → 신청 → 저장 · 다시 신청은 중복", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${PRE}/?lang=ko`);
+    await page.goto(`${PRE}/?lang=ko&landing=1`);
     expect(new URL(page.url()).pathname).toBe("/launch");
     await expect(landing(page)).toHaveAttribute("data-landing-phase", "pre");
     await expect(landing(page)).toHaveAttribute("data-landing-variant", "1");
@@ -120,7 +120,7 @@ test.describe("런칭 전", () => {
     const token = await signBetaPass("beta-tester-1", exp, E2E_BETA_SECRET);
     await page.context().addCookies([{ name: "wc48_beta", value: token, url: PRE }]);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${PRE}/launch?lang=ko`);
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await expect(landing(page)).toHaveAttribute("data-pick-mode", "arena");
     await expect(page.getByTestId("landing-pick-1")).toHaveAttribute("href", `/arena/${FIRST.tournamentId}`);
     await page.getByTestId("landing-pick-1").click();
@@ -139,12 +139,22 @@ test.describe("런칭 전", () => {
     await expect(page.locator("#beta")).toBeInViewport();
   });
 
-  test("⑥ ?landing=1 · ?landing=2 — PR A 에서는 둘 다 1번(2번은 PR B)", async ({ page }) => {
-    for (const q of ["1", "2", "abc"]) {
-      await page.goto(`${PRE}/launch?landing=${q}`);
-      await expect(landing(page)).toHaveAttribute("data-landing-variant", "1");
-      await expect(page.getByTestId("landing-stage")).toBeVisible();
-    }
+  test("⑥ ?landing=1 → 1번 떠오르는 매치 · ?landing=2 → 2번 영화관 스크린 · 못 읽는 값은 날짜대로", async ({ page }) => {
+    await page.goto(`${PRE}/launch?landing=1`);
+    await expect(landing(page)).toHaveAttribute("data-landing-variant", "1");
+    await expect(page.getByTestId("landing-stage")).toBeVisible();
+    await expect(page.getByTestId("landing-cinema")).toHaveCount(0);
+
+    await page.goto(`${PRE}/launch?landing=2`);
+    await expect(landing(page)).toHaveAttribute("data-landing-variant", "2");
+    await expect(page.getByTestId("landing-cinema")).toBeVisible();
+    await expect(page.getByTestId("landing-stage")).toHaveCount(0);
+
+    // 날짜로 정해지는 쪽(한국 날짜 1~15일 1번 · 16일~ 2번) — 경계는 유닛이 본다. 여기서는 서버가 정한 것과 화면이 맞는지만.
+    await page.goto(`${PRE}/launch?landing=abc`);
+    const byDate = await landing(page).getAttribute("data-landing-variant");
+    expect(["1", "2"]).toContain(byDate);
+    await expect(page.getByTestId(byDate === "2" ? "landing-cinema" : "landing-stage")).toBeVisible();
   });
 
   test("⑦ 세 언어 — 제목 · 단추가 바뀐다", async ({ page }) => {
@@ -155,7 +165,7 @@ test.describe("런칭 전", () => {
       ["es", "Elige ahora", "Inscripción Beta 2", FIRST.title.es],
     ] as const;
     for (const [lang, pick, beta, title] of rows) {
-      await page.goto(`${PRE}/launch?lang=${lang}`);
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
       await expect(page.getByTestId("landing-pick-1")).toHaveText(pick);
       await expect(page.locator("#beta").getByRole("heading", { level: 2 })).toHaveText(beta);
       await expect(page.getByTestId("landing-title-1")).toContainText(title);
@@ -172,7 +182,7 @@ test.describe("런칭 전", () => {
   });
 
   test("⑨ 움직임 — 첫 매치가 떠올라 [참가하기]가 보이고, 8초 뒤 둘째 매치로 넘어간다", async ({ page }) => {
-    await page.goto(`${PRE}/launch?lang=ko`);
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await expect(page.getByTestId("landing-pick-1")).toBeVisible();
     await expect(page.getByTestId("landing-pick-2")).toBeHidden();
     await page.mouse.move(5, 880); // 무대 밖 — 올리면 멈추므로
@@ -184,7 +194,7 @@ test.describe("런칭 전", () => {
 test.describe("런칭 뒤", () => {
   test("⑩ / → 랜딩(박스 1개) · 메뉴바 보임 · [참가하기] → 매치 무대 · /pitch 는 피치", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${POST}/?lang=ko`);
+    await page.goto(`${POST}/?lang=ko&landing=1`);
     expect(new URL(page.url()).pathname).toBe("/");
     await expect(landing(page)).toHaveAttribute("data-landing-phase", "post");
     await expect(landing(page)).toHaveAttribute("data-pick-mode", "arena");
@@ -200,7 +210,7 @@ test.describe("런칭 뒤", () => {
     await expect(landing(page)).toHaveCount(0);
     await expect(page.getByTestId("pitch-hero")).toBeVisible();
 
-    await page.goto(`${POST}/?lang=ko`);
+    await page.goto(`${POST}/?lang=ko&landing=1`);
     await page.getByTestId("landing-pick-1").click();
     await page.waitForURL(`**/arena/${FIRST.tournamentId}**`);
   });
@@ -234,7 +244,7 @@ test.describe("런칭 뒤", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(`${POST}/?lang=ko`);
+      await page.goto(`${POST}/?lang=ko&landing=1`);
       const bar = await page.locator(".wc-nav-bar").boundingBox();
       const stage = await page.getByTestId("landing-stage").boundingBox();
       const title = await page.getByTestId("landing-title-1").boundingBox();
@@ -249,7 +259,7 @@ test.describe("런칭 뒤", () => {
   });
 
   test("⑭ 2차 베타가 닫히면 박스가 없고 /apply 는 조각 없이 첫 화면으로", async ({ page, request }) => {
-    await page.goto(`${CLOSED}/?lang=ko`);
+    await page.goto(`${CLOSED}/?lang=ko&landing=1`);
     await expect(landing(page)).toBeVisible();
     await expect(page.locator("#beta")).toHaveCount(0);
     await expect(page.locator("#preregister")).toHaveCount(0);
@@ -266,7 +276,7 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
       test(`${name} · ${width} 폭 — 무대는 1440 에서 멈추고 가운데 · 가로 스크롤 없음`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-        await page.goto(`${base}/${name === "pre" ? "launch" : ""}?lang=ko`);
+        await page.goto(`${base}/${name === "pre" ? "launch" : ""}?lang=ko&landing=1`);
         const stage = await page.getByTestId("landing-stage").boundingBox();
         expect(stage).toBeTruthy();
         expect(stage!.width).toBeLessThanOrEqual(1440.5);
@@ -283,7 +293,7 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
 
   test("움직임 줄이기 — 1번 매치가 움직임 없이 그대로 보인다", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(`${PRE}/launch?lang=ko`);
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await expect(page.getByTestId("landing-title-1")).toBeVisible();
     await expect(page.getByTestId("landing-vs-1")).toBeVisible();
     const running = await page.getByTestId("landing-stage").evaluate((el) =>
@@ -297,11 +307,228 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
   });
 
   test("마우스를 올리면 멈춘다", async ({ page }) => {
-    await page.goto(`${PRE}/launch?lang=ko`);
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await expect(page.getByTestId("landing-pick-1")).toBeVisible();
     await page.getByTestId("landing-stage").hover({ position: { x: 700, y: 120 } });
     await page.waitForTimeout(9_000);
     await expect(page.getByTestId("landing-pick-1")).toBeVisible();
     await expect(page.getByTestId("landing-pick-2")).toBeHidden();
+  });
+});
+
+test.describe("2번 영화관 스크린 (PR B)", () => {
+  const cinema = (page: Page) => page.getByTestId("landing-cinema");
+  const offset = async (page: Page) => Number(await cinema(page).getAttribute("data-offset"));
+  /** 장면 안에서 가로 비율 p(0 = 왼쪽 끝 · 0.5 = 가운데 · 1 = 오른쪽 끝) 자리로 마우스를 옮긴다. */
+  async function mouseTo(page: Page, p: number) {
+    const box = (await cinema(page).boundingBox())!;
+    await page.mouse.move(box.x + box.width * p, box.y + box.height * 0.9, { steps: 4 });
+  }
+
+  test("⑮ 스크린 8장 · 머리글 세 언어 · 스크린 안 제목과 참가하기 → · 이웃 스크린이 맞닿는다", async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const rows = [
+      ["ko", "지금 상영 중인 매치, 스크린을 누르면 바로 들어갑니다", "참가하기 →"],
+      ["en", "Now showing — tap a screen to jump right in", "Pick Now →"],
+      ["es", "En cartelera: toca una pantalla para entrar", "Elige ahora →"],
+    ] as const;
+    for (const [lang, head, pick] of rows) {
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=2`);
+      await expect(page.getByTestId("landing-cinema-head")).toContainText("NOW SHOWING");
+      await expect(page.getByTestId("landing-cinema-head")).toContainText(head);
+      await expect(page.locator('a[data-testid^="landing-screen-"]')).toHaveCount(8);
+      const center = page.getByTestId("landing-screen-0");
+      await expect(center).toContainText(FIRST.title[lang]);
+      await expect(center).toContainText(pick);
+      await shot(page, `cinema-lang-${lang}`);
+    }
+    // 가운데 스크린(0번)과 오른쪽 이웃(1번) · 왼쪽 이웃(7번)의 끝이 화면에서 맞닿는다(틈 · 겹침 1.5px 이내).
+    const [c, r, l] = await Promise.all(
+      [0, 1, 7].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!),
+    );
+    expect(Math.abs(c.x + c.width - r.x)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(l.x + l.width - c.x)).toBeLessThanOrEqual(1.5);
+    // 박스 · 소개는 1번과 같다. 배너 자리 없음.
+    await expect(page.locator("#beta")).toBeVisible();
+    await expect(page.locator("#preregister")).toBeVisible();
+    await expect(page.locator("[data-banner-slot]")).toHaveCount(0);
+    await expectNoConsoleErrors(errors);
+  });
+
+  test("⑯ 천천히 흐른다 → 마우스 가운데면 멈춤 → 오른쪽 끝이면 멈추지 않고 한 바퀴 → 왼쪽 끝이면 거꾸로 → 떼면 다시 천천히", async ({ page }) => {
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    await expect(cinema(page)).toHaveAttribute("data-ready", "true");
+    await page.mouse.move(2, 2);
+    const o0 = await offset(page);
+    await page.waitForTimeout(2_000);
+    const o1 = await offset(page);
+    expect(o1 - o0).toBeGreaterThan(0.08);
+    expect(o1 - o0).toBeLessThan(0.3);
+
+    await mouseTo(page, 0.5);
+    await page.waitForTimeout(2_000);
+    const stopA = await offset(page);
+    await page.waitForTimeout(1_500);
+    expect(Math.abs((await offset(page)) - stopA)).toBeLessThan(0.01);
+
+    await mouseTo(page, 0.99);
+    const beforeSpin = await offset(page);
+    await page.waitForTimeout(8_000);
+    const afterSpin = await offset(page);
+    expect(afterSpin - beforeSpin).toBeGreaterThan(8); // 스크린 8장 = 한 바퀴
+
+    await mouseTo(page, 0.01);
+    await page.waitForTimeout(3_000);
+    expect(await offset(page)).toBeLessThan(afterSpin);
+
+    await mouseTo(page, 0.5);
+    await page.waitForTimeout(2_000);
+    const stopB = await offset(page);
+    await page.waitForTimeout(1_000);
+    expect(Math.abs((await offset(page)) - stopB)).toBeLessThan(0.01);
+
+    await page.mouse.move(2, 2); // 장면 밖으로 — 다시 천천히 흐른다
+    await page.waitForTimeout(2_500);
+    expect((await offset(page)) - stopB).toBeGreaterThan(0.05);
+  });
+
+  test("⑰ 스크린을 누르면 — 런칭 전은 2차 베타 박스로 · 런칭 뒤면 매치 무대", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    await expect(landing(page)).toHaveAttribute("data-pick-mode", "scroll");
+    await expect(page.locator("#beta")).not.toBeInViewport();
+    await page.getByTestId("landing-screen-0").click();
+    await expect(page.locator("#beta")).toBeInViewport();
+    expect(new URL(page.url()).pathname).toBe("/launch");
+
+    await page.goto(`${POST}/?lang=ko&landing=2`);
+    await expect(landing(page)).toHaveAttribute("data-pick-mode", "arena");
+    for (const i of [0, 1, 7]) {
+      const m = LANDING_MATCHES[i % 4];
+      await expect(page.getByTestId(`landing-screen-${i}`)).toHaveAttribute("href", `/arena/${m.tournamentId}`);
+    }
+    await page.getByTestId("landing-screen-1").click();
+    await page.waitForURL(`**/arena/${LANDING_MATCHES[1].tournamentId}**`);
+  });
+
+  test("⑱ 움직임 줄이기 — 스스로 흐르지 않고 마우스를 따라 돌지도 않는다", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    await expect(cinema(page)).toHaveAttribute("data-ready", "true");
+    await page.waitForTimeout(2_000);
+    expect(await offset(page)).toBe(0);
+    await mouseTo(page, 0.99);
+    await page.waitForTimeout(2_000);
+    expect(await offset(page)).toBe(0);
+    await shot(page, "cinema-pre-reduced-motion-1440");
+  });
+
+  test("⑲ 휴대폰 390 — 손가락으로 끌면 돌아간다 · 끈 뒤에는 스크린이 눌리지 않는다 · 가로 스크롤 없음", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    await expect(cinema(page)).toHaveAttribute("data-ready", "true");
+    const center = (await page.getByTestId("landing-screen-0").boundingBox())!;
+    expect(center.width).toBeLessThanOrEqual(390 * 0.87);
+    expect(center.x).toBeGreaterThanOrEqual(0);
+    expect(center.x + center.width).toBeLessThanOrEqual(390);
+    // 줄어든 무대에서도 제목 글자가 화면에서 12px 이상으로 보인다.
+    const titlePx = await page.getByTestId("landing-screen-title-0").evaluate((el) => {
+      const scale = el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth;
+      return parseFloat(getComputedStyle(el).fontSize) * scale;
+    });
+    expect(titlePx).toBeGreaterThanOrEqual(12);
+
+    const y = center.y + center.height / 2;
+    const touch = (type: string, x: number) =>
+      page.getByTestId("landing-screen-0").dispatchEvent(type, {
+        pointerId: 7,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+        cancelable: true,
+      });
+    await touch("pointerdown", 300);
+    for (const x of [260, 220, 180, 140, 100]) await touch("pointermove", x);
+    await touch("pointerup", 100);
+    // 200px 끌기 ÷ (580 × 390/674) = 0.596칸 — 왼쪽으로 끌면 다음 스크린이 온다.
+    expect(await offset(page)).toBeCloseTo(200 / (580 * (390 / 674)), 1);
+    // 끌고 난 바로 뒤의 누름은 무시한다 — 박스로 내려가지 않는다(화면이 그대로 맨 위).
+    await page.getByTestId("landing-screen-0").dispatchEvent("click", { bubbles: true, cancelable: true });
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // 그다음 누름은 다시 듣는다 — 2차 베타 박스가 화면 위쪽으로 올라온다.
+    await page.getByTestId("landing-screen-0").dispatchEvent("click", { bubbles: true, cancelable: true });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await shot(page, "cinema-pre-390-dragged");
+  });
+
+  test("⑳ 런칭 뒤 — 메뉴바가 2번 머리글을 가리지 않는다 · 1440 · 390 (대표 요청)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${POST}/?lang=ko&landing=2`);
+      const bar = await page.locator(".wc-nav-bar").boundingBox();
+      const head = await page.getByTestId("landing-cinema-head").boundingBox();
+      const root = await cinema(page).boundingBox();
+      expect(bar && head && root).toBeTruthy();
+      const barBottom = bar!.y + bar!.height;
+      expect(root!.y, `장면 위 끝(${width})`).toBeGreaterThanOrEqual(barBottom - 0.5);
+      expect(head!.y, `머리글(${width})`).toBeGreaterThanOrEqual(barBottom);
+      // 머리글이 가운데 스크린과도 겹치지 않는다.
+      const center = await page.getByTestId("landing-screen-0").boundingBox();
+      expect(head!.y + head!.height, `머리글 아래 끝(${width})`).toBeLessThanOrEqual(center!.y + 0.5);
+      await shot(page, `cinema-post-navbar-clear-${width}`);
+    }
+  });
+
+  for (const [name, base] of [["pre", PRE], ["post", POST]] as const) {
+    for (const width of [1440, 1920, 2560, 390]) {
+      test(`캡처 2번 ${name} · ${width} 폭 — 1920 까지 넓어지고 가운데 · 가로 스크롤 없음`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+        await page.goto(`${base}/${name === "pre" ? "launch" : ""}?lang=ko&landing=2`);
+        const root = (await cinema(page).boundingBox())!;
+        expect(root.width).toBeCloseTo(Math.min(width, 1920), 0);
+        expect(root.x + root.width / 2).toBeCloseTo(width / 2, 0);
+        const center = (await page.getByTestId("landing-screen-0").boundingBox())!;
+        expect(center.x + center.width / 2).toBeCloseTo(width / 2, 0);
+        if (width >= 1440) expect(center.width).toBeCloseTo(580, 0);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+        await shot(page, `cinema-${name}-${width}-top`);
+        await shot(page, `cinema-${name}-${width}-full`, true);
+      });
+    }
+  }
+
+  test("녹화 — 마우스 왼쪽 끝 · 오른쪽 끝 · 가운데에서 3초씩", async ({ browser }) => {
+    const dir = path.join(SHOTS, "cinema-video");
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      recordVideo: { dir, size: { width: 1440, height: 900 } },
+    });
+    await context.addCookies([{ name: "wc48_consent", value: `1.0.${Date.now() - 86_400_000}`, url: PRE }]);
+    const page = await context.newPage();
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    await expect(cinema(page)).toHaveAttribute("data-ready", "true");
+    for (const p of [0.01, 0.99, 0.5]) {
+      await mouseTo(page, p);
+      await page.waitForTimeout(3_000);
+    }
+    const stopped = await offset(page);
+    await page.waitForTimeout(1_000);
+    expect(Math.abs((await offset(page)) - stopped)).toBeLessThan(0.02);
+    const video = page.video();
+    await context.close();
+    const saved = path.join(dir, "cinema-left-right-center.webm");
+    await video!.saveAs(saved);
+    await test.info().attach("cinema-left-right-center", { path: saved, contentType: "video/webm" });
   });
 });

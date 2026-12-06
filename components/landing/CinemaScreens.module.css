@@ -1,0 +1,186 @@
+/* 랜딩 페이지 2번 "영화관 스크린" (LANDING-1 §4-6 · PR B).
+   자리 · 크기 = 클로드 디자인 확정 시안 Cinema.dc.html 값 그대로(D-85: 코드에 들어온 뒤로는 이 파일이 정본).
+   화면이 넓어지면 양옆 스크린이 더 보이고 1920 에서 멈춘다. 좁으면 스크린 무대만 비율을 지켜 줄인다. */
+
+/* --k = 스크린 무대 배율. 가운데 스크린(580)이 화면 너비의 86% 를 넘지 않게 — 674px = 580 / 0.86.
+   tan(atan2(길이, 길이)) = 단위 없는 비율. */
+.fit {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+.theater {
+  --k: min(1, tan(atan2(100cqw, 674px)));
+  --scene-top: 190px;
+  position: relative;
+  height: calc(var(--scene-top) + 560px * var(--k) + 50px);
+  overflow: hidden;
+  background: radial-gradient(ellipse 70% 50% at 50% 50%, var(--color-bg-soft) 0, var(--color-bg-void) 70%);
+  /* 세로로 미는 것은 페이지 스크롤, 가로로 끄는 것은 스크린 돌리기. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 92px;
+  z-index: 300;
+  margin: 0;
+  padding: 0 20px;
+  text-align: center;
+  pointer-events: none;
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.headline {
+  display: block;
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--color-text);
+  word-break: keep-all;
+}
+
+.sceneBox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--scene-top);
+  height: calc(560px * var(--k));
+}
+/* 원근 상자 — 너비를 1920 으로 못 박아 화면 폭과 상관없이 눈높이(50% 70%)가 같다. */
+.scene {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1920px;
+  height: 560px;
+  margin-left: -960px;
+  perspective: 1100px;
+  perspective-origin: 50% 70%;
+  transform-origin: 50% 0;
+  transform: scale(var(--k));
+}
+
+.screen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 580px;
+  height: 326px;
+  margin: -163px 0 0 -290px;
+  border-radius: 2px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--color-text);
+  background: var(--color-bg-default);
+  box-shadow: 0 0 90px color-mix(in srgb, var(--landing-cinema-halo) 28%, transparent);
+  transition: box-shadow 0.3s;
+  -webkit-tap-highlight-color: transparent;
+}
+.screen:hover,
+.screen:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--color-gold),
+    0 0 120px color-mix(in srgb, var(--color-gold) 45%, transparent);
+}
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 45%,
+    color-mix(in srgb, var(--color-bg-void) 92%, transparent) 100%
+  );
+}
+.vs {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 76px;
+  line-height: 1;
+  color: var(--color-gold);
+  text-shadow: var(--arena-vs-shadow);
+}
+.caption {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* 무대가 줄어도(휴대폰) 글자는 읽히는 크기를 지킨다 — 배율이 0.72 아래로 내려가면 그만큼 키운다. */
+.title {
+  font-size: calc(18px * max(1, 0.72 / var(--k)));
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.pick {
+  font-size: calc(14px * max(1, 0.8 / var(--k)));
+  font-weight: 800;
+  color: var(--color-gold);
+}
+
+/* 객석 — 맨 아래 머리 그림자 한 줄 */
+.seats {
+  position: absolute;
+  left: -60px;
+  right: -60px;
+  bottom: 0;
+  height: 90px;
+  pointer-events: none;
+  background: radial-gradient(
+      ellipse 50% 100% at 50% 100%,
+      var(--landing-cinema-seat) 0 62%,
+      transparent 63%
+    )
+    repeat-x;
+  background-size: 130px 100%;
+}
+
+@media (max-width: 600px) {
+  .theater {
+    --scene-top: 164px;
+  }
+  .head {
+    top: 64px;
+  }
+  .headline {
+    font-size: 20px;
+  }
+  .seats {
+    height: 48px;
+    background-size: 70px 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen {
+    transition: none;
+  }
+}

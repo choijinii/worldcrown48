@@ -19,6 +19,7 @@ import { PREVIEW_COOKIE, hideNavOnLaunch, isCurtainOn } from "@/lib/launch/curta
 import { REVIEW_COOKIE, verifyReviewKey } from "@/lib/launch/reviewPass";
 import { isBeta2Open, landingPhase, pickMode, signupAnchor, type LandingEnv } from "@/lib/landing/phase";
 import { landingVariant } from "@/lib/landing/variant";
+import { CinemaScreens } from "./CinemaScreens";
 import { LandingHeader, LandingViewTracker } from "./LandingClientBits";
 import { LandingIntro } from "./LandingIntro";
 import { RisingMatch } from "./RisingMatch";
@@ -71,9 +72,16 @@ export default async function LandingPage({ searchParams, onLaunchPath = false }
       data-pick-mode={mode}
     >
       <LandingViewTracker variant={variant} />
-      <div className={s.inner}>
+      {/* 장면 — 1번은 1440 에서 멈추고, 2번은 1920 까지 넓어진다(양옆 스크린이 더 보인다). */}
+      <div className={variant === 2 ? s.sceneWide : s.inner}>
         {navHidden && <LandingHeader />}
-        <RisingMatch variant={variant} pickMode={mode} anchor={anchor} />
+        {variant === 2 ? (
+          <CinemaScreens variant={variant} pickMode={mode} anchor={anchor} />
+        ) : (
+          <RisingMatch variant={variant} pickMode={mode} anchor={anchor} />
+        )}
+      </div>
+      <div className={s.inner}>
         <SignupBoxes phase={phase} beta2Open={beta2Open} variant={variant} />
         <LandingIntro />
       </div>

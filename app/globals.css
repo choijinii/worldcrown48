@@ -51,6 +51,9 @@
   --landing-glow-2: #7A0A2A;
   --landing-glow-3: #6B0F1A;
   --landing-glow-4: #5A1466;
+  /* 랜딩 페이지 2번 "영화관 스크린" — 스크린 둘레에 번지는 빛 · 객석 그림자 (LANDING-1 PR B · 시안 값). */
+  --landing-cinema-halo: #8C6EFF;
+  --landing-cinema-seat: #03031A;
 
   /* news print surface — 뉴스 지면 팔레트 (TOK-1 W3)
      기사 본문은 다크 앱 안의 '지면'이라 자체 명암 체계를 가진다. 값은 기존
