@@ -1,38 +1,13 @@
-import { LaunchHero } from "@/components/launch/LaunchHero";
-import { LaunchIllustration } from "@/components/launch/LaunchIllustration";
-import { LaunchBanner } from "@/components/launch/LaunchBanner";
-import { FeaturedTournament } from "@/components/launch/FeaturedTournament";
-import { WaitlistForm } from "@/components/launch/WaitlistForm";
-import { SNSLinks } from "@/components/launch/SNSLinks";
+import LandingPage, { type LandingSearchParams } from "@/components/landing/LandingPage";
 
 /**
- * A-0 · Launch Pad (Domain 0) — archived route.
+ * `/launch` — 런칭 전 커튼이 방문자를 보내는 곳. `/` 와 같은 랜딩 페이지를 그린다 (LANDING-1).
  *
- * Moved verbatim from `app/page.tsx` during the A-1 route swap (handoff §3,
- * Phase A). `/` now serves A-1 The Pitch; this Launch Pad lives at `/launch`
- * so the pre-launch waitlist surface stays reachable without deletion
- * (handoff §5 DON'T: never delete A-0, always archive).
- *
- * Composition: LaunchHero + LaunchIllustration + FeaturedTournament + WaitlistForm
- * + SNSLinks, wrapped in `.lp` shell with film-grain overlay. 맨 아래 배너 자리
- * `launch-below`(970 폭)는 .lp-inner(800) 밖에 둔다. 그림 자리 = 원장 D-54 · 배너 = D-21 적용
- * (PRE-REG-1).
- *
- * The `.lp-inner` is the container-query host (container-type: inline-size in
- * globals.css), so children scale by container width, not viewport width.
+ * 런칭 전: 사전 등록 + 2차 베타 신청 박스 둘(사전 등록은 기존 registerWaitlist 그대로).
+ * 런칭 뒤: `/` 와 같은 런칭 뒤판(2차 베타 박스 하나) — 대표 주소는 `/`(layout.tsx 의 canonical).
+ * 옛 Launch Pad(A-0 — 왕관 히어로 · 그림 · 추천 대회 · SNS 링크 · 맨 아래 배너)는 이 랜딩 페이지로 바뀌었다.
+ * 배너 자리는 두지 않는다(결정 B — 원장 D-21 의 예외).
  */
-export default function LaunchPad() {
-  return (
-    <main className="lp">
-      <div className="lp-grain" aria-hidden="true" />
-      <div className="lp-inner">
-        <LaunchHero />
-        <LaunchIllustration />
-        <FeaturedTournament />
-        <WaitlistForm />
-        <SNSLinks />
-      </div>
-      <LaunchBanner />
-    </main>
-  );
+export default function LaunchPage({ searchParams }: { searchParams: LandingSearchParams }) {
+  return <LandingPage searchParams={searchParams} onLaunchPath />;
 }

@@ -64,7 +64,7 @@ test.describe("ND-1 News Desk — public", () => {
   });
 
   test("The Pitch (/) hero side column carries the news rows (NewsRail absorbed · PITCH-2)", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await expect(page.getByTestId("pitch-hero-side")).toBeVisible();
     await expect(page.getByTestId("news-rail")).toHaveCount(0);
   });

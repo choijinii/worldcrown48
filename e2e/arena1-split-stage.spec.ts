@@ -780,7 +780,7 @@ test.describe("ARENA-1 VS 스플릿 무대", () => {
     // 게이트 5 (R2 · R9): 동의 전에는 GA 를 깨우지 않는다 → _ga 쿠키 0. 프리뷰 실측.
     test("첫 방문 — 피치를 열고 눌러도 _ga 쿠키 없음 · '모두 허용' 뒤 개수는 기록", async ({ page, context }) => {
       await context.clearCookies({ name: /^_ga/ });
-      await page.goto("/?lang=ko");
+      await page.goto("/pitch?lang=ko");
       const bar = page.locator(".cookie-banner");
       await expect(bar).toBeVisible({ timeout: 15_000 });
       // 페이지 이동 없는 통계 호출 — 잠긴 Lab 카드 · '자세히' 펼침.
@@ -793,7 +793,7 @@ test.describe("ARENA-1 VS 스플릿 무대", () => {
       const before = (await context.cookies()).filter((c) => c.name.startsWith("_ga"));
       expect(before.map((c) => c.name), "동의 전 _ga 쿠키").toEqual([]);
 
-      await page.goto("/?lang=ko");
+      await page.goto("/pitch?lang=ko");
       await page.getByRole("button", { name: /Accept all/ }).click();
       await expect(bar).toBeHidden({ timeout: 15_000 });
       await page.waitForTimeout(5_000);

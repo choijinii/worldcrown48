@@ -65,7 +65,7 @@ test("④ 피치 VS 표지 · 차트 아바타 · 크라운 카드(서버 PNG + 
 
   // 피치 VS 표지
   const errors = collectConsoleErrors(page);
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   const coverA = page.getByTestId("vsthumb-a-img").first();
   await expect(coverA).toBeVisible({ timeout: 30_000 });
   await expect(coverA).toHaveAttribute("src", /127\.0\.0\.1:9199.*imgT1%2F0_600\.jpg/);

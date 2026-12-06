@@ -35,14 +35,13 @@ interface PageCase {
 }
 const PAGES: PageCase[] = [
   // .pitch-inner 내용 최대 1320 + 여백 20 은 그 밖(PITCH-2 시안 P-1 대조 · 대표 2026-11-19 — 아레나 홈과 같은 셈)
-  { name: "피치", path: "/", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true },
+  { name: "피치", path: "/pitch", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true },
   // .page 여백 바깥 · .inner 최대 1320
   { name: "아레나 홈", path: "/arena", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true },
   // .page 여백 바깥 · .inner 최대 970
   { name: "Record Room", path: "/records", expectedLeft: (vw) => Math.max(GUTTER, centered(970)(vw)), banner: true },
   { name: "Locker Room", path: "/account", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true }, // LOCKER-1 — 최대 폭 1320 · h1 = "LOCKER ROOM"
-  // .lp-inner 최대 800 — 여백이 그 안에 있다
-  { name: "사전등록", path: "/launch", expectedLeft: (vw) => centered(800)(vw) + GUTTER, banner: true },
+  // (LANDING-1) 사전등록 화면은 랜딩 페이지가 됐다 — 시안 폭 1440 · 배너 자리 없음. 이 표에서 뺐다(e2e/landing-1.spec.ts 가 본다).
   // .listWrap · 기사 지면 최대 760 — 여백이 그 안에 있다
   { name: "뉴스 목록", path: "/news", expectedLeft: (vw) => centered(760)(vw) + GUTTER, banner: false },
 ];

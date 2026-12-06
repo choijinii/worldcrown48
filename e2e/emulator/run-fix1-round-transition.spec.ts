@@ -41,7 +41,7 @@ test("① 로그인 팬 — 새로고침 없이 1 · 2 · 3판: 판마다 라운
   const { id } = await seedImageTournament("runfixT1");
   const errors = collectConsoleErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await dismissConsent(page);
   const token = await adminApp().auth().createCustomToken("e2e-runfix-fan");
   await page.waitForFunction(() => typeof (window as unknown as { __wc48SignIn?: unknown }).__wc48SignIn === "function");

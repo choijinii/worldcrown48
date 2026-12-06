@@ -35,7 +35,7 @@ test.afterEach(() => {
 });
 
 test("header toggle exposes KO / EN / ES", async ({ page }) => {
-  await page.goto("/?lang=en");
+  await page.goto("/pitch?lang=en");
   const toggle = page.getByTestId("lang-toggle");
   await toggle.getByRole("combobox").click();
   await expect(toggle.getByTestId("lang-option-ko")).toBeVisible();
@@ -47,7 +47,7 @@ test("header toggle exposes KO / EN / ES", async ({ page }) => {
 const allTab = (page: import("@playwright/test").Page) => page.getByTestId("pitch-trending-tab-all");
 
 test("picking ES flips home copy and rewrites ?lang=es", async ({ page }) => {
-  await page.goto("/?lang=en");
+  await page.goto("/pitch?lang=en");
   await expect(allTab(page)).toHaveText("All");
 
   const toggle = page.getByTestId("lang-toggle");
@@ -62,7 +62,7 @@ test("picking ES flips home copy and rewrites ?lang=es", async ({ page }) => {
 });
 
 test("?lang=es boots Spanish directly", async ({ page }) => {
-  await page.goto("/?lang=es");
+  await page.goto("/pitch?lang=es");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   // D-23 (2026-09-23 대표): "Empezar a votar" → "Elige ahora". 메뉴바 CTA와 같은 낱말이라
   // 이 자리에 둘이 함께 보이므로 first() 로 좁힌다.
@@ -70,7 +70,7 @@ test("?lang=es boots Spanish directly", async ({ page }) => {
 });
 
 test("ko → en → es cycle keeps copy consistent (no blank / raw key)", async ({ page }) => {
-  await page.goto("/?lang=ko");
+  await page.goto("/pitch?lang=ko");
   await expect(allTab(page)).toHaveText("전체"); // arenaHome.tabs.all ko
   const toggle = page.getByTestId("lang-toggle");
   await toggle.getByRole("combobox").click();

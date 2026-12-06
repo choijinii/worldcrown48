@@ -76,7 +76,7 @@ for (const lang of LANGS) {
   test(`공개 화면 바닥 — 링크가 보이고 방침으로 간다 (${lang})`, async ({ page, baseURL }) => {
     const errors = watchErrors(page);
     await seedConsent(page, baseURL);
-    await page.goto(`/?lang=${lang}`);
+    await page.goto(`/pitch?lang=${lang}`);
     await expectLinkLeadsToPolicy(page, lang);
     expect(errors).toEqual([]);
   });

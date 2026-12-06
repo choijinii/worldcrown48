@@ -300,7 +300,7 @@ test("① 이미지 대회 [그림 내리기] → 60초 안에 무대 · 표지 
   expect(looksLikePhoto(await pngPixel(card.path))).toBe(true);
 
   const viewer = await newPage(browser);
-  await viewer.goto("/?lang=ko");
+  await viewer.goto("/pitch?lang=ko");
   const coverA = viewer.getByTestId("vsthumb-a-img").first();
   await expect(coverA).toHaveAttribute("src", new RegExp(`imgT1%2F${n - 1}_600\\.jpg`), { timeout: 30_000 });
   const chart = await newPage(browser);
@@ -406,7 +406,7 @@ test("②④ 영상 대회 — 새 카드는 유튜브 썸네일(실패는 이�
   await completeRunFor(ADMIN_UID, id, target, 3);
   const targetCard = await waitCard(ADMIN_UID, id, 3);
   const viewer = await newPage(browser);
-  await viewer.goto("/?lang=ko");
+  await viewer.goto("/pitch?lang=ko");
   const coverA = viewer.getByTestId("vsthumb-a-img").first();
   await expect(coverA).toHaveAttribute("src", new RegExp(videoIdAt(n - 1)), { timeout: 30_000 });
   const chart = await newPage(browser);

@@ -159,7 +159,7 @@ test.describe("G-1 Admin Dashboard", () => {
   });
 
   test("NAV-1 ☰ 서랍 → 관리자 묶음(The Lab · Admin Dashboard · News Desk) — 운영자에게 보인다", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     // 서랍 버튼의 접근성 이름은 게이트 5 승인 문구라 testid 로 찾는다.
     await page.getByTestId("nav-burger").click();
     const group = page.getByTestId("drawer-admin");
@@ -182,7 +182,7 @@ test.describe("G-1 Admin Dashboard", () => {
   });
 
   test("Dev Nav Cmd+Shift+D → Admin Dashboard link resolves to /admin", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/pitch");
     // The shortcut only ACTIVATES Dev Nav — it renders the ⚙️ FAB (DevNavFab).
     // The domain links live in DevNavSheet, which opens on the FAB click.
     // Same order as e2e/dev-nav.spec.ts.

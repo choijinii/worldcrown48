@@ -16,7 +16,6 @@ const FAN_ENTRY_FILES = [
   ...readdirSync(path.join(ROOT, "components/pitch"))
     .filter((f) => f.endsWith(".tsx"))
     .map((f) => `components/pitch/${f}`),
-  "components/launch/FeaturedTournament.tsx",
 ];
 
 describe("D-71 — 피치·사전등록에서 매치 무대로 바로 가는 링크가 없다", () => {
@@ -25,7 +24,7 @@ describe("D-71 — 피치·사전등록에서 매치 무대로 바로 가는 링
   });
 
   it("피치 대회 카드 · 사전등록 추천 대회 = 아레나 홈 주소(arenaHomeHref)", () => {
-    for (const f of ["components/pitch/TournamentCard.tsx", "components/launch/FeaturedTournament.tsx"]) {
+    for (const f of ["components/pitch/TournamentCard.tsx"]) {
       expect(src(f), f).toMatch(/arenaHomeHref\(\{\s*t:\s*tournament\.id\s*\}\)/);
     }
   });

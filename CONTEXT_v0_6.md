@@ -149,6 +149,7 @@ Voter 1명의 흐름: 48강(24 Match) → 24강(12) → 12강(6) → 6강(3) →
 
 ```
 Domain 0: Launch Pad       — 사전 랜딩·웨이트리스트 (MVP 1)        [📱+🖥️] 🌑 다크
+           ↳ LANDING-1(2026-12-06): 첫 화면 `/` · `/launch` = 랜딩 페이지(인기 매치 4개 · 신청 박스 · 소개). The Pitch 는 `/pitch`. 낱말 → LANGUAGE.md §20
 Domain 1: The Pitch        — 메인 홈·트렌딩 (MVP 1)               [📱+🖥️] 🌑 다크
 Domain 2: The Lab          — 대진 생성 (관리자 전용, 비공개)       [🖥️]    🌑 다크
 Domain 3: The Arena        — 투표·Crown Card·뉴스룸 (MVP 1)       [📱+🖥️] 🌑 다크

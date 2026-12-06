@@ -247,3 +247,66 @@ describe("REVIEW-PASS-1 — /review?k=<열쇠> · 쿠키 wc48_review", () => {
     expect((await middleware(req("/admin/lab"))).headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 });
+
+describe("LANDING-1 — /apply 는 신청 박스로 바로 간다", () => {
+  const Q = "?utm_source=email&utm_medium=mail&lang=es";
+
+  it("런칭 전 → 307 /launch#beta · 쿼리 그대로 · noindex", async () => {
+    const res = await middleware(req(`/apply${Q}`));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`https://worldcrown48.com/launch${Q}#beta`);
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("런칭 뒤 → 307 /#beta · 쿼리 그대로", async () => {
+    vi.setSystemTime(AFTER);
+    const res = await middleware(req(`/apply${Q}`));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`https://worldcrown48.com/${Q}#beta`);
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("커튼이 꺼져 있어도 런칭 전이면 /launch#beta", async () => {
+    vi.stubEnv("LAUNCH_CURTAIN", "off");
+    const res = await middleware(req("/apply"));
+    expect(res.headers.get("location")).toBe("https://worldcrown48.com/launch#beta");
+  });
+
+  it("2차 베타가 닫힌 뒤(런칭 뒤)에는 조각 없이 첫 화면으로", async () => {
+    vi.setSystemTime(new Date("2026-12-21T00:00:00+09:00"));
+    const res = await middleware(req(`/apply${Q}`));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`https://worldcrown48.com/${Q}`);
+  });
+
+  it("2차 베타만 닫힌 런칭 전에는 사전 등록 박스로", async () => {
+    vi.stubEnv("BETA2_CLOSE_AT", "2026-11-01T00:00:00+09:00");
+    const res = await middleware(req("/apply"));
+    expect(res.headers.get("location")).toBe("https://worldcrown48.com/launch#preregister");
+  });
+
+  it("끝 슬래시 · 아래 길도 같다", async () => {
+    expect((await middleware(req("/apply/"))).headers.get("location")).toBe("https://worldcrown48.com/launch#beta");
+    expect((await middleware(req("/apply/now?lang=ko"))).headers.get("location")).toBe(
+      "https://worldcrown48.com/launch?lang=ko#beta",
+    );
+  });
+
+  it("들어올 때 붙은 조각(#)은 버리고 신청 박스 조각을 단다", async () => {
+    const res = await middleware(req("/apply?lang=ko#somewhere"));
+    expect(res.headers.get("location")).toBe("https://worldcrown48.com/launch?lang=ko#beta");
+  });
+
+  it("/applyx 는 /apply 가 아니다 — 커튼에 걸린다", async () => {
+    const res = await middleware(req("/applyx"));
+    expect(res.headers.get("location")).toBe("https://worldcrown48.com/launch");
+  });
+
+  it("옮긴 피치 /pitch 는 런칭 전 커튼에 걸리고, 런칭 뒤에는 열린다", async () => {
+    const res = await middleware(req("/pitch?lang=en"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://worldcrown48.com/launch?lang=en");
+    vi.setSystemTime(AFTER);
+    expect((await middleware(req("/pitch"))).status).toBe(200);
+  });
+});

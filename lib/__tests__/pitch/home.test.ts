@@ -174,9 +174,9 @@ describe("Trending 쪽 나누기 · 주소", () => {
     expect(readPitchParams("", ["KPOP"])).toEqual({ cat: null, page: 1 });
   });
   it("주소 쓰기 — 1쪽 · 전체는 주소에서 뺀다 · lang 은 남긴다", () => {
-    expect(pitchHref({ cat: "KPOP", page: 2 })).toBe("/?cat=kpop&page=2");
-    expect(pitchHref({ cat: null, page: 1 })).toBe("/");
-    expect(pitchHref({ cat: "CREATOR", page: 1, lang: "es" })).toBe("/?cat=creator&lang=es");
+    expect(pitchHref({ cat: "KPOP", page: 2 })).toBe("/pitch?cat=kpop&page=2");
+    expect(pitchHref({ cat: null, page: 1 })).toBe("/pitch"); // LANDING-1 — 피치는 /pitch
+    expect(pitchHref({ cat: "CREATOR", page: 1, lang: "es" })).toBe("/pitch?cat=creator&lang=es");
   });
 });
 

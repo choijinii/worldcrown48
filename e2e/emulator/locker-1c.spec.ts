@@ -79,7 +79,7 @@ test("① 카드 0장 — 빈 상태 · [참가하기] → The Pitch", async ({ 
   await expect(page.getByTestId("locker-cards-count")).toHaveText("0장");
   await expect(page.getByTestId("locker-cards-empty")).toContainText("아직 크라운 카드가 없어요. 첫 대회를 완주해 보세요.");
   await expect(page.getByTestId("locker-cards-cta")).toHaveText("참가하기");
-  await expect(page.getByTestId("locker-cards-cta")).toHaveAttribute("href", "/");
+  await expect(page.getByTestId("locker-cards-cta")).toHaveAttribute("href", "/pitch");
 });
 
 for (const [n, lang, text] of [

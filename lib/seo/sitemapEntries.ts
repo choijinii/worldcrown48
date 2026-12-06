@@ -75,7 +75,7 @@ export interface SitemapArticle {
 }
 
 /** 어떤 경우에도 사이트맵에 나가면 안 되는 경로 — 마지막 안전망. */
-const PRIVATE_PATH_PREFIXES = ["/admin", "/account"] as const;
+const PRIVATE_PATH_PREFIXES = ["/admin", "/account", "/apply"] as const;
 
 /**
  * 팬에게 보이는 공개 대회인가 — 공개 목록 전부(피치 · Record Room · 사이트맵 · 사전등록 추천 대회
@@ -153,6 +153,8 @@ export function buildSitemapEntries(input: {
   const pages: PageSpec[] = [];
 
   pages.push({ path: "/", langs: SITEMAP_LANGS, changeFrequency: "daily", priority: 1 });
+  // LANDING-1 — 첫 화면(/)은 랜딩 페이지, 대회 목록 피치는 /pitch.
+  pages.push({ path: "/pitch", langs: SITEMAP_LANGS, changeFrequency: "daily", priority: 0.9 });
   pages.push({ path: "/news", langs: SITEMAP_LANGS, changeFrequency: "daily", priority: 0.8 });
   // ARENA-2 — 아레나 홈(전광판 · 진행 중 · 마감 대회 게시판). `?t=` · `?cat=` 상태 주소는 싣지 않는다.
   pages.push({ path: "/arena", langs: SITEMAP_LANGS, changeFrequency: "daily", priority: 0.9 });

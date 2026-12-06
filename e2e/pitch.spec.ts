@@ -55,7 +55,7 @@ test.afterEach(() => {
 
 test.describe("A-1 The Pitch", () => {
   test("AC-1: / renders the PITCH-2 sections (hero · Trending · Create · NEWS ROOM · CHARTS)", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await expect(page.locator('[aria-label="Primary navigation"]')).toBeVisible();
     await expect(page.getByText("GLOBAL FAN ARENA")).toBeVisible();
     await expect(page.getByTestId("pitch-hero")).toBeVisible();
@@ -67,20 +67,20 @@ test.describe("A-1 The Pitch", () => {
     await expect(page.getByText(/Reuters|ESPN|GNews/)).toHaveCount(0);
   });
 
-  test("AC-2: /launch renders the A-0 archive", async ({ page }) => {
+  test("AC-2: /launch renders the landing page (LANDING-1 — was the A-0 archive)", async ({ page }) => {
     await page.goto("/launch?lang=ko");
-    await expect(page.locator("main.lp")).toBeVisible();
+    await expect(page.getByTestId("landing")).toBeVisible();
   });
 
   test("AC-4: TournamentCard has no Vote Count / Vote Rate / LIVE", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await expect(page.getByText(/\d+\s*votes/i)).toHaveCount(0);
     await expect(page.getByText(/\d+%/)).toHaveCount(0);
     await expect(page.getByText(/^LIVE$/i)).toHaveCount(0);
   });
 
   test("AC-5+AC-6: no CategoryFilter chips, no Round labels", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     await expect(page.getByRole("button", { name: /^(Football|K-Pop|Anime|Gaming|Movie)$/i })).toHaveCount(0);
     await expect(page.getByText(/ROUND OF (48|24|12|6)/i)).toHaveCount(0);
     await expect(page.getByText(/QUARTERFINAL|SEMIFINAL/i)).toHaveCount(0);
@@ -88,7 +88,7 @@ test.describe("A-1 The Pitch", () => {
   });
 
   test("AC-10: AI-Report shows the ✦ footer, never the ● byline", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     // ✦ AI-Report footer is allowed; the ● AI-Report card byline is forbidden.
     await expect(page.getByText("● AI-Report")).toHaveCount(0);
   });
@@ -96,14 +96,14 @@ test.describe("A-1 The Pitch", () => {
   test("AC-11: 3-breakpoint responsive — feed grid renders at each width", async ({ page }) => {
     for (const width of [320, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/?lang=en");
+      await page.goto("/pitch?lang=en");
       await expect(page.getByRole("heading", { name: "Trending Tournaments" })).toBeVisible();
       await expect(page.getByTestId("pitch-trending")).toBeVisible();
     }
   });
 
   test("NAV-1: ☰ 서랍 — 팬 항목 · Policy Hub · Newsroom ▸ All Articles 링크 · 관리자 묶음 없음 · Esc 로 닫힘", async ({ page }) => {
-    await page.goto("/?lang=en");
+    await page.goto("/pitch?lang=en");
     // One unified dark Navbar — no separate floating Pitch GNB component.
     await expect(page.locator(".pitch .gnb")).toHaveCount(0);
 

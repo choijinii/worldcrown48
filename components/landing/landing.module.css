@@ -1,0 +1,89 @@
+/* 랜딩 페이지 뼈대 (LANDING-1) — 다크 · 바탕 --color-bg-void · 본문 최대 너비 1440 가운데(시안 폭). */
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  background: var(--color-bg-void);
+  color: var(--color-text);
+  font-family: "Pretendard", var(--font-sans);
+  overflow-x: clip;
+}
+.inner {
+  position: relative;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* 머리 — 메뉴바가 숨은 때(런칭 전 커튼)만 그린다. 장면 위에 겹친다(시안: 높이 72 · 좌우 48). */
+.header {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 5;
+  height: 72px;
+  padding: 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+
+/* 소개 */
+.intro {
+  padding: 24px 80px 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.introTag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  color: var(--color-gold);
+}
+.tagline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 48px;
+  color: var(--color-text);
+}
+.introBody {
+  margin: 0;
+  max-width: 720px;
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+.introBody span {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .header {
+    height: 48px;
+    padding: 0 16px;
+  }
+  .logo {
+    height: 20px;
+  }
+  .intro {
+    padding: 16px 20px 64px;
+  }
+  .tagline {
+    font-size: 32px;
+  }
+  .introBody {
+    font-size: 15px;
+  }
+}
