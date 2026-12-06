@@ -26,6 +26,8 @@ export interface LockerCard {
   /** 대회 카테고리 id(KPOP · CREATOR). 없으면 null. */
   category: string | null;
   createdAtMs: number | null;
+  /** 일련번호 표시 글 "No. 26N-0000002"(CARD-NO-1 · 서버가 매김). 아직 없으면 빈 글 — 번호 자리를 비운다. */
+  serialLabel: string;
 }
 
 function str(v: unknown): string {
@@ -43,6 +45,7 @@ export function toLockerCard(id: string, data: Record<string, unknown>): LockerC
     tournamentTitle: str(data.tournamentTitle),
     category: str(data.tournamentCategory) || null,
     createdAtMs: toMs(data.createdAt),
+    serialLabel: str(data.serialLabel),
   };
 }
 

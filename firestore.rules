@@ -329,6 +329,9 @@ service cloud.firestore {
     // LOCKER-1 PR C — 라커룸 "내 크라운 카드" 목록: list 는 문서 id 로 가릴 수 없어서(위 HF-1.6 주석)
     // 카드에 적힌 주인 voterUid 로 가린다. 쿼리가 where voterUid == 나 를 걸어야만 통과한다.
     // get 은 아래 read 그대로(아직 없는 문서도 id 로 판정).
+    // CARD-NO-1 — 카드의 일련번호 필드(serialYear · serialNo · serialGrade · serialLabel · serialAt)와
+    // 그해 카운터 card_serials/{연도} 는 서버(admin SDK)만 쓴다. 카드는 아래 write: false 가,
+    // card_serials 는 맨 아래 "그 밖은 전부 금지"가 막는다(읽기도 금지) — 새 allow 를 만들지 않는다.
     match /crown_cards/{cardId} {
       allow list: if request.auth != null
                   && resource.data.voterUid == request.auth.uid;

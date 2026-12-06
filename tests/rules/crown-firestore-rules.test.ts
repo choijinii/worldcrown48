@@ -21,7 +21,7 @@ import {
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
-import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, where } from "firebase/firestore";
+import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where } from "firebase/firestore";
 
 const VOTER = "voter-uid";
 const OTHER = "other-uid";
@@ -149,5 +149,27 @@ describe("crown_cards — no client write (admin SDK only)", () => {
     await assertFails(
       setDoc(doc(db, `crown_cards/${VOTER}_t1`), { ...card(VOTER), tournamentTitle: "hacked" }),
     );
+  });
+});
+
+describe("CARD-NO-1 — 일련번호는 서버만 쓴다", () => {
+  it("주인도 자기 카드의 번호 필드를 못 쓴다", async () => {
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `crown_cards/${VOTER}_t1`), card(VOTER));
+    });
+    const db = testEnv.authenticatedContext(VOTER).firestore();
+    await assertFails(updateDoc(doc(db, `crown_cards/${VOTER}_t1`), { serialNo: 1, serialLabel: "No. 26-0000001" }));
+    await assertFails(setDoc(doc(db, `crown_cards/${VOTER}_t9`), { ...card(VOTER), serialYear: 26, serialNo: 1, serialGrade: "N", serialLabel: "No. 26N-0000001" }));
+  });
+  it("카운터(card_serials)는 브라우저가 읽지도 쓰지도 못한다", async () => {
+    await testEnv.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), "card_serials/2026"), { last: 7 });
+    });
+    const me = testEnv.authenticatedContext(VOTER).firestore();
+    const guest = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(me, "card_serials/2026")));
+    await assertFails(getDoc(doc(guest, "card_serials/2026")));
+    await assertFails(setDoc(doc(me, "card_serials/2026"), { last: 0 }));
+    await assertFails(setDoc(doc(me, "card_serials/2027"), { last: 0 }));
   });
 });

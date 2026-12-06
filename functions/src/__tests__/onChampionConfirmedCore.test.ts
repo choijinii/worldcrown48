@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { crownPngInput, shouldGenerateCrownCard } from "../core/onChampionConfirmedCore";
+import { crownPngInput, isNumberedAccount, shouldGenerateCrownCard } from "../core/onChampionConfirmedCore";
 import { crownCardStoragePath } from "../_run/runDocId";
 
 /**
@@ -114,5 +114,19 @@ describe("crownPngInput — 서버 카드 그림에 넣을 값", () => {
     ).toBe("화란");
     expect(crownPngInput({ tournamentId: "t1", tournament, contestant: { name: "옛 엔트리" } }).initial).toBe("옛");
     expect(crownPngInput({ tournamentId: "t1", tournament, contestant: {} }).initial).toBe("?");
+  });
+});
+
+describe("isNumberedAccount — 일련번호를 받는 계정(CARD-NO-1)", () => {
+  it("로그인 수단이 있는 계정만 번호를 받는다", () => {
+    expect(isNumberedAccount({ ok: true, user: { providerData: [{ providerId: "google.com" }] } })).toBe(true);
+  });
+  it("익명 계정 · 없는 계정은 번호 없음", () => {
+    expect(isNumberedAccount({ ok: true, user: { providerData: [] } })).toBe(false);
+    expect(isNumberedAccount({ ok: true, user: {} })).toBe(false);
+    expect(isNumberedAccount({ ok: true, user: null })).toBe(false);
+  });
+  it("계정 조회가 실패하면 번호 없이 카드만(지난 카드 채우기가 나중에 채운다)", () => {
+    expect(isNumberedAccount({ ok: false })).toBe(false);
   });
 });
