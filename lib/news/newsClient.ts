@@ -37,6 +37,7 @@ import {
   type LocalizedBlocks,
 } from "./articleDoc";
 import { toArticleRecord as toRecord, type ArticleRecord } from "./articleRecord";
+import { dropEmptyParagraphs } from "./blockEdit";
 
 export type { ArticleRecord };
 
@@ -94,16 +95,92 @@ export async function unpublishArticle(article: ArticleRecord): Promise<void> {
   await updateDoc(doc(getDb(), "news", article.slug), { status: "archived" });
 }
 
-/** Save 3-language editor edits (title/subhead/body). Never touches status. */
+/**
+ * Save 3-language editor edits (title/subhead/body). Never touches status.
+ * PRESS-1 PR 2-2(#196 규칙) — 채우지 않은 빈 단락은 저장 때 버린다. 저장한 본문을 돌려준다.
+ */
 export async function saveArticleFields(
   slug: string,
   fields: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks },
-): Promise<void> {
+): Promise<LocalizedBlocks> {
+  const body = dropEmptyParagraphs(fields.body);
   await updateDoc(doc(getDb(), "news", slug), {
     title: fields.title,
     subhead: fields.subhead,
-    body: fields.body,
+    body,
   });
+  return body;
+}
+
+// ── PRESS-1 PR 2-2 — 뉴스데스크 화면이 부르는 것 ─────────────────────────────
+
+/** [버리기] · 카드 ✕ — 초안 → archived(지우지 않는다 · 묻지 않는다). */
+export async function discardDraft(article: ArticleRecord): Promise<void> {
+  if (article.status !== "draft" || !canTransition(article.status, "archived")) {
+    throw new Error(`cannot discard from ${article.status}`);
+  }
+  await updateDoc(doc(getDb(), "news", article.slug), { status: "archived" });
+}
+
+export type PressOutcome = "created" | "skipped_exists" | "limit" | "error";
+export interface PressResult {
+  outcome: PressOutcome;
+  slug?: string;
+}
+
+/** "외신 종합" 손 생성 — 분야 하나(categories 문서 id). */
+export async function generatePressNow(categoryId: string): Promise<PressResult> {
+  const c = httpsCallable<{ categoryId: string }, PressResult>(getFunctionsInstance(), "generatePressNow");
+  return (await c({ categoryId })).data;
+}
+
+/** [다시 쓰기] — 새 초안이 생기면 서버가 옛 초안을 archived 로 돌린다. */
+export async function rewritePressDraft(slug: string, note: string): Promise<PressResult> {
+  const c = httpsCallable<{ slug: string; note: string }, PressResult>(getFunctionsInstance(), "rewritePressDraft");
+  return (await c({ slug, note })).data;
+}
+
+export interface PressUsage {
+  month: string;
+  usd: number;
+  limitUsd: number;
+  limited: boolean;
+}
+export async function getPressUsage(): Promise<PressUsage> {
+  const c = httpsCallable<Record<string, never>, PressUsage>(getFunctionsInstance(), "getPressUsage");
+  return (await c({})).data;
+}
+
+/** [경고 풀기] — 재검사 중이면 failed-precondition details.code "check-pending". */
+export async function clearNewsCheckWarnings(slug: string): Promise<void> {
+  const c = httpsCallable<{ slug: string }, unknown>(getFunctionsInstance(), "clearNewsCheckWarnings");
+  await c({ slug });
+}
+
+/** TIOZ 편집 방침 한 줄(functions/src/core/tioKnowledge.ts NewsPolicyLine 과 같은 모양). */
+export interface NewsPolicyLine {
+  text: string;
+  reason: string;
+  addedAt?: string;
+  kinds?: string[];
+  /** NEWS-3 결정 S — 이 화면은 보이지 않고 그대로 돌려보낸다(설정창 PR 4 몫). */
+  group?: "principle" | "ban";
+  enabled?: boolean;
+}
+type PolicyView = { lines: NewsPolicyLine[]; updatedAt: number | null };
+export async function getNewsPolicy(): Promise<PolicyView> {
+  const c = httpsCallable<Record<string, never>, PolicyView>(getFunctionsInstance(), "getNewsPolicy");
+  return (await c({})).data;
+}
+export async function saveNewsPolicy(lines: NewsPolicyLine[]): Promise<NewsPolicyLine[]> {
+  const c = httpsCallable<{ lines: NewsPolicyLine[] }, { lines: NewsPolicyLine[] }>(getFunctionsInstance(), "saveNewsPolicy");
+  return (await c({ lines })).data.lines;
+}
+
+/** 서버 거절의 details.code(없으면 undefined). */
+export function callableCode(err: unknown): string | undefined {
+  const d = (err as { details?: { code?: unknown } } | null)?.details;
+  return typeof d?.code === "string" ? d.code : undefined;
 }
 
 export interface GenerateDraftInput {

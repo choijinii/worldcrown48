@@ -1990,10 +1990,11 @@ export const MESSAGES = {
     es: "Artículo no encontrado — puede estar sin publicar o retirado.",
   },
   // ✦ AI-Report v2.5 문구 (3언어) — DATA {asOf} 는 렌더러가 붙임
+  // PRESS-1 대표 결정 2026-12-01 — 꼬리 글자 바꿈(옛 "발행인이 검토·승인했습니다"). 표시 · 자리 · 8px · 50% 그대로.
   "news.aiReport": {
-    ko: "✦ AI-Report · 발행인이 검토·승인했습니다",
-    en: "✦ AI-Report · reviewed & approved by the publisher",
-    es: "✦ AI-Report · revisado y aprobado por el editor",
+    ko: "✦ AI-Report · WorldCrown48 뉴스데스크가 검수했습니다",
+    en: "✦ AI-Report · reviewed by the WorldCrown48 News Desk",
+    es: "✦ AI-Report · revisado por la mesa de noticias de WorldCrown48",
   },
   // 기사 byline의 데이터 기준시각 라벨 (3언어) — {asOf} 보간
   "news.article.dataAsOf": {
@@ -2007,6 +2008,51 @@ export const MESSAGES = {
     en: "The evidence figures the AI used to write this article. Cross-check them against the article before publishing.",
     es: "Las cifras que la IA usó para redactar este artículo. Coteja con el artículo antes de publicar.",
   },
+  // ── PRESS-1 PR 2-2 뉴스데스크 화면 — 승인본 글자 그대로 ──────────────────
+  // 12-02 승인 · 저장 뒤 서버 재검사를 기다리는 동안([발행]이 켜지면 사라짐)
+  "newsdesk.checking": { ko: "검사 중 …", en: "Checking…", es: "Comprobando…" },
+  // 11-27 승인 · NEWS-2 [경고 풀기]
+  "newsdesk.clearWarning": { ko: "경고 풀기", en: "Clear warning", es: "Quitar aviso" },
+  // 추가지시1 결정 K — 승인 자리 표시 {걸린 말} · {term} · {término} 은 코드에서 {term} 하나로 넣는다(보이는 글은 같음)
+  "newsdesk.warning": { ko: "확인 필요: {term}", en: "Check: {term}", es: "Revisar: {term}" },
+  "newsdesk.filter.all": { ko: "전체", en: "All", es: "Todo" },
+  "newsdesk.filter.press": { ko: "외신", en: "World press", es: "Prensa internacional" },
+  "newsdesk.filter.open": { ko: "개막", en: "Opening", es: "Apertura" },
+  "newsdesk.filter.result": { ko: "결과", en: "Result", es: "Resultado" },
+  "newsdesk.filter.weekly": { ko: "주간", en: "Weekly", es: "Semanal" },
+  // 본 지시서 §5(11-27)
+  "newsdesk.template.press": { ko: "외신 종합", en: "World press roundup", es: "Resumen de prensa internacional" },
+  "newsdesk.para.add": { ko: "아래에 단락 더하기", en: "Add paragraph below", es: "Añadir párrafo debajo" },
+  "newsdesk.para.remove": { ko: "이 단락 빼기", en: "Remove this paragraph", es: "Quitar este párrafo" },
+  // 원 지시서 §5(11-26)
+  "newsdesk.discard": { ko: "버리기", en: "Discard", es: "Descartar" },
+  "newsdesk.rewrite": { ko: "다시 쓰기", en: "Rewrite", es: "Reescribir" },
+  "newsdesk.rewrite.hint": {
+    ko: "고칠 점을 한두 줄로 적어 주세요.",
+    en: "Tell TIO what to fix in a line or two.",
+    es: "Indica a TIO qué corregir en una o dos líneas.",
+  },
+  "newsdesk.rewrite.count": { ko: "다시 쓰기 {n}/2", en: "Rewrites {n}/2", es: "Reescrituras {n}/2" },
+  "newsdesk.limitReached": {
+    ko: "이번 달 한도에 닿아 TIO가 초안 쓰기를 멈췄습니다.",
+    en: "TIO has paused drafting: this month's limit was reached.",
+    es: "TIO ha pausado los borradores: se alcanzó el límite de este mes.",
+  },
+  "newsdesk.sources.title": { ko: "TIO가 읽은 출처", en: "Sources TIO read", es: "Fuentes que leyó TIO" },
+  // 추가지시1 결정 K — 편집 방침 화면
+  "newsdesk.policy.title": { ko: "TIOZ 편집 방침", en: "TIOZ editorial rules", es: "Normas editoriales de TIOZ" },
+  "newsdesk.policy.rule": { ko: "규칙", en: "Rule", es: "Norma" },
+  "newsdesk.policy.reason": { ko: "이유", en: "Reason", es: "Motivo" },
+  "newsdesk.policy.kinds": {
+    ko: "쓸 기사 종류(비우면 전체)",
+    en: "Article types (blank = all)",
+    es: "Tipos de artículo (vacío = todos)",
+  },
+  "newsdesk.policy.add": { ko: "규칙 더하기", en: "Add rule", es: "Añadir norma" },
+  "newsdesk.policy.remove": { ko: "규칙 빼기", en: "Remove rule", es: "Quitar norma" },
+  "newsdesk.policy.count": { ko: "규칙 {n}/30", en: "Rules {n}/30", es: "Normas {n}/30" },
+  // 기존 "저장" 문구(locker.save 와 같은 글)
+  "newsdesk.save": { ko: "저장", en: "Save", es: "Guardar" },
 } as const satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof MESSAGES;

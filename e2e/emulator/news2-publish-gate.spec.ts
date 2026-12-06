@@ -135,8 +135,10 @@ test("① 주간 대회 세기 · ② 잠긴 초안 발행 막힘 · ③ [경고
   expect(d0.checkBlocked).toBe(true);
   expect(d0.checkWarnings).toEqual(expect.arrayContaining([{ rule: "forbidden_word", lang: "ko", field: "body.0", match: "전쟁" }]));
   await openDraftInDesk(page, "이번 주의 설렘");
-  await page.getByTestId("publish-article").click();
-  await page.waitForTimeout(3_000);
+  // PRESS-1 PR 2-2 — 잠긴 초안은 [발행]이 꺼져 있고 경고 줄이 보인다(누를 수 없음).
+  await expect(page.getByTestId("publish-article")).toBeDisabled();
+  await expect(page.getByTestId("editor-warnings")).toContainText("확인 필요: 전쟁");
+  await page.waitForTimeout(1_000);
   expect((await news(slug).get()).get("status")).toBe("draft");
   await page.screenshot({ path: "test-results-emulator/news2-publish-blocked.png" });
 

@@ -276,3 +276,99 @@
   margin-top: 8px;
   line-height: 1.5;
 }
+
+/* PRESS-1 PR 2-2 — 경고 · 검사 중 · 단락 ＋/− · 출처 · 거름 · 카드 ✕ · 이번 달 금액 · 편집 방침 */
+.warnBox {
+  border: 1px solid rgba(215, 6, 58, 0.6);
+  border-radius: var(--radius-border);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.warnLine {
+  font-size: 12px;
+  color: var(--color-chrome-rose);
+  line-height: 1.4;
+}
+.checking {
+  align-self: center;
+  font-size: 12px;
+  color: var(--color-chrome-text-sub);
+}
+.blockTools {
+  display: inline-flex;
+  gap: 4px;
+}
+.iconBtn {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-border);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: var(--color-chrome-text);
+  cursor: pointer;
+}
+.iconBtn:hover {
+  border-color: rgba(252, 208, 6, 0.5);
+}
+.sources {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.sources a {
+  color: var(--color-chrome-text);
+}
+.filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.filterActive {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.queueRow {
+  position: relative;
+}
+.queueX {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.queueWarn {
+  font-size: 11px;
+  color: var(--color-chrome-rose);
+  margin-top: 4px;
+}
+.usage {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--color-chrome-text-sub);
+}
+.limitNote {
+  font-size: 12px;
+  color: var(--color-chrome-rose);
+  margin-top: 4px;
+}
+.policyRow {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-border);
+  padding: 12px;
+  margin-bottom: 10px;
+  position: relative;
+}
+.policyKinds {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}

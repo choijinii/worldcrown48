@@ -7,7 +7,7 @@
  * predictable, and cloneBlocksForTranslation lets an operator seed an empty target
  * language from the source without aliasing it.
  */
-import type { ArticleBlock } from "./articleDoc";
+import type { ArticleBlock, Lang, LocalizedBlocks } from "./articleDoc";
 
 export interface EditableText {
   /** Dot path within the block (e.g. "text", "items.0.l", "note"). */
@@ -69,4 +69,48 @@ export function updateBlockText(
 /** Deep clone a block array (structuredClone-free — JSON round-trip is enough). */
 export function cloneBlocksForTranslation(blocks: ArticleBlock[]): ArticleBlock[] {
   return JSON.parse(JSON.stringify(blocks)) as ArticleBlock[];
+}
+
+// ── PRESS-1 PR 2-2 — 단락 ＋/− ──────────────────────────────────────────────
+
+/** − 단추가 붙는 블록 = 가운데 단락만(앞 훅 · 끝 한 줄 · 숫자 칸 · 대진 칸은 빼지 않는다). */
+export function canRemoveBlock(block: ArticleBlock): boolean {
+  return block.type === "paragraph";
+}
+
+/** index 블록 바로 뒤에 빈 단락 하나(채우지 않으면 저장 때 버려진다). */
+export function insertParagraphAfter(blocks: ArticleBlock[], index: number): ArticleBlock[] {
+  const next = [...blocks];
+  next.splice(index + 1, 0, { type: "paragraph", text: "" });
+  return next;
+}
+
+/** index 의 단락을 뺀다. 단락이 아니면 그대로(같은 배열). */
+export function removeParagraph(blocks: ArticleBlock[], index: number): ArticleBlock[] {
+  const b = blocks[index];
+  if (!b || !canRemoveBlock(b)) return blocks;
+  return blocks.filter((_, i) => i !== index);
+}
+
+/** 저장 직전 — 세 언어 모두에서 글자 없는(공백뿐) 단락을 버린다. */
+export function dropEmptyParagraphs(body: LocalizedBlocks): LocalizedBlocks {
+  const drop = (bs: ArticleBlock[] | undefined) => (bs ?? []).filter((b) => !(b.type === "paragraph" && !b.text.trim()));
+  return { ko: drop(body.ko), en: drop(body.en), es: drop(body.es) };
+}
+
+const shapeOf = (bs: ArticleBlock[] | undefined) => (bs ?? []).map((b) => b.type).join(",");
+
+/**
+ * 대표 결정 2026-12-06 (가) — ＋/− 는 세 언어 같은 자리에 함께. 단 세 언어의 블록 순서(종류 차례)가
+ * 같을 때만; 다르면(빈 언어 포함) 보고 있는 언어만 바꾼다 — 엉뚱한 단락이 빠지지 않게.
+ */
+export function applyAcrossLangs(
+  body: LocalizedBlocks,
+  lang: Lang,
+  op: (blocks: ArticleBlock[]) => ArticleBlock[],
+): { body: LocalizedBlocks; together: boolean } {
+  const s = shapeOf(body.ko);
+  const together = shapeOf(body.en) === s && shapeOf(body.es) === s;
+  if (!together) return { body: { ...body, [lang]: op(body[lang] ?? []) }, together };
+  return { body: { ko: op(body.ko), en: op(body.en), es: op(body.es) }, together };
 }
