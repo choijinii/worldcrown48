@@ -7,8 +7,8 @@
  */
 export type LandingVariant = 1 | 2;
 
-/** 지금 코드에 들어 있는 시안. PR A = 1번만 — PR B 가 2번을 넣으며 `[1, 2]` 로 바꾼다. */
-export const LANDING_READY_VARIANTS: readonly LandingVariant[] = [1];
+/** 지금 코드에 들어 있는 시안. 여기 없는 시안을 달라고 하면 1번을 보여 준다(PR A 때는 1번만 있었다). */
+export const LANDING_READY_VARIANTS: readonly LandingVariant[] = [1, 2];
 
 const KST_OFFSET_MS = 9 * 3_600_000;
 

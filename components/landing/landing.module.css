@@ -13,6 +13,12 @@
   max-width: 1440px;
   margin: 0 auto;
 }
+/* 2번 "영화관 스크린" 장면만 1920 까지 넓어진다. 박스 · 소개는 그대로 1440. */
+.sceneWide {
+  position: relative;
+  max-width: 1920px;
+  margin: 0 auto;
+}
 
 /* 머리 — 메뉴바가 숨은 때(런칭 전 커튼)만 그린다. 장면 위에 겹친다(시안: 높이 72 · 좌우 48). */
 .header {

@@ -12,13 +12,13 @@
  *   pickMode "scroll" → 런칭 전 커튼 때문에 무대에 못 들어간다 — 페이지 아래 신청 박스로 부드럽게 스크롤
  * 엔트리 이름은 화면에 쓰지 않는다(대표 2026-12-05). 익명 계정을 만들지 않는다(원장 D-41).
  */
-import type { CSSProperties, MouseEvent } from "react";
-import { track } from "@/lib/analytics";
+import type { CSSProperties } from "react";
 import { useT } from "@/lib/i18n/useT";
-import { LANDING_MATCHES, type LandingMatch } from "@/lib/landing/matches";
+import { LANDING_MATCHES } from "@/lib/landing/matches";
 import type { PickMode } from "@/lib/landing/phase";
 import { backdropImagePos, entryImagePos, matchDelayS, thumbLeft } from "@/lib/landing/risingGeometry";
 import type { LandingVariant } from "@/lib/landing/variant";
+import { onPick, pickHref } from "./pick";
 import s from "./RisingMatch.module.css";
 
 const TOTAL = String(LANDING_MATCHES.length).padStart(2, "0");
@@ -35,15 +35,7 @@ interface Props {
 export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
   const { t, lang } = useT();
 
-  function onPick(e: MouseEvent<HTMLAnchorElement>, m: LandingMatch) {
-    void track("landing_pick", { variant, order: m.order, tournament_id: m.tournamentId });
-    if (pickMode !== "scroll" || !anchor) return;
-    const box = document.getElementById(anchor);
-    if (!box) return;
-    e.preventDefault();
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  }
+  const target = { variant, pickMode, anchor };
 
   return (
     <div className={s.fit}>
@@ -63,7 +55,7 @@ export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
             const bgB = backdropImagePos(m.geo.B);
             const fgA = entryImagePos(m.geo.A, "A");
             const fgB = entryImagePos(m.geo.B, "B");
-            const href = pickMode === "arena" ? `/arena/${m.tournamentId}` : `#${anchor ?? ""}`;
+            const href = pickHref(target, m);
             return (
               <div
                 key={m.order}
@@ -106,7 +98,7 @@ export function RisingMatch({ variant, pickMode, anchor }: Props): JSX.Element {
                 <a
                   className={`${s.an} ${s.pick}`}
                   href={href}
-                  onClick={(e) => onPick(e, m)}
+                  onClick={(e) => onPick(e, target, m)}
                   data-testid={`landing-pick-${m.order}`}
                 >
                   {t("landing.pick")}

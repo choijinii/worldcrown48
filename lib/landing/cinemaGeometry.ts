@@ -1,0 +1,84 @@
+/**
+ * 2번 "영화관 스크린" 자리 계산 (LANDING-1 §4-6 · PR B) — 클로드 디자인 확정 시안 `Cinema.dc.html` 의 숫자.
+ *
+ * 스크린 8장이 반지름 683 원기둥 안쪽 벽에 46° 간격으로 붙어 있다. 스크린 너비 580 = 2·R·tan(23°) 이라
+ * 이웃 스크린의 끝과 끝이 맞닿는다(대표 2026-12-05 — 겹치면 불합격). 흐름 값 `o` 가 1 늘면 한 칸 돈다.
+ * 대표 매치는 4개라 8장에 두 번씩 놓인다(`i % 4`).
+ */
+export const CINEMA = {
+  count: 8,
+  w: 580,
+  h: 326,
+  stepDeg: 46,
+  radius: 683,
+  perspective: 1100,
+  /** 커서가 없을 때 천천히 흐르는 빠르기(칸/초). */
+  idleSpeed: 0.07,
+  /** 커서가 가운데에서 이만큼(전체 너비의 비율) 안쪽이면 멈춘다. */
+  deadZone: 0.1,
+  speedGain: 3.2,
+  /** 가운데에서 이 칸 수까지 또렷하고, 그 뒤 fadeSpan 칸에 걸쳐 사라진다. */
+  fadeFrom: 2.0,
+  fadeSpan: 0.3,
+} as const;
+
+export interface ScreenPose {
+  /** 가운데에서 몇 칸 떨어졌나(−4 이상 4 미만 · 오른쪽이 +). */
+  u: number;
+  x: number;
+  z: number;
+  /** rotateY 각도(도). */
+  rotY: number;
+  opacity: number;
+  zIndex: number;
+  brightness: number;
+}
+
+const RAD = Math.PI / 180;
+
+/** i번째(0~7) 스크린의 자리. 시안 renderVals 그대로. */
+export function screenPose(i: number, o: number): ScreenPose {
+  const n = CINEMA.count;
+  const u = ((((i - o) % n) + n + n / 2) % n) - n / 2;
+  const a = Math.abs(u);
+  const phi = u * CINEMA.stepDeg * RAD;
+  return {
+    u,
+    x: CINEMA.radius * Math.sin(phi),
+    z: CINEMA.radius * (1 - Math.cos(phi)),
+    rotY: -u * CINEMA.stepDeg,
+    opacity: a < CINEMA.fadeFrom ? 1 : Math.max(0, 1 - (a - CINEMA.fadeFrom) / CINEMA.fadeSpan),
+    zIndex: 100 + Math.round(a * 10),
+    brightness: Math.max(0.6, 1 - 0.18 * a),
+  };
+}
+
+/** CSS transform 글자 — 시안과 같은 자릿수. */
+export function screenTransform(p: ScreenPose): string {
+  return `translate3d(${p.x.toFixed(1)}px,0,${p.z.toFixed(1)}px) rotateY(${p.rotY.toFixed(2)}deg)`;
+}
+
+/** 스크린 왼쪽 · 오른쪽 끝이 놓이는 자리(위에서 내려다본 x · z). 이웃과 맞닿는지 시험이 본다. */
+export function screenEdges(p: ScreenPose): { left: { x: number; z: number }; right: { x: number; z: number } } {
+  const a = p.rotY * RAD;
+  const dx = (CINEMA.w / 2) * Math.cos(a);
+  const dz = -(CINEMA.w / 2) * Math.sin(a);
+  return { left: { x: p.x - dx, z: p.z - dz }, right: { x: p.x + dx, z: p.z + dz } };
+}
+
+/** 커서 자리 p(가운데 0 · 왼쪽 끝 −0.5 · 오른쪽 끝 0.5) → 목표 빠르기(칸/초). 시안 onMove 그대로. */
+export function speedFromPointer(p: number): number {
+  const d = Math.abs(p);
+  if (d < CINEMA.deadZone) return 0;
+  return (p < 0 ? -1 : 1) * (d - CINEMA.deadZone) * CINEMA.speedGain;
+}
+
+/** 지금 빠르기가 목표를 부드럽게 따라간다. 시안 tick 그대로. */
+export function easeSpeed(current: number, target: number, dtS: number): number {
+  return current + (target - current) * Math.min(1, dtS * 4);
+}
+
+/** 손가락으로 dxPx 만큼 끌었을 때 흐름 값이 바뀌는 양 — 화면에 보이는 스크린 한 장 너비(580 × 배율) = 한 칸. */
+export function dragOffsetDelta(dxPx: number, scale: number): number {
+  return -dxPx / (CINEMA.w * scale);
+}
