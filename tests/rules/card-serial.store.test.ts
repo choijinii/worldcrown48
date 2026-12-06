@@ -64,7 +64,7 @@ describe("새 카드", () => {
     const nos = (await db.collection("crown_cards").get()).docs.map((d) => d.data().serialNo as number).sort((a, b) => a - b);
     expect(nos).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(await last()).toBe(20);
-  });
+  }, 120_000); // 카운터 하나를 20개 트랜잭션이 다투면 에뮬레이터가 차례로 다시 돌린다 — CI 에서는 15초를 넘긴다
 
   it("같은 카드에 두 번 → 번호 하나", async () => {
     const [a, b] = await Promise.all([write("u1"), write("u1")]);
@@ -243,5 +243,5 @@ describe("채우기 계획과 실행", () => {
       .sort((a, b) => a - b);
     expect(nos).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
     expect(await last()).toBe(14);
-  });
+  }, 120_000);
 });
