@@ -13,6 +13,7 @@
  * 더한다(addToBetaAllowlist). 2차 베타는 공개 모집이라 신청자가 곧 명단이다. 구글 로그인 요구는 그대로다 —
  * 명단은 "들어올 수 있는 구글 메일"일 뿐이고, 통과증은 여전히 /beta 에서 로그인한 계정에만 나간다(betaPass).
  * 시험 메일은 명단에 넣지 않는다 · 명단 문서가 없으면 만들지 않는다 · 명단 추가가 실패해도 신청은 성공이다(신청이 먼저).
+ * 같은 메일로 다시 신청해도(duplicate) 명단에 없으면 그때 더한다 — 이미 있으면 그대로.
  *
  * Firestore · 서버 시각 표지는 주입받는다(waitlistCore 와 같은 이유 — 콜러블과 에뮬레이터 시험이 같은 코드를 돈다).
  */
@@ -79,12 +80,12 @@ export async function registerBeta2Core(
     return { status: "registered" };
   });
 
-  if (result.status === "registered") {
-    try {
-      await addToBetaAllowlist(db, email, deps);
-    } catch (err) {
-      deps.onAllowlistError?.(err);
-    }
+  // 다시 신청한 분(duplicate)도 명단에 없으면 그때 더한다 — 이미 있으면 그대로(arrayUnion). 대표 2026-12-07.
+  // 처음 신청 때 명단 추가가 실패했거나 명단 추가가 붙기 전에 신청한 분이 다시 신청해서 들어올 수 있게.
+  try {
+    await addToBetaAllowlist(db, email, deps);
+  } catch (err) {
+    deps.onAllowlistError?.(err);
   }
   return result;
 }

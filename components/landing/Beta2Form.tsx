@@ -13,6 +13,7 @@
  * 정중한 로그인 요청 한 줄 + [구글로 로그인하기] + 설문 한 줄. 버튼이 하는 일은 서버가 정해 준다(afterApply):
  *   "beta-page" → `/beta`(거기서 구글 로그인 → 통과증) · "sign-in" → 그 자리에서 구글 로그인 뒤 `/`.
  * 베타 테스터는 반드시 로그인한다 — 런칭 뒤에도 같은 문구 · 같은 버튼이다. 문구는 승인본 글자 그대로(§4).
+ * 같은 메일로 다시 신청한 분도 같은 버튼 · 설문 줄을 본다 — 첫 줄만 "이미 신청하셨어요…"(대표 2026-12-07).
  * 모양(wl-* 클래스)은 박스가 정한다(SignupBoxes.module.css) — 사전 등록 칸과 같은 모양.
  */
 import { useId, useState } from "react";
@@ -39,8 +40,11 @@ function signedInWithAccount(): boolean {
   return Boolean(user && !user.isAnonymous);
 }
 
-/** 신청 성공 뒤 — 로그인 요청 한 줄 + 버튼 하나 + 설문 한 줄. */
-function AfterApply({ entry }: { entry: AfterApplyEntry }): JSX.Element {
+/**
+ * 신청 성공 뒤 · 같은 메일로 다시 신청한 뒤 — 로그인 요청 한 줄 + 버튼 하나 + 설문 한 줄.
+ * 다시 신청한 분(again)은 첫 줄만 "이미 신청하셨어요…"이고 버튼 · 설문 줄은 똑같다(대표 2026-12-07).
+ */
+function AfterApply({ entry, again }: { entry: AfterApplyEntry; again: boolean }): JSX.Element {
   const { t } = useT();
   const signInWithGoogle = useAuthStore((st) => st.signInWithGoogle);
   const [signingIn, setSigningIn] = useState(false);
@@ -62,7 +66,7 @@ function AfterApply({ entry }: { entry: AfterApplyEntry }): JSX.Element {
   return (
     <div className="wl-after" data-testid="beta2-after" data-entry={entry}>
       <p className="wl-thanks" role="status" aria-live="polite">
-        {t("landing.beta.thanks")}
+        {t(again ? "landing.beta.again" : "landing.beta.thanks")}
       </p>
       {entry === "beta-page" ? (
         <a className="wl-submit" href={BETA_PATH} data-testid="beta2-signin">
@@ -105,11 +109,10 @@ export function Beta2Form({ variant, afterApply }: { variant: LandingVariant; af
     if (outcome === "success") void track("beta2_submit", { variant, ...firstTouchEventParams(utm) });
   }
 
-  const isError = state === "invalid" || state === "duplicate" || state === "rateLimited";
+  // 같은 메일로 다시 신청한 분(duplicate)은 오류가 아니다 — 로그인 요청 · 버튼 · 설문 줄을 보인다.
+  const isError = state === "invalid" || state === "rateLimited";
   const errMsg =
-    state === "duplicate"
-      ? t("launch.waitlist.errDuplicate")
-      : state === "invalid"
+    state === "invalid"
         ? t("launch.waitlist.errInvalid")
         : state === "rateLimited"
           ? t("launch.waitlist.errRateLimited")
@@ -117,8 +120,8 @@ export function Beta2Form({ variant, afterApply }: { variant: LandingVariant; af
 
   return (
     <div className="beta2" data-testid="beta2-form" data-state={state}>
-      {state === "success" ? (
-        <AfterApply entry={afterApply} />
+      {state === "success" || state === "duplicate" ? (
+        <AfterApply entry={afterApply} again={state === "duplicate"} />
       ) : (
         <>
           <form className={`wl-form${isError ? " is-error" : ""}`} onSubmit={handleSubmit} noValidate>

@@ -144,6 +144,24 @@ describe("신청이 저장되면 통과 명단에도 — 진짜 Firestore(에뮬
     expect(await list()).toEqual([EMAIL]);
   });
 
+  it("다시 신청한 메일이 명단에 없으면 그때도 더한다 · 이미 있으면 그대로", async () => {
+    await seedList(["first@example.com"]);
+    // 명단 추가 없이 신청만 저장돼 있던 분.
+    await db.collection(BETA2_COLLECTION).doc(ID).set({ email: EMAIL, createdAt: FieldValue.serverTimestamp() });
+    expect(await registerBeta2Core(db, { email: EMAIL.toUpperCase() }, deps)).toEqual({ status: "duplicate" });
+    expect(await list()).toEqual(["first@example.com", EMAIL]);
+    expect(await registerBeta2Core(db, { email: EMAIL }, deps)).toEqual({ status: "duplicate" });
+    expect(await list()).toEqual(["first@example.com", EMAIL]);
+    expect((await db.collection(BETA2_COLLECTION).get()).size).toBe(1);
+  });
+
+  it("시험 메일은 다시 신청해도 명단에 들어가지 않는다", async () => {
+    await seedList([]);
+    await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);
+    expect(await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps)).toEqual({ status: "duplicate" });
+    expect(await list()).toEqual([]);
+  });
+
   it("시험 메일은 명단에 들어가지 않는다", async () => {
     await seedList([]);
     await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);

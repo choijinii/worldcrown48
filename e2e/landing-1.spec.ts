@@ -90,7 +90,9 @@ test.describe("런칭 전", () => {
     await page.getByTestId("beta2-email").fill(email.toUpperCase());
     await page.getByTestId("beta2-submit").click();
     await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "duplicate");
-    await expect(page.locator("#beta").getByText("이미 등록된 이메일입니다.")).toBeVisible();
+    // BETA-GATE-2 후속 — 다시 신청한 분에게도 로그인 요청 · 버튼 · 설문 줄(대표 2026-12-07). 길 전체는 e2e/beta-gate-2.spec.ts.
+    await expect(page.locator("#beta").getByText("이미 신청하셨어요. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다.")).toBeVisible();
+    await expect(page.locator("#beta").getByText("이미 등록된 이메일입니다.")).toHaveCount(0);
     expect((await db().collection("beta2Applicants_test").get()).size).toBe(1);
     await expectNoConsoleErrors(errors);
   });
