@@ -363,18 +363,20 @@ test.describe("런칭 뒤 — 같은 문구 · 같은 버튼", () => {
 
     await page.waitForURL(`${POST}/`);
     await expect(page.getByTestId("landing")).toBeVisible();
-    // 구글 계정으로 로그인된 채다(익명 아님).
-    const signedIn = await page.evaluate(() => {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i)!;
-        if (k.startsWith("firebase:authUser:")) {
-          const u = JSON.parse(localStorage.getItem(k)!) as { isAnonymous?: boolean; providerData?: { providerId: string }[] };
-          return !u.isAnonymous && (u.providerData ?? []).some((p) => p.providerId === "google.com");
+    // 구글 계정으로 로그인된 채다(익명 아님). 새 화면이 뜰 때 Firebase 가 저장된 계정을 잠깐 지웠다 다시 쓰므로(저장 자리 옮기기)
+    // 한 번만 읽으면 그 틈에 걸린다(CI 에서 두 번 실패) — 자리를 잡을 때까지 본다.
+    const signedIn = () =>
+      page.evaluate(() => {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i)!;
+          if (k.startsWith("firebase:authUser:")) {
+            const u = JSON.parse(localStorage.getItem(k)!) as { isAnonymous?: boolean; providerData?: { providerId: string }[] };
+            return !u.isAnonymous && (u.providerData ?? []).some((p) => p.providerId === "google.com");
+          }
         }
-      }
-      return false;
-    });
-    expect(signedIn).toBe(true);
+        return false;
+      });
+    await expect.poll(signedIn, { timeout: 15_000 }).toBe(true);
     await shot(page, "post-after-google-signin-1440");
   });
 });
