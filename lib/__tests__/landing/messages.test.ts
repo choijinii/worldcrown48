@@ -104,6 +104,12 @@ const APPROVED: Record<string, Row> = {
     en: "Thank you for applying. To keep your beta tester record, please sign in with Google.",
     es: "Gracias por apuntarte. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
   },
+  // 같은 메일로 다시 신청한 분 — 로그인 버튼 · 설문 줄은 처음 신청한 분과 같다(대표 승인 2026-12-07).
+  "landing.beta.again": {
+    ko: "이미 신청하셨어요. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다.",
+    en: "You've already applied. To keep your beta tester record, please sign in with Google.",
+    es: "Ya te apuntaste. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
+  },
   "landing.beta.signIn": { ko: "구글로 로그인하기", en: "Sign in with Google", es: "Iniciar sesión con Google" },
   "landing.intro.tagline": { ko: "Crown what you love.", en: "Crown what you love.", es: "Crown what you love." },
   "landing.intro.body1": {

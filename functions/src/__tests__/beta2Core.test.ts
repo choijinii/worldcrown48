@@ -170,6 +170,37 @@ describe("registerBeta2Core — 신청이 저장되면 통과 명단에도 (BETA
     expect(list(store)).toEqual(["first@example.com", "fan@example.com"]);
   });
 
+  it("다시 신청한 메일이 명단에 없으면 그때도 명단에 더한다 — 신청 문서는 그대로 하나", async () => {
+    const { db, store } = seed();
+    // 명단 추가 없이 신청만 저장돼 있던 분(첫 신청자 · 처음에 명단 추가가 실패한 분).
+    store.set(`${BETA2_COLLECTION}/${waitlistDocId("early@example.com")}`, { email: "early@example.com", createdAt: "SERVER_TIME" });
+    expect(await registerBeta2Core(db, { email: " Early@Example.com" }, deps)).toEqual({ status: "duplicate" });
+    expect(list(store)).toEqual(["first@example.com", "early@example.com"]);
+    expect([...store.keys()].filter((k) => k.startsWith(BETA2_COLLECTION))).toHaveLength(1);
+  });
+
+  it("시험 메일을 다시 신청해도 명단에 들어가지 않는다", async () => {
+    const { db, store } = seed();
+    await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);
+    expect(await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps)).toEqual({ status: "duplicate" });
+    expect(list(store)).toEqual(["first@example.com"]);
+  });
+
+  it("다시 신청 때 명단 추가가 실패해도 duplicate 로 돌아온다", async () => {
+    const { db } = seed();
+    await registerBeta2Core(db, { email: "fan@example.com" }, deps);
+    const seen: unknown[] = [];
+    const res = await registerBeta2Core(db, { email: "fan@example.com" }, {
+      ...deps,
+      arrayUnion: () => {
+        throw new Error("boom");
+      },
+      onAllowlistError: (err) => seen.push(err),
+    });
+    expect(res).toEqual({ status: "duplicate" });
+    expect(seen).toHaveLength(1);
+  });
+
   it("시험 메일 신청 → 시험 모음에만 · 명단은 그대로", async () => {
     const { db, store } = seed();
     await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);

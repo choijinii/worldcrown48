@@ -39,6 +39,7 @@ const COPY = {
     placeholder: "구글 이메일 주소 부탁드립니다",
     hint: "로그인할 때 쓰는 계정이에요",
     thanks: "신청해 주셔서 고맙습니다. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다.",
+    again: "이미 신청하셨어요. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다.",
     signIn: "구글로 로그인하기",
     survey: "설문 참여하기",
     surveyNote: "여러 판 하시고 답해 주셔도 되고, 지금 답하셔도 돼요",
@@ -49,6 +50,7 @@ const COPY = {
     placeholder: "Your Google email address, please",
     hint: "It's the account you'll sign in with",
     thanks: "Thank you for applying. To keep your beta tester record, please sign in with Google.",
+    again: "You've already applied. To keep your beta tester record, please sign in with Google.",
     signIn: "Sign in with Google",
     survey: "Take the survey",
     surveyNote: "Answer now, or after you play a few brackets",
@@ -59,6 +61,7 @@ const COPY = {
     placeholder: "Tu correo de Google, por favor",
     hint: "Es la cuenta con la que iniciarás sesión",
     thanks: "Gracias por apuntarte. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
+    again: "Ya te apuntaste. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
     signIn: "Iniciar sesión con Google",
     survey: "Responder la encuesta",
     surveyNote: "Responde ahora o después de jugar varias veces",
@@ -188,17 +191,92 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
     await expectNoConsoleErrors(errors);
   });
 
-  test("같은 메일로 다시 신청 → 중복 처리 · 통과 명단에는 한 번만", async ({ page }) => {
-    const email = `gate2-twice-${RUN}@example.com`;
+  test("같은 메일로 다시 신청 → 이미 신청 안내 · [구글로 로그인하기] · 설문 줄 → /beta → 로그인 → 입장 · 통과 명단에는 한 번만", async ({ page }) => {
+    const fan = { uid: `gate2-twice-${RUN}`, email: `gate2-twice-${RUN}@example.com` };
+    const email = fan.email;
+    await ensureUser(fan);
     await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await apply(page, email);
     await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
+
+    // 창을 닫았다가 돌아온 분 — 같은 메일(대문자 섞임)로 다시 신청.
     await page.reload();
     await apply(page, email.toUpperCase());
     await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "duplicate");
-    await expect(page.locator("#beta").getByText("이미 등록된 이메일입니다.")).toBeVisible();
+    const after = page.getByTestId("beta2-after");
+    await expect(after.locator(".wl-thanks")).toHaveText(COPY.ko.again);
+    await expect(page.locator("#beta").getByText("이미 등록된 이메일입니다.")).toHaveCount(0);
+    await expect(page.locator("#beta").getByText(COPY.ko.thanks)).toHaveCount(0);
+    await expect(page.getByTestId("beta2-signin")).toHaveText(COPY.ko.signIn);
+    await expectSurveyLink(page.getByTestId("beta2-survey-after"), "다시 신청한 뒤 설문 링크");
+    await expect(after.locator(".wl-survey")).toContainText(COPY.ko.surveyNote);
+    await page.locator("#beta").scrollIntoViewIfNeeded();
+    await shot(page, "pre-beta2-again-1440");
     expect((await db().collection("beta2Applicants").get()).size).toBe(1);
     expect(await allowlist()).toEqual(["first.tester@example.com", email]);
+
+    await page.getByTestId("beta2-signin").click();
+    await page.waitForURL(`${PRE}/beta`);
+    await signIn(page, fan.uid);
+    await expect(page.getByTestId("beta-allowed")).toBeVisible();
+    await page.getByTestId("beta-enter").click();
+    await page.waitForURL(`${PRE}/`);
+    await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena");
+  });
+
+  test("신청은 돼 있는데 통과 명단에 없던 분이 다시 신청 → 그때 명단에 들어가고 로그인하면 통과", async ({ page }) => {
+    const fan = { uid: `gate2-early-${RUN}`, email: `gate2-early-${RUN}@example.com` };
+    await ensureUser(fan);
+    // 명단 추가 없이 신청만 저장돼 있던 상태.
+    await db().collection("beta2Applicants").doc(await sha256(fan.email)).set({ email: fan.email, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    expect(await allowlist()).toEqual(["first.tester@example.com"]);
+
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    await apply(page, fan.email);
+    await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "duplicate");
+    await expect(page.getByTestId("beta2-after").locator(".wl-thanks")).toHaveText(COPY.ko.again);
+    expect(await allowlist()).toEqual(["first.tester@example.com", fan.email]);
+    expect((await db().collection("beta2Applicants").get()).size).toBe(1);
+
+    await page.getByTestId("beta2-signin").click();
+    await page.waitForURL(`${PRE}/beta`);
+    await signIn(page, fan.uid);
+    await expect(page.getByTestId("beta-allowed")).toBeVisible();
+  });
+
+  for (const lang of ["ko", "en", "es"] as const) {
+    test(`다시 신청한 분 안내 문구 · 버튼 · 설문 줄 — ${lang}`, async ({ page }) => {
+      const c = COPY[lang];
+      const email = `e2e-${RUN}-again-${lang}@wc48.test`;
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
+      await apply(page, email);
+      await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
+      await page.reload();
+      await apply(page, email);
+      const after = page.getByTestId("beta2-after");
+      await expect(after.locator(".wl-thanks")).toHaveText(c.again);
+      await expect(page.getByTestId("beta2-signin")).toHaveText(c.signIn);
+      await expect(page.getByTestId("beta2-survey-after")).toHaveText(c.survey);
+      await expect(after.locator(".wl-survey")).toContainText(c.surveyNote);
+      // 시험 메일은 다시 신청해도 통과 명단에 들어가지 않는다.
+      expect(await allowlist()).toEqual(["first.tester@example.com"]);
+      await page.locator("#beta").scrollIntoViewIfNeeded();
+      await shot(page, `pre-beta2-again-${lang}-1440`);
+    });
+  }
+
+  test("런칭 뒤 — 다시 신청한 분에게도 같은 안내 · 그 자리에서 구글 로그인하는 버튼", async ({ page }) => {
+    const email = `e2e-${RUN}-again-post@wc48.test`;
+    await page.goto(`${POST}/launch?lang=ko&landing=1`);
+    await apply(page, email);
+    await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
+    await page.reload();
+    await apply(page, email);
+    const after = page.getByTestId("beta2-after");
+    await expect(after).toHaveAttribute("data-entry", "sign-in");
+    await expect(after.locator(".wl-thanks")).toHaveText(COPY.ko.again);
+    await expect(page.getByTestId("beta2-signin")).toHaveText(COPY.ko.signIn);
+    await shot(page, "post-beta2-again-1440");
   });
 
   test("시험 메일(@wc48.test)로 신청 → 시험 모음에만 · 통과 명단에 들어가지 않는다", async ({ page }) => {
