@@ -105,6 +105,40 @@
   margin-top: auto;
 }
 
+/* ── 설문 링크 (BETA-GATE-2 §3-4 ①) — 참여 순서 3번은 밑줄 링크, 마감 줄 아래는 선 단추(노란 신청 버튼 52px 보다 작다). ── */
+.stepLink {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stepLink:hover {
+  color: var(--color-gold);
+}
+.surveyBtn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent);
+  border-radius: 2px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.surveyBtn:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.stepLink:focus-visible,
+.surveyBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
 /* ── 박스 안 폼 (wl-*) ── */
 .box :global(.wl-form) {
   display: flex;
@@ -201,6 +235,51 @@
   border-radius: 2px;
   color: var(--color-gold);
   font-weight: 700;
+}
+/* 2차 베타 칸 아래 한 줄 · 신청 성공 뒤(로그인 요청 한 줄 · 버튼 · 설문 한 줄) — BETA-GATE-2 §3-2 · §3-3 */
+.box :global(.wl-hint) {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+.box :global(.wl-after) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.box :global(.wl-thanks) {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.box :global(a.wl-submit) {
+  text-decoration: none;
+}
+.box :global(.wl-survey) {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-sub);
+  word-break: keep-all;
+}
+.box :global(.wl-survey a) {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.box :global(.wl-survey a:hover) {
+  color: var(--color-gold);
+}
+.box :global(.wl-survey a:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 .box :global(.wl-privacy),
 .box :global(.wl-retention),

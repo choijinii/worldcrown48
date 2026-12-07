@@ -1,13 +1,13 @@
 import { BetaGate } from "@/components/beta/BetaGate";
+import { SurveyLink } from "@/components/beta/SurveyLink";
 import s from "./beta.module.css";
 
 /**
  * /beta — 1차 베타 초대 페이지 본문 (BETA-PASS-1).
  * 글자 · 순서 · 색은 시안(BETA-PASS-1_beta페이지_시안_Main.dc.html)이 정본 — 색은 토큰으로 옮겼다.
  * 한국어만(대표 승인 2026-11-25). 로그인 자리만 화면 상태를 갖는다(BetaGate).
+ * BETA-GATE-2 §3-4 ④ — 설문 버튼 두 곳의 주소는 2차 베타 설문(lib/beta/survey.ts 한 곳). 글자는 그대로다.
  */
-const SURVEY_URL =
-  "https://docs.google.com/forms/d/e/1FAIpQLSe6ItzAnHlxGSfqb-egxrYjgHbQxHvSLGn0cWW7ohjQ-7Je-A/viewform";
 
 function Crown() {
   return (
@@ -48,9 +48,9 @@ export default function BetaPage() {
           </span>
         </div>
         <BetaGate />
-        <a href={SURVEY_URL} target="_blank" rel="noopener noreferrer" className={s.outline}>
+        <SurveyLink className={s.outline} data-testid="beta-survey-top">
           설문 참여하기 (5분) →
-        </a>
+        </SurveyLink>
       </section>
 
       <section className={s.section}>
@@ -154,9 +154,9 @@ export default function BetaPage() {
               도는 중간에 해도, 다 마친 뒤에 해도 됩니다. 낸 뒤에도 답을 고칠 수 있어요. 마지막 칸의 감상평이 저희에게 가장 귀합니다.
             </p>
           </div>
-          <a href={SURVEY_URL} target="_blank" rel="noopener noreferrer" className={`${s.outline} ${s.outlineLarge}`}>
+          <SurveyLink className={`${s.outline} ${s.outlineLarge}`} data-testid="beta-survey-bottom">
             설문 참여하기 →
-          </a>
+          </SurveyLink>
         </div>
       </section>
 

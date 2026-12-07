@@ -88,6 +88,23 @@ const APPROVED: Record<string, Row> = {
     en: "I agree that WorldCrown48 uses my email only for this beta (entry and contact).",
     es: "Acepto que WorldCrown48 use mi correo solo para esta beta (acceso y contacto).",
   },
+  // BETA-GATE-2 §4 (대표 승인 2026-12-07) — 2차 베타 칸 안내 글 · 칸 아래 한 줄 · 신청 성공 뒤 안내 · 버튼.
+  "landing.beta.emailPlaceholder": {
+    ko: "구글 이메일 주소 부탁드립니다",
+    en: "Your Google email address, please",
+    es: "Tu correo de Google, por favor",
+  },
+  "landing.beta.emailHint": {
+    ko: "로그인할 때 쓰는 계정이에요",
+    en: "It's the account you'll sign in with",
+    es: "Es la cuenta con la que iniciarás sesión",
+  },
+  "landing.beta.thanks": {
+    ko: "신청해 주셔서 고맙습니다. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다.",
+    en: "Thank you for applying. To keep your beta tester record, please sign in with Google.",
+    es: "Gracias por apuntarte. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
+  },
+  "landing.beta.signIn": { ko: "구글로 로그인하기", en: "Sign in with Google", es: "Iniciar sesión con Google" },
   "landing.intro.tagline": { ko: "Crown what you love.", en: "Crown what you love.", es: "Crown what you love." },
   "landing.intro.body1": {
     ko: "누가 더 나은지 겨루는 곳이 아니라, 내가 가장 사랑하는 것을 축하하는 곳.",

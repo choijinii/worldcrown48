@@ -4,6 +4,7 @@
  * 랜딩 페이지의 신청 박스 (LANDING-1 §4-8 · 결정 C).
  *
  * 박스 = 면색 없이 금색 선만. 위에서부터 제목 · 첫 줄 · 목록(특권 · 참여 순서) · 마감 · 이메일 칸과 단추.
+ * 2차 베타 박스에는 설문 링크 둘(참여 순서 3번 · 마감 줄 아래 [설문 참여하기]) — BETA-GATE-2 §3-4 ①.
  *   런칭 전: 2칸 — 왼쪽 2차 베타(`id="beta"`) · 오른쪽 사전 등록(`id="preregister"`)
  *   런칭 뒤: 2차 베타 박스 하나(가로 배치 — 왼쪽 글, 오른쪽 마감 · 이메일 칸)
  *   2차 베타 마감(BETA2_CLOSE_AT)이 지나면 2차 베타 박스는 없다.
@@ -11,9 +12,10 @@
  */
 import type { ReactNode } from "react";
 import { WaitlistForm } from "@/components/launch/WaitlistForm";
+import { SurveyLink } from "@/components/beta/SurveyLink";
 import { useT } from "@/lib/i18n/useT";
 import type { MessageKey } from "@/lib/i18n/messages";
-import type { LandingPhase } from "@/lib/landing/phase";
+import type { AfterApplyEntry, LandingPhase } from "@/lib/landing/phase";
 import type { LandingVariant } from "@/lib/landing/variant";
 import { Beta2Form } from "./Beta2Form";
 import s from "./SignupBoxes.module.css";
@@ -22,6 +24,8 @@ interface Props {
   phase: LandingPhase;
   beta2Open: boolean;
   variant: LandingVariant;
+  /** 2차 베타 신청 성공 뒤 [구글로 로그인하기]가 하는 일 — 서버가 커튼 기준으로 정해 내려 준다(BETA-GATE-2 §3-2). */
+  afterApply: AfterApplyEntry;
 }
 
 function Copy({ kind, perksLabel }: { kind: "beta" | "prereg"; perksLabel: MessageKey }) {
@@ -44,7 +48,16 @@ function Copy({ kind, perksLabel }: { kind: "beta" | "prereg"; perksLabel: Messa
         <ol className={s.list}>
           <li>{k("step1")}</li>
           <li>{k("step2")}</li>
-          <li>{k("step3")}</li>
+          {/* BETA-GATE-2 §3-4 ① — 2차 베타의 3번 "짧은 설문에 답하기"는 누를 수 있는 링크. */}
+          <li>
+            {kind === "beta" ? (
+              <SurveyLink className={s.stepLink} data-testid="beta2-survey-step">
+                {k("step3")}
+              </SurveyLink>
+            ) : (
+              k("step3")
+            )}
+          </li>
         </ol>
       </div>
     </>
@@ -61,6 +74,16 @@ function Deadline({ kind }: { kind: "beta" | "prereg" }) {
   );
 }
 
+/** BETA-GATE-2 §3-4 ① — 마감 줄 아래의 [설문 참여하기](선 단추 · 노란 신청 버튼보다 작다). */
+function SurveyButton() {
+  const { t } = useT();
+  return (
+    <SurveyLink className={s.surveyBtn} data-testid="beta2-survey-button">
+      {t("beta2.survey.cta")}
+    </SurveyLink>
+  );
+}
+
 function Box({ id, wide, children }: { id: string; wide?: boolean; children: ReactNode }) {
   return (
     <div id={id} className={`${s.box}${wide ? ` ${s.wide}` : ""}`} data-testid={`landing-box-${id}`}>
@@ -69,7 +92,7 @@ function Box({ id, wide, children }: { id: string; wide?: boolean; children: Rea
   );
 }
 
-export function SignupBoxes({ phase, beta2Open, variant }: Props): JSX.Element {
+export function SignupBoxes({ phase, beta2Open, variant, afterApply }: Props): JSX.Element {
   const { t } = useT();
   const showPrereg = phase === "pre";
 
@@ -82,8 +105,9 @@ export function SignupBoxes({ phase, beta2Open, variant }: Props): JSX.Element {
           <Box id="beta">
             <Copy kind="beta" perksLabel="landing.beta.perksLabel" />
             <Deadline kind="beta" />
+            <SurveyButton />
             <div className={s.form}>
-              <Beta2Form variant={variant} />
+              <Beta2Form variant={variant} afterApply={afterApply} />
             </div>
           </Box>
           <Box id="preregister">
@@ -103,7 +127,8 @@ export function SignupBoxes({ phase, beta2Open, variant }: Props): JSX.Element {
           </div>
           <div className={s.wideForm}>
             <Deadline kind="beta" />
-            <Beta2Form variant={variant} />
+            <SurveyButton />
+            <Beta2Form variant={variant} afterApply={afterApply} />
           </div>
         </Box>
       )}

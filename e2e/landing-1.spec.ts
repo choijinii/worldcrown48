@@ -75,7 +75,10 @@ test.describe("런칭 전", () => {
     await page.getByTestId("beta2-email").fill(email);
     await page.getByTestId("beta2-submit").click();
     await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
-    await expect(page.locator("#beta").getByText("명단에 등록되었습니다!")).toBeVisible();
+    // BETA-GATE-2 — 성공 안내는 정중한 로그인 요청으로 바뀌었다(대표 승인 2026-12-07). 길 전체는 e2e/beta-gate-2.spec.ts.
+    await expect(
+      page.locator("#beta").getByText("신청해 주셔서 고맙습니다. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다."),
+    ).toBeVisible();
     const saved = await db().collection("beta2Applicants_test").doc(await sha256(email)).get();
     expect(saved.exists).toBe(true);
     expect(saved.get("email")).toBe(email);

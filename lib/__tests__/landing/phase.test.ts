@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BETA2_CLOSE_AT_DEFAULT_MS,
+  afterApplyEntry,
   beta2CloseAtMs,
   isBeta2Open,
   landingPhase,
@@ -86,5 +87,26 @@ describe("signupAnchor — 신청 박스 자리", () => {
   });
   it("닫혔고 런칭 뒤면 없음", () => {
     expect(signupAnchor("post", false)).toBeNull();
+  });
+});
+
+describe("afterApplyEntry — 신청 성공 뒤 [구글로 로그인하기]가 하는 일 (BETA-GATE-2 §3-2)", () => {
+  const FAR = "2099-01-01T00:00:00Z";
+  const PAST = "2026-01-01T00:00:00Z";
+  const NOW = at("2026-12-07T12:00:00+09:00");
+
+  it("커튼이 켜져 있고 런칭 전이면 /beta 로 — 거기서 로그인하면 통과증이 생긴다", () => {
+    expect(afterApplyEntry({ LAUNCH_CURTAIN: "on", LAUNCH_AT: FAR }, NOW)).toBe("beta-page");
+    expect(afterApplyEntry({ LAUNCH_CURTAIN: "on" }, LAUNCH - 1)).toBe("beta-page");
+  });
+
+  it("런칭 시각이 지나면(/beta 는 / 로 넘어간다) 그 자리에서 구글 로그인", () => {
+    expect(afterApplyEntry({ LAUNCH_CURTAIN: "on", LAUNCH_AT: PAST }, NOW)).toBe("sign-in");
+    expect(afterApplyEntry({ LAUNCH_CURTAIN: "on" }, LAUNCH)).toBe("sign-in");
+  });
+
+  it("커튼 스위치가 꺼져 있으면 런칭 전이어도 그 자리에서 구글 로그인 — 지날 커튼이 없다", () => {
+    expect(afterApplyEntry({ LAUNCH_CURTAIN: "off", LAUNCH_AT: FAR }, NOW)).toBe("sign-in");
+    expect(afterApplyEntry({ LAUNCH_AT: FAR }, NOW)).toBe("sign-in");
   });
 });

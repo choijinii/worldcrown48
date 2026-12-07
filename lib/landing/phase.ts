@@ -4,7 +4,7 @@
  * 런칭 시각은 기존 `curtainLaunchAtMs`(환경 변수 `LAUNCH_AT` · 기본 launchAt.ts) 하나를 그대로 쓴다.
  * 커튼 스위치(`LAUNCH_CURTAIN`)와는 상관없다 — 스위치는 "막을지"이고 여기는 "어느 판을 보일지"다.
  */
-import { curtainLaunchAtMs, shouldCurtain, type CurtainEnv } from "@/lib/launch/curtain";
+import { curtainLaunchAtMs, isCurtainOn, shouldCurtain, type CurtainEnv } from "@/lib/launch/curtain";
 
 export type LandingPhase = "pre" | "post";
 
@@ -48,4 +48,16 @@ export function pickMode(input: {
 export function signupAnchor(phase: LandingPhase, beta2Open: boolean): "beta" | "preregister" | null {
   if (beta2Open) return "beta";
   return phase === "pre" ? "preregister" : null;
+}
+
+export type AfterApplyEntry = "beta-page" | "sign-in";
+
+/**
+ * 2차 베타 신청이 성공한 뒤 [구글로 로그인하기]가 하는 일 (BETA-GATE-2 §3-2). 판정은 커튼(isCurtainOn)과 같은 기준.
+ *   커튼이 켜져 있다 → "beta-page": `/beta` 로 간다. 거기서 구글 로그인을 하면 명단 확인 뒤 통과증이 생긴다(BETA-PASS-1).
+ *   커튼이 없다(런칭 뒤 · 스위치 꺼짐) → "sign-in": `/beta` 는 `/` 로 넘어가므로 그 자리에서 구글 로그인을 부르고 `/` 로 보낸다.
+ * 베타 테스터는 반드시 로그인한다(대표 2026-12-07) — 그래서 런칭 뒤에도 같은 문구 · 같은 버튼이다.
+ */
+export function afterApplyEntry(env: CurtainEnv, nowMs: number): AfterApplyEntry {
+  return isCurtainOn(env, nowMs) ? "beta-page" : "sign-in";
 }

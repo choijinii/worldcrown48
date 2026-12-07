@@ -1,7 +1,8 @@
 /**
  * BETA-PASS-1 — 명단 확인 + 통과증 만들기(순수 함수 · 콜러블 betaPass 의 알맹이).
  *
- * 명단 = Firestore `config/betaAllowlist.emails`(관리 SDK 만 읽는다 · 콘솔에서 사람이 넣는다).
+ * 명단 = Firestore `config/betaAllowlist.emails`(관리 SDK 만 읽고 쓴다 — 1차 베타는 콘솔에서 사람이 넣었고,
+ * 2차 베타는 신청이 저장될 때 registerBeta2 가 더한다 · BETA-GATE-2).
  * 통과증 형식은 화면 쪽 lib/launch/betaPass.ts 와 같다 — middleware 가 그쪽 verifyBetaPass 로 확인한다.
  *   `<uid>.<만료 ms>.<HMAC-SHA256("<uid>.<만료 ms>", BETA_PASS_SECRET) base64url>`
  * 메일은 로그에 남기지 않는다.

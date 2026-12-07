@@ -1,7 +1,7 @@
 /**
  * registerBeta2 — 2차 베타 신청 콜러블 (LANDING-1 §4-8 · 랜딩 페이지의 2차 베타 박스).
  *
- * registerWaitlist 와 같은 얇은 어댑터: 속도 제한 → registerBeta2Core(정규화 · 형식 · 중복).
+ * registerWaitlist 와 같은 얇은 어댑터: 속도 제한 → registerBeta2Core(정규화 · 형식 · 중복 · 통과 명단에 더하기 — BETA-GATE-2).
  *
  *   request.data:  { email, utm?: {source,medium,campaign,content,term}, lang?: "ko"|"en"|"es" }
  *   returns:       { status: "registered" | "duplicate" }
@@ -54,6 +54,10 @@ export const registerBeta2 = onCall(
     try {
       return await registerBeta2Core(adminDb, (req.data ?? {}) as Record<string, unknown>, {
         serverTime: () => FieldValue.serverTimestamp(),
+        // BETA-GATE-2 — 신청이 저장되면 통과 명단(config/betaAllowlist)에도 더한다. 실패해도 신청은 성공이다.
+        arrayUnion: (...values) => FieldValue.arrayUnion(...values),
+        onAllowlistError: (err) =>
+          logger.error("registerBeta2: allowlist add failed", { message: (err as Error)?.message }),
       });
     } catch (err) {
       if (err instanceof WaitlistInputError) throw new HttpsError("invalid-argument", "invalid-email");
