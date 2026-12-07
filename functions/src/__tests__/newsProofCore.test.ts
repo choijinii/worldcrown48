@@ -34,6 +34,32 @@ describe("빨강 — 세 언어 판 숫자 · 이름 맞대기(lang_mismatch)", 
     expect(findLangMismatch(art("IVE의 Wonyoung 이 1위", "IVE's Wonyoung leads", "Wonyoung de IVE lidera"))).toEqual([]);
     expect(findLangMismatch(art("IVE의 Wonyoung 이 1위", "IVE leads", "Wonyoung de IVE lidera"))).toEqual([{ rule: "lang_mismatch", lang: "en", field: "article", match: "Wonyoung" }]);
   });
+  // 2026-12-06 K-POP 외신 초안(20261206-262bd1) — 빨강 다섯 줄 "soon'" · "IT'" · "2027" 이 잘못 걸렸다
+  it("따옴표로 감싼 영문 이름 — 끝 따옴표를 떼고 맞댄다('coming soon' · 'RUN IT'은)", () => {
+    expect(
+      findLangMismatch(
+        art(
+          "공식 채널에 'coming soon' 문구가 떴고, 월드투어 'RUN IT'은 이어진다",
+          'The channels posted a "coming soon" image as the RUN IT tour goes on',
+          'Publicaron una imagen de "coming soon" y la gira RUN IT continúa',
+        ),
+      ),
+    ).toEqual([]);
+  });
+  it("이름 끝 하이픈 · & 도 떼고 맞댄다", () => {
+    expect(findLangMismatch(art("BTS-정국 · Kids&친구", "BTS and Jungkook, Kids and friends", "BTS y Jungkook, Kids y amigos"))).toEqual([]);
+  });
+  it("따옴표 안 이름이 정말 없으면 따옴표 없는 이름으로 잡힌다", () => {
+    expect(findLangMismatch(art("공식 채널에 'coming soon' 문구가 떴다", "The channels posted a coming image", 'Publicaron una imagen de "coming soon"'))).toEqual([{ rule: "lang_mismatch", lang: "en", field: "article", match: "soon" }]);
+  });
+  it("수 바로 뒤에 쉼표 · 마침표가 와도 같은 수로 읽는다(2, 2027, at · No. 178.)", () => {
+    expect(findLangMismatch(art("2027년 1월 1일과 2일 공연", "concerts on January 1 and 2, 2027, at Gocheok Sky Dome", "los días 1 y 2 de enero de 2027."))).toEqual([]);
+    expect(findLangMismatch(art("'BREAK EVEN'이 178위", "'BREAK EVEN' ranked No. 178.", "'BREAK EVEN' ocupó el puesto 178."))).toEqual([]);
+    expect(findLangMismatch(art("Crown Score 405를 기록 · 선택율 75.0%", "a Crown Score of 405, with a Pick rate of 75.0%.", "un Crown Score de 405, con 75,0 %."))).toEqual([]);
+  });
+  it("문장 끝의 수도 다르면 잡힌다", () => {
+    expect(findLangMismatch(art("Crown Score는 812.", "Crown Score of 821.", "Crown Score de 812."))).toEqual([{ rule: "lang_mismatch", lang: "en", field: "article", match: "812" }]);
+  });
   it("checkDraftText 가 함께 적는다(빨강)", () => {
     const w = checkDraftText(art("Crown Score 812", "Crown Score 821", "Crown Score 812"));
     expect(w).toContainEqual({ rule: "lang_mismatch", lang: "en", field: "article", match: "812" });
