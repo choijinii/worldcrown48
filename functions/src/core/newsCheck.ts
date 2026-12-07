@@ -244,7 +244,8 @@ function normNum(s: string): string {
  */
 function numbersOf(text: string, onlyExact: boolean): Map<string, string> {
   const out = new Map<string, string>();
-  for (const m of text.matchAll(/\d+(?:[.,]\d+)*(?![\d.,])(\s?[%만억천조])?/gu)) {
+  // 수 바로 뒤의 쉼표 · 마침표는 문장 부호다("2, 2027, at" · "No. 178.") — 그 뒤에 숫자가 더 이어질 때만 한 수로 묶는다.
+  for (const m of text.matchAll(/\d+(?:[.,]\d+)*(?![.,]?\d)(\s?[%만억천조])?/gu)) {
     const raw = m[0].replace(/\s?[%만억천조]$/u, "");
     const unit = (m[1] ?? "").trim();
     if (onlyExact) {
@@ -256,8 +257,10 @@ function numbersOf(text: string, onlyExact: boolean): Map<string, string> {
   }
   return out;
 }
+/** 낱말 끝의 따옴표 · 하이픈 · & 는 이름이 아니라 문장 부호다('coming soon' → soon · 'RUN IT'은 → IT) — 떼고 맞댄다. */
 function latinNamesOf(text: string): string[] {
-  return [...new Set([...text.matchAll(/(?<![A-Za-z])[A-Za-z][A-Za-z0-9'&-]+/gu)].map((m) => m[0]))];
+  const names = [...text.matchAll(/(?<![A-Za-z])[A-Za-z][A-Za-z0-9'&-]+/gu)].map((m) => m[0].replace(/['&-]+$/u, ""));
+  return [...new Set(names.filter((n) => n.length >= 2))];
 }
 function allText(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, lang: Lang): string {
   const parts = [d.title?.[lang] ?? "", d.subhead?.[lang] ?? ""];
