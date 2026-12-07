@@ -17,7 +17,7 @@ import { cookies } from "next/headers";
 import { BETA_COOKIE, verifyBetaPass } from "@/lib/launch/betaPass";
 import { PREVIEW_COOKIE, hideNavOnLaunch, isCurtainOn } from "@/lib/launch/curtain";
 import { REVIEW_COOKIE, verifyReviewKey } from "@/lib/launch/reviewPass";
-import { isBeta2Open, landingPhase, pickMode, signupAnchor, type LandingEnv } from "@/lib/landing/phase";
+import { afterApplyEntry, isBeta2Open, landingPhase, pickMode, signupAnchor, type LandingEnv } from "@/lib/landing/phase";
 import { landingVariant } from "@/lib/landing/variant";
 import { CinemaScreens } from "./CinemaScreens";
 import { LandingHeader, LandingViewTracker } from "./LandingClientBits";
@@ -82,7 +82,7 @@ export default async function LandingPage({ searchParams, onLaunchPath = false }
         )}
       </div>
       <div className={s.inner}>
-        <SignupBoxes phase={phase} beta2Open={beta2Open} variant={variant} />
+        <SignupBoxes phase={phase} beta2Open={beta2Open} variant={variant} afterApply={afterApplyEntry(env, nowMs)} />
         <LandingIntro />
       </div>
     </main>

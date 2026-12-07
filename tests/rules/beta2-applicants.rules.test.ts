@@ -30,6 +30,7 @@ import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firesto
 import {
   BETA2_COLLECTION,
   BETA2_TEST_COLLECTION,
+  BETA_ALLOWLIST_PATH,
   registerBeta2Core,
 } from "../../functions/src/core/beta2Core";
 import { waitlistDocId } from "../../functions/src/core/waitlistCore";
@@ -43,7 +44,10 @@ let db: Firestore;
 
 const EMAIL = "fan@example.com";
 const ID = waitlistDocId(EMAIL);
-const deps = { serverTime: () => FieldValue.serverTimestamp() };
+const deps = {
+  serverTime: () => FieldValue.serverTimestamp(),
+  arrayUnion: (...values: string[]) => FieldValue.arrayUnion(...values),
+};
 
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
@@ -113,5 +117,69 @@ describe("registerBeta2Core — 진짜 Firestore(에뮬레이터)", () => {
     await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);
     expect((await db.collection(BETA2_COLLECTION).get()).size).toBe(0);
     expect((await db.collection(BETA2_TEST_COLLECTION).get()).size).toBe(1);
+  });
+});
+
+describe("신청이 저장되면 통과 명단에도 — 진짜 Firestore(에뮬레이터) · BETA-GATE-2 §3-1", () => {
+  const list = async () => (await db.doc(BETA_ALLOWLIST_PATH).get()).get("emails") as string[] | undefined;
+  const seedList = (emails: string[]) => db.doc(BETA_ALLOWLIST_PATH).set({ emails });
+
+  it("신청 저장 + 명단 추가가 함께 일어난다 — 소문자로 · 앞서 있던 주소는 그대로", async () => {
+    await seedList(["first@example.com"]);
+    expect(await registerBeta2Core(db, { email: " Fan@Example.COM " }, deps)).toEqual({ status: "registered" });
+    expect((await db.collection(BETA2_COLLECTION).doc(ID).get()).exists).toBe(true);
+    expect(await list()).toEqual(["first@example.com", EMAIL]);
+  });
+
+  it("같은 메일로 다시 · 동시에 5번 신청해도 명단에는 한 번만", async () => {
+    await seedList([]);
+    await Promise.all(Array.from({ length: 5 }, () => registerBeta2Core(db, { email: EMAIL }, deps)));
+    await registerBeta2Core(db, { email: EMAIL.toUpperCase() }, deps);
+    expect(await list()).toEqual([EMAIL]);
+  });
+
+  it("이미 명단에 있는 주소(손으로 넣은 분)가 신청해도 명단은 그대로", async () => {
+    await seedList([EMAIL]);
+    expect(await registerBeta2Core(db, { email: EMAIL }, deps)).toEqual({ status: "registered" });
+    expect(await list()).toEqual([EMAIL]);
+  });
+
+  it("시험 메일은 명단에 들어가지 않는다", async () => {
+    await seedList([]);
+    await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);
+    expect(await list()).toEqual([]);
+  });
+
+  it("명단 문서가 없으면 만들지 않는다 — 신청은 저장된다", async () => {
+    expect(await registerBeta2Core(db, { email: EMAIL }, deps)).toEqual({ status: "registered" });
+    expect((await db.doc(BETA_ALLOWLIST_PATH).get()).exists).toBe(false);
+    expect((await db.collection(BETA2_COLLECTION).doc(ID).get()).exists).toBe(true);
+  });
+
+  it("명단 추가가 실패해도 신청은 registered 로 돌아온다 — 실패는 알림으로", async () => {
+    await seedList([]);
+    const seen: unknown[] = [];
+    const res = await registerBeta2Core(db, { email: EMAIL }, {
+      ...deps,
+      arrayUnion: () => {
+        throw new Error("boom");
+      },
+      onAllowlistError: (err) => seen.push(err),
+    });
+    expect(res).toEqual({ status: "registered" });
+    expect((await db.collection(BETA2_COLLECTION).doc(ID).get()).exists).toBe(true);
+    expect(await list()).toEqual([]);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("브라우저는 여전히 명단을 읽지도 쓰지도 못한다 — 신청으로 들어간 뒤에도", async () => {
+    await seedList([]);
+    await registerBeta2Core(db, { email: EMAIL }, deps);
+    for (const ctx of Object.values(contexts)) {
+      const c = ctx();
+      await assertFails(getDoc(doc(c, BETA_ALLOWLIST_PATH)));
+      await assertFails(setDoc(doc(c, BETA_ALLOWLIST_PATH), { emails: ["x@example.com"] }));
+      await assertFails(updateDoc(doc(c, BETA_ALLOWLIST_PATH), { emails: [] }));
+    }
   });
 });

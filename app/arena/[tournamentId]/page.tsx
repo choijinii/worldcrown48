@@ -63,6 +63,7 @@ import {
 } from "@/lib/arena/roundTransitionGate";
 import { CrownCardModal } from "@/components/crown/CrownCardModal";
 import { RunCompleteActions } from "@/components/arena/RunCompleteActions";
+import { RunSurveyLink } from "@/components/beta/RunSurveyLink";
 import { toCrownData } from "@/lib/crown/championLoader";
 import { localizedName } from "@/lib/contestantName";
 import { crownActionState } from "@/lib/crown/crownActions";
@@ -517,18 +518,22 @@ export default function ArenaPage(): JSX.Element {
             // 지시서 RUN-FIX-2 완주화면 — [다시 참여]를 카드 바로 아래(같은 무대 안)에: 스크롤 없이 첫 화면에 보이게.
             footer={
               run && uid ? (
-                <RunCompleteActions
-                  run={{ ...run, canPlayAgain: run.canPlayAgain && playAgainReady }}
-                  uid={uid}
-                  tournamentId={tournamentId}
-                  isGuest={isGuest}
-                  nameOf={(id) => {
-                    const c = byId(id);
-                    return c ? localizedName(c, lang) : undefined;
-                  }}
-                  onPlayAgain={() => useVoteStore.getState().startNextRun()}
-                  onSignIn={() => setModal("guest_limit")}
-                />
+                <>
+                  <RunCompleteActions
+                    run={{ ...run, canPlayAgain: run.canPlayAgain && playAgainReady }}
+                    uid={uid}
+                    tournamentId={tournamentId}
+                    isGuest={isGuest}
+                    nameOf={(id) => {
+                      const c = byId(id);
+                      return c ? localizedName(c, lang) : undefined;
+                    }}
+                    onPlayAgain={() => useVoteStore.getState().startNextRun()}
+                    onSignIn={() => setModal("guest_limit")}
+                  />
+                  {/* BETA-GATE-2 §3-4 ③ — [설문 참여하기]: 2차 베타 모집이 끝나기 전까지만. 버튼 하나를 더할 뿐이다. */}
+                  <RunSurveyLink />
+                </>
               ) : null
             }
           />

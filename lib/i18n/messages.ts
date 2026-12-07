@@ -119,7 +119,8 @@ export const MESSAGES = {
   // ── 랜딩 페이지 (LANDING-1 · / 와 /launch) ──────────────────────
   // 대표 승인본(2026-12-06 · 지시서 §5 표) 글자 그대로 — lib/__tests__/landing/messages.test.ts 가 글자 단위로 고정한다.
   // 고치려면 먼저 대표 승인. 머리 작은 글자(NOW SHOWING · GLOBAL FAN ARENA · 0n / 04)는 3언어 공통이라 코드 상수.
-  // 2차 베타 박스의 신청 결과 안내는 launch.waitlist.success · errDuplicate · errInvalid · errRateLimited · submitting 을 다시 쓴다.
+  // 2차 베타 박스의 신청 결과 안내는 launch.waitlist.errDuplicate · errInvalid · errRateLimited · submitting 을 다시 쓴다.
+  // 성공 안내만 landing.beta.thanks(BETA-GATE-2) — 사전 등록 칸의 성공 문구(launch.waitlist.success)는 그대로다.
   "landing.headline": {
     ko: "이건 고를 수 없다! 48 엔트리 중에 내 최애가 하나",
     en: "Impossible to choose! One of these 48 entries is my favorite",
@@ -199,6 +200,30 @@ export const MESSAGES = {
     ko: "이 메일을 이번 베타(입장·연락)에만 쓰는 데 동의합니다.",
     en: "I agree that WorldCrown48 uses my email only for this beta (entry and contact).",
     es: "Acepto que WorldCrown48 use mi correo solo para esta beta (acceso y contacto).",
+  },
+  // BETA-GATE-2 §4 (대표 승인 2026-12-07 · 글자 그대로) — 2차 베타 칸만. 사전 등록 칸은 landing.emailLabel 그대로다.
+  "landing.beta.emailPlaceholder": {
+    ko: "구글 이메일 주소 부탁드립니다",
+    en: "Your Google email address, please",
+    es: "Tu correo de Google, por favor",
+  },
+  "landing.beta.emailHint": {
+    ko: "로그인할 때 쓰는 계정이에요",
+    en: "It's the account you'll sign in with",
+    es: "Es la cuenta con la que iniciarás sesión",
+  },
+  "landing.beta.thanks": {
+    ko: "신청해 주셔서 고맙습니다. 베타 테스터의 기록을 남기려면 로그인이 필요해요. 구글 로그인 부탁드립니다.",
+    en: "Thank you for applying. To keep your beta tester record, please sign in with Google.",
+    es: "Gracias por apuntarte. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
+  },
+  "landing.beta.signIn": { ko: "구글로 로그인하기", en: "Sign in with Google", es: "Iniciar sesión con Google" },
+  // 2차 베타 설문 — 네 곳 공통 단추 · 링크 글자와 옆 한 줄(BETA-GATE-2 §3-4 · lib/__tests__/beta/betaGate2.test.ts 가 고정).
+  "beta2.survey.cta": { ko: "설문 참여하기", en: "Take the survey", es: "Responder la encuesta" },
+  "beta2.survey.note": {
+    ko: "여러 판 하시고 답해 주셔도 되고, 지금 답하셔도 돼요",
+    en: "Answer now, or after you play a few brackets",
+    es: "Responde ahora o después de jugar varias veces",
   },
   "landing.intro.tagline": { ko: "Crown what you love.", en: "Crown what you love.", es: "Crown what you love." },
   "landing.intro.body1": {

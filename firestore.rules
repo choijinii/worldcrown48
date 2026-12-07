@@ -694,7 +694,8 @@ service cloud.firestore {
 
     // ── config/betaAllowlist (BETA-PASS-1 · 1차 베타 명단) ──────────
     // 칸 emails: string[] — 테스터 구글 메일. 명단 확인은 betaPass 콜러블(admin SDK)만 한다.
-    // 메일 목록이라 관리자도 브라우저로는 읽지도 쓰지도 못한다 — 넣는 것은 Firebase 콘솔에서 사람이.
+    // 메일 목록이라 관리자도 브라우저로는 읽지도 쓰지도 못한다 — 넣는 것은 Firebase 콘솔에서 사람이(1차 베타),
+    // 그리고 2차 베타 신청이 저장될 때 registerBeta2 함수가(admin SDK · BETA-GATE-2). 규칙은 그대로다.
     match /config/betaAllowlist {
       allow read, write: if false;
     }

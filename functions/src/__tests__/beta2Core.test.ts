@@ -10,16 +10,35 @@ import path from "node:path";
 import {
   BETA2_COLLECTION,
   BETA2_TEST_COLLECTION,
+  BETA_ALLOWLIST_PATH,
+  addToBetaAllowlist,
   registerBeta2Core,
 } from "../core/beta2Core";
 import { WaitlistInputError, waitlistDocId } from "../core/waitlistCore";
 
 type Store = Map<string, Record<string, unknown>>;
 
-function fakeDb() {
-  const store: Store = new Map();
+/** arrayUnion 표지 — 가짜 Firestore 가 진짜와 같은 뜻(없는 것만 더한다)으로 푼다. */
+const arrayUnion = (...values: string[]) => ({ __union: values });
+
+function fakeDb(seed: Record<string, Record<string, unknown>> = {}) {
+  const store: Store = new Map(Object.entries(seed));
   const db = {
     collection: (col: string) => ({ doc: (id: string) => ({ path: `${col}/${id}` }) }),
+    doc: (path: string) => ({
+      get: async () => ({ exists: store.has(path) }),
+      update: async (data: Record<string, { __union: string[] }>) => {
+        const cur = store.get(path);
+        if (!cur) throw new Error("not-found");
+        const next = { ...cur };
+        for (const [key, mark] of Object.entries(data)) {
+          const list = Array.isArray(next[key]) ? [...(next[key] as string[])] : [];
+          for (const v of mark.__union) if (!list.includes(v)) list.push(v);
+          next[key] = list;
+        }
+        store.set(path, next);
+      },
+    }),
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) =>
       fn({
         get: async (ref: { path: string }) => ({ exists: store.has(ref.path) }),
@@ -32,7 +51,7 @@ function fakeDb() {
   return { db: db as unknown as Parameters<typeof registerBeta2Core>[0], store };
 }
 
-const deps = { serverTime: () => "SERVER_TIME" };
+const deps = { serverTime: () => "SERVER_TIME", arrayUnion };
 
 describe("registerBeta2Core — 저장", () => {
   it("메일을 다듬어(공백 · 소문자) beta2Applicants 에 한 번 저장한다", async () => {
@@ -94,6 +113,87 @@ describe("registerBeta2Core — 저장", () => {
   });
 });
 
+describe("addToBetaAllowlist — 통과 명단에 더하기 (BETA-GATE-2 §3-1)", () => {
+  const list = (store: Store) => store.get(BETA_ALLOWLIST_PATH)?.emails;
+
+  it("명단 문서 자리는 config/betaAllowlist", () => {
+    expect(BETA_ALLOWLIST_PATH).toBe("config/betaAllowlist");
+  });
+
+  it("새 주소를 명단 끝에 더한다", async () => {
+    const { db, store } = fakeDb({ [BETA_ALLOWLIST_PATH]: { emails: ["first@example.com"] } });
+    expect(await addToBetaAllowlist(db, "fan@example.com", deps)).toBe("added");
+    expect(list(store)).toEqual(["first@example.com", "fan@example.com"]);
+  });
+
+  it("이미 있는 주소는 두 번 들어가지 않는다", async () => {
+    const { db, store } = fakeDb({ [BETA_ALLOWLIST_PATH]: { emails: ["fan@example.com"] } });
+    await addToBetaAllowlist(db, "fan@example.com", deps);
+    expect(list(store)).toEqual(["fan@example.com"]);
+  });
+
+  it("대문자 · 공백이 섞인 주소는 소문자로 다듬어 더한다 — 같은 주소면 한 번만", async () => {
+    const { db, store } = fakeDb({ [BETA_ALLOWLIST_PATH]: { emails: ["fan@example.com"] } });
+    await addToBetaAllowlist(db, "  Fan@Example.COM ", deps);
+    await addToBetaAllowlist(db, "New.Fan@Example.com", deps);
+    expect(list(store)).toEqual(["fan@example.com", "new.fan@example.com"]);
+  });
+
+  it("시험 메일(@wc48.test)은 명단에 넣지 않는다", async () => {
+    const { db, store } = fakeDb({ [BETA_ALLOWLIST_PATH]: { emails: [] } });
+    expect(await addToBetaAllowlist(db, "e2e-1@wc48.test", deps)).toBe("test-skipped");
+    expect(list(store)).toEqual([]);
+  });
+
+  it("명단 문서가 없으면 만들지 않고 넘어간다", async () => {
+    const { db, store } = fakeDb();
+    expect(await addToBetaAllowlist(db, "fan@example.com", deps)).toBe("no-list");
+    expect(store.has(BETA_ALLOWLIST_PATH)).toBe(false);
+  });
+});
+
+describe("registerBeta2Core — 신청이 저장되면 통과 명단에도 (BETA-GATE-2 §3-1)", () => {
+  const seed = () => fakeDb({ [BETA_ALLOWLIST_PATH]: { emails: ["first@example.com"] } });
+  const list = (store: Store) => store.get(BETA_ALLOWLIST_PATH)?.emails;
+
+  it("새 신청 → 신청 저장 + 명단에 소문자로", async () => {
+    const { db, store } = seed();
+    expect(await registerBeta2Core(db, { email: " Fan@Example.COM" }, deps)).toEqual({ status: "registered" });
+    expect(store.has(`${BETA2_COLLECTION}/${waitlistDocId("fan@example.com")}`)).toBe(true);
+    expect(list(store)).toEqual(["first@example.com", "fan@example.com"]);
+  });
+
+  it("같은 메일로 다시 신청 → duplicate · 명단은 그대로 한 번", async () => {
+    const { db, store } = seed();
+    await registerBeta2Core(db, { email: "fan@example.com" }, deps);
+    expect(await registerBeta2Core(db, { email: "FAN@example.com" }, deps)).toEqual({ status: "duplicate" });
+    expect(list(store)).toEqual(["first@example.com", "fan@example.com"]);
+  });
+
+  it("시험 메일 신청 → 시험 모음에만 · 명단은 그대로", async () => {
+    const { db, store } = seed();
+    await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);
+    expect(list(store)).toEqual(["first@example.com"]);
+  });
+
+  it("명단 추가가 실패해도 신청은 registered 로 돌아오고, 실패는 알림(로그)으로 넘긴다 — 주소는 넘기지 않는다", async () => {
+    const { db, store } = seed();
+    const seen: unknown[] = [];
+    const res = await registerBeta2Core(db, { email: "fan@example.com" }, {
+      ...deps,
+      arrayUnion: () => {
+        throw new Error("boom");
+      },
+      onAllowlistError: (err) => seen.push(err),
+    });
+    expect(res).toEqual({ status: "registered" });
+    expect(store.has(`${BETA2_COLLECTION}/${waitlistDocId("fan@example.com")}`)).toBe(true);
+    expect(list(store)).toEqual(["first@example.com"]);
+    expect(seen).toHaveLength(1);
+    expect(String((seen[0] as Error).message)).not.toContain("fan@example.com");
+  });
+});
+
 describe("registerBeta2 콜러블 — 사전 등록과 같은 틀", () => {
   const src = readFileSync(path.join(__dirname, "../registerBeta2.ts"), "utf8");
 
@@ -106,6 +206,10 @@ describe("registerBeta2 콜러블 — 사전 등록과 같은 틀", () => {
   });
   it("메일을 로그에 남기지 않는다", () => {
     expect(src).not.toMatch(/logger\.\w+\([^)]*email/);
+  });
+  it("명단 추가에 진짜 arrayUnion 을 넘기고, 실패를 로그에 남긴다", () => {
+    expect(src).toMatch(/arrayUnion: \(\.\.\.values\) => FieldValue\.arrayUnion\(\.\.\.values\)/);
+    expect(src).toMatch(/onAllowlistError:[\s\S]*logger\.error\("registerBeta2: allowlist add failed"/);
   });
   it("index.ts 가 내보낸다", () => {
     const index = readFileSync(path.join(__dirname, "../index.ts"), "utf8");

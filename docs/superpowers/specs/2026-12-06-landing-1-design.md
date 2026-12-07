@@ -155,7 +155,7 @@
   문서 ID = sha256(메일). 저장 `beta2Applicants`(시험 메일 `@wc48.test` → `beta2Applicants_test`):
   `{ email, lang?, first_utm_source?…first_utm_term?, createdAt }`. 있으면 `duplicate`. 선착순 번호 없음(트랜잭션 `create` 하나).
 - `functions/src/registerBeta2.ts`: `registerWaitlist` 와 같은 어댑터(공개 호출 · IP 해시 속도 제한 `WAITLIST_RATE_LIMIT` 값 · 메일을 로그에 안 남김).
-- 함수는 마감 시각을 보지 않는다 — 닫기는 화면(환경 변수 `BETA2_CLOSE_AT`)만. 명단 로그인 통과에 자동으로 넣지 않는다.
+- 함수는 마감 시각을 보지 않는다 — 닫기는 화면(환경 변수 `BETA2_CLOSE_AT`)만. ~~명단 로그인 통과에 자동으로 넣지 않는다.~~ → BETA-GATE-2(원장 D-130 · 2026-12-07)로 바뀜: 신청이 저장되면 통과 명단 `config/betaAllowlist` 에 더한다.
 - `firestore.rules`: `beta2Applicants` · `beta2Applicants_test` 를 `allow read, write: if false` 로 분명히 적는다
   (기본 거부가 이미 막지만 뜻을 적는다). CARD-NO-1 도 이 파일을 고친다 — 나중에 병합하는 쪽이 최신 main 에 맞춘다.
 - 클라이언트 `lib/landing/beta2Submit.ts` = `waitlistSubmit.ts` 와 같은 꼴.
