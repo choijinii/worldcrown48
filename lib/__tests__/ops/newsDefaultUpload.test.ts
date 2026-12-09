@@ -143,12 +143,15 @@ describe("빼는 사진 목록 — 대표가 빼라고 한 사진은 csv 줄이 
     const p = planFolder({ category: "creator", keyword: "youtube", rows: [row("logo.jpg")], files: ["logo.jpg"], allowedKeywords: ["youtube"], exclude: ["logo.jpg"] });
     expect(summarize([p])).toContain("대표가 뺌: logo.jpg");
   });
-  it("저장소의 목록 파일 — creator/youtube 의 유튜브 로고 두 장(상표)", () => {
-    const list = JSON.parse(readFileSync("scripts/ops/news-default-exclude.json", "utf8")) as { path: string; reason: string }[];
-    expect(list.map((x) => x.path)).toEqual(["creator/youtube/flickr_029f217f.jpg", "creator/youtube/flickr_e6bf93f9.jpg"]);
-    expect(excludedFor(list, "creator", "youtube")).toEqual(["flickr_029f217f.jpg", "flickr_e6bf93f9.jpg"]);
+  it("excludedFor 는 그 폴더의 파일 이름만 돌려준다", () => {
+    const list = [{ path: "creator/youtube/logo.jpg", reason: "시험" }];
+    expect(excludedFor(list, "creator", "youtube")).toEqual(["logo.jpg"]);
     expect(excludedFor(list, "kpop", "youtube")).toEqual([]);
-    for (const x of list) expect(x.reason.length).toBeGreaterThan(0);
+  });
+  it("저장소의 목록 파일 — 지금은 빼는 사진이 없다(유튜브 로고 사진은 유튜브 기사에 고를 수 있게 둔다 · 대표 2026-12-09)", () => {
+    const list = JSON.parse(readFileSync("scripts/ops/news-default-exclude.json", "utf8")) as { path: string; reason: string }[];
+    expect(list).toEqual([]);
+    expect(excludedFor(list, "creator", "youtube")).toEqual([]);
   });
 });
 
