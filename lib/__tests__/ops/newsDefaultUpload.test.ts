@@ -146,6 +146,17 @@ describe("planTakedown — 폴더 사진 한 장 내리기", () => {
     expect(planTakedown({ photoId: "kpop_concert_a", photos: one, articles: [using("s1", "a")], revisions: [] }).articles).toEqual([{ slug: "s1", photo: toArticlePhoto(d("x", "default")) }]);
     expect(planTakedown({ photoId: "kpop_concert_a", photos: [d("a")], articles: [using("s1", "a")], revisions: [] }).articles).toEqual([{ slug: "s1", photo: null }]);
   });
+  it("기록이 이미 지워졌어도(앞 실행이 중간에 멈춤) 다시 돌릴 수 있다 — 파일 자리는 photoId 에서 읽고 기사는 그대로 바꾼다", () => {
+    const rest = [d("b"), d("x", "default")];
+    const p = planTakedown({ photoId: "kpop_concert_a", photos: rest, articles: [using("s1", "a")], revisions: [] });
+    expect(p.found).toBe(false);
+    expect(p.paths).toEqual(["news-default/kpop/concert/_d/kpop_concert_a.jpg", "news-default/kpop/concert/_t/kpop_concert_a.jpg"]);
+    expect(p.originalPrefix).toBe("news-default/kpop/concert/a.");
+    expect(p.articles).toEqual([{ slug: "s1", photo: toArticlePhoto(d("b")) }]);
+  });
+  it("기록이 있을 때도 원본 자리 앞머리를 돌려준다(확장자가 무엇이든 지우게)", () => {
+    expect(planTakedown({ photoId: "kpop_concert_a", photos, articles: [], revisions: [] }).originalPrefix).toBe("news-default/kpop/concert/a.");
+  });
   it("고친 판 안의 같은 사진도 함께 바꾼다", () => {
     const p = planTakedown({ photoId: "kpop_concert_a", photos, articles: [], revisions: [using("s3", "a")] });
     expect(p.revisions).toEqual([{ slug: "s3", photo: toArticlePhoto(d("b")) }]);

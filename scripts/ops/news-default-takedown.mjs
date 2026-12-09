@@ -46,23 +46,25 @@ const db = admin.firestore();
 const bucket = admin.storage().bucket();
 
 const target = await db.doc(`news_default_photos/${photoId}`).get();
-if (!target.exists) {
-  console.error(`그런 사진 기록이 없다: ${photoId}`);
-  process.exit(1);
-}
-const category = target.get("category");
-const photos = (await db.collection("news_default_photos").where("category", "==", category).get()).docs.map((d) => ({ ...d.data(), photoId: d.id }));
-const rows = async (col) => (await db.collection(col).where("photo.photoId", "==", photoId).get()).docs.map((d) => ({ slug: d.id, ...d.data() }));
-const articles = await rows("news");
-// 고친 판에는 분야 · 키워드 칸이 없으므로 그 기사에서 읽어 온다.
-const revisions = [];
-for (const r of await rows("news_revisions")) {
-  const a = await db.doc(`news/${r.slug}`).get();
-  revisions.push({ ...r, category: a.get("category"), photoKeyword: a.get("photoKeyword") });
+// 기록이 없어도 멈추지 않는다 — 앞 실행이 중간에 멈췄을 수 있다(파일 · 기사를 다시 훑는다). 분야는 photoId 앞머리에서 읽는다.
+if (!target.exists) console.log(`사진 기록이 이미 없다: ${photoId} — 남은 파일과 기사만 다시 훑는다`);
+const category = target.exists ? target.get("category") : photoId.split("_")[0];
+
+async function makePlan() {
+  const photos = (await db.collection("news_default_photos").where("category", "==", category).get()).docs.map((d) => ({ ...d.data(), photoId: d.id }));
+  const rows = async (col) => (await db.collection(col).where("photo.photoId", "==", photoId).get()).docs.map((d) => ({ slug: d.id, ...d.data() }));
+  const articles = await rows("news");
+  // 고친 판에는 분야 · 키워드 칸이 없으므로 그 기사에서 읽어 온다.
+  const revisions = [];
+  for (const r of await rows("news_revisions")) {
+    const a = await db.doc(`news/${r.slug}`).get();
+    revisions.push({ ...r, category: a.get("category"), photoKeyword: a.get("photoKeyword") });
+  }
+  return planTakedown({ photoId, photos, articles, revisions });
 }
 
-const plan = planTakedown({ photoId, photos, articles, revisions });
-console.log(`지울 파일: ${plan.paths.join(" · ")}`);
+const plan = await makePlan();
+console.log(`지울 파일: ${plan.paths.join(" · ")} · ${plan.originalPrefix}*`);
 for (const a of plan.articles) console.log(`기사 ${a.slug} → ${a.photo ? a.photo.photoId : "(사진 비움)"}`);
 for (const r of plan.revisions) console.log(`고친 판 ${r.slug} → ${r.photo ? r.photo.photoId : "(사진 비움)"}`);
 if (!apply) {
@@ -70,9 +72,13 @@ if (!apply) {
   process.exit(0);
 }
 
-const del = admin.firestore.FieldValue.delete();
-for (const a of plan.articles) await db.doc(`news/${a.slug}`).update({ photo: a.photo ?? del });
-for (const r of plan.revisions) await db.doc(`news_revisions/${r.slug}`).update({ photo: r.photo });
-await db.doc(`news_default_photos/${photoId}`).delete();
+// 순서: ① 파일(공개된 것부터 닫는다) → ② 기록(이 뒤로는 새로 골라지지 않는다) → ③ 기사 · 고친 판(기록을 지운 뒤 다시 훑어, 그 사이 새로 고른 기사까지).
+// 어디서 멈춰도 같은 명령을 다시 돌리면 남은 것을 마저 한다.
 await Promise.all(plan.paths.map((p) => bucket.file(p).delete({ ignoreNotFound: true })));
-console.log(`내림: ${photoId} · 기사 ${plan.articles.length}건 · 고친 판 ${plan.revisions.length}건`);
+await bucket.deleteFiles({ prefix: plan.originalPrefix });
+await db.doc(`news_default_photos/${photoId}`).delete();
+const after = await makePlan();
+const del = admin.firestore.FieldValue.delete();
+for (const a of after.articles) await db.doc(`news/${a.slug}`).update({ photo: a.photo ?? del });
+for (const r of after.revisions) await db.doc(`news_revisions/${r.slug}`).update({ photo: r.photo });
+console.log(`내림: ${photoId} · 기사 ${after.articles.length}건 · 고친 판 ${after.revisions.length}건`);

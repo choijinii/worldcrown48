@@ -136,6 +136,9 @@ test("③-390 홈 뉴스룸(390 폭) — 외신은 LATEST · HOT 에 없다", as
   await dismissConsent(page);
   const newsroom = page.getByTestId("pitch-newsroom");
   await expect(newsroom.getByTestId("pitch-news-latest-item").first()).toContainText(OPEN_TITLE, { timeout: 30_000 });
-  await expect(newsroom.getByText(PRESS_TITLE)).toHaveCount(0);
+  // PRESS-1 PR 3 부터 외신은 WORLD PRESS 열에는 나온다 — LATEST · HOT 에만 없다.
+  await expect(newsroom.getByTestId("pitch-news-col-latest").getByText(PRESS_TITLE)).toHaveCount(0);
+  await expect(newsroom.getByTestId("pitch-news-col-hot").getByText(PRESS_TITLE)).toHaveCount(0);
+  await expect(newsroom.getByTestId("pitch-news-col-press").getByTestId("pitch-news-press-item").first()).toContainText(PRESS_TITLE);
   await newsroom.screenshot({ path: "test-results-emulator/press2a-home-all-390.png" });
 });

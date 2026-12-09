@@ -44,6 +44,11 @@ export interface PressPhotoDeps {
   /** 임시 파일 → `news-photos/articles/{slug}/` 사본 둘 · 임시 파일 삭제. 그림이 아니거나 너무 크면 PressPhotoError("bad-upload"). */
   importUpload(uid: string, slug: string, uploadPath: string): Promise<{ url: string; thumbUrl: string; storagePath: string }>;
   deleteUploadFiles(storagePath: string): Promise<void>;
+  deleteRevision(slug: string): Promise<void>;
+  /** 직접 넣은 사진 파일 둘을 다른 기사 자리(`news-photos/articles/{toSlug}/`)로 복사한다. */
+  copyUploadFiles(storagePath: string, toSlug: string): Promise<{ url: string; thumbUrl: string; storagePath: string }>;
+  /** 그 기사 자리(`news-photos/articles/{slug}/`)의 파일 전부를 지운다. */
+  deleteArticleFiles(slug: string): Promise<void>;
   /** 한 번의 트랜잭션으로 republishPlan 을 다시 계산해 적용한다. */
   applyRepublish(slug: string): Promise<{ plan: RepublishPlan; revisedAtMs?: number }>;
   rand?: () => number;
@@ -80,6 +85,8 @@ interface Ctx {
   /** current 가 고친 판에서 온 것인가(= 지면은 그 파일을 쓰지 않는다). */
   fromRevision: boolean;
   pending: boolean;
+  /** 발행 전 상태인데 남아 있는 옛 고친 판(발행 → 내리기 뒤) — 사진을 바꿀 때 지운다. */
+  staleRevision: Record<string, unknown> | null;
 }
 
 function isPress(a: Record<string, unknown>): boolean {
@@ -93,7 +100,8 @@ async function load(slugIn: unknown, deps: PressPhotoDeps): Promise<Ctx> {
   if (!isPress(article)) throw new PressPhotoError("not-press");
   const category = article.category as string;
   const published = article.status === "published";
-  const revision = published ? await deps.getRevision(slug) : null;
+  const stored = await deps.getRevision(slug);
+  const revision = published ? stored : null;
   const fromRevision = own(revision, "photo");
   const current = ((fromRevision ? revision!.photo : article.photo) as ArticlePhoto | null | undefined) ?? null;
   return {
@@ -105,6 +113,7 @@ async function load(slugIn: unknown, deps: PressPhotoDeps): Promise<Ctx> {
     current,
     fromRevision,
     pending: fromRevision,
+    staleRevision: published ? null : stored,
   };
 }
 
@@ -121,6 +130,35 @@ async function write(c: Ctx, photo: ArticlePhoto, deps: PressPhotoDeps): Promise
   if (old && old.kind === "upload" && old.storagePath && old.storagePath !== photo.storagePath && unused) {
     await deps.deleteUploadFiles(old.storagePath);
   }
+  // 발행 → 내리기 뒤에 남은 옛 고친 판은 여기서 끝낸다 — 두면 다시 발행했을 때 지금 고른 사진을 덮는다.
+  if (c.staleRevision) {
+    await deps.deleteRevision(c.slug);
+    const stale = c.staleRevision.photo as ArticlePhoto | null | undefined;
+    if (stale && stale.kind === "upload" && stale.storagePath && stale.storagePath !== photo.storagePath && stale.storagePath !== old?.storagePath) {
+      await deps.deleteUploadFiles(stale.storagePath);
+    }
+  }
+}
+
+/**
+ * [다시 쓰기] — 옛 초안의 사진을 새 초안에 넘긴다(없으면 아무것도 안 함).
+ * 직접 넣은 사진은 파일을 새 기사 자리로 복사해 넘긴다 — 두 기사가 한 파일을 같이 쓰면 한쪽에서 바꿀 때 다른 쪽 그림이 깨진다.
+ */
+export async function carryPhotoCore(fromSlug: string, toSlug: string, deps: PressPhotoDeps): Promise<void> {
+  const photo = ((await deps.getArticle(fromSlug))?.photo ?? null) as ArticlePhoto | null;
+  if (!photo) return;
+  if (photo.kind === "upload" && photo.storagePath) {
+    const copy = await deps.copyUploadFiles(photo.storagePath, toSlug);
+    await deps.setArticlePhoto(toSlug, { ...photo, ...copy });
+    return;
+  }
+  await deps.setArticlePhoto(toSlug, photo);
+}
+
+/** 기사가 지워지면 — 고친 판과 그 기사 자리의 직접 넣은 사진 파일도 지운다(주소가 계속 열려 있지 않게). */
+export async function cleanupDeletedArticleCore(slug: string, deps: PressPhotoDeps): Promise<void> {
+  await deps.deleteRevision(slug);
+  await deps.deleteArticleFiles(slug);
 }
 
 export async function setPressPhotoCore(

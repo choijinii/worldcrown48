@@ -13,7 +13,7 @@ import type { ArticlePhoto } from "../_news/articleDoc";
 import type { DefaultPhotoDoc } from "../_news/articlePhoto";
 import { republishPlan } from "../_news/articleRevision";
 import { ENTRY_IMAGE, ImportError, resizeToJpegs, thumbPathOf } from "./entryImageCore";
-import { PressPhotoError, type PressPhotoDeps } from "./pressPhotoCore";
+import { PressPhotoError, carryPhotoCore, type PressPhotoDeps } from "./pressPhotoCore";
 
 export const DEFAULT_PHOTOS_COLLECTION = "news_default_photos";
 export const REVISIONS_COLLECTION = "news_revisions";
@@ -104,6 +104,21 @@ export function makePressPhotoDeps(): PressPhotoDeps {
         bucket.file(thumbPathOf(storagePath)).delete({ ignoreNotFound: true }),
       ]);
     },
+    deleteRevision: async (slug) => {
+      await rev(slug).delete();
+    },
+    copyUploadFiles: async (storagePath, toSlug) => {
+      if (!storagePath.startsWith("news-photos/articles/")) throw new PressPhotoError("bad-request");
+      const bucket = adminStorage.bucket();
+      const stamp = Date.now();
+      const to = articlePhotoPath(toSlug, stamp);
+      await Promise.all([bucket.file(storagePath).copy(bucket.file(to)), bucket.file(thumbPathOf(storagePath)).copy(bucket.file(thumbPathOf(to)))]);
+      return { url: publicStorageUrl(bucket.name, to, stamp, ORIGIN), thumbUrl: publicStorageUrl(bucket.name, thumbPathOf(to), stamp, ORIGIN), storagePath: to };
+    },
+    deleteArticleFiles: async (slug) => {
+      if (!slug || slug.includes("/")) return;
+      await adminStorage.bucket().deleteFiles({ prefix: `news-photos/articles/${slug}/` });
+    },
     applyRepublish: async (slug) => {
       const plan = await adminDb.runTransaction(async (tx) => {
         const [a, r] = await Promise.all([tx.get(news(slug)), tx.get(rev(slug))]);
@@ -122,8 +137,7 @@ export function makePressPhotoDeps(): PressPhotoDeps {
   };
 }
 
-/** [다시 쓰기] — 옛 초안의 사진을 새 초안에 그대로 넘긴다(없으면 아무것도 안 함). */
+/** [다시 쓰기] — 옛 초안의 사진을 새 초안에 넘긴다(판단 = carryPhotoCore · 직접 넣은 사진은 파일을 복사). */
 export async function copyArticlePhoto(fromSlug: string, toSlug: string): Promise<void> {
-  const photo = (await adminDb.doc(`news/${fromSlug}`).get()).get("photo");
-  if (photo) await adminDb.doc(`news/${toSlug}`).update({ photo });
+  await carryPhotoCore(fromSlug, toSlug, makePressPhotoDeps());
 }

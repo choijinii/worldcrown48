@@ -172,8 +172,11 @@ function toArticlePhoto(d) {
  * 그것도 없으면 사진을 비운다(photo: null). 발행된 기사도 지면을 바로 바꾼다 — 고친 판을 거치지 않는다.
  */
 export function planTakedown({ photoId, photos, articles, revisions }) {
-  const target = photos.find((p) => p.photoId === photoId);
-  if (!target) return { found: false, paths: [], articles: [], revisions: [] };
+  // 기록이 이미 지워졌어도(앞 실행이 중간에 멈춤) 다시 돌릴 수 있게, 자리는 photoId("{분야}_{키워드}_{파일 이름}")에서도 읽는다.
+  const [idCat = "", idKw = "", ...idRest] = String(photoId).split("_");
+  const record = photos.find((p) => p.photoId === photoId) ?? null;
+  const target = record ?? { category: idCat, keyword: idKw };
+  const base = record ? record.file.replace(/\.[^.]+$/, "") : idRest.join("_");
   const rest = photos.filter((p) => p.photoId !== photoId);
   const replace = (x) => {
     const cat = x.category ?? target.category;
@@ -182,10 +185,12 @@ export function planTakedown({ photoId, photos, articles, revisions }) {
     return { slug: x.slug, photo: pick ? toArticlePhoto(pick) : null };
   };
   const uses = (x) => x.photo?.photoId === photoId;
-  const p = storagePaths(target.category, target.keyword, target.file);
+  const dir = `news-default/${target.category}/${target.keyword}`;
   return {
-    found: true,
-    paths: [target.originalPath || p.original, p.display, p.thumb],
+    found: !!record,
+    paths: [...(record?.originalPath ? [record.originalPath] : []), `${dir}/_d/${photoId}.jpg`, `${dir}/_t/${photoId}.jpg`],
+    /** 원본 파일 자리의 앞머리 — 확장자가 무엇이든 이 앞머리로 지운다. */
+    originalPrefix: `${dir}/${base}.`,
     articles: articles.filter(uses).map(replace),
     revisions: revisions.filter(uses).map(replace),
   };

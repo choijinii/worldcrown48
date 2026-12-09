@@ -6,6 +6,8 @@
 import { describe, expect, it } from "vitest";
 import {
   PressPhotoError,
+  carryPhotoCore,
+  cleanupDeletedArticleCore,
   fillOnPublishCore,
   getRevisionCore,
   listPressPhotosCore,
@@ -61,6 +63,8 @@ function world(opts: { article?: Record<string, unknown> | null; revision?: Reco
   const revisions: Record<string, Record<string, unknown> | null> = { s1: opts.revision ?? null };
   const deleted: string[] = [];
   const imported: string[] = [];
+  const copied: string[] = [];
+  const folders: string[] = [];
   let n = 0;
   const deps: PressPhotoDeps = {
     getArticle: async (slug) => articles[slug] ?? null,
@@ -96,9 +100,19 @@ function world(opts: { article?: Record<string, unknown> | null; revision?: Reco
       revisions[slug] = null;
       return { plan, revisedAtMs: 777 };
     },
+    deleteRevision: async (slug) => {
+      revisions[slug] = null;
+    },
+    copyUploadFiles: async (storagePath, toSlug) => {
+      copied.push(`${storagePath}→${toSlug}`);
+      return { url: `https://img.test/copy/${toSlug}.jpg`, thumbUrl: `https://img.test/copy/${toSlug}_600.jpg`, storagePath: `news-photos/articles/${toSlug}/copy.jpg` };
+    },
+    deleteArticleFiles: async (slug) => {
+      folders.push(slug);
+    },
     rand: () => 0,
   };
-  return { deps, articles, revisions, deleted, imported };
+  return { deps, articles, revisions, deleted, imported, copied, folders };
 }
 
 async function code(p: Promise<unknown>): Promise<string> {
@@ -328,5 +342,62 @@ describe("fillOnPublishCore — 발행 때 그물", () => {
   it("폴더 문서가 없으면 조용히 false", async () => {
     const after = article({ status: "published" });
     expect(await fillOnPublishCore("s1", article(), after, world({ article: after, photos: [] }).deps)).toBe(false);
+  });
+});
+
+// ── 최종 검토에서 나온 것(직접 넣은 사진 파일의 수명) ─────────────────────────────────────────
+describe("[다시 쓰기] 사진 넘기기 — 직접 넣은 사진은 새 기사 자리로 파일을 복사한다", () => {
+  const UP = uploadedArticlePhoto({ url: "https://img.test/up/1.jpg", thumbUrl: "https://img.test/up/1_600.jpg", storagePath: "news-photos/articles/s1/1.jpg", credit: "홍길동" });
+
+  it("직접 넣은 사진 — 새 기사는 자기 자리의 복사본을 가리킨다(옛 기사 파일을 같이 쓰지 않는다)", async () => {
+    const w = world({ article: article({ photo: UP }) });
+    w.articles.s2 = article({ slug: "s2" });
+    await carryPhotoCore("s1", "s2", w.deps);
+    const got = w.articles.s2!.photo as ArticlePhoto;
+    expect(w.copied).toEqual(["news-photos/articles/s1/1.jpg→s2"]);
+    expect(got.storagePath).toBe("news-photos/articles/s2/copy.jpg");
+    expect(got.url).toBe("https://img.test/copy/s2.jpg");
+    expect(got.thumbUrl).toBe("https://img.test/copy/s2_600.jpg");
+    expect(got.credit).toBe("홍길동");
+    expect((w.articles.s1!.photo as ArticlePhoto).storagePath).toBe("news-photos/articles/s1/1.jpg");
+  });
+  it("폴더 사진 — 그대로 넘긴다(파일 복사 없음)", async () => {
+    const w = world({ article: article({ photo: A }) });
+    w.articles.s2 = article({ slug: "s2" });
+    await carryPhotoCore("s1", "s2", w.deps);
+    expect(w.articles.s2!.photo).toEqual(A);
+    expect(w.copied).toEqual([]);
+  });
+  it("옛 기사에 사진이 없으면 아무것도 하지 않는다", async () => {
+    const w = world();
+    w.articles.s2 = article({ slug: "s2" });
+    await carryPhotoCore("s1", "s2", w.deps);
+    expect(w.articles.s2!.photo).toBeUndefined();
+  });
+});
+
+describe("기사가 지워지면 고친 판과 직접 넣은 사진 파일도 지운다", () => {
+  it("고친 판 문서 · 그 기사 자리의 파일", async () => {
+    const w = world({ revision: { slug: "s1", photo: B } });
+    await cleanupDeletedArticleCore("s1", w.deps);
+    expect(w.revisions.s1).toBeNull();
+    expect(w.folders).toEqual(["s1"]);
+  });
+});
+
+describe("발행 전 상태에서 사진을 바꾸면 남아 있던 옛 고친 판을 지운다", () => {
+  const UP = uploadedArticlePhoto({ url: "https://img.test/up/9.jpg", thumbUrl: "https://img.test/up/9_600.jpg", storagePath: "news-photos/articles/s1/9.jpg", credit: "c" });
+
+  it("보관된 기사 — 고친 판이 사라지고 그 안의 직접 넣은 파일도 지운다", async () => {
+    const w = world({ article: article({ status: "archived", photo: A }), revision: { slug: "s1", photo: UP } });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect((w.articles.s1!.photo as ArticlePhoto).photoId).toBe(B.photoId);
+    expect(w.revisions.s1).toBeNull();
+    expect(w.deleted).toEqual(["news-photos/articles/s1/9.jpg"]);
+  });
+  it("발행된 기사 — 고친 판은 그대로 쓰인다(지우지 않는다)", async () => {
+    const w = world({ article: article({ status: "published", photo: A }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect((w.revisions.s1!.photo as ArticlePhoto).photoId).toBe(B.photoId);
   });
 });

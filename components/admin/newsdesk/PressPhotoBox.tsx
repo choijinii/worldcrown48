@@ -66,7 +66,8 @@ export function PressPhotoBox({
     setCreditError(false);
     (status === "draft" ? setPressPhoto(slug, "ensure") : getArticleRevision(slug))
       .then((v) => alive && setView(v))
-      .catch((e) => console.error("[PressPhotoBox]", e));
+      // 뒤에서 읽는 것이라 오류로 찍지 않는다 — 읽는 도중 화면을 떠나면(다른 페이지로 이동) 끊긴 요청이 여기로 온다.
+      .catch((e) => console.warn("[PressPhotoBox] read", e));
     return () => {
       alive = false;
     };
