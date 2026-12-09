@@ -514,11 +514,6 @@ export const MESSAGES = {
   "nav.sub.charts": { ko: "Charts", en: "Charts", es: "Charts" },
   "nav.sub.hallOfFame": { ko: "Hall of Fame", en: "Hall of Fame", es: "Hall of Fame" },
   "nav.sub.allArticles": { ko: "전체 기사", en: "All Articles", es: "Todos los artículos" },
-  "nav.sub.rankings": { ko: "랭킹", en: "Rankings", es: "Clasificaciones" },
-  "nav.sub.newsRecords": { ko: "기록", en: "Records", es: "Récords" },
-  "nav.sub.stars": { ko: "스타", en: "Stars", es: "Estrellas" },
-  "nav.sub.tournaments": { ko: "토너먼트", en: "Tournaments", es: "Torneos" },
-  "nav.sub.worldPress": { ko: "외신", en: "World Press", es: "Prensa internacional" },
   "nav.sub.privacy": { ko: "개인정보처리방침", en: "Privacy", es: "Privacidad" },
   // YT-FIX-1 PR A-1 — 모든 화면의 공용 바닥 띠(구글 정책 III.A.2a: 늘 눈에 띄고 언제든 닿게).
   // 개인정보처리방침 문구 = 정책 문서 제목 그대로(content/*/privacy.md title). 이용약관은 nav.sub.terms.
@@ -2046,6 +2041,22 @@ export const MESSAGES = {
   "newsdesk.clearWarning": { ko: "경고 풀기", en: "Clear warning", es: "Quitar aviso" },
   // 추가지시1 결정 K — 승인 자리 표시 {걸린 말} · {term} · {término} 은 코드에서 {term} 하나로 넣는다(보이는 글은 같음)
   "newsdesk.warning": { ko: "확인 필요: {term}", en: "Check: {term}", es: "Revisar: {term}" },
+  // NEWS-4 PR 1 — 뉴스 분류 7개(결정 A · B · 대표 승인 2026-12-09 11:48 KST). 지면(뉴스룸 · 기사 · 분류 목록 · 서랍) 이름.
+  "news.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
+  "news.section.chart": { ko: "차트", en: "Chart", es: "Chart" },
+  "news.section.weekly": { ko: "주간 차트", en: "Weekly Chart", es: "Chart semanal" },
+  "news.section.issue": { ko: "이슈", en: "Issue", es: "Actualidad" },
+  "news.section.editorial": { ko: "사설", en: "Editorial", es: "Editorial" },
+  "news.section.feature": { ko: "기획", en: "Feature", es: "Reportaje" },
+  "news.section.world": { ko: "외신", en: "World Press", es: "Prensa internacional" },
+  // 뉴스데스크 초안 대기함 — 같은 분류를 긴 이름으로(ko 만 다름: 차트 · 이슈). 지면에는 쓰지 않는다.
+  "newsdesk.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
+  "newsdesk.section.chart": { ko: "마감과 최종 차트", en: "Chart", es: "Chart" },
+  "newsdesk.section.weekly": { ko: "주간 차트", en: "Weekly Chart", es: "Chart semanal" },
+  "newsdesk.section.issue": { ko: "이슈 (장기 1위 · 독주)", en: "Issue", es: "Actualidad" },
+  "newsdesk.section.editorial": { ko: "사설", en: "Editorial", es: "Editorial" },
+  "newsdesk.section.feature": { ko: "기획", en: "Feature", es: "Reportaje" },
+  "newsdesk.section.world": { ko: "외신", en: "World Press", es: "Prensa internacional" },
   "newsdesk.filter.all": { ko: "전체", en: "All", es: "Todo" },
   "newsdesk.filter.press": { ko: "외신", en: "World press", es: "Prensa internacional" },
   "newsdesk.filter.open": { ko: "개막", en: "Opening", es: "Apertura" },

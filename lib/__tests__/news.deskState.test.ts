@@ -2,7 +2,7 @@
  * PRESS-1 PR 2-2 — 뉴스데스크 화면의 순수 판단: [발행] 문 · 거름 단추 · 카드 날짜 · 다시 쓰기 · 남은 경고 · 옛 기사 읽기.
  */
 import { describe, expect, it } from "vitest";
-import { publishGate, filterQueue, formatQueueStamp, rewriteState, openWarnings, togglePolicyKind, acceptSaveResult, errorToastText } from "../news/deskState";
+import { publishGate, filterQueue, QUEUE_FILTERS, queueSectionLabelKey,formatQueueStamp, rewriteState, openWarnings, togglePolicyKind, acceptSaveResult, errorToastText } from "../news/deskState";
 import { toArticleRecord, type ArticleRecord } from "../news/articleRecord";
 import type { ArticleCheckWarning, LocalizedBlocks } from "../news/articleDoc";
 
@@ -48,12 +48,31 @@ describe("filterQueue", () => {
     rec({ slug: "c", template: "column", origin: "manual" as ArticleRecord["origin"] }),
   ];
   it("all keeps everything", () => expect(filterQueue(list, "all").map((r) => r.slug)).toEqual(["p", "o", "r", "w", "c"]));
-  it("press = origin cron_press only (a manual column is not press)", () =>
-    expect(filterQueue(list, "press").map((r) => r.slug)).toEqual(["p"]));
-  it("open · result · weekly filter by template", () => {
+  it("world = origin cron_press only (a manual column is not press)", () =>
+    expect(filterQueue(list, "world").map((r) => r.slug)).toEqual(["p"]));
+  it("open · chart · weekly 는 분류(sectionOf)로 거른다", () => {
     expect(filterQueue(list, "open").map((r) => r.slug)).toEqual(["o"]);
-    expect(filterQueue(list, "result").map((r) => r.slug)).toEqual(["r"]);
+    expect(filterQueue(list, "chart").map((r) => r.slug)).toEqual(["r"]);
     expect(filterQueue(list, "weekly").map((r) => r.slug)).toEqual(["w"]);
+  });
+  it("이슈 = 장기 1위 + 1위 독주 · 사설 · 기획", () => {
+    const more = [
+      rec({ slug: "s", template: "streak" }),
+      rec({ slug: "u", template: "runaway" }),
+      rec({ slug: "e", template: "editorial" }),
+      rec({ slug: "f", template: "feature" }),
+    ];
+    expect(filterQueue(more, "issue").map((r) => r.slug)).toEqual(["s", "u"]);
+    expect(filterQueue(more, "editorial").map((r) => r.slug)).toEqual(["e"]);
+    expect(filterQueue(more, "feature").map((r) => r.slug)).toEqual(["f"]);
+  });
+  it("거름 단추 = 전체 + 분류 7개(NEWS-4 결정 A)", () => {
+    expect(QUEUE_FILTERS).toEqual(["all", "open", "chart", "weekly", "issue", "editorial", "feature", "world"]);
+  });
+  it("queueSectionLabelKey — 카드의 종류 글자는 대기함 이름 · 분류가 없으면 null", () => {
+    expect(queueSectionLabelKey(rec({ template: "result" }))).toBe("newsdesk.section.chart");
+    expect(queueSectionLabelKey(rec({ template: "column", origin: "cron_press" }))).toBe("newsdesk.section.world");
+    expect(queueSectionLabelKey(rec({ template: "column", origin: "manual_ai" as ArticleRecord["origin"] }))).toBeNull();
   });
 });
 

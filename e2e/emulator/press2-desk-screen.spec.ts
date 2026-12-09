@@ -293,7 +293,7 @@ test("⑤ [버리기] · 카드 ✕ · 거름 외신 · 카드 날짜", async ({
   await expect(page.locator(`[data-testid="draft-queue-row"][data-slug="${other}"]`)).toBeVisible();
   await expect(page.getByTestId("queue-stamp").first()).toHaveText(/^\d\d\.\d\d \d\d:\d\d$/);
 
-  await page.getByTestId("queue-filter-press").click();
+  await page.getByTestId("queue-filter-world").click();
   await expect(page.locator(`[data-testid="draft-queue-row"][data-slug="${other}"]`)).toHaveCount(0);
   await expect(page.locator(`[data-testid="draft-queue-row"][data-slug="${a}"]`)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/5-filter-press.png` });
