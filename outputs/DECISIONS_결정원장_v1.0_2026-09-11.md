@@ -1656,7 +1656,7 @@ PR 1 #103 ✅ → PR 2a #105 ✅ → PR 2b #106 ✅ → **PR 3(다음)** = D-23 
 - **정의** — 분류는 새 저장 칸이 아니라 기사의 기존 칸에서 계산한다: 개막 = template `open` · 차트 = `result`(마감과 최종 크라운) · 주간 차트 = `weekly` · 이슈 = `streak`(장기 1위) + `runaway`(1위 독주) · 사설 = `editorial` · 기획 = `feature` · 외신 = origin `cron_press`(지금 template 이 `column`으로 저장됨). 외신이 아닌 `column`(옛 손 생성 "자유 칼럼")은 어느 분류에도 들지 않는다.
 - **왜** — 화면마다 분류가 달라 팬도 대표님도 헷갈린다. 하나의 계산 함수에서 나오게 한다.
 - **아니라고 한 것** — D-19 보충의 6개(All Articles · Rankings · Records · Stars · Tournaments · World Press) · 거름 단추 다섯 · "1위 교체와 접전" 분류.
-- **번호 메모** — D-133 다음. 계산 함수 = `lib/news/newsSection.ts` 의 `sectionOf` 하나. 서랍의 첫 줄(`/news` 로 가는 "전체 기사" 줄)은 그대로 둔다. 외신 저장 이름 `column` 은 바꾸지 않는다.
+- **번호 메모** — D-133 다음. 계산 함수 = `lib/news/newsSection.ts` 의 `sectionOf` 하나. 서랍의 첫 줄(`/news` 로 가는 "전체 기사" 줄)은 그대로 둔다. 서랍의 분류 7줄은 흐린 글자(링크 없음)로 둔다 — 링크 켜기와 서랍 움직임 고침은 따로 여는 서랍 고침 세션의 몫(대표 2026-12-09). 외신 저장 이름 `column` 은 바꾸지 않는다.
 
 ## D-135 · 분류 이름 3언어 — 지면은 짧은 이름, 초안 대기함은 긴 이름 (NEWS-4 결정 B)
 

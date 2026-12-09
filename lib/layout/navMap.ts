@@ -18,7 +18,7 @@
  * 하위 항목은 언어마다 다를 수 있어 카탈로그 키(`labelKey`)를 가진다.
  */
 import type { MessageKey } from "@/lib/i18n/messages";
-import { NEWS_SECTIONS, NEWS_SECTION_PAGES_LIVE, isNewsSection, sectionHref, type NewsSection } from "@/lib/news/newsSection";
+import { NEWS_SECTIONS, isNewsSection, sectionHref, type NewsSection } from "@/lib/news/newsSection";
 
 /** The Lab 을 팬 메뉴에 보일지. 유저 공개 날 이 한 줄을 true 로 바꾼다(MVP 1.5 · 대표 결정). */
 export const LAB_PUBLIC = false;
@@ -86,14 +86,20 @@ const NEWS_SUB_KEY: Readonly<Record<NewsSection, NavSubKey>> = {
 };
 
 /**
- * Newsroom 하위 = 전체(`/news`) + 뉴스 분류 7개(NEWS-4 결정 A — 옛 6개를 바꿈). 글자는 지면 분류 이름.
- * `pagesLive` = 분류 목록 페이지가 있는가 — 없으면 주소 없는 흐린 줄(없는 주소로 보내지 않는다).
+ * 서랍의 분류 7줄에 링크를 거는가. NEWS-4 에서는 켜지 않는다 — 분류 목록 페이지가 생겨도(PR 3) 흐린 글자 그대로.
+ * 링크 켜기와 서랍 움직임 고침은 대표가 따로 여는 서랍 고침 세션의 몫(대표 2026-12-09).
  */
-export function newsroomSubs(pagesLive: boolean): NavSub[] {
+export const NEWSROOM_SUB_LINKS_LIVE = false;
+
+/**
+ * Newsroom 하위 = 전체 기사(`/news`) + 뉴스 분류 7개(NEWS-4 결정 A — 옛 6개를 바꿈). 글자는 지면 분류 이름.
+ * `linksLive` 가 false 면 분류 7줄은 주소 없는 흐린 줄.
+ */
+export function newsroomSubs(linksLive: boolean): NavSub[] {
   return [
     { key: "allArticles", labelKey: "nav.sub.allArticles", href: "/news", inDropdown: true },
     ...NEWS_SECTIONS.map(
-      (s): NavSub => ({ key: NEWS_SUB_KEY[s], labelKey: `news.section.${s}`, href: pagesLive ? sectionHref(s) : null }),
+      (s): NavSub => ({ key: NEWS_SUB_KEY[s], labelKey: `news.section.${s}`, href: linksLive ? sectionHref(s) : null }),
     ),
   ];
 }
@@ -125,7 +131,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: "newsroom",
     label: "Newsroom",
     href: "/news",
-    children: newsroomSubs(NEWS_SECTION_PAGES_LIVE),
+    children: newsroomSubs(NEWSROOM_SUB_LINKS_LIVE),
   },
   { key: "locker", label: "Locker Room", href: "/account" },
   {

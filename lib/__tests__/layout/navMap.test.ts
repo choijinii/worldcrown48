@@ -17,6 +17,7 @@ import {
   menubarItems,
   NAV_ITEMS,
   newsroomSubs,
+  NEWSROOM_SUB_LINKS_LIVE,
   type NavSub,
 } from "@/lib/layout/navMap";
 import { MESSAGES } from "@/lib/i18n/messages";
@@ -169,7 +170,7 @@ describe("흐린 항목 (§0-B 2 · R3)", () => {
     // ARENA-2 — K-POP · CREATOR 는 아레나 홈 카테고리 주소로 살아났다(NAV-1 인계 ④ · D-63).
     expect(dimmed).toEqual([
       "hallOfFame",
-      // NEWS-4 PR 1 — 분류 목록 페이지(/news/section/{key})는 PR 3에서 생긴다. 그때까지 흐린 줄.
+      // NEWS-4 — 서랍 분류 7줄은 흐린 글자(링크 없음). 링크 켜기는 따로 여는 서랍 고침 세션(대표 2026-12-09).
       "newsOpen",
       "newsChart",
       "newsWeekly",
@@ -276,7 +277,7 @@ describe("Newsroom 하위 = 전체 + 뉴스 분류 7개 (NEWS-4 결정 A)", () =
       "news.section.world",
     ]);
   });
-  it("newsroomSubs(true) — 분류 목록 페이지가 열리면 /news/section/{key} 로 간다", () => {
+  it("newsroomSubs(true) — 링크를 켜면 /news/section/{key} 로 간다(서랍 고침 세션에서 켠다)", () => {
     expect(newsroomSubs(true).slice(1).map((s) => s.href)).toEqual([
       "/news/section/open",
       "/news/section/chart",
@@ -287,8 +288,9 @@ describe("Newsroom 하위 = 전체 + 뉴스 분류 7개 (NEWS-4 결정 A)", () =
       "/news/section/world",
     ]);
   });
-  it("newsroomSubs(false) — 페이지가 없을 때는 주소 없이 흐린 줄", () => {
+  it("newsroomSubs(false) — 주소 없이 흐린 줄 · NEWS-4 에서는 이 모양으로 둔다", () => {
     expect(newsroomSubs(false).slice(1).every((s) => s.href === null)).toBe(true);
+    expect(NEWSROOM_SUB_LINKS_LIVE).toBe(false);
     expect(newsroomSubs(false)[0]).toMatchObject({ key: "allArticles", href: "/news" });
   });
 });

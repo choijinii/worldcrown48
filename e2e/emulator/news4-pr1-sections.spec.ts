@@ -3,11 +3,11 @@
  *
  *   ① 뉴스데스크 초안 대기함: 거름 단추 = 전체 + 7개(대기함 이름 · ko 긴 이름) · 단추마다 그 분류만 남는다 ·
  *      이슈 = 장기 1위 + 1위 독주 · 카드의 종류 글자 = 대기함 이름 · 옛 자유 칼럼은 전체에만 보인다 (1440 · 390 · KO · EN · ES)
- *   ② 서랍(☰) Newsroom 하위 = 전체 기사 + 7개(지면 이름) · 분류 목록 페이지가 생기기 전(PR 3)에는 흐린 줄
+ *   ② 서랍(☰) Newsroom 하위 = 전체 기사 + 7개(지면 이름) · 분류 7줄은 흐린 글자(링크 없음 — 링크 켜기는 서랍 고침 세션)
  */
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { NEWS_SECTIONS, NEWS_SECTION_PAGES_LIVE } from "../../lib/news/newsSection";
+import { NEWS_SECTIONS } from "../../lib/news/newsSection";
 import { collectConsoleErrors, db, dismissConsent, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
 
 const SHOTS = "test-results-emulator/news4-pr1-sections";
@@ -154,13 +154,11 @@ for (const vp of [
       await expect(page.getByTestId(`drawer-sub-${old}`)).toHaveCount(0);
     }
 
-    const issue = page.getByTestId("drawer-sub-newsIssue");
-    if (NEWS_SECTION_PAGES_LIVE) {
-      await expect(issue).toHaveAttribute("href", "/news/section/issue");
-    } else {
-      // 분류 목록 페이지는 PR 3에서 생긴다 — 그때까지 없는 주소로 보내지 않는다(흐린 줄).
-      await expect(issue).toHaveAttribute("aria-disabled", "true");
-      expect(await issue.getAttribute("href")).toBeNull();
+    // NEWS-4 에서는 서랍 분류 줄에 링크를 켜지 않는다(대표 2026-12-09 — 서랍 고침 세션의 몫). 흐린 글자 · 주소 없음.
+    for (const key of ["newsOpen", "newsChart", "newsWeekly", "newsIssue", "newsEditorial", "newsFeature", "newsWorld"]) {
+      const row = page.getByTestId(`drawer-sub-${key}`);
+      await expect(row).toHaveAttribute("aria-disabled", "true");
+      expect(await row.getAttribute("href")).toBeNull();
     }
     await page.screenshot({ path: `${SHOTS}/2-drawer-${vp.name}-ko.png` });
     expect(errors, errors.join("\n")).toEqual([]);
