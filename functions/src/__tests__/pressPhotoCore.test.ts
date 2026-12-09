@@ -1,0 +1,332 @@
+/**
+ * PRESS-1 PR 3 — 기사 사진 서버 판단(core/pressPhotoCore.ts · 설계 5-3 · 5-3a). Firestore · Storage 는 가짜 deps.
+ *
+ * 기억 안의 가짜 창고: articles(news) · revisions(news_revisions) · files(직접 넣은 사진 파일).
+ */
+import { describe, expect, it } from "vitest";
+import {
+  PressPhotoError,
+  fillOnPublishCore,
+  getRevisionCore,
+  listPressPhotosCore,
+  republishCore,
+  setPressPhotoCore,
+  uploadTempPrefix,
+  type PressPhotoDeps,
+} from "../core/pressPhotoCore";
+import { defaultPhotoId, toArticlePhoto, uploadedArticlePhoto, type DefaultPhotoDoc } from "../_news/articlePhoto";
+import { republishPlan } from "../_news/articleRevision";
+import type { ArticlePhoto } from "../_news/articleDoc";
+
+const UID = "admin1";
+
+function doc(category: string, keyword: string, n: string): DefaultPhotoDoc {
+  const file = `f_${n}.jpg`;
+  return {
+    photoId: defaultPhotoId(category, keyword, file),
+    category,
+    keyword,
+    file,
+    url: `https://img.test/${category}/${keyword}/${n}.jpg`,
+    thumbUrl: `https://img.test/${category}/${keyword}/${n}_t.jpg`,
+    originalPath: `news-default/${category}/${keyword}/${file}`,
+    author: "Peter",
+    license: "by",
+    licenseVersion: "2.0",
+    licenseName: "CC BY 2.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/2.0/",
+    sourcePageUrl: `https://flickr.com/${n}`,
+    title: "t",
+    source: "flickr",
+  };
+}
+
+const PHOTOS = [doc("kpop", "concert", "a"), doc("kpop", "concert", "b"), doc("kpop", "default", "d"), doc("creator", "default", "c")];
+const A = toArticlePhoto(PHOTOS[0]);
+const B = toArticlePhoto(PHOTOS[1]);
+
+const article = (over: Record<string, unknown> = {}) => ({
+  slug: "s1",
+  status: "draft",
+  origin: "cron_press",
+  category: "kpop",
+  photoKeyword: "concert",
+  checkBlocked: false,
+  proofBlocked: false,
+  ...over,
+});
+
+function world(opts: { article?: Record<string, unknown> | null; revision?: Record<string, unknown> | null; photos?: DefaultPhotoDoc[]; lastUrl?: string | null } = {}) {
+  const articles: Record<string, Record<string, unknown> | null> = { s1: opts.article === undefined ? article() : opts.article };
+  const revisions: Record<string, Record<string, unknown> | null> = { s1: opts.revision ?? null };
+  const deleted: string[] = [];
+  const imported: string[] = [];
+  let n = 0;
+  const deps: PressPhotoDeps = {
+    getArticle: async (slug) => articles[slug] ?? null,
+    getRevision: async (slug) => revisions[slug] ?? null,
+    listPhotos: async (category) => (opts.photos ?? PHOTOS).filter((p) => p.category === category),
+    lastPublishedPhotoUrl: async () => opts.lastUrl ?? null,
+    setArticlePhoto: async (slug, photo) => {
+      const a = { ...(articles[slug] as Record<string, unknown>) };
+      if (photo) a.photo = photo;
+      else delete a.photo;
+      articles[slug] = a;
+    },
+    setRevisionPhoto: async (slug, photo) => {
+      revisions[slug] = { ...(revisions[slug] ?? { slug }), photo };
+    },
+    importUpload: async (_uid, slug, uploadPath) => {
+      imported.push(uploadPath);
+      n += 1;
+      return { url: `https://img.test/up/${n}.jpg`, thumbUrl: `https://img.test/up/${n}_600.jpg`, storagePath: `news-photos/articles/${slug}/${n}.jpg` };
+    },
+    deleteUploadFiles: async (storagePath) => {
+      deleted.push(storagePath);
+    },
+    applyRepublish: async (slug) => {
+      const plan = republishPlan(articles[slug] ?? null, revisions[slug] ?? null);
+      if (plan.outcome !== "republish") return { plan };
+      const a = { ...(articles[slug] as Record<string, unknown>), revisedAt: 777 };
+      for (const [k, v] of Object.entries(plan.patch)) {
+        if (v === null) delete a[k];
+        else a[k] = v;
+      }
+      articles[slug] = a;
+      revisions[slug] = null;
+      return { plan, revisedAtMs: 777 };
+    },
+    rand: () => 0,
+  };
+  return { deps, articles, revisions, deleted, imported };
+}
+
+async function code(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    if (e instanceof PressPhotoError) return e.code;
+    throw e;
+  }
+  return "(no error)";
+}
+
+const up = (n: string): ArticlePhoto =>
+  uploadedArticlePhoto({ url: `https://img.test/${n}.jpg`, thumbUrl: `https://img.test/${n}_600.jpg`, credit: "연합뉴스", storagePath: `news-photos/articles/s1/${n}.jpg` });
+
+describe("받는 기사", () => {
+  it("없는 기사 → not-found · slug 모양이 틀리면 bad-request", async () => {
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, world({ article: null }).deps))).toBe("not-found");
+    expect(await code(setPressPhotoCore(UID, { slug: "a/b", action: "ensure" }, world().deps))).toBe("bad-request");
+    expect(await code(setPressPhotoCore(UID, { slug: "", action: "ensure" }, world().deps))).toBe("bad-request");
+  });
+  it("외신 기사가 아니면 not-press", async () => {
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, world({ article: article({ origin: "cron_weekly" }) }).deps))).toBe("not-press");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, world({ article: article({ category: undefined }) }).deps))).toBe("not-press");
+  });
+  it("모르는 action → bad-request", async () => {
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "remove" }, world().deps))).toBe("bad-request");
+  });
+});
+
+describe("ensure — 초안을 열 때 미리 고른다", () => {
+  it("사진이 없으면 키워드 폴더에서 골라 기사에 적는다", async () => {
+    const w = world();
+    const r = await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps);
+    expect(r).toEqual({ photo: A, canChange: true, pending: false });
+    expect(w.articles.s1?.photo).toEqual(A);
+  });
+  it("같은 분야에서 바로 앞에 발행된 기사의 그림은 피한다", async () => {
+    const w = world({ lastUrl: A.url });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).photo).toEqual(B);
+  });
+  it("사진이 이미 있으면 그대로 둔다", async () => {
+    const w = world({ article: article({ photo: B }) });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).photo).toEqual(B);
+    expect(w.articles.s1?.photo).toEqual(B);
+  });
+  it("발행된 기사는 저절로 채우지 않는다", async () => {
+    const w = world({ article: article({ status: "published" }) });
+    expect(await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).toEqual({ photo: null, canChange: true, pending: false });
+    expect(w.articles.s1?.photo).toBeUndefined();
+    expect(w.revisions.s1).toBeNull();
+  });
+  it("폴더 문서가 하나도 없으면 오류 없이 사진 없음", async () => {
+    const w = world({ photos: [] });
+    expect(await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).toEqual({ photo: null, canChange: false, pending: false });
+    expect(w.articles.s1?.photo).toBeUndefined();
+  });
+});
+
+describe("next · pick — 초안은 기사에 바로", () => {
+  it("next = 같은 키워드 폴더의 다음 사진", async () => {
+    const w = world({ article: article({ photo: A }) });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps)).photo).toEqual(B);
+    expect(w.articles.s1?.photo).toEqual(B);
+    expect(w.revisions.s1).toBeNull();
+  });
+  it("next — 폴더에 한 장뿐이면 그대로 · canChange false", async () => {
+    const w = world({ article: article({ photoKeyword: "default", photo: toArticlePhoto(PHOTOS[2]) }) });
+    const r = await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect(r.photo).toEqual(toArticlePhoto(PHOTOS[2]));
+    expect(r.canChange).toBe(false);
+  });
+  it("pick = 그 분야의 사진이면 그것으로", async () => {
+    const w = world({ article: article({ photo: A }) });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[2].photoId }, w.deps)).photo).toEqual(toArticlePhoto(PHOTOS[2]));
+  });
+  it("pick — 다른 분야 · 없는 photoId → bad-request · 저장 0", async () => {
+    const w = world({ article: article({ photo: A }) });
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[3].photoId }, w.deps))).toBe("bad-request");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: "nope" }, w.deps))).toBe("bad-request");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick" }, w.deps))).toBe("bad-request");
+    expect(w.articles.s1?.photo).toEqual(A);
+  });
+});
+
+describe("upload — 직접 넣기", () => {
+  const path = `${uploadTempPrefix(UID)}1-a.jpg`;
+  it("임시 자리 = news-photos/uploads/{uid}/", () => {
+    expect(uploadTempPrefix(UID)).toBe("news-photos/uploads/admin1/");
+  });
+  it("출처가 있으면 복사본을 만들어 적는다", async () => {
+    const w = world({ article: article({ photo: A }) });
+    const r = await setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path, credit: "  연합뉴스 " }, w.deps);
+    expect(r.photo).toMatchObject({ kind: "upload", credit: "연합뉴스", isDefault: false, storagePath: "news-photos/articles/s1/1.jpg" });
+    expect(w.articles.s1?.photo).toEqual(r.photo);
+    expect(w.imported).toEqual([path]);
+  });
+  it("출처가 비면 photo-credit-required — 파일을 읽지도 저장하지도 않는다", async () => {
+    const w = world({ article: article({ photo: A }) });
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path, credit: "  " }, w.deps))).toBe("photo-credit-required");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path }, w.deps))).toBe("photo-credit-required");
+    expect(w.imported).toEqual([]);
+    expect(w.articles.s1?.photo).toEqual(A);
+  });
+  it("남의 임시 자리 · 자리를 벗어나는 경로 → bad-upload", async () => {
+    const w = world();
+    for (const bad of ["news-photos/uploads/other/1.jpg", `${uploadTempPrefix(UID)}../x.jpg`, "news-default/kpop/default/a.jpg", "", 3]) {
+      expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: bad, credit: "연합뉴스" }, w.deps))).toBe("bad-upload");
+    }
+    expect(w.imported).toEqual([]);
+  });
+  it("초안에서 직접 넣은 사진을 다른 것으로 바꾸면 옛 파일을 지운다", async () => {
+    const w = world({ article: article({ photo: up("old") }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect(w.deleted).toEqual(["news-photos/articles/s1/old.jpg"]);
+  });
+});
+
+describe("발행된 기사 — 고친 판에만 적는다", () => {
+  const pub = (over: Record<string, unknown> = {}) => article({ status: "published", photo: A, ...over });
+  it("next 는 고친 판에 적고 기사 문서는 그대로", async () => {
+    const w = world({ article: pub() });
+    const r = await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect(r).toEqual({ photo: B, canChange: true, pending: true });
+    expect(w.articles.s1?.photo).toEqual(A);
+    expect(w.revisions.s1?.photo).toEqual(B);
+  });
+  it("고친 판이 있으면 '지금 사진' = 고친 판의 사진", async () => {
+    const w = world({ article: pub(), revision: { slug: "s1", photo: B } });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps)).photo).toEqual(A);
+    expect(await getRevisionCore("s1", w.deps)).toEqual({ photo: A, canChange: true, pending: true });
+  });
+  it("지면이 쓰는 직접 넣은 사진은 [다시 발행] 전에 지우지 않는다", async () => {
+    const w = world({ article: pub({ photo: up("live") }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect(w.deleted).toEqual([]);
+  });
+  it("고친 판에만 있던 직접 넣은 사진을 또 바꾸면 그 파일은 바로 지운다", async () => {
+    const w = world({ article: pub({ photo: up("live") }), revision: { slug: "s1", photo: up("pending") } });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect(w.deleted).toEqual(["news-photos/articles/s1/pending.jpg"]);
+  });
+  it("getRevisionCore — 고친 판이 없으면 지면 사진 · pending false", async () => {
+    expect(await getRevisionCore("s1", world({ article: pub() }).deps)).toEqual({ photo: A, canChange: true, pending: false });
+  });
+});
+
+describe("republishCore — [다시 발행]", () => {
+  const pub = (over: Record<string, unknown> = {}) => article({ status: "published", photo: A, ...over });
+  it("고친 판을 지면으로 옮기고 고친 시각을 돌려준다 · 고친 판은 비운다", async () => {
+    const w = world({ article: pub(), revision: { slug: "s1", photo: B } });
+    expect(await republishCore("s1", w.deps)).toEqual({ outcome: "republished", revisedAtMs: 777 });
+    expect(w.articles.s1?.photo).toEqual(B);
+    expect(w.revisions.s1).toBeNull();
+  });
+  it("밀려난 직접 넣은 사진 파일은 옮긴 뒤에 지운다", async () => {
+    const w = world({ article: pub({ photo: up("live") }), revision: { slug: "s1", photo: B } });
+    await republishCore("s1", w.deps);
+    expect(w.deleted).toEqual(["news-photos/articles/s1/live.jpg"]);
+  });
+  it("지면과 고친 판이 같은 파일이면 지우지 않는다", async () => {
+    const same = up("same");
+    const w = world({ article: pub({ photo: same }), revision: { slug: "s1", photo: { ...same } } });
+    await republishCore("s1", w.deps);
+    expect(w.deleted).toEqual([]);
+  });
+  it("두 번 연달아 바꾼 뒤 다시 발행 — 중간 파일은 바로, 지면 파일은 발행 뒤에 지워진다", async () => {
+    const w = world({ article: pub({ photo: up("live") }) });
+    const p1 = `${uploadTempPrefix(UID)}1.jpg`;
+    await setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: p1, credit: "가" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: p1, credit: "나" }, w.deps);
+    expect(w.deleted).toEqual(["news-photos/articles/s1/1.jpg"]);
+    await republishCore("s1", w.deps);
+    expect(w.deleted).toEqual(["news-photos/articles/s1/1.jpg", "news-photos/articles/s1/live.jpg"]);
+    expect(w.articles.s1?.photo).toMatchObject({ credit: "나", storagePath: "news-photos/articles/s1/2.jpg" });
+  });
+  it("고친 판이 없으면 nothing", async () => {
+    expect(await republishCore("s1", world({ article: pub() }).deps)).toEqual({ outcome: "nothing" });
+  });
+  it("빨강 · 노랑이 남으면 blocked — 아무것도 바뀌지 않는다", async () => {
+    const w = world({ article: pub({ checkBlocked: true }), revision: { slug: "s1", photo: B } });
+    expect(await republishCore("s1", w.deps)).toEqual({ outcome: "blocked" });
+    expect(w.articles.s1?.photo).toEqual(A);
+    expect(w.revisions.s1?.photo).toEqual(B);
+    expect(w.deleted).toEqual([]);
+  });
+  it("발행된 기사가 아니면 not-published", async () => {
+    expect(await code(republishCore("s1", world().deps))).toBe("not-published");
+    expect(await code(republishCore("s1", world({ article: null }).deps))).toBe("not-published");
+  });
+});
+
+describe("listPressPhotosCore — [사진 고르기] 목록", () => {
+  it("그 분야 사진만 · 기사 키워드 폴더 먼저 · 지금 사진 id", async () => {
+    const w = world({ article: article({ photoKeyword: "default", photo: A }) });
+    const r = await listPressPhotosCore("s1", w.deps);
+    expect(r.photos.map((p) => p.photoId)).toEqual([PHOTOS[2].photoId, PHOTOS[0].photoId, PHOTOS[1].photoId]);
+    expect(r.photos[0]).toEqual({ photoId: PHOTOS[2].photoId, keyword: "default", thumbUrl: PHOTOS[2].thumbUrl, author: "Peter", licenseName: "CC BY 2.0" });
+    expect(r.currentPhotoId).toBe(A.photoId);
+  });
+  it("발행된 기사는 고친 판의 사진이 '지금 사진'", async () => {
+    const w = world({ article: article({ status: "published", photo: A }), revision: { slug: "s1", photo: B } });
+    expect((await listPressPhotosCore("s1", w.deps)).currentPhotoId).toBe(B.photoId);
+  });
+});
+
+describe("fillOnPublishCore — 발행 때 그물", () => {
+  it("초안 → 발행 · 외신 · 사진 없음이면 기사에 바로 채운다", async () => {
+    const after = article({ status: "published" });
+    const w = world({ article: after });
+    expect(await fillOnPublishCore("s1", article(), after, w.deps)).toBe(true);
+    expect(w.articles.s1?.photo).toEqual(A);
+    expect(w.revisions.s1).toBeNull();
+  });
+  it("이미 사진이 있거나 · 이미 발행돼 있었거나 · 외신이 아니면 아무것도 하지 않는다", async () => {
+    for (const [before, after] of [
+      [article(), article({ status: "published", photo: B })],
+      [article({ status: "published" }), article({ status: "published" })],
+      [article({ origin: "cron_weekly" }), article({ origin: "cron_weekly", status: "published" })],
+      [article(), article({ status: "archived" })],
+      [article(), null],
+    ] as const) {
+      const w = world({ article: after });
+      expect(await fillOnPublishCore("s1", before, after, w.deps)).toBe(false);
+    }
+  });
+  it("폴더 문서가 없으면 조용히 false", async () => {
+    const after = article({ status: "published" });
+    expect(await fillOnPublishCore("s1", article(), after, world({ article: after, photos: [] }).deps)).toBe(false);
+  });
+});

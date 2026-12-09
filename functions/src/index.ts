@@ -201,6 +201,7 @@ export { startNewsPlanning, sendNewsPlanningMessage, draftFromNewsPlanning } fro
 export { scheduleWeeklyNews } from "./scheduleWeeklyNews"; // 금 12:00 KST → 주간 draft
 export { schedulePressDrafts } from "./schedulePressDrafts"; // PRESS-1 매일 06:40 KST → TIO 외신 종합 draft(K-POP · CREATOR)
 export { generatePressNow, rewritePressDraft, getPressUsage } from "./pressDesk"; // PRESS-1 PR 2-1 뉴스데스크 외신 손 생성 · 다시 쓰기 · 이번 달 금액(관리자만)
+export { listPressPhotos, setPressPhoto, getArticleRevision, republishArticle, fillPressPhotoOnPublish } from "./pressPhoto"; // PRESS-1 PR 3 기사 사진(고르기 · 바꾸기 · 직접 넣기) · 고친 판 · [다시 발행] · 발행 때 사진 채움
 // PITCH-2 PR B — 기사 조회 기록(급등 재료 · D-78 후보). 로그인 없이 부른다(D-41) · 같은 연결 · 같은 기사 1시간 1번.
 export { recordArticleView } from "./recordArticleView";
 export { onArticleDeleted } from "./onArticleDeleted"; // 기사 지우면 news_views/{slug} 도 지움
