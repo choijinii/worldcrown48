@@ -3,13 +3,14 @@
  *
  * publishGate — [발행] 문(#196 규칙 · NEWS-2 결정 J): 저장한 글 == 서버가 검사한 글(checkedText) · 경고 없음 · 저장 안 한 고침 없음일 때만 켜진다.
  *   저장 뒤 서버 재검사가 오기 전 = "checking"(화면 글자 "검사 중 …" · 대표 승인 12-02). 고침이 있으면 "dirty"가 이긴다.
- * filterQueue — 거름 단추 다섯(전체 · 외신 · 개막 · 결과 · 주간 · 추가지시1 K). 외신 = origin cron_press.
+ * filterQueue — 거름 단추 = 전체 + 뉴스 분류 7개(NEWS-4 결정 A · lib/news/newsSection.ts 의 sectionOf 하나로 계산).
  * formatQueueStamp — 카드 날짜 "11.27 12:44"(KST).
  * rewriteState — 다시 쓰기 {n}/2 · 2/2 이거나 이번 달 한도면 끔.
  * openWarnings — 아직 풀지 않은 경고(같은 경고 = 검사 종류 · 언어 · 자리 · 걸린 말).
  */
 import { PRESS_REWRITE_MAX, type ArticleCheckWarning, type ArticleStatus, type LocalizedBlocks, type LocalizedText } from "./articleDoc";
 import type { ArticleRecord } from "./articleRecord";
+import { NEWS_SECTIONS, sectionOf, type NewsSection } from "./newsSection";
 import type { NewsPolicyLine } from "./newsClient";
 
 export interface DeskText {
@@ -55,13 +56,18 @@ export function publishGate(p: {
   return p.checkBlocked ? "blocked" : "ready";
 }
 
-export type QueueFilter = "all" | "press" | "open" | "result" | "weekly";
-export const QUEUE_FILTERS: readonly QueueFilter[] = ["all", "press", "open", "result", "weekly"] as const;
+export type QueueFilter = "all" | NewsSection;
+export const QUEUE_FILTERS: readonly QueueFilter[] = ["all", ...NEWS_SECTIONS] as const;
 
 export function filterQueue(records: ArticleRecord[], f: QueueFilter): ArticleRecord[] {
   if (f === "all") return records;
-  if (f === "press") return records.filter((r) => r.origin === "cron_press");
-  return records.filter((r) => r.template === f);
+  return records.filter((r) => sectionOf(r) === f);
+}
+
+/** 대기함 카드의 종류 글자 — 대기함 이름(newsdesk.section.*). 분류가 없는 옛 기사는 null. */
+export function queueSectionLabelKey(r: { template?: string | null; origin?: string | null }): `newsdesk.section.${NewsSection}` | null {
+  const s = sectionOf(r);
+  return s ? `newsdesk.section.${s}` : null;
 }
 
 const KST_MS = 9 * 60 * 60 * 1000;

@@ -16,6 +16,7 @@ import {
   isDimmed,
   menubarItems,
   NAV_ITEMS,
+  newsroomSubs,
   type NavSub,
 } from "@/lib/layout/navMap";
 import { MESSAGES } from "@/lib/i18n/messages";
@@ -119,17 +120,19 @@ describe("서랍 (정본 4 · 5 · 8 · §3)", () => {
     ]);
   });
 
-  it("하위 목록 — The Arena 3 · Record Room 2 · Newsroom 6 · Policy Hub 5", () => {
+  it("하위 목록 — The Arena 3 · Record Room 2 · Newsroom 8(전체 + 분류 7개 · NEWS-4 결정 A) · Policy Hub 5", () => {
     const byKey = Object.fromEntries(drawerItems({ labPublic: false }).map((n) => [n.key, keys(n.children ?? [])]));
     expect(byKey.arena).toEqual(["arenaHome", "kpop", "creator"]);
     expect(byKey.records).toEqual(["charts", "hallOfFame"]);
     expect(byKey.newsroom).toEqual([
       "allArticles",
-      "rankings",
-      "newsRecords",
-      "stars",
-      "tournaments",
-      "worldPress",
+      "newsOpen",
+      "newsChart",
+      "newsWeekly",
+      "newsIssue",
+      "newsEditorial",
+      "newsFeature",
+      "newsWorld",
     ]);
     expect(byKey.policy).toEqual(["privacy", "terms", "community", "cookies", "crownScore"]);
     expect(byKey.pitch).toEqual([]);
@@ -166,11 +169,14 @@ describe("흐린 항목 (§0-B 2 · R3)", () => {
     // ARENA-2 — K-POP · CREATOR 는 아레나 홈 카테고리 주소로 살아났다(NAV-1 인계 ④ · D-63).
     expect(dimmed).toEqual([
       "hallOfFame",
-      "rankings",
-      "newsRecords",
-      "stars",
-      "tournaments",
-      "worldPress",
+      // NEWS-4 PR 1 — 분류 목록 페이지(/news/section/{key})는 PR 3에서 생긴다. 그때까지 흐린 줄.
+      "newsOpen",
+      "newsChart",
+      "newsWeekly",
+      "newsIssue",
+      "newsEditorial",
+      "newsFeature",
+      "newsWorld",
     ]);
   });
 
@@ -248,8 +254,41 @@ describe("현재 항목 판정", () => {
     ["/arena/abc/ranking", "charts"],
     ["/news", "allArticles"],
     ["/news/x", null],
+    ["/news/section/issue", "newsIssue"],
+    ["/news/section/world", "newsWorld"],
+    ["/news/section/nope", null],
     ["/", null],
   ])("하위 %s → %s", (path, key) => {
     expect(activeSubKey(path)).toBe(key);
+  });
+});
+
+describe("Newsroom 하위 = 전체 + 뉴스 분류 7개 (NEWS-4 결정 A)", () => {
+  const subs = () => NAV_ITEMS.find((n) => n.key === "newsroom")?.children ?? [];
+  it("글자는 지면 분류 이름(news.section.*) · 순서는 분류 순서", () => {
+    expect(subs().slice(1).map((s) => s.labelKey)).toEqual([
+      "news.section.open",
+      "news.section.chart",
+      "news.section.weekly",
+      "news.section.issue",
+      "news.section.editorial",
+      "news.section.feature",
+      "news.section.world",
+    ]);
+  });
+  it("newsroomSubs(true) — 분류 목록 페이지가 열리면 /news/section/{key} 로 간다", () => {
+    expect(newsroomSubs(true).slice(1).map((s) => s.href)).toEqual([
+      "/news/section/open",
+      "/news/section/chart",
+      "/news/section/weekly",
+      "/news/section/issue",
+      "/news/section/editorial",
+      "/news/section/feature",
+      "/news/section/world",
+    ]);
+  });
+  it("newsroomSubs(false) — 페이지가 없을 때는 주소 없이 흐린 줄", () => {
+    expect(newsroomSubs(false).slice(1).every((s) => s.href === null)).toBe(true);
+    expect(newsroomSubs(false)[0]).toMatchObject({ key: "allArticles", href: "/news" });
   });
 });

@@ -42,6 +42,7 @@ import type { MetadataRoute } from "next";
 import type { DeployEnv } from "@/lib/deployEnv";
 import { POLICY_TYPES } from "@/lib/policyTypes";
 import { hasTestMark, isSeedHosted } from "@/lib/ops/e2eLeftovers";
+import { NEWS_SECTION_PAGES_LIVE, sectionHref, sectionsWithArticles } from "@/lib/news/newsSection";
 
 export const SITE_URL = "https://www.worldcrown48.com";
 
@@ -72,6 +73,9 @@ export interface SitemapArticle {
   publishedAtMs?: number | null;
   /** 언어별 제목 — 채워진 언어만 언어판 주소로 싣는다. 없으면 기본 주소만. */
   title?: Partial<Record<SitemapLang, unknown>> | null;
+  /** 뉴스 분류 계산용(NEWS-4) — 없으면 분류 주소에 세지 않는다. */
+  template?: string | null;
+  origin?: string | null;
 }
 
 /** 어떤 경우에도 사이트맵에 나가면 안 되는 경로 — 마지막 안전망. */
@@ -149,6 +153,8 @@ export function buildSitemapEntries(input: {
   deployEnv: DeployEnv;
   tournaments: SitemapTournament[];
   articles: SitemapArticle[];
+  /** 분류 목록 페이지가 있는가 — 기본값은 `NEWS_SECTION_PAGES_LIVE`(시험에서만 넘긴다). */
+  sectionPages?: boolean;
 }): MetadataRoute.Sitemap {
   const pages: PageSpec[] = [];
 
@@ -188,6 +194,13 @@ export function buildSitemapEntries(input: {
       changeFrequency: "weekly",
       priority: 0.6,
     });
+  }
+
+  // NEWS-4 — 뉴스 분류 목록. 발행 기사가 하나도 없는 분류는 싣지 않는다(결정 A · 계산은 sectionOf 하나).
+  if (input.sectionPages ?? NEWS_SECTION_PAGES_LIVE) {
+    for (const s of sectionsWithArticles(input.articles.filter(isPublishedArticle))) {
+      pages.push({ path: sectionHref(s), langs: SITEMAP_LANGS, changeFrequency: "daily", priority: 0.6 });
+    }
   }
 
   const entries = pages.flatMap(expandPage);

@@ -240,3 +240,27 @@ describe("SEO-1 robots.txt", () => {
     expect(r.rules).toMatchObject({ userAgent: "*", allow: "/", disallow: "/admin/" });
   });
 });
+
+describe("뉴스 분류 목록 주소 (NEWS-4 PR 1 · 결정 A)", () => {
+  const arts = [
+    { slug: "w1", status: "published", template: "weekly", origin: "cron_weekly", title: { ko: "가", en: "a", es: "a" } },
+    { slug: "p1", status: "published", template: "column", origin: "cron_press", title: { ko: "나", en: "b", es: "b" } },
+    { slug: "d1", status: "draft", template: "open", origin: "event_open", title: { ko: "다", en: "c", es: "c" } },
+    { slug: "c1", status: "published", template: "column", origin: "manual_ai", title: { ko: "라", en: "d", es: "d" } },
+  ];
+  const paths = (sectionPages: boolean) =>
+    buildSitemapEntries({ deployEnv: "production", tournaments: [], articles: arts, sectionPages })
+      .map((e) => e.url)
+      .filter((u) => u.includes("/news/section/"));
+
+  it("발행 기사가 있는 분류만 싣는다 — 초안뿐인 분류 · 기사 없는 분류 · 분류 없는 기사는 빠진다", () => {
+    const base = paths(true).filter((u) => !u.includes("?lang="));
+    expect(base).toEqual(["https://www.worldcrown48.com/news/section/weekly", "https://www.worldcrown48.com/news/section/world"]);
+  });
+  it("언어별 주소 규칙(D-42) 그대로 — 기본 주소 + ko · en · es", () => {
+    expect(paths(true).filter((u) => u.includes("/news/section/weekly"))).toHaveLength(4);
+  });
+  it("분류 목록 페이지가 아직 없으면(sectionPages false) 싣지 않는다", () => {
+    expect(paths(false)).toEqual([]);
+  });
+});

@@ -58,6 +58,8 @@ export async function loadSitemapArticles(): Promise<SitemapArticle[]> {
           status: data.status,
           publishedAtMs: toMs(data.publishedAt),
           title: (data.title as SitemapArticle["title"]) ?? null,
+          template: typeof data.template === "string" ? data.template : null,
+          origin: typeof data.origin === "string" ? data.origin : null,
         };
       });
     })(),
