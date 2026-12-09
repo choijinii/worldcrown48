@@ -27,7 +27,8 @@ export async function generateMetadata({
   return {
     title: `${title} · WorldCrown48`,
     description,
-    openGraph: { title, description, type: "article" },
+    // PRESS-1 PR 3 — 기사 사진이 있으면 공유 미리보기 그림으로.
+    openGraph: { title, description, type: "article", ...(article.photo ? { images: [article.photo.url] } : {}) },
   };
 }
 

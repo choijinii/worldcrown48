@@ -2070,6 +2070,22 @@ export const MESSAGES = {
     es: "TIO ha pausado los borradores: se alcanzó el límite de este mes.",
   },
   "newsdesk.sources.title": { ko: "TIO가 읽은 출처", en: "Sources TIO read", es: "Fuentes que leyó TIO" },
+  // PRESS-1 PR 3 — 기사 사진 · 고친 판(대표 승인: 지면 3줄 2026-11-23 · 11-26 / 사진 칸 5줄 2026-12-07 / 다시 발행 · 고친 시각 2026-12-09).
+  // "사진: {작가} · {라이선스}" 는 작가 · 라이선스가 링크라 화면이 조각을 따로 그린다 — 여기에는 머리 글자만.
+  "news.article.photoNote": {
+    ko: "이해를 돕기 위한 이미지이며, 기사와 직접 관련이 없을 수 있습니다.",
+    en: "Illustrative image. It may not be directly related to this article.",
+    es: "Imagen ilustrativa. Puede no estar directamente relacionada con este artículo.",
+  },
+  "news.article.sources": { ko: "출처", en: "Sources", es: "Fuentes" },
+  "news.article.photoLabel": { ko: "사진:", en: "Photo:", es: "Foto:" },
+  "news.article.revisedAt": { ko: "고친 시각 {time}", en: "Updated {time}", es: "Actualizado {time}" },
+  "newsdesk.photo.choose": { ko: "사진 고르기", en: "Choose photo", es: "Elegir foto" },
+  "newsdesk.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
+  "newsdesk.photo.upload": { ko: "사진 직접 넣기", en: "Upload photo", es: "Subir foto" },
+  "newsdesk.photo.creditLabel": { ko: "사진 출처 (작가 · 사이트)", en: "Photo credit (creator · site)", es: "Crédito de la foto (autor · sitio)" },
+  "newsdesk.photo.creditRequired": { ko: "사진 출처를 적어 주세요.", en: "Please add a photo credit.", es: "Añade el crédito de la foto." },
+  "newsdesk.republish": { ko: "다시 발행", en: "Republish", es: "Volver a publicar" },
   // 추가지시1 결정 K — 편집 방침 화면
   "newsdesk.policy.title": { ko: "TIOZ 편집 방침", en: "TIOZ editorial rules", es: "Normas editoriales de TIOZ" },
   "newsdesk.policy.rule": { ko: "규칙", en: "Rule", es: "Norma" },
