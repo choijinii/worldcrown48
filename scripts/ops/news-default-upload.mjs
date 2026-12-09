@@ -1,0 +1,126 @@
+/**
+ * PRESS-1 PR 3 — 추린 폴더 사진을 Storage `news-default/{분야}/{키워드}/` 로 올리고 사진마다 기록을 적는다 (설계 5-6).
+ *
+ *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더>            # 미리 보기(기본) — 아무것도 올리지 않는다
+ *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더> --apply    # 실제 올림 — **대표 허락 뒤에만**
+ *
+ * 후보 폴더 = `{분야}/{키워드}/` 아래 그림 파일 + `_sources.csv`(file · title · creator · license · license_version ·
+ * source · landing_url · query). 대표 컴퓨터의 `outputs/news-default-candidates`(git 밖).
+ *
+ *   csv 에 있고 파일도 있음      → 올림(원본 + 지면용 사본 `_d/` 긴 변 1600 + 작은 사본 `_t/` 긴 변 600 · 사본은 JPEG)
+ *   csv 에 있는데 파일 없음      → 건너뜀(대표가 버린 그림)
+ *   파일은 있는데 csv 줄 없음    → 올리지 않고 보고
+ *   허락 밖 라이선스 · 목록에 없는 키워드 폴더 · 읽지 못한 그림(너무 작음 포함) → 올리지 않고 보고
+ *   Firestore 에만 있고 지금 폴더에 없는 사진 → 지우지 않고 보고(내리려면 news-default-takedown.mjs)
+ *
+ * 같은 사진은 같은 id(`{분야}_{키워드}_{파일 이름}`)라 다시 돌려도 겹치지 않는다(덮어씀).
+ * 사진은 자르거나 고치지 않는다 — 사본은 크기만 줄인다(functions 의 resizeToJpegs — 먼저 `cd functions && npm run build`).
+ *
+ * 인증: 실서비스는 FIREBASE_ADMIN_SDK_KEY(서비스 계정 JSON 원문 또는 base64 · 기존 ops 스크립트와 같은 이름).
+ *       시험은 FIRESTORE_EMULATOR_HOST + FIREBASE_STORAGE_EMULATOR_HOST(실서비스에 닿지 않는다).
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ALLOWED_KEYWORDS, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
+
+const PROJECT = "worldcrown48";
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..", "..");
+const args = process.argv.slice(2);
+const apply = args.includes("--apply");
+const dirArg = args.indexOf("--dir");
+const DIR = dirArg >= 0 ? args[dirArg + 1] : join(root, "outputs", "news-default-candidates");
+const EMU = !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_STORAGE_EMULATOR_HOST;
+
+if (!existsSync(DIR)) {
+  console.error(`후보 폴더가 없다: ${DIR} — --dir 로 자리를 알려 준다`);
+  process.exit(1);
+}
+
+const coreJs = join(root, "functions", "lib", "core", "entryImageCore.js");
+if (!existsSync(coreJs)) {
+  console.error("functions 가 빌드되지 않았다 — 먼저 `cd functions` 에서 `npm run build` 를 돌린다");
+  process.exit(1);
+}
+const { resizeToJpegs } = createRequire(join(root, "functions", "package.json"))(coreJs);
+
+const subdirs = (d) => readdirSync(d).filter((n) => !n.startsWith(".") && statSync(join(d, n)).isDirectory());
+
+// ── 1. 계획(파일을 읽어 사본까지 만들어 본다 — 읽지 못하는 그림을 미리 안다) ──
+const plans = [];
+for (const category of subdirs(DIR)) {
+  for (const keyword of subdirs(join(DIR, category))) {
+    const folder = join(DIR, category, keyword);
+    const csv = join(folder, "_sources.csv");
+    const rows = existsSync(csv) ? parseCsv(readFileSync(csv, "utf8")) : [];
+    const plan = planFolder({ category, keyword, rows, files: readdirSync(folder), allowedKeywords: ALLOWED_KEYWORDS[category] ?? ["default"] });
+    plan.unreadable = [];
+    const ok = [];
+    for (const u of plan.upload) {
+      const bytes = readFileSync(join(folder, u.file));
+      try {
+        ok.push({ ...u, bytes, copies: await resizeToJpegs(bytes) });
+      } catch (e) {
+        plan.unreadable.push(`${u.file}(${e?.code ?? "error"})`);
+      }
+    }
+    plan.upload = ok;
+    plans.push(plan);
+  }
+}
+console.log(summarize(plans));
+
+// ── 2. 올리기 ──
+if (!apply) {
+  console.log("\n미리 보기만 했다. 실제로 올리려면 대표 허락 뒤 --apply.");
+  process.exit(0);
+}
+
+const admin = createRequire(join(root, "functions", "package.json"))("firebase-admin");
+if (EMU) {
+  admin.initializeApp({ projectId: process.env.GCLOUD_PROJECT ?? "demo-wc48", storageBucket: process.env.NEWS_DEFAULT_BUCKET ?? "demo-wc48.appspot.com" });
+} else {
+  const raw = process.env.FIREBASE_ADMIN_SDK_KEY;
+  if (!raw) {
+    console.error("FIREBASE_ADMIN_SDK_KEY 가 없다 — 멈춘다");
+    process.exit(1);
+  }
+  const sa = JSON.parse(raw.trim().startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8"));
+  if (sa.project_id !== PROJECT) {
+    console.error(`열쇠의 프로젝트가 ${sa.project_id} — 멈춘다`);
+    process.exit(1);
+  }
+  admin.initializeApp({ credential: admin.credential.cert(sa), storageBucket: process.env.NEWS_DEFAULT_BUCKET ?? `${PROJECT}.firebasestorage.app` });
+}
+const bucket = admin.storage().bucket();
+const db = admin.firestore();
+const ORIGIN = EMU ? `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}` : "https://firebasestorage.googleapis.com";
+const publicUrl = (path, v) => `${ORIGIN}/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&v=${v}`;
+const CACHE = "public,max-age=31536000";
+const TYPE = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+let done = 0;
+const keep = new Set();
+for (const plan of plans) {
+  for (const u of plan.upload) {
+    const p = storagePaths(plan.category, plan.keyword, u.file);
+    const v = Date.now();
+    const ext = u.file.split(".").pop().toLowerCase();
+    await Promise.all([
+      bucket.file(p.original).save(u.bytes, { resumable: false, metadata: { contentType: TYPE[ext] ?? "application/octet-stream", cacheControl: CACHE } }),
+      bucket.file(p.display).save(u.copies.full, { resumable: false, metadata: { contentType: "image/jpeg", cacheControl: CACHE } }),
+      bucket.file(p.thumb).save(u.copies.thumb, { resumable: false, metadata: { contentType: "image/jpeg", cacheControl: CACHE } }),
+    ]);
+    const doc = photoDocFrom({ category: plan.category, keyword: plan.keyword, row: u.row, url: publicUrl(p.display, v), thumbUrl: publicUrl(p.thumb, v), originalPath: p.original });
+    await db.doc(`news_default_photos/${doc.photoId}`).set({ ...doc, uploadedAt: admin.firestore.FieldValue.serverTimestamp() });
+    keep.add(photoIdOf(plan.category, plan.keyword, u.file));
+    done += 1;
+    if (done % 20 === 0) console.log(`  … ${done}장`);
+  }
+}
+console.log(`올림: ${done}장`);
+
+const stale = (await db.collection("news_default_photos").get()).docs.map((d) => d.id).filter((id) => !keep.has(id));
+if (stale.length) console.log(`Firestore 에만 있는 사진(지우지 않음 · 내리려면 news-default-takedown.mjs): ${stale.join(", ")}`);
