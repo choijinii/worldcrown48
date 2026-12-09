@@ -31,6 +31,15 @@ const ROWS: [keyof typeof MESSAGES, string, string, string][] = [
   ["newsdesk.policy.remove", "규칙 빼기", "Remove rule", "Quitar norma"],
   ["newsdesk.policy.count", "규칙 {n}/30", "Rules {n}/30", "Normas {n}/30"],
   ["newsdesk.save", "저장", "Save", "Guardar"],
+  // PROOF-FIX-1 — 노랑 단추 둘(ko 는 원장 D-126 그대로) · [다시 발행]이 막힌 이유 줄
+  ["newsdesk.proof.fix", "제안대로 고치기", "Apply suggestion", "Aplicar sugerencia"],
+  ["newsdesk.proof.keep", "그대로 두기", "Keep as is", "Dejar como está"],
+  [
+    "newsdesk.republish.blocked",
+    "처리하지 않은 경고가 남아 있어 다시 발행할 수 없습니다. 위쪽 경고를 모두 처리해 주세요.",
+    "Can't republish yet: some warnings are still open. Resolve every warning above first.",
+    "Aún no se puede volver a publicar: quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
+  ],
   [
     "news.aiReport",
     "✦ AI-Report · WorldCrown48 뉴스데스크가 검수했습니다",

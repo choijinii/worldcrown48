@@ -13,9 +13,36 @@ import {
   type ArticleSource,
   type ArticleStatus,
   type ArticleTemplate,
+  type Lang,
   type LocalizedText,
   type LocalizedBlocks,
 } from "./articleDoc";
+
+/** NEWS-3 결정 Q(D-126) — 노랑(확인 필요) 한 줄. 서버만 쓴다(functions/src/core/newsProofCore.ts ProofItem 과 같은 모양). */
+export interface ArticleProofItem {
+  id: string;
+  lang: Lang;
+  /** "title" · "subhead" · "body.N" */
+  field: string;
+  original: string;
+  suggestion: string;
+  reason: string;
+  state: "open" | "fixed" | "kept";
+}
+
+function toProofItems(v: unknown): ArticleProofItem[] {
+  if (!Array.isArray(v)) return [];
+  const str = (x: unknown): x is string => typeof x === "string";
+  return v.filter((i): i is ArticleProofItem => {
+    const o = (i ?? {}) as Record<string, unknown>;
+    return (
+      typeof i === "object" && i !== null &&
+      str(o.id) && str(o.field) && str(o.original) && str(o.suggestion) &&
+      (o.lang === "ko" || o.lang === "en" || o.lang === "es") &&
+      (o.state === "open" || o.state === "fixed" || o.state === "kept")
+    );
+  }).map((i) => ({ ...i, reason: typeof i.reason === "string" ? i.reason : "" }));
+}
 
 export interface ArticleRecord
   extends Omit<ArticleDoc, "createdAt" | "publishedAt" | "checkWarnings" | "clearedWarnings" | "sources" | "rewriteCount" | "revisedAt"> {
@@ -27,6 +54,10 @@ export interface ArticleRecord
   rewriteCount: number;
   /** PRESS-1 PR 3 — [다시 발행]으로 고친 판이 나간 시각. 없으면 null(줄을 그리지 않는다). */
   revisedAtMs: number | null;
+  /** D-126 노랑 목록(남음 · 고침 · 그대로 둠). 옛 기사에는 없다 → 빈 목록. */
+  proofItems: ArticleProofItem[];
+  /** D-126 — 남은 노랑이 있으면 true(서버만 씀) → 발행 · 다시 발행 불가. */
+  proofBlocked?: boolean;
 }
 
 export function toMs(v: unknown): number | null {
@@ -65,5 +96,7 @@ export function toArticleRecord(
     // PRESS-1 PR 3 — 기사 사진(모양이 틀리면 버린다 · 옛 기사에는 없다) · 고친 시각.
     photo: isValidArticlePhoto(data.photo) ? data.photo : undefined,
     revisedAtMs: toMs(data.revisedAt),
+    proofItems: toProofItems(data.proofItems),
+    proofBlocked: typeof data.proofBlocked === "boolean" ? data.proofBlocked : undefined,
   };
 }
