@@ -18,6 +18,7 @@
  * 하위 항목은 언어마다 다를 수 있어 카탈로그 키(`labelKey`)를 가진다.
  */
 import type { MessageKey } from "@/lib/i18n/messages";
+import { NEWS_SECTIONS, isNewsSection, sectionHref, type NewsSection } from "@/lib/news/newsSection";
 
 /** The Lab 을 팬 메뉴에 보일지. 유저 공개 날 이 한 줄을 true 로 바꾼다(MVP 1.5 · 대표 결정). */
 export const LAB_PUBLIC = false;
@@ -31,11 +32,13 @@ export type NavSubKey =
   | "charts"
   | "hallOfFame"
   | "allArticles"
-  | "rankings"
-  | "newsRecords"
-  | "stars"
-  | "tournaments"
-  | "worldPress"
+  | "newsOpen"
+  | "newsChart"
+  | "newsWeekly"
+  | "newsIssue"
+  | "newsEditorial"
+  | "newsFeature"
+  | "newsWorld"
   | "privacy"
   | "terms"
   | "community"
@@ -71,6 +74,36 @@ export interface AdminNavItem {
 const LAB: NavItem = { key: "lab", label: "The Lab", href: "/admin/lab" };
 
 /** 팬 메뉴 나무(The Lab 제외). 순서가 곧 화면 순서. */
+/** 뉴스 분류 → 서랍 하위 키. */
+const NEWS_SUB_KEY: Readonly<Record<NewsSection, NavSubKey>> = {
+  open: "newsOpen",
+  chart: "newsChart",
+  weekly: "newsWeekly",
+  issue: "newsIssue",
+  editorial: "newsEditorial",
+  feature: "newsFeature",
+  world: "newsWorld",
+};
+
+/**
+ * 서랍의 분류 7줄에 링크를 거는가. NEWS-4 에서는 켜지 않는다 — 분류 목록 페이지가 생겨도(PR 3) 흐린 글자 그대로.
+ * 링크 켜기와 서랍 움직임 고침은 대표가 따로 여는 서랍 고침 세션의 몫(대표 2026-12-09).
+ */
+export const NEWSROOM_SUB_LINKS_LIVE = false;
+
+/**
+ * Newsroom 하위 = 전체 기사(`/news`) + 뉴스 분류 7개(NEWS-4 결정 A — 옛 6개를 바꿈). 글자는 지면 분류 이름.
+ * `linksLive` 가 false 면 분류 7줄은 주소 없는 흐린 줄.
+ */
+export function newsroomSubs(linksLive: boolean): NavSub[] {
+  return [
+    { key: "allArticles", labelKey: "nav.sub.allArticles", href: "/news", inDropdown: true },
+    ...NEWS_SECTIONS.map(
+      (s): NavSub => ({ key: NEWS_SUB_KEY[s], labelKey: `news.section.${s}`, href: linksLive ? sectionHref(s) : null }),
+    ),
+  ];
+}
+
 export const NAV_ITEMS: readonly NavItem[] = [
   // LANDING-1 — 첫 화면(/)은 랜딩 페이지. 대회 목록 피치는 /pitch (대표 확정 2026-12-06).
   { key: "pitch", label: "The Pitch", href: "/pitch" },
@@ -98,14 +131,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: "newsroom",
     label: "Newsroom",
     href: "/news",
-    children: [
-      { key: "allArticles", labelKey: "nav.sub.allArticles", href: "/news", inDropdown: true },
-      { key: "rankings", labelKey: "nav.sub.rankings", href: null },
-      { key: "newsRecords", labelKey: "nav.sub.newsRecords", href: null },
-      { key: "stars", labelKey: "nav.sub.stars", href: null },
-      { key: "tournaments", labelKey: "nav.sub.tournaments", href: null },
-      { key: "worldPress", labelKey: "nav.sub.worldPress", href: null },
-    ],
+    children: newsroomSubs(NEWSROOM_SUB_LINKS_LIVE),
   },
   { key: "locker", label: "Locker Room", href: "/account" },
   {
@@ -197,5 +223,7 @@ export function activeSubKey(pathname: string): NavSubKey | null {
   if (pathname === "/arena") return "arenaHome";
   if (pathname === "/records" || (under(pathname, "/arena") && pathname.endsWith("/ranking"))) return "charts";
   if (pathname === "/news") return "allArticles";
+  const section = /^\/news\/section\/([^/]+)$/.exec(pathname)?.[1];
+  if (isNewsSection(section)) return NEWS_SUB_KEY[section];
   return null;
 }
