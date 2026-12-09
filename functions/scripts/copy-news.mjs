@@ -20,7 +20,8 @@ const dest = join(here, "..", "src", "_news");
 
 mkdirSync(dest, { recursive: true });
 
-for (const file of ["articleDoc.ts", "articleViews.ts"]) {
+// PRESS-1 PR 3 — articlePhoto · articleRevision 은 "./articleDoc" 만 import 한다(같이 복사).
+for (const file of ["articleDoc.ts", "articleViews.ts", "articlePhoto.ts", "articleRevision.ts"]) {
   copyFileSync(join(libNews, file), join(dest, file));
 }
 

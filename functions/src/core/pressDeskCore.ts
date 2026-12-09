@@ -72,6 +72,8 @@ export interface RewriteDeps extends PressDeps {
   getArticle: (slug: string) => Promise<Record<string, unknown> | null>;
   /** 옛 초안 → archived(초안 → 보관 이동 · canTransition 허용). */
   archive: (slug: string) => Promise<void>;
+  /** PRESS-1 PR 3 — 옛 초안의 사진(대표가 고르거나 직접 넣은 것)을 새 초안에 그대로 넘긴다. */
+  copyPhoto: (fromSlug: string, toSlug: string) => Promise<void>;
 }
 
 /** 다시 쓰기 한 번. 판단에서 거절되면 PressDeskError(AI 0). 새 초안이 생겼을 때만 옛 초안을 보관한다. */
@@ -79,7 +81,10 @@ export async function rewritePressDraftCore(slug: string, note: unknown, deps: R
   const article = await deps.getArticle(slug);
   const { category, rewrite } = planRewrite(article ? { slug, ...article } : null, note);
   const r = await generatePressDraft(category, deps, { rewrite });
-  if (r.outcome === "created") await deps.archive(slug);
+  if (r.outcome === "created") {
+    if (r.slug) await deps.copyPhoto(slug, r.slug);
+    await deps.archive(slug);
+  }
   return r;
 }
 

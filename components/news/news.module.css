@@ -130,6 +130,54 @@
   letter-spacing: 0.04em;
 }
 
+/* PRESS-1 PR 3 — 기사 사진 + 표기(오른쪽 끝 · 작은 글씨) · 본문 뒤 출처 줄 */
+.photo {
+  margin: 0 0 26px;
+}
+.photoImg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-border);
+}
+.photoCap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--wc-ink-soft);
+  text-align: right;
+}
+.photoCap a,
+.sourcesList a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sourcesBox {
+  margin-top: 34px;
+  padding-top: 14px;
+  border-top: 1px solid var(--wc-paper-line);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--wc-ink-soft);
+}
+.sourcesHead {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+.sourcesList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
 /* hero */
 .hero {
   margin: 0 0 8px;

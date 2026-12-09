@@ -372,3 +372,78 @@
   flex-wrap: wrap;
   font-size: 12px;
 }
+
+/* PRESS-1 PR 3 — 작은 사진 칸 · 사진 고르기 목록 */
+.photoRow {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.photoThumb {
+  width: 96px;
+  height: 72px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--radius-border);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+}
+.photoSide {
+  flex: 1;
+  min-width: 0;
+}
+.photoSide .actions {
+  margin-top: 8px;
+}
+.photoSide .hint {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.photoCreditRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  max-width: 420px;
+}
+.photoPicker {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 12px;
+}
+.photoPickerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.photoCell {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-border);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+.photoCell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photoCell:hover,
+.photoCellOn {
+  border-color: var(--color-gold);
+}
+.photoCell:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

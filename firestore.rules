@@ -584,8 +584,10 @@ service cloud.firestore {
     }
     function newsServerOnlyKeys() {
       // NEWS-3 결정 Q — 노랑(맞춤법 · 번역 감사) 칸도 서버만 쓴다.
+      // PRESS-1 PR 3 — 기사 사진 · 고친 시각도 서버(콜러블 setPressPhoto · republishArticle · 발행 때 그물)만 쓴다.
       return ['checkWarnings', 'checkedText', 'checkBlocked', 'clearedWarnings',
-              'proofItems', 'proofCheckedText', 'proofKept', 'proofBlocked', 'proofStatus'];
+              'proofItems', 'proofCheckedText', 'proofKept', 'proofBlocked', 'proofStatus',
+              'photo', 'revisedAt'];
     }
     function newsPublishPassed() {
       return resource.data.get('checkBlocked', true) == false
@@ -611,6 +613,16 @@ service cloud.firestore {
 
     // ── news_check_clears (NEWS-2 [경고 풀기] 기록 — 누가 · 언제 · 어떤 경고) ──
     // clearNewsCheckWarnings 콜러블(admin SDK)만 쓴다. 관리자는 기록을 읽을 수 있다.
+    // ── PRESS-1 PR 3 — 고친 판(발행된 기사를 고친 것 · [다시 발행] 전) — 관리자만 읽고, 쓰기는 콜러블(admin SDK)만 ──
+    match /news_revisions/{slug} {
+      allow read: if isNewsAdmin();
+      allow write: if false;
+    }
+    // 추린 폴더 사진 기록(작가 · 라이선스 · 원본 주소) — 콜러블 · 올리기 스크립트만. 브라우저는 읽지도 쓰지도 못한다.
+    match /news_default_photos/{photoId} {
+      allow read, write: if false;
+    }
+
     match /news_check_clears/{id} {
       allow read: if isNewsAdmin();
       allow write: if false;

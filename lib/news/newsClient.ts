@@ -24,12 +24,14 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { getDb, getFunctionsInstance } from "@/lib/firebase";
+import { ref, uploadBytes } from "firebase/storage";
+import { getAuthInstance, getDb, getFunctionsInstance, getStorageInstance } from "@/lib/firebase";
 import {
   canTransition,
   buildSlug,
   emptyLocalizedText,
   emptyLocalizedBlocks,
+  type ArticlePhoto,
   type ArticleStatus,
   type ArticleTemplate,
   type Lang,
@@ -149,6 +151,58 @@ export interface PressUsage {
 export async function getPressUsage(): Promise<PressUsage> {
   const c = httpsCallable<Record<string, never>, PressUsage>(getFunctionsInstance(), "getPressUsage");
   return (await c({})).data;
+}
+
+// ── PRESS-1 PR 3 — 기사 사진 · 고친 판(판단과 저장은 서버 콜러블 · 화면은 부르기만 한다) ──────────────
+export interface PhotoView {
+  photo: ArticlePhoto | null;
+  /** 지금 사진의 폴더에 다른 사진이 있는가([사진 바꾸기]를 끈다). */
+  canChange: boolean;
+  /** 아직 지면에 나가지 않은 고친 판이 있는가([다시 발행]을 켠다). */
+  pending: boolean;
+}
+export interface PickerPhoto {
+  photoId: string;
+  keyword: string;
+  thumbUrl: string;
+  author: string;
+  licenseName: string;
+}
+type PhotoReq = { slug: string; action: "ensure" | "next" | "pick" | "upload"; photoId?: string; uploadPath?: string; credit?: string };
+
+/** ensure(초안을 열 때) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기]). 발행된 기사는 고친 판에 적힌다. */
+export async function setPressPhoto(slug: string, action: PhotoReq["action"], extra: Omit<PhotoReq, "slug" | "action"> = {}): Promise<PhotoView> {
+  const c = httpsCallable<PhotoReq, PhotoView>(getFunctionsInstance(), "setPressPhoto");
+  return (await c({ slug, action, ...extra })).data;
+}
+
+/** [사진 고르기] 목록 — 그 기사 분야의 폴더 사진(기사 키워드 폴더가 맨 앞). */
+export async function listPressPhotos(slug: string): Promise<{ photos: PickerPhoto[]; currentPhotoId: string | null }> {
+  const c = httpsCallable<{ slug: string }, { photos: PickerPhoto[]; currentPhotoId: string | null }>(getFunctionsInstance(), "listPressPhotos");
+  return (await c({ slug })).data;
+}
+
+/** 편집기가 열 때 — 지금 보일 사진(고친 판 우선)과 고친 판이 있는지. */
+export async function getArticleRevision(slug: string): Promise<PhotoView> {
+  const c = httpsCallable<{ slug: string }, PhotoView>(getFunctionsInstance(), "getArticleRevision");
+  return (await c({ slug })).data;
+}
+
+export type RepublishOutcome = "republished" | "nothing" | "blocked";
+/** [다시 발행] — 빨강 0 · 노랑 처리 끝이면 고친 판이 지면으로 나간다. */
+export async function republishArticle(slug: string): Promise<{ outcome: RepublishOutcome; revisedAtMs?: number }> {
+  const c = httpsCallable<{ slug: string }, { outcome: RepublishOutcome; revisedAtMs?: number }>(getFunctionsInstance(), "republishArticle");
+  return (await c({ slug })).data;
+}
+
+/** [사진 직접 넣기] — 고른 파일을 임시 자리(`news-photos/uploads/{uid}/`)에 올리고 그 자리를 돌려준다. 복사본은 서버가 만든다. */
+export async function uploadPressPhotoTemp(file: File): Promise<string> {
+  const uid = getAuthInstance().currentUser?.uid;
+  if (!uid) throw new Error("not signed in");
+  const safe = file.name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-60) || "photo";
+  const path = `news-photos/uploads/${uid}/${Date.now()}-${safe}`;
+  await uploadBytes(ref(getStorageInstance(), path), file, { contentType: file.type || "image/jpeg" });
+  return path;
 }
 
 /** [경고 풀기] — 재검사 중이면 failed-precondition details.code "check-pending". */

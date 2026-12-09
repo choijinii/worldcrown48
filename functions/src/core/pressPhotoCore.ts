@@ -1,0 +1,264 @@
+/**
+ * pressPhotoCore — 외신 기사 사진의 서버 판단 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). Firestore · Storage 는 주입식 deps.
+ *
+ *   setPressPhotoCore    ensure(초안을 열 때 미리 고름) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
+ *   listPressPhotosCore  [사진 고르기] 목록
+ *   getRevisionCore      편집기가 열 때 — 지금 보일 사진(고친 판 우선)
+ *   republishCore        [다시 발행] — 고친 판을 지면으로
+ *   fillOnPublishCore    발행 때 그물 — 사진 없이 발행된 외신 기사에 채움
+ *
+ * 쓰는 곳: 발행된 기사 → 고친 판(`news_revisions/{slug}`) · 초안 · 보관 → 기사 문서. 지면은 [다시 발행] 전까지 옛 판 그대로.
+ * 직접 넣은 사진 파일 지우기: 지면이 쓰는 파일은 [다시 발행]으로 밀려난 뒤에만, 지면이 쓰지 않는 파일(초안 · 고친 판에만 있던 것)은 바로.
+ */
+import { isValidArticleCategory, normalizePhotoKeyword, type ArticlePhoto } from "../_news/articleDoc";
+import {
+  canChangePhoto,
+  nextPhotoInFolder,
+  orderPhotosForPicker,
+  pickDefaultPhoto,
+  toArticlePhoto,
+  uploadedArticlePhoto,
+  validateCredit,
+  type DefaultPhotoDoc,
+} from "../_news/articlePhoto";
+import type { RepublishPlan } from "../_news/articleRevision";
+
+export type PressPhotoErrorCode = "not-found" | "not-press" | "bad-request" | "photo-credit-required" | "bad-upload" | "not-published";
+
+export class PressPhotoError extends Error {
+  constructor(readonly code: PressPhotoErrorCode) {
+    super(code);
+    this.name = "PressPhotoError";
+  }
+}
+
+export interface PressPhotoDeps {
+  getArticle(slug: string): Promise<Record<string, unknown> | null>;
+  getRevision(slug: string): Promise<Record<string, unknown> | null>;
+  /** 그 분야의 폴더 사진 전부(`news_default_photos`). */
+  listPhotos(category: string): Promise<DefaultPhotoDoc[]>;
+  /** 같은 분야에서 가장 최근에 발행된 외신 기사의 사진 주소(자기 자신 제외). */
+  lastPublishedPhotoUrl(category: string, exceptSlug: string): Promise<string | null>;
+  setArticlePhoto(slug: string, photo: ArticlePhoto | null): Promise<void>;
+  setRevisionPhoto(slug: string, photo: ArticlePhoto | null): Promise<void>;
+  /** 임시 파일 → `news-photos/articles/{slug}/` 사본 둘 · 임시 파일 삭제. 그림이 아니거나 너무 크면 PressPhotoError("bad-upload"). */
+  importUpload(uid: string, slug: string, uploadPath: string): Promise<{ url: string; thumbUrl: string; storagePath: string }>;
+  deleteUploadFiles(storagePath: string): Promise<void>;
+  deleteRevision(slug: string): Promise<void>;
+  /** 직접 넣은 사진 파일 둘을 다른 기사 자리(`news-photos/articles/{toSlug}/`)로 복사한다. */
+  copyUploadFiles(storagePath: string, toSlug: string): Promise<{ url: string; thumbUrl: string; storagePath: string }>;
+  /** 그 기사 자리(`news-photos/articles/{slug}/`)의 파일 전부를 지운다. */
+  deleteArticleFiles(slug: string): Promise<void>;
+  /** 한 번의 트랜잭션으로 republishPlan 을 다시 계산해 적용한다. */
+  applyRepublish(slug: string): Promise<{ plan: RepublishPlan; revisedAtMs?: number }>;
+  rand?: () => number;
+}
+
+export type PhotoAction = "ensure" | "next" | "pick" | "upload";
+
+export interface PhotoView {
+  photo: ArticlePhoto | null;
+  /** 지금 사진의 폴더에 다른 사진이 있는가([사진 바꾸기]를 끄는 데 쓴다). */
+  canChange: boolean;
+  /** 아직 지면에 나가지 않은 고친 판이 있는가. */
+  pending: boolean;
+}
+
+export const uploadTempPrefix = (uid: string): string => `news-photos/uploads/${uid}/`;
+
+function parseSlug(v: unknown): string {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s || s.includes("/")) throw new PressPhotoError("bad-request");
+  return s;
+}
+
+const own = (o: object | null, k: string): boolean => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+interface Ctx {
+  slug: string;
+  article: Record<string, unknown>;
+  category: string;
+  keyword: string;
+  published: boolean;
+  /** 지금 보일 사진 — 발행된 기사는 고친 판에 photo 칸이 있으면 그것. */
+  current: ArticlePhoto | null;
+  /** current 가 고친 판에서 온 것인가(= 지면은 그 파일을 쓰지 않는다). */
+  fromRevision: boolean;
+  pending: boolean;
+  /** 발행 전 상태인데 남아 있는 옛 고친 판(발행 → 내리기 뒤) — 사진을 바꿀 때 지운다. */
+  staleRevision: Record<string, unknown> | null;
+}
+
+function isPress(a: Record<string, unknown>): boolean {
+  return a.origin === "cron_press" && isValidArticleCategory(a.category);
+}
+
+async function load(slugIn: unknown, deps: PressPhotoDeps): Promise<Ctx> {
+  const slug = parseSlug(slugIn);
+  const article = await deps.getArticle(slug);
+  if (!article) throw new PressPhotoError("not-found");
+  if (!isPress(article)) throw new PressPhotoError("not-press");
+  const category = article.category as string;
+  const published = article.status === "published";
+  const stored = await deps.getRevision(slug);
+  const revision = published ? stored : null;
+  const fromRevision = own(revision, "photo");
+  const current = ((fromRevision ? revision!.photo : article.photo) as ArticlePhoto | null | undefined) ?? null;
+  return {
+    slug,
+    article,
+    category,
+    keyword: normalizePhotoKeyword(category, article.photoKeyword),
+    published,
+    current,
+    fromRevision,
+    pending: fromRevision,
+    staleRevision: published ? null : stored,
+  };
+}
+
+function view(c: Ctx, photo: ArticlePhoto | null, photos: readonly DefaultPhotoDoc[], pending: boolean): PhotoView {
+  return { photo, canChange: canChangePhoto({ current: photo, category: c.category, keyword: c.keyword, photos }), pending };
+}
+
+/** 사진을 바꿔 적는다 — 발행된 기사는 고친 판에, 그 밖은 기사 문서에. 밀려난 파일은 지면이 쓰지 않을 때만 바로 지운다. */
+async function write(c: Ctx, photo: ArticlePhoto, deps: PressPhotoDeps): Promise<void> {
+  if (c.published) await deps.setRevisionPhoto(c.slug, photo);
+  else await deps.setArticlePhoto(c.slug, photo);
+  const old = c.current;
+  const unused = !c.published || c.fromRevision;
+  if (old && old.kind === "upload" && old.storagePath && old.storagePath !== photo.storagePath && unused) {
+    await deps.deleteUploadFiles(old.storagePath);
+  }
+  // 발행 → 내리기 뒤에 남은 옛 고친 판은 여기서 끝낸다 — 두면 다시 발행했을 때 지금 고른 사진을 덮는다.
+  if (c.staleRevision) {
+    await deps.deleteRevision(c.slug);
+    const stale = c.staleRevision.photo as ArticlePhoto | null | undefined;
+    if (stale && stale.kind === "upload" && stale.storagePath && stale.storagePath !== photo.storagePath && stale.storagePath !== old?.storagePath) {
+      await deps.deleteUploadFiles(stale.storagePath);
+    }
+  }
+}
+
+/**
+ * [다시 쓰기] — 옛 초안의 사진을 새 초안에 넘긴다(없으면 아무것도 안 함).
+ * 직접 넣은 사진은 파일을 새 기사 자리로 복사해 넘긴다 — 두 기사가 한 파일을 같이 쓰면 한쪽에서 바꿀 때 다른 쪽 그림이 깨진다.
+ */
+export async function carryPhotoCore(fromSlug: string, toSlug: string, deps: PressPhotoDeps): Promise<void> {
+  const photo = ((await deps.getArticle(fromSlug))?.photo ?? null) as ArticlePhoto | null;
+  if (!photo) return;
+  if (photo.kind === "upload" && photo.storagePath) {
+    const copy = await deps.copyUploadFiles(photo.storagePath, toSlug);
+    await deps.setArticlePhoto(toSlug, { ...photo, ...copy });
+    return;
+  }
+  await deps.setArticlePhoto(toSlug, photo);
+}
+
+/** 기사가 지워지면 — 고친 판과 그 기사 자리의 직접 넣은 사진 파일도 지운다(주소가 계속 열려 있지 않게). */
+export async function cleanupDeletedArticleCore(slug: string, deps: PressPhotoDeps): Promise<void> {
+  await deps.deleteRevision(slug);
+  await deps.deleteArticleFiles(slug);
+}
+
+export async function setPressPhotoCore(
+  uid: string,
+  req: { slug: unknown; action: unknown; photoId?: unknown; uploadPath?: unknown; credit?: unknown },
+  deps: PressPhotoDeps,
+): Promise<PhotoView> {
+  const slug = parseSlug(req.slug);
+  const action = req.action;
+  if (action !== "ensure" && action !== "next" && action !== "pick" && action !== "upload") throw new PressPhotoError("bad-request");
+  const c = await load(slug, deps);
+
+  if (action === "upload") {
+    // 출처 검사가 먼저다 — 출처 없는 사진은 파일을 읽지도 않는다(대표 2026-12-07).
+    const credit = validateCredit(req.credit);
+    if (!credit) throw new PressPhotoError("photo-credit-required");
+    const path = typeof req.uploadPath === "string" ? req.uploadPath : "";
+    const prefix = uploadTempPrefix(uid);
+    if (!path.startsWith(prefix) || path.length === prefix.length || path.includes("..") || path.slice(prefix.length).includes("/")) {
+      throw new PressPhotoError("bad-upload");
+    }
+    const saved = await deps.importUpload(uid, slug, path);
+    const photo = uploadedArticlePhoto({ ...saved, credit });
+    await write(c, photo, deps);
+    return view(c, photo, await deps.listPhotos(c.category), c.published);
+  }
+
+  const photos = await deps.listPhotos(c.category);
+
+  if (action === "ensure") {
+    if (c.current || c.article.status !== "draft") return view(c, c.current, photos, c.pending);
+    const avoidUrl = await deps.lastPublishedPhotoUrl(c.category, slug);
+    const picked = pickDefaultPhoto({ category: c.category, keyword: c.keyword, photos, avoidUrl, rand: deps.rand });
+    if (!picked) return view(c, null, photos, false);
+    const photo = toArticlePhoto(picked);
+    await deps.setArticlePhoto(slug, photo);
+    return view(c, photo, photos, false);
+  }
+
+  let picked: DefaultPhotoDoc | null;
+  if (action === "pick") {
+    picked = photos.find((p) => p.photoId === req.photoId && p.category === c.category) ?? null;
+    if (!picked) throw new PressPhotoError("bad-request");
+  } else {
+    picked = nextPhotoInFolder({ current: c.current, category: c.category, keyword: c.keyword, photos });
+    if (!picked) return view(c, c.current, photos, c.pending);
+  }
+  const photo = toArticlePhoto(picked);
+  await write(c, photo, deps);
+  return view(c, photo, photos, c.published);
+}
+
+export async function listPressPhotosCore(
+  slug: unknown,
+  deps: PressPhotoDeps,
+): Promise<{ photos: { photoId: string; keyword: string; thumbUrl: string; author: string; licenseName: string }[]; currentPhotoId: string | null }> {
+  const c = await load(slug, deps);
+  const photos = orderPhotosForPicker(c.category, c.keyword, await deps.listPhotos(c.category));
+  return {
+    photos: photos.map((p) => ({ photoId: p.photoId, keyword: p.keyword, thumbUrl: p.thumbUrl, author: p.author, licenseName: p.licenseName })),
+    currentPhotoId: c.current?.photoId ?? null,
+  };
+}
+
+export async function getRevisionCore(slug: unknown, deps: PressPhotoDeps): Promise<PhotoView> {
+  const c = await load(slug, deps);
+  return view(c, c.current, await deps.listPhotos(c.category), c.pending);
+}
+
+export async function republishCore(
+  slugIn: unknown,
+  deps: PressPhotoDeps,
+): Promise<{ outcome: "republished" | "nothing" | "blocked"; revisedAtMs?: number }> {
+  const slug = parseSlug(slugIn);
+  const { plan, revisedAtMs } = await deps.applyRepublish(slug);
+  if (plan.outcome === "not-published") throw new PressPhotoError("not-published");
+  if (plan.outcome !== "republish") return { outcome: plan.outcome };
+  // 지면이 새 판으로 바뀐 뒤에만 옛 파일을 지운다.
+  if (plan.replacedPhoto?.storagePath) await deps.deleteUploadFiles(plan.replacedPhoto.storagePath);
+  return { outcome: "republished", revisedAtMs };
+}
+
+/** 발행 때 그물 — 상태가 published 로 바뀌는 순간 · 외신 · 사진 없음일 때만 기사 문서에 바로 채운다(처음 발행이라 고친 판이 아니다). */
+export async function fillOnPublishCore(
+  slug: string,
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown> | null,
+  deps: PressPhotoDeps,
+): Promise<boolean> {
+  if (!after || after.status !== "published" || before?.status === "published") return false;
+  if (!isPress(after) || after.photo) return false;
+  const category = after.category as string;
+  const picked = pickDefaultPhoto({
+    category,
+    keyword: normalizePhotoKeyword(category, after.photoKeyword),
+    photos: await deps.listPhotos(category),
+    avoidUrl: await deps.lastPublishedPhotoUrl(category, slug),
+    rand: deps.rand,
+  });
+  if (!picked) return false;
+  await deps.setArticlePhoto(slug, toArticlePhoto(picked));
+  return true;
+}

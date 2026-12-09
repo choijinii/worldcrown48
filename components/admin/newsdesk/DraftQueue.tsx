@@ -13,7 +13,7 @@ import type { MessageKey } from "@/lib/i18n/messages";
 import { showToast } from "@/lib/toast";
 import { discardDraft, type ArticleRecord } from "@/lib/news/newsClient";
 import { firstFilledLang } from "@/lib/news/renderArticle";
-import { QUEUE_FILTERS, errorToastText, filterQueue, formatQueueStamp, openWarnings, type QueueFilter } from "@/lib/news/deskState";
+import { QUEUE_FILTERS, errorToastText, filterQueue, formatQueueStamp, openWarnings, queueSectionLabelKey, type QueueFilter } from "@/lib/news/deskState";
 import styles from "./newsdesk.module.css";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -58,7 +58,7 @@ export function DraftQueue({
             onClick={() => setFilter(f)}
             data-testid={`queue-filter-${f}`}
           >
-            {t(`newsdesk.filter.${f}` as MessageKey)}
+            {t((f === "all" ? "newsdesk.filter.all" : `newsdesk.section.${f}`) as MessageKey)}
           </button>
         ))}
       </div>
@@ -68,6 +68,7 @@ export function DraftQueue({
         shown.map((a) => {
           const lang = firstFilledLang(a.title) ?? "ko";
           const warnings = openWarnings(a);
+          const sectionLabel = queueSectionLabelKey(a);
           return (
             <div key={a.slug} className={styles.queueRow} data-testid="draft-queue-row" data-slug={a.slug}>
               <button
@@ -79,7 +80,7 @@ export function DraftQueue({
                 <div className={styles.queueTitle}>{a.title[lang] || "(제목 없음)"}</div>
                 <div className={styles.queueMeta}>
                   <span className={`${styles.badge} ${STATUS_BADGE[a.status] ?? ""}`}>{a.status}</span>
-                  <span>{a.template}</span>
+                  <span data-testid="queue-section">{sectionLabel ? t(sectionLabel) : a.template}</span>
                   <span>{a.origin}</span>
                   <span data-testid="queue-stamp">{formatQueueStamp(a.createdAtMs)}</span>
                 </div>

@@ -514,11 +514,6 @@ export const MESSAGES = {
   "nav.sub.charts": { ko: "Charts", en: "Charts", es: "Charts" },
   "nav.sub.hallOfFame": { ko: "Hall of Fame", en: "Hall of Fame", es: "Hall of Fame" },
   "nav.sub.allArticles": { ko: "전체 기사", en: "All Articles", es: "Todos los artículos" },
-  "nav.sub.rankings": { ko: "랭킹", en: "Rankings", es: "Clasificaciones" },
-  "nav.sub.newsRecords": { ko: "기록", en: "Records", es: "Récords" },
-  "nav.sub.stars": { ko: "스타", en: "Stars", es: "Estrellas" },
-  "nav.sub.tournaments": { ko: "토너먼트", en: "Tournaments", es: "Torneos" },
-  "nav.sub.worldPress": { ko: "외신", en: "World Press", es: "Prensa internacional" },
   "nav.sub.privacy": { ko: "개인정보처리방침", en: "Privacy", es: "Privacidad" },
   // YT-FIX-1 PR A-1 — 모든 화면의 공용 바닥 띠(구글 정책 III.A.2a: 늘 눈에 띄고 언제든 닿게).
   // 개인정보처리방침 문구 = 정책 문서 제목 그대로(content/*/privacy.md title). 이용약관은 nav.sub.terms.
@@ -2050,6 +2045,22 @@ export const MESSAGES = {
   "newsdesk.clearWarning": { ko: "경고 풀기", en: "Clear warning", es: "Quitar aviso" },
   // 추가지시1 결정 K — 승인 자리 표시 {걸린 말} · {term} · {término} 은 코드에서 {term} 하나로 넣는다(보이는 글은 같음)
   "newsdesk.warning": { ko: "확인 필요: {term}", en: "Check: {term}", es: "Revisar: {term}" },
+  // NEWS-4 PR 1 — 뉴스 분류 7개(결정 A · B · 대표 승인 2026-12-09 11:48 KST). 지면(뉴스룸 · 기사 · 분류 목록 · 서랍) 이름.
+  "news.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
+  "news.section.chart": { ko: "차트", en: "Chart", es: "Chart" },
+  "news.section.weekly": { ko: "주간 차트", en: "Weekly Chart", es: "Chart semanal" },
+  "news.section.issue": { ko: "이슈", en: "Issue", es: "Actualidad" },
+  "news.section.editorial": { ko: "사설", en: "Editorial", es: "Editorial" },
+  "news.section.feature": { ko: "기획", en: "Feature", es: "Reportaje" },
+  "news.section.world": { ko: "외신", en: "World Press", es: "Prensa internacional" },
+  // 뉴스데스크 초안 대기함 — 같은 분류를 긴 이름으로(ko 만 다름: 차트 · 이슈). 지면에는 쓰지 않는다.
+  "newsdesk.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
+  "newsdesk.section.chart": { ko: "마감과 최종 차트", en: "Chart", es: "Chart" },
+  "newsdesk.section.weekly": { ko: "주간 차트", en: "Weekly Chart", es: "Chart semanal" },
+  "newsdesk.section.issue": { ko: "이슈 (장기 1위 · 독주)", en: "Issue", es: "Actualidad" },
+  "newsdesk.section.editorial": { ko: "사설", en: "Editorial", es: "Editorial" },
+  "newsdesk.section.feature": { ko: "기획", en: "Feature", es: "Reportaje" },
+  "newsdesk.section.world": { ko: "외신", en: "World Press", es: "Prensa internacional" },
   "newsdesk.filter.all": { ko: "전체", en: "All", es: "Todo" },
   "newsdesk.filter.press": { ko: "외신", en: "World press", es: "Prensa internacional" },
   "newsdesk.filter.open": { ko: "개막", en: "Opening", es: "Apertura" },
@@ -2074,6 +2085,22 @@ export const MESSAGES = {
     es: "TIO ha pausado los borradores: se alcanzó el límite de este mes.",
   },
   "newsdesk.sources.title": { ko: "TIO가 읽은 출처", en: "Sources TIO read", es: "Fuentes que leyó TIO" },
+  // PRESS-1 PR 3 — 기사 사진 · 고친 판(대표 승인: 지면 3줄 2026-11-23 · 11-26 / 사진 칸 5줄 2026-12-07 / 다시 발행 · 고친 시각 2026-12-09).
+  // "사진: {작가} · {라이선스}" 는 작가 · 라이선스가 링크라 화면이 조각을 따로 그린다 — 여기에는 머리 글자만.
+  "news.article.photoNote": {
+    ko: "이해를 돕기 위한 이미지이며, 기사와 직접 관련이 없을 수 있습니다.",
+    en: "Illustrative image. It may not be directly related to this article.",
+    es: "Imagen ilustrativa. Puede no estar directamente relacionada con este artículo.",
+  },
+  "news.article.sources": { ko: "출처", en: "Sources", es: "Fuentes" },
+  "news.article.photoLabel": { ko: "사진:", en: "Photo:", es: "Foto:" },
+  "news.article.revisedAt": { ko: "고친 시각 {time}", en: "Updated {time}", es: "Actualizado {time}" },
+  "newsdesk.photo.choose": { ko: "사진 고르기", en: "Choose photo", es: "Elegir foto" },
+  "newsdesk.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
+  "newsdesk.photo.upload": { ko: "사진 직접 넣기", en: "Upload photo", es: "Subir foto" },
+  "newsdesk.photo.creditLabel": { ko: "사진 출처 (작가 · 사이트)", en: "Photo credit (creator · site)", es: "Crédito de la foto (autor · sitio)" },
+  "newsdesk.photo.creditRequired": { ko: "사진 출처를 적어 주세요.", en: "Please add a photo credit.", es: "Añade el crédito de la foto." },
+  "newsdesk.republish": { ko: "다시 발행", en: "Republish", es: "Volver a publicar" },
   // 추가지시1 결정 K — 편집 방침 화면
   "newsdesk.policy.title": { ko: "TIOZ 편집 방침", en: "TIOZ editorial rules", es: "Normas editoriales de TIOZ" },
   "newsdesk.policy.rule": { ko: "규칙", en: "Rule", es: "Norma" },
