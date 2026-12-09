@@ -2091,8 +2091,8 @@ export const MESSAGES = {
   "newsdesk.proof.keep": { ko: "그대로 두기", en: "Keep as is", es: "Dejar como está" },
   "newsdesk.republish.blocked": {
     ko: "처리하지 않은 경고가 남아 있어 다시 발행할 수 없습니다. 위쪽 경고를 모두 처리해 주세요.",
-    en: "Can't republish yet: some warnings are still open. Resolve every warning above first.",
-    es: "Aún no se puede volver a publicar: quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
+    en: "Can't republish. Some warnings are still open. Resolve every warning above first.",
+    es: "No se puede volver a publicar. Quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
   },
   // 추가지시1 결정 K — 편집 방침 화면
   "newsdesk.policy.title": { ko: "TIOZ 편집 방침", en: "TIOZ editorial rules", es: "Normas editoriales de TIOZ" },

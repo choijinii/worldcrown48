@@ -22,8 +22,8 @@ mkdirSync(SHOTS, { recursive: true });
 const LANGS = ["ko", "en", "es"] as const;
 const COPY = {
   ko: { fix: "제안대로 고치기", keep: "그대로 두기", blocked: "처리하지 않은 경고가 남아 있어 다시 발행할 수 없습니다. 위쪽 경고를 모두 처리해 주세요." },
-  en: { fix: "Apply suggestion", keep: "Keep as is", blocked: "Can't republish yet: some warnings are still open. Resolve every warning above first." },
-  es: { fix: "Aplicar sugerencia", keep: "Dejar como está", blocked: "Aún no se puede volver a publicar: quedan avisos sin resolver. Resuelve primero todos los avisos de arriba." },
+  en: { fix: "Apply suggestion", keep: "Keep as is", blocked: "Can't republish. Some warnings are still open. Resolve every warning above first." },
+  es: { fix: "Aplicar sugerencia", keep: "Dejar como está", blocked: "No se puede volver a publicar. Quedan avisos sin resolver. Resuelve primero todos los avisos de arriba." },
 } as const;
 
 const news = (slug: string) => db().collection("news").doc(slug);

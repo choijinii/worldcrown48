@@ -37,8 +37,8 @@ const ROWS: [keyof typeof MESSAGES, string, string, string][] = [
   [
     "newsdesk.republish.blocked",
     "처리하지 않은 경고가 남아 있어 다시 발행할 수 없습니다. 위쪽 경고를 모두 처리해 주세요.",
-    "Can't republish yet: some warnings are still open. Resolve every warning above first.",
-    "Aún no se puede volver a publicar: quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
+    "Can't republish. Some warnings are still open. Resolve every warning above first.",
+    "No se puede volver a publicar. Quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
   ],
   [
     "news.aiReport",
