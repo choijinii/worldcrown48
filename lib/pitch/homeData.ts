@@ -21,6 +21,7 @@ import type { ArticleViews } from "@/lib/news/articleViews";
 import type { LocalizedBlocks, LocalizedText } from "@/lib/news/articleDoc";
 import type { NamedLike } from "@/lib/contestantName";
 import { isPressArticle } from "@/lib/news/articleCrumb";
+import { sectionOf } from "@/lib/news/newsSection";
 import { promoAssetUrl, type HeroPromo, type HomeArticle, type HomeChartCache } from "./home";
 
 const ARTICLE_LIMIT = 60;
@@ -42,6 +43,12 @@ function heroThumb(body: unknown): string | null {
     const hero = b[l]?.find((x) => x.type === "hero");
     if (hero && hero.type === "hero" && hero.imageUrl) return hero.imageUrl;
   }
+  return null;
+}
+
+function photoThumb(v: unknown): string | null {
+  const p = (v ?? null) as { url?: unknown; thumbUrl?: unknown } | null;
+  for (const u of [p?.thumbUrl, p?.url]) if (typeof u === "string" && u) return u;
   return null;
 }
 
@@ -79,6 +86,12 @@ async function readArticles(db: Firestore): Promise<HomeArticle[]> {
       // PRESS-1 PR 2a — 외신 기사 표지(홈 거름 · LATEST · HOT 빼기).
       category: typeof x.category === "string" && x.category ? x.category : null,
       isPress: isPressArticle({ origin: typeof x.origin === "string" ? x.origin : null }),
+      // NEWS-4 — 뉴스룸 홈: 분류(계산 하나 · D-134)와 기사 사진.
+      section: sectionOf({
+        template: typeof x.template === "string" ? x.template : null,
+        origin: typeof x.origin === "string" ? x.origin : null,
+      }),
+      photoThumb: photoThumb(x.photo),
     };
   });
 }

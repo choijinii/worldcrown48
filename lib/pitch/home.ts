@@ -18,6 +18,7 @@ import type { DeployEnv } from "@/lib/deployEnv";
 import { splitChartTournaments, type ChartTournament } from "@/lib/records/chartList";
 import { arenaHomeHref, categoryFromParam, categoryParam, filterByCategory, paginate } from "@/lib/arenaHome/arenaHome";
 import { sortTrending, type ArticleViews } from "@/lib/news/articleViews";
+import type { NewsSection } from "@/lib/news/newsSection";
 import { MIN_RUNS_FOR_CHART } from "@/lib/ranking/rankState";
 import type { LocalizedText } from "@/lib/news/articleDoc";
 import { sameCategory } from "@/lib/news/articleCrumb";
@@ -172,6 +173,10 @@ export interface HomeArticle {
   category?: string | null;
   /** PRESS-1 — 외신 기사(origin `cron_press`). LATEST · HOT 에서 뺀다(결정 D). */
   isPress?: boolean;
+  /** NEWS-4 — 뉴스 분류(`sectionOf` 계산 값 · D-134). 뉴스룸 홈이 쓴다. */
+  section?: NewsSection | null;
+  /** NEWS-4 — 기사 사진(작은 사본 먼저 · PRESS-1 PR 3). 뉴스룸 홈 카드가 본문 그림이 없을 때 쓴다. */
+  photoThumb?: string | null;
 }
 
 /** 탭 거름 — 연결된 대회의 카테고리, 또는 기사 분야 칸(대소문자 무시). 탭이 없으면 전부. */
