@@ -1,0 +1,196 @@
+/**
+ * articlePhoto — 기사 사진의 공용 판단 (PRESS-1 PR 3 · 설계 5-1 · 5-2 · 5-4).
+ *
+ * 화면 · 서버(functions `_news/` 복사본) · 시험이 같은 파일을 읽는다 — import 는 "./articleDoc" 만(copy-news.mjs 가 그대로 복사).
+ *
+ *   폴더 사진   대표가 추린 사진 폴더(`news-default/{분야}/{키워드}/`)의 한 장 = Firestore `news_default_photos` 문서 하나.
+ *               모두 "기본 그림"이다 → 지면에 안내 글 + "사진: {작가} · {라이선스}".
+ *   직접 넣은 사진  대표가 올린 파일의 우리 Storage 복사본. 출처 한 줄이 꼭 있다 → 지면에 "사진: {출처}" 만.
+ *
+ * 채우기 순서 = 키워드 폴더 → 같은 분야 default 폴더 → 없으면 사진 없는 기사(대표 2026-12-08 — 로고 단계 없음).
+ */
+import { pressKeywordsFor, type ArticlePhoto } from "./articleDoc";
+
+/** `news_default_photos/{photoId}` 한 장. */
+export interface DefaultPhotoDoc {
+  photoId: string;
+  category: string;
+  keyword: string;
+  file: string;
+  /** 지면용(긴 변 1600 이하 사본). */
+  url: string;
+  /** 목록 · 홈 카드용(긴 변 600 이하 사본). */
+  thumbUrl: string;
+  originalPath: string;
+  author: string;
+  license: string;
+  licenseVersion: string;
+  licenseName: string;
+  licenseUrl: string;
+  sourcePageUrl: string;
+  title: string;
+  source: string;
+}
+
+/** 직접 넣은 사진의 출처 한 줄 상한. */
+export const PHOTO_CREDIT_MAX = 200;
+
+const CC = "https://creativecommons.org";
+
+/** csv 의 license 코드 + 판 번호 → 표기 이름 · 주소. 상업 이용이 허락된 넷(by · by-sa · cc0 · pdm) 밖은 null. */
+export function licenseDisplay(license: string, version: string): { name: string; url: string; needsAuthor: boolean } | null {
+  const v = String(version ?? "").trim();
+  switch (String(license ?? "").trim().toLowerCase()) {
+    case "by":
+      return { name: `CC BY ${v}`.trim(), url: `${CC}/licenses/by/${v}/`, needsAuthor: true };
+    case "by-sa":
+      return { name: `CC BY-SA ${v}`.trim(), url: `${CC}/licenses/by-sa/${v}/`, needsAuthor: true };
+    case "cc0":
+      return { name: "CC0", url: `${CC}/publicdomain/zero/1.0/`, needsAuthor: false };
+    case "pdm":
+      return { name: "Public Domain", url: `${CC}/publicdomain/mark/1.0/`, needsAuthor: false };
+    default:
+      return null;
+  }
+}
+
+/** 다시 올려도 같은 id — `{분야}_{키워드}_{확장자 뺀 파일 이름}`. */
+export function defaultPhotoId(category: string, keyword: string, file: string): string {
+  return `${category}_${keyword}_${file.replace(/\.[^.]+$/, "")}`;
+}
+
+const byId = (a: DefaultPhotoDoc, b: DefaultPhotoDoc) => (a.photoId < b.photoId ? -1 : a.photoId > b.photoId ? 1 : 0);
+
+function folder(photos: readonly DefaultPhotoDoc[], category: string, keyword: string): DefaultPhotoDoc[] {
+  return photos.filter((p) => p.category === category && p.keyword === keyword).sort(byId);
+}
+
+/** 키워드 폴더 → 비었으면 같은 분야 default 폴더. */
+function folderOrDefault(photos: readonly DefaultPhotoDoc[], category: string, keyword: string): DefaultPhotoDoc[] {
+  const own = folder(photos, category, keyword);
+  return own.length > 0 ? own : folder(photos, category, "default");
+}
+
+/** 사진이 없는 기사에 채울 한 장. 후보가 둘 이상일 때만 바로 앞 기사의 그림(avoidUrl)을 뺀다. */
+export function pickDefaultPhoto(a: {
+  category: string;
+  keyword: string;
+  photos: readonly DefaultPhotoDoc[];
+  avoidUrl?: string | null;
+  rand?: () => number;
+}): DefaultPhotoDoc | null {
+  let pool = folderOrDefault(a.photos, a.category, a.keyword);
+  if (pool.length === 0) return null;
+  if (pool.length > 1 && a.avoidUrl) {
+    const rest = pool.filter((p) => p.url !== a.avoidUrl);
+    if (rest.length > 0) pool = rest;
+  }
+  const r = (a.rand ?? Math.random)();
+  return pool[Math.min(pool.length - 1, Math.max(0, Math.floor(r * pool.length)))];
+}
+
+interface NextArgs {
+  current: ArticlePhoto | null | undefined;
+  category: string;
+  keyword: string;
+  photos: readonly DefaultPhotoDoc[];
+}
+
+/**
+ * [사진 바꾸기] — 지금 사진과 같은 키워드 폴더의 다음 사진(id 순서 · 끝이면 처음). 폴더에 한 장뿐이면 null.
+ * 지금 사진이 폴더 사진이 아니면(직접 넣은 사진 · 없음) 기사 키워드 폴더(비었으면 default)의 첫 사진.
+ */
+export function nextPhotoInFolder(a: NextArgs): DefaultPhotoDoc | null {
+  const cur = a.current?.photoId ? a.photos.find((p) => p.photoId === a.current!.photoId && p.category === a.category) : undefined;
+  if (!cur) return folderOrDefault(a.photos, a.category, a.keyword)[0] ?? null;
+  const list = folder(a.photos, a.category, cur.keyword);
+  if (list.length < 2) return null;
+  const i = list.findIndex((p) => p.photoId === cur.photoId);
+  return list[(i + 1) % list.length];
+}
+
+export function canChangePhoto(a: NextArgs): boolean {
+  return nextPhotoInFolder(a) !== null;
+}
+
+/** [사진 고르기] 목록 순서 — 기사 키워드 폴더 → 그 분야 키워드 목록 순서 → 폴더 안은 id 순서. */
+export function orderPhotosForPicker(category: string, keyword: string, photos: readonly DefaultPhotoDoc[]): DefaultPhotoDoc[] {
+  const known = pressKeywordsFor(category);
+  const rank = (k: string) => (k === keyword ? -1 : known.indexOf(k) === -1 ? known.length : known.indexOf(k));
+  return photos
+    .filter((p) => p.category === category)
+    .sort((x, y) => rank(x.keyword) - rank(y.keyword) || (x.keyword < y.keyword ? -1 : x.keyword > y.keyword ? 1 : 0) || byId(x, y));
+}
+
+/** 폴더 사진 → 기사 사진 칸(주소와 표기를 기사에 복사해 둔다 — 폴더가 바뀌어도 발행된 기사는 그대로). */
+export function toArticlePhoto(d: DefaultPhotoDoc): ArticlePhoto {
+  return {
+    url: d.url,
+    author: d.author,
+    licenseName: d.licenseName,
+    licenseUrl: d.licenseUrl,
+    sourcePageUrl: d.sourcePageUrl,
+    isDefault: true,
+    kind: "folder",
+    thumbUrl: d.thumbUrl,
+    photoId: d.photoId,
+    keyword: d.keyword,
+  };
+}
+
+/** 직접 넣은 사진 → 기사 사진 칸. credit 은 validateCredit 을 지난 글자. */
+export function uploadedArticlePhoto(a: { url: string; thumbUrl: string; credit: string; storagePath: string }): ArticlePhoto {
+  return {
+    url: a.url,
+    author: "",
+    licenseName: "",
+    licenseUrl: "",
+    sourcePageUrl: "",
+    isDefault: false,
+    kind: "upload",
+    thumbUrl: a.thumbUrl,
+    credit: a.credit,
+    storagePath: a.storagePath,
+  };
+}
+
+/** 출처 한 줄 — 다듬은 글자, 비었거나 너무 길면 null. */
+export function validateCredit(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t.length >= 1 && t.length <= PHOTO_CREDIT_MAX ? t : null;
+}
+
+export function isUploadedPhoto(p: ArticlePhoto | null | undefined): boolean {
+  return !!p && p.kind === "upload";
+}
+
+export type PhotoCaption = {
+  /** "이해를 돕기 위한 이미지이며 …" 안내 글을 붙이는가(기본 그림). */
+  note: boolean;
+  credit:
+    | null
+    | { kind: "folder"; author: string; authorUrl: string; licenseName: string; licenseUrl: string }
+    | { kind: "upload"; text: string };
+};
+
+/**
+ * 지면 사진 아래 표기. 폴더 사진 = "사진: {작가 → 원본 페이지} · {라이선스 → 라이선스 주소}".
+ * 작가가 비면(CC0 · 퍼블릭 도메인) "사진: {라이선스}" 이고 라이선스 글자가 원본 페이지로 간다.
+ */
+export function photoCaption(p: ArticlePhoto): PhotoCaption {
+  if (p.kind === "upload") {
+    return { note: false, credit: p.credit ? { kind: "upload", text: p.credit } : null };
+  }
+  const author = p.author.trim();
+  return {
+    note: p.isDefault,
+    credit: {
+      kind: "folder",
+      author,
+      authorUrl: author ? p.sourcePageUrl : "",
+      licenseName: p.licenseName,
+      licenseUrl: author ? p.licenseUrl : p.sourcePageUrl || p.licenseUrl,
+    },
+  };
+}
