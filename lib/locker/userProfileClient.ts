@@ -19,7 +19,7 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { httpsCallable } from "firebase/functions";
 import { getDb, getFunctionsInstance, getStorageInstance } from "@/lib/firebase";
-import { shouldStampProfileComplete, type UserProfileDoc } from "@/lib/locker/profile";
+import { normalizeDisplayName, shouldStampProfileComplete, type UserProfileDoc } from "@/lib/locker/profile";
 
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -54,7 +54,7 @@ async function saveProfilePart(uid: string, prev: UserProfileDoc | null, part: P
 }
 
 export function saveDisplayName(uid: string, prev: UserProfileDoc | null, displayName: string): Promise<void> {
-  return saveProfilePart(uid, prev, { displayName: displayName.trim() });
+  return saveProfilePart(uid, prev, { displayName: normalizeDisplayName(displayName) });
 }
 
 export function saveFavoriteCategories(uid: string, prev: UserProfileDoc | null, ids: string[]): Promise<void> {
