@@ -21,6 +21,10 @@ rules_version = '2';
 //     write — 관리자(token.admin == true) + 익명 아님 + video/mp4 또는 image/* 만. 올리는 화면은 없다.
 //             삭제는 관리자 + 익명 아님만 본다(삭제 요청엔 request.resource 가 없다).
 //
+//   /news-default/**                          (PRESS-1 PR 3 — 추린 폴더 사진 · 읽기 공개 · 쓰기 금지)
+//   /news-photos/uploads/{uid}/{file}         (직접 넣기 임시 자리 · 관리자 + 자기 uid · image/* · 10MB)
+//   /news-photos/articles/{slug}/{file}       (직접 넣은 사진 복사본 · 읽기 공개 · 쓰기 금지)
+//
 // Everything else is denied by default (whitelist only).
 // ════════════════════════════════════════════════════════════════════
 service firebase.storage {
@@ -50,6 +54,25 @@ service firebase.storage {
       return request.auth != null
         && request.auth.token.admin == true
         && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    // ── PRESS-1 PR 3 — 기사 사진 ──
+    // 추린 폴더 사진(원본 + _d · _t 사본): 읽기 공개 · 쓰기는 올리기 스크립트(admin SDK)만.
+    match /news-default/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // [사진 직접 넣기] 임시 자리: 관리자 + 자기 uid + image/* + 10MB 이하. 콜러블이 복사본을 만든 뒤 지운다.
+    match /news-photos/uploads/{uid}/{file} {
+      allow read: if true;
+      allow create, update: if isOwnerWriter(uid)
+                            && request.resource.size <= 10 * 1024 * 1024
+                            && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwnerWriter(uid);
+    }
+    // 직접 넣은 사진의 복사본: 읽기 공개 · 쓰기는 콜러블 setPressPhoto(admin SDK)만.
+    match /news-photos/articles/{slug}/{file} {
+      allow read: if true;
+      allow write: if false;
     }
     match /pitch/promo/{file} {
       allow read: if true;

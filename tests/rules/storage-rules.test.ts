@@ -246,3 +246,55 @@ describe("users/{uid} — 프로필 사진", () => {
     await assertFails(uploadBytes(ref(google("fan-1"), "users/fan-1/other.jpg"), JPG, jpeg));
   });
 });
+
+// ─── PRESS-1 PR 3 — 기사 사진 ──────────────────────────────────────────────
+// news-default: 추린 폴더 사진 — 읽기 공개 · 쓰기 금지(올리기 스크립트 = 관리 SDK 만)
+// news-photos/uploads/{uid}: 직접 넣기 임시 자리 — 관리자 + 자기 uid + image/* + 10MB 이하
+// news-photos/articles/{slug}: 직접 넣은 사진의 복사본 — 읽기 공개 · 쓰기 금지(콜러블만)
+const NEWS_DEFAULT = "news-default/kpop/concert/flickr_a.jpg";
+const NEWS_DEFAULT_THUMB = "news-default/kpop/concert/_t/kpop_concert_flickr_a.jpg";
+const NEWS_TEMP = "news-photos/uploads/host-1/1-a.jpg";
+const NEWS_ARTICLE = "news-photos/articles/20261127-a1b2c3/1.jpg";
+
+describe("news-default — 폴더 사진", () => {
+  it("누구나 읽는다(원본 · 사본 폴더)", async () => {
+    await seed(NEWS_DEFAULT);
+    await seed(NEWS_DEFAULT_THUMB);
+    await assertSucceeds(getBytes(ref(testEnv.unauthenticatedContext().storage(), NEWS_DEFAULT)));
+    await assertSucceeds(getBytes(ref(testEnv.unauthenticatedContext().storage(), NEWS_DEFAULT_THUMB)));
+  });
+  it("관리자 브라우저도 못 쓰고 못 지운다", async () => {
+    await assertFails(uploadBytes(ref(adminGoogle(), NEWS_DEFAULT), JPG, jpeg));
+    await seed(NEWS_DEFAULT);
+    await assertFails(deleteObject(ref(adminGoogle(), NEWS_DEFAULT)));
+  });
+});
+
+describe("news-photos/uploads — 직접 넣기 임시 자리", () => {
+  it("관리자는 자기 uid 자리에 그림을 올린다", async () => {
+    await assertSucceeds(uploadBytes(ref(adminGoogle(), NEWS_TEMP), JPG, jpeg));
+  });
+  it("관리자가 아니면 · 남의 uid 자리면 · 익명이면 못 올린다", async () => {
+    await assertFails(uploadBytes(ref(google(), NEWS_TEMP), JPG, jpeg));
+    await assertFails(uploadBytes(ref(adminGoogle("other"), NEWS_TEMP), JPG, jpeg));
+    const anon = testEnv.authenticatedContext("host-1", { admin: true, firebase: { sign_in_provider: "anonymous" } }).storage();
+    await assertFails(uploadBytes(ref(anon, NEWS_TEMP), JPG, jpeg));
+    await assertFails(uploadBytes(ref(testEnv.unauthenticatedContext().storage(), NEWS_TEMP), JPG, jpeg));
+  });
+  it("그림이 아니면 · 10MB 를 넘으면 못 올린다", async () => {
+    await assertFails(uploadBytes(ref(adminGoogle(), NEWS_TEMP), JPG, { contentType: "application/pdf" }));
+    await assertFails(uploadBytes(ref(adminGoogle(), NEWS_TEMP), new Uint8Array(11 * 1024 * 1024), jpeg));
+  });
+});
+
+describe("news-photos/articles — 직접 넣은 사진의 복사본", () => {
+  it("누구나 읽는다", async () => {
+    await seed(NEWS_ARTICLE);
+    await assertSucceeds(getBytes(ref(testEnv.unauthenticatedContext().storage(), NEWS_ARTICLE)));
+  });
+  it("관리자 브라우저도 못 쓰고 못 지운다(콜러블만)", async () => {
+    await assertFails(uploadBytes(ref(adminGoogle(), NEWS_ARTICLE), JPG, jpeg));
+    await seed(NEWS_ARTICLE);
+    await assertFails(deleteObject(ref(adminGoogle(), NEWS_ARTICLE)));
+  });
+});
