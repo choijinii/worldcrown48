@@ -103,12 +103,12 @@ uploadedAt      서버 시각
 
 ```
 url · author · licenseName · licenseUrl · sourcePageUrl · isDefault   (지금 있는 칸)
-kind       "folder" | "upload" | "logo"      (새 칸 · 없으면 isDefault 로 읽는다)
+kind       "folder" | "upload"               (새 칸 · 없으면 isDefault 로 읽는다)
 thumbUrl   작은 사본 주소(없으면 url)
 photoId    폴더 사진일 때 그 문서 id · keyword 도 함께 (바꾸기가 "같은 폴더"를 알도록)
 credit     직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있음)
 ```
-- 폴더 사진 · 로고 = `isDefault: true`. 직접 넣은 사진 = `isDefault: false` · `licenseName` 빈 글자 허용(검사 함수를 kind 에 맞춰 고친다).
+- 폴더 사진 = `isDefault: true`. 직접 넣은 사진 = `isDefault: false` · `licenseName` 빈 글자 허용(검사 함수를 kind 에 맞춰 고친다).
 - `photo` 는 **서버만 쓰는 칸**으로 규칙에 더한다(`newsServerOnlyKeys`). 화면의 저장은 `photo` 를 건드리지 않는다.
 - 발행된 기사의 `photo` 는 폴더가 나중에 바뀌어도 그대로다(주소와 표기를 기사에 복사해 둠).
 
@@ -121,12 +121,11 @@ credit     직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있�
 
 `lib/news/articlePhoto.ts` (functions 로는 기존 `copy-news.mjs` 가 복사)
 - `licenseDisplay(license, version)` → `{ name, url, needsAuthor }` — by · by-sa · cc0 · pdm.
-- `pickDefaultPhoto({ category, keyword, photos, avoidUrl, rand })` → 사진 또는 null. 순서: 키워드 폴더 → 비었으면 같은 분야 `default` → 그것도 비었으면 로고(로고 파일이 준비됐을 때만) → null. 후보가 둘 이상이면 `avoidUrl`(같은 분야에서 바로 앞에 발행된 기사의 그림)을 뺀다.
+- `pickDefaultPhoto({ category, keyword, photos, avoidUrl, rand })` → 사진 또는 null. 순서: 키워드 폴더 → 비었으면 같은 분야 `default` → 그것도 비었으면 null(사진 없는 기사 — TIOZ 로고 단계는 없다 · 대표 2026-12-08). 후보가 둘 이상이면 `avoidUrl`(같은 분야에서 바로 앞에 발행된 기사의 그림)을 뺀다.
 - `nextPhotoInFolder({ current, photos })` → 지금 사진과 **같은 분야 · 같은 키워드 폴더**의 다음 사진(id 순서 · 끝이면 처음으로). 폴더에 한 장뿐이면 null.
 - `toArticlePhoto(defaultPhotoDoc)` · `uploadArticlePhoto({ url, thumbUrl, credit })` → `ArticlePhoto`.
 - `validateCredit(text)` → 다듬은 글자 또는 오류(빈 글자 · 200자 넘음).
 - `photoCaption(photo)` → 지면이 그릴 것: `{ showIllustrativeNote, creditParts }` (5-4).
-- TIOZ 로고: 상수 `TIOZ_LOGO_PHOTO`(자리)와 `TIOZ_LOGO_READY = false`. 파일이 오면 `public/news/tioz-default.png` 에 넣고 true 로 — 그 전에는 로고 단계가 null 을 낸다(사진 없는 기사 = 지금 모양).
 
 ### 5-3. 서버
 
@@ -140,20 +139,54 @@ credit     직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있�
 - `action: "next"` — `nextPhotoInFolder`. 지금 사진이 폴더 사진이 아니면(직접 넣은 사진 · 없음) 기사의 `photoKeyword` 폴더(비었으면 `default`)의 첫 사진.
 - `action: "pick"` — `photoId` 가 그 기사 분야의 사진이면 그것으로.
 - `action: "upload"` — `validateCredit` 통과 → `uploadPath` 가 **부른 사람의** 임시 자리인지 · 그림 파일인지 · 10MB 이하인지 확인 → `news-photos/articles/{slug}/` 로 복사(지면용 · 작은 사본 만들기 5-5) → 임시 파일 지움 → `kind: "upload"` 로 적는다. 출처가 비면 `invalid-argument` + `details.code = "photo-credit-required"`, 저장 0.
-- 사진을 바꿔 적을 때 **옛 사진이 직접 넣은 사진이면 그 Storage 파일을 지운다**(D-77 — 내려 달라는 요청이 오면 다른 사진으로 바꾸는 것이 곧 내리기다. 기사 전체를 내리는 길은 기존 [내리기]).
-- 초안 · 발행된 기사 모두에서 next · pick · upload 가능(지시서 §8-3 "발행된 기사에서 사진 바꾸기").
+- 사진을 바꿔 적을 때 **옛 사진이 직접 넣은 사진이면 그 Storage 파일을 지운다**(발행된 기사는 [다시 발행]으로 새 사진이 지면에 나간 뒤에 — 그 전에는 지면이 옛 파일을 쓰고 있다. 고친 판 안에서 직접 넣은 사진을 또 바꾸면, 지면이 쓰지 않는 그 파일은 바로 지운다)(D-77 — 내려 달라는 요청이 오면 다른 사진으로 바꾸는 것이 곧 내리기다. 기사 전체를 내리는 길은 기존 [내리기]).
+- 초안 · 발행된 기사 모두에서 next · pick · upload 가능(지시서 §8-3 "발행된 기사에서 사진 바꾸기"). **발행된 기사에서는 기사 문서가 아니라 고친 판에 적는다(5-3a).**
 - `canChange` = 지금 사진의 폴더에 다른 사진이 있는가(화면이 [사진 바꾸기]를 끄는 데 쓴다).
 - 외신 기사가 아니면 `failed-precondition` (`not-press`).
 
 **트리거 `fillPressPhotoOnPublish`** (Firestore `news/{slug}` 고쳐 쓰기)
-- 상태가 `published` 로 **바뀌는 순간** · 외신 기사 · `photo` 없음 → `ensure` 와 같은 판단으로 채운다. 그 밖에는 아무것도 하지 않는다(다시 불려도 안전).
-- 화면을 거치지 않은 발행에도 사진이 들어가게 하는 그물이다. 폴더 문서가 없고 로고도 없으면 조용히 끝낸다.
+- 상태가 `published` 로 **바뀌는 순간** · 외신 기사 · `photo` 없음 → `ensure` 와 같은 판단으로 기사 문서에 바로 채운다(처음 발행이라 고친 판이 아니다). 그 밖에는 아무것도 하지 않는다(다시 불려도 안전).
+- 화면을 거치지 않은 발행에도 사진이 들어가게 하는 그물이다. 폴더 문서가 없으면 조용히 끝낸다.
 
 **[다시 쓰기] · [버리기]와 사진** — [다시 쓰기]로 새 초안이 생기면 옛 초안의 `photo` 를 새 초안에 그대로 넘긴다(대표가 고르거나 직접 넣은 사진이 사라지지 않게 · `rewritePressDraftCore`). 이때 직접 넣은 사진 파일은 지우지 않는다(새 초안이 쓰고 있음). [버리기] · [내리기]로 보관된 기사의 사진 파일은 그대로 둔다(다시 발행할 수 있으므로).
 
 **폴더 사진을 내려 달라는 요청이 왔을 때** — `scripts/ops/news-default-takedown.mjs {photoId}`(기본 미리 보기 · `--apply`): 그 사진의 `news_default_photos` 문서와 Storage 파일 셋을 지우고, 그 사진을 쓰는 기사(`photo.photoId` 로 찾음 · 초안 · 발행 · 보관 모두)의 사진을 같은 고르기 규칙으로 다른 사진으로 바꾼다(없으면 `photo` 를 비움). 화면은 만들지 않는다(요청이 오면 A줄이 돌린다 · 새 문구 없음). 판단은 `pressPhotoCore` 를 같이 쓴다.
 
-`functions/src/index.ts` 에 내보내기 3개.
+`functions/src/index.ts` 에 내보내기 4개(5-3a 의 `republishArticle` 포함).
+
+### 5-3a. 고친 판 · [다시 발행] (대표 결정 2026-12-08 · 승인 2026-12-09)
+
+발행된 기사를 고치면 "고친 판"으로 따로 저장하고 지면에는 옛 판을 그대로 둔다. 빨강 0 · 노랑 처리 끝이면 [다시 발행]으로 바뀐 판이 나가고, 지면에 고친 시각 한 줄을 붙인다.
+
+- **자리**: Firestore `news_revisions/{slug}` — 관리자만 읽기 · 쓰기는 서버만(규칙). 기사 문서 안에 두지 않는 까닭 = 발행된 기사 문서는 누구나 읽는다.
+  ```
+  slug
+  photo        ArticlePhoto | null     (null = 사진을 비움 — 내리기 스크립트가 쓴다)
+  updatedAt    서버 시각
+  (뉴스데스크 개편 2 · NEWS-4 에서 title · subhead · body 를 같은 문서에 얹는다 — 이번에는 쓰지 않는다)
+  ```
+  칸이 문서에 **있으면** 그 칸이 고쳐진 것이다(없는 칸은 지면 그대로).
+- **이번 PR 의 범위**: 고친 판에 실리는 것은 `photo` 뿐이다. 발행된 기사의 글(제목 · 부제 · 본문) 고치기는 지금처럼 바로 저장된다 — 글을 고친 판으로 돌리려면 발행 전 검사 코드(`onNewsCheck` · B줄이 고치는 중)를 건드려야 해서 NEWS-4 로 넘긴다. 저장 자리와 콜러블은 글도 그대로 실을 수 있는 모양으로 만든다(칸 목록 상수 `REVISION_FIELDS = ["photo"]` 한 곳 — 뒤에 칸을 더하면 된다).
+- **`setPressPhoto`**: 기사 상태가 `published` 면 `news_revisions/{slug}.photo` 에 적고 기사 문서는 건드리지 않는다. 초안 · 보관이면 기사 문서에 바로 적는다. 돌려주는 값에 `{ photo, canChange, pending }` — `pending` = 고친 판이 있는가. `next` 의 "지금 사진" · `listPressPhotos` 의 `currentPhotoId` 는 고친 판이 있으면 고친 판의 사진이다. `ensure` 는 초안에만(그대로).
+- **콜러블 `getArticleRevision({ slug })`** → `{ revision | null }` — 편집기가 열 때 읽는다(화면이 Firestore 를 직접 읽어도 되지만 새 편집기가 한 길로 쓰게 콜러블로).
+- **콜러블 `republishArticle({ slug })`** → `{ outcome: "republished" | "nothing" | "blocked", revisedAtMs? }`
+  - 발행된 기사가 아니면 `failed-precondition`. 고친 판이 없으면 `nothing`.
+  - 기사 문서의 `checkBlocked` · `proofBlocked` 가 둘 다 false 가 아니면 `blocked`(빨강 0 · 노랑 처리 끝 — `firestore.rules` 의 `newsPublishPassed()` 와 같은 조건. 검사 코드는 읽기만 한다).
+  - 통과면 한 번의 트랜잭션으로: 고친 판의 칸(`REVISION_FIELDS`)을 기사 문서에 옮기고 · `revisedAt` = 서버 시각 · 고친 판 문서 삭제. 트랜잭션 뒤에, 밀려난 옛 사진이 직접 넣은 사진이면 그 Storage 파일을 지운다.
+  - 판단은 순수 함수 `republishPlan(article, revision)`(공용 모듈 `lib/news/articleRevision.ts`)에 둔다.
+- **기사 문서 새 칸 `revisedAt`**(서버만 쓰는 칸 — `newsServerOnlyKeys` 에 더함). `ArticleRecord.revisedAtMs`.
+- **지면**: `revisedAt` 이 있으면 서명 줄 옆에 "고친 시각 {시각}"(`news.article.revisedAt`) — {시각} = "2026-12-08 14:30 KST"(KST · 세 언어 같은 모양). 없으면 줄이 없다(옛 기사 그대로).
+- **지금 편집기**: 발행된 외신 기사에서 사진 칸은 고친 판의 사진을 보여 주고(없으면 지면 사진), [다시 발행] 단추를 하나 둔다 — 고친 판이 있을 때만 켜진다. `blocked` 면 기존 발행 막힘 표시를 그대로 쓴다(새 문구 없음). 편집기 화면 전체는 NEWS-4 PR 4.
+- **내리기 스크립트(폴더 사진)**: 권리자 요청으로 내리는 것이므로 발행된 기사도 **고친 판을 거치지 않고 지면을 바로** 바꾼다(D-83 · 24시간 약속). 그 기사에 고친 판이 있고 그 안의 사진이 같은 사진이면 고친 판의 사진도 함께 바꾼다. `revisedAt` 은 적지 않는다.
+- **[다시 쓰기] · 발행 트리거**: 초안의 일이라 고친 판과 상관없다.
+- 고친 판 버리기 단추는 만들지 않는다(새 문구 · 사진은 다시 바꾸면 된다).
+
+승인된 문구(대표 2026-12-09):
+
+| 자리 | 한국어 | English | Español |
+|---|---|---|---|
+| 편집기 단추(발행된 기사 · 고친 판이 있을 때) | 다시 발행 | Republish | Volver a publicar |
+| 기사 지면 서명 줄 옆 | 고친 시각 {시각} | Updated {시각} | Actualizado {시각} |
 
 ### 5-4. 화면
 
@@ -161,7 +194,7 @@ credit     직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있�
 - 사진 자리 = 서명 줄 바로 아래 · 본문 위. 본문의 `hero` 블록이 그림 없이 글 상자로만 그려지는 경우(외신 초안의 기본)에는 그 상자 대신 사진을 그린다. `hero` 에 영상 · 그림이 이미 있으면 그것을 두고 사진을 그 위에 한 번만 그린다 — 구현 때 실제 외신 기사 본문 모양을 읽고 "사진이 한 번만, 글 상자와 겹치지 않게"를 지킨다.
 - 사진은 `photo.url`, 비율을 지켜 폭에 맞춤(자르지 않음 — `object-fit: contain` 또는 높이 자동).
 - 사진 바로 아래 오른쪽 끝 작은 글씨:
-  - 폴더 사진 · 로고(`isDefault`): 안내 글 "이해를 돕기 위한 이미지이며, 기사와 직접 관련이 없을 수 있습니다." + 사진 표기 줄. 표기 줄 = "사진: {작가} · {라이선스}" — 작가 → 원본 페이지 · 라이선스 → 라이선스 주소(새 탭 · `rel="noopener nofollow"`). 작가가 비어 있으면(CC0 · 퍼블릭 도메인) "사진: {라이선스}" 로, 라이선스 글자가 원본 페이지로 간다. 로고는 안내 글만.
+  - 폴더 사진(`isDefault`): 안내 글 "이해를 돕기 위한 이미지이며, 기사와 직접 관련이 없을 수 있습니다." + 사진 표기 줄. 표기 줄 = "사진: {작가} · {라이선스}" — 작가 → 원본 페이지 · 라이선스 → 라이선스 주소(새 탭 · `rel="noopener nofollow"`). 작가가 비어 있으면(CC0 · 퍼블릭 도메인) "사진: {라이선스}" 로, 라이선스 글자가 원본 페이지로 간다.
   - 직접 넣은 사진: "사진: {출처 한 줄}" 만(링크 없음 · 안내 글 없음 — 대표가 그 기사에 맞춰 넣은 사진이므로).
 - 본문 뒤 · ✦ AI-Report 앞에 "출처" 줄: `sources[]` 의 "매체 이름 · 기사 제목"(제목이 새 탭 링크 · `rel="noopener nofollow"`). `sources` 가 비면 줄 자체가 없다.
 - ✦ AI-Report 는 그대로 맨 아래 한 곳.
@@ -210,10 +243,10 @@ credit     직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있�
 
 ### 5-7. 규칙 · 색인
 
-- `firestore.rules`: `news_default_photos` 읽기 · 쓰기 불가 · `newsServerOnlyKeys` 에 `photo` 더함.
+- `firestore.rules`: `news_default_photos` 읽기 · 쓰기 불가 · `news_revisions` 관리자 읽기 · 쓰기 불가 · `newsServerOnlyKeys` 에 `photo` · `revisedAt` 더함.
 - `storage.rules`: 5-1 의 세 자리.
 - `firestore.indexes.json`: `news` (status ↑ · origin ↑ · publishedAt ↓).
-- 병합 뒤 배포 = 규칙 · 색인 · 함수 3개(대표 허락 뒤 A줄).
+- 병합 뒤 배포 = 규칙 · 색인 · 새 함수 5개(`listPressPhotos` · `setPressPhoto` · `getArticleRevision` · `republishArticle` · `fillPressPhotoOnPublish`) + 고친 `rewritePressDraft`(대표 허락 뒤 A줄).
 
 ### 5-8. 원장
 
@@ -221,9 +254,9 @@ PR 에 원장에 옮길 결정 네 줄 초안을 넣는다(번호는 그때 원�
 
 ## 6. 시험 (세 층 · 지시서 §11)
 
-- **유닛**: 라이선스 이름 · 주소 · 작가 필요 여부 / 고르는 순서(키워드 → default → 로고 → null · 바로 앞 그림 피하기 · 후보 한 장이면 피하지 않음) / 다음 사진(끝 → 처음 · 한 장이면 null · 폴더 사진이 아닐 때) / 출처 검사 / `ArticlePhoto` 검사(옛 모양 · 세 kind) / 지면 표기 만들기(폴더 · 작가 없는 CC0 · 직접 넣기 · 로고) / 홈 열 거름 · 3장 · 그림 고르기 / csv 읽기 · 올릴 것 · 건너뛸 것 · 보고할 것 / 내리기 스크립트 판단(지움 · 쓰던 기사 바꿈) / 다시 쓰기가 사진을 넘김 / 문구 3언어 키.
-- **통합**(주입식 deps · 규칙 시험): ensure 는 사진이 있으면 그대로 · 초안에만 / next · pick · upload 가 `photo` 를 적음 / 출처 없는 upload 저장 0 / 남의 임시 자리 · 그림 아님 · 다른 분야 photoId 거절 / 직접 넣은 옛 사진 파일 지움 / 발행 트리거가 사진 없는 외신에만 한 번 / 폴더 문서 0개일 때 오류 없이 null / Firestore 규칙(화면이 `photo` 못 씀 · `news_default_photos` 못 읽음) · Storage 규칙(세 자리).
-- **E2E**(Playwright · 에뮬레이터 · 관리자 로그인 · 폴더 사진은 시험이 심음): ① 외신 초안을 열면 썸네일과 표기가 보임 ② [사진 바꾸기] → 다른 사진 ③ [사진 고르기] → 목록에서 골라 바뀜 ④ 출처 없이 [사진 직접 넣기] → "사진 출처를 적어 주세요." · 출처 적고 올리면 들어감 ⑤ 발행 → 지면에 사진 + 안내 글 + 표기 + "출처" 줄이 KO · EN · ES ⑥ 직접 넣은 사진 기사 지면은 "사진: {출처}" 만 ⑦ 홈 WORLD PRESS 열에 카드 · K-POP / CREATOR 탭 거름(1440 · 768 · 390) ⑧ 옛 기사 지면에 사진 · 표기 · 출처 줄 없음 ⑨ 발행된 기사에서 사진 바꾸기 → 지면에 반영.
+- **유닛**: 라이선스 이름 · 주소 · 작가 필요 여부 / 고르는 순서(키워드 → default → null · 바로 앞 그림 피하기 · 후보 한 장이면 피하지 않음) / 다음 사진(끝 → 처음 · 한 장이면 null · 폴더 사진이 아닐 때) / 출처 검사 / `ArticlePhoto` 검사(옛 모양 · 두 kind) / 지면 표기 만들기(폴더 · 작가 없는 CC0 · 직접 넣기) / 홈 열 거름 · 3장 · 그림 고르기 / csv 읽기 · 올릴 것 · 건너뛸 것 · 보고할 것 / 내리기 스크립트 판단(지움 · 쓰던 기사 바꿈) / 다시 쓰기가 사진을 넘김 / `republishPlan`(고친 판 없음 · 막힘 · 옮길 칸) · 고친 시각 글자 만들기 / 문구 3언어 키.
+- **통합**(주입식 deps · 규칙 시험): ensure 는 사진이 있으면 그대로 · 초안에만 / next · pick · upload 가 `photo` 를 적음 / 출처 없는 upload 저장 0 / 남의 임시 자리 · 그림 아님 · 다른 분야 photoId 거절 / 직접 넣은 옛 사진 파일 지움 / 발행 트리거가 사진 없는 외신에만 한 번 / 발행된 기사의 next · pick · upload 는 고친 판에만 적고 기사 문서는 그대로 / `republishArticle` — 옮김 · `revisedAt` · 고친 판 삭제 · 옛 직접 넣은 파일 지움 · 빨강이나 노랑이 남으면 `blocked` 로 아무것도 안 바뀜 / `news_revisions` 규칙 / 폴더 문서 0개일 때 오류 없이 null / Firestore 규칙(화면이 `photo` 못 씀 · `news_default_photos` 못 읽음) · Storage 규칙(세 자리).
+- **E2E**(Playwright · 에뮬레이터 · 관리자 로그인 · 폴더 사진은 시험이 심음): ① 외신 초안을 열면 썸네일과 표기가 보임 ② [사진 바꾸기] → 다른 사진 ③ [사진 고르기] → 목록에서 골라 바뀜 ④ 출처 없이 [사진 직접 넣기] → "사진 출처를 적어 주세요." · 출처 적고 올리면 들어감 ⑤ 발행 → 지면에 사진 + 안내 글 + 표기 + "출처" 줄이 KO · EN · ES ⑥ 직접 넣은 사진 기사 지면은 "사진: {출처}" 만 ⑦ 홈 WORLD PRESS 열에 카드 · K-POP / CREATOR 탭 거름(1440 · 768 · 390) ⑧ 옛 기사 지면에 사진 · 표기 · 출처 줄 없음 ⑨ 발행된 기사에서 사진 바꾸기 → 지면은 옛 사진 그대로 · [다시 발행] 켜짐 → 누르면 지면에 새 사진 + "고친 시각 …"(KO · EN · ES) ⑩ 고친 판이 없는 발행 기사에서는 [다시 발행] 꺼짐.
 - 금지 낱말 0 · `npm run check:hex` · 3언어 키 누락 0 · `tsc`.
 
 ## 7. 티오가 정한 것 (대표가 읽으며 확인할 것)
@@ -235,7 +268,7 @@ PR 에 원장에 옮길 결정 네 줄 초안을 넣는다(번호는 그때 원�
 5. 발행된 옛 외신 기사(사진 없음)는 저절로 사진이 붙지 않는다 — 대표가 편집기에서 단추를 눌렀을 때만.
 6. 사진 고르기 목록에 폴더 이름 머리글을 두지 않는다(새 문구를 만들지 않으려고). 기사의 키워드 폴더가 맨 앞에 온다.
 7. 출처 한 줄은 200자까지.
-8. TIOZ 로고 파일이 올 때까지 로고 단계는 꺼 둔다(폴더가 다 비면 사진 없는 기사).
+8. (대표가 고침 2026-12-08) TIOZ 로고 단계는 없다. 채우기 순서 = 키워드 폴더 → 분야 기본 폴더 → 사진 없는 기사.
 9. 이번 사진 콜러블은 외신 기사만 받는다.
 10. [다시 쓰기]를 하면 옛 초안의 사진이 새 초안으로 그대로 넘어간다.
 11. 폴더 사진 한 장을 내려 달라는 요청이 오면, 화면이 아니라 작은 운영 스크립트로 내린다(그 사진을 지우고, 쓰던 기사는 다른 사진으로 바꿈).
