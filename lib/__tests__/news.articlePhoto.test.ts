@@ -205,3 +205,19 @@ describe("toArticleRecord", () => {
     expect(toArticleRecord("s", { ...base, photo: { url: "x" } }).photo).toBeUndefined();
   });
 });
+
+// 대표 확인(2026-12-09) — creator/youtube 폴더가 비면(로고 사진을 뺌) 크리에이터 분야 기본 그림으로 넘어간다.
+describe("키워드 폴더가 비었을 때 — 그 분야 기본 폴더로", () => {
+  const photos = [doc("creator", "default", "d1"), doc("creator", "default", "d2"), doc("creator", "sns", "s1"), doc("kpop", "default", "k1")];
+  it("creator · youtube 기사 → creator/default 에서 고른다(다른 키워드 · 다른 분야 사진은 고르지 않는다)", () => {
+    for (const r of [0, 0.5, 0.99]) {
+      const p = pickDefaultPhoto({ category: "creator", keyword: "youtube", photos, rand: () => r });
+      expect(p?.category).toBe("creator");
+      expect(p?.keyword).toBe("default");
+    }
+  });
+  it("[사진 바꾸기] 는 기본 폴더 안에서 돈다", () => {
+    const cur = toArticlePhoto(photos[0]);
+    expect(nextPhotoInFolder({ current: cur, category: "creator", keyword: "youtube", photos })?.photoId).toBe(photos[1].photoId);
+  });
+});

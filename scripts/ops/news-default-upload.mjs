@@ -23,7 +23,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALLOWED_KEYWORDS, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
+import { ALLOWED_KEYWORDS, excludedFor, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
 
 const PROJECT = "worldcrown48";
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,6 +46,9 @@ if (!existsSync(coreJs)) {
 }
 const { resizeToJpegs } = createRequire(join(root, "functions", "package.json"))(coreJs);
 
+// 대표가 빼라고 한 사진(상표 로고 등) — 다시 돌려도 올라가지 않게 저장소에 적어 둔다.
+const EXCLUDE = JSON.parse(readFileSync(join(here, "news-default-exclude.json"), "utf8"));
+
 const subdirs = (d) => readdirSync(d).filter((n) => !n.startsWith(".") && statSync(join(d, n)).isDirectory());
 
 // ── 1. 계획(파일을 읽어 사본까지 만들어 본다 — 읽지 못하는 그림을 미리 안다) ──
@@ -55,7 +58,7 @@ for (const category of subdirs(DIR)) {
     const folder = join(DIR, category, keyword);
     const csv = join(folder, "_sources.csv");
     const rows = existsSync(csv) ? parseCsv(readFileSync(csv, "utf8")) : [];
-    const plan = planFolder({ category, keyword, rows, files: readdirSync(folder), allowedKeywords: ALLOWED_KEYWORDS[category] ?? ["default"] });
+    const plan = planFolder({ category, keyword, rows, files: readdirSync(folder), allowedKeywords: ALLOWED_KEYWORDS[category] ?? ["default"], exclude: excludedFor(EXCLUDE, category, keyword) });
     plan.unreadable = [];
     const ok = [];
     for (const u of plan.upload) {

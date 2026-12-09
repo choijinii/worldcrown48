@@ -2,6 +2,7 @@
  * PRESS-1 PR 3 — 폴더 사진 올리기 · 내리기 스크립트의 판단(scripts/ops/news-default-upload.lib.mjs · 설계 5-6).
  * 실서비스 · 파일을 부르지 않는다.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ALLOWED_KEYWORDS,
@@ -10,6 +11,7 @@ import {
   photoDocFrom,
   photoIdOf,
   planFolder,
+  excludedFor,
   planTakedown,
   summarize,
 } from "../../../scripts/ops/news-default-upload.lib.mjs";
@@ -127,6 +129,26 @@ describe("summarize", () => {
     expect(text).toContain("stray.jpg");
     expect(text).toContain("creator/cover");
     expect(text).toMatch(/합계\D+1/);
+  });
+});
+
+describe("빼는 사진 목록 — 대표가 빼라고 한 사진은 csv 줄이 있어도 올리지 않는다", () => {
+  it("planFolder 는 exclude 에 든 파일을 올릴 것에서 빼고 excluded 에 적는다", () => {
+    const p = planFolder({ category: "creator", keyword: "youtube", rows: [row("logo.jpg"), row("ok.jpg")], files: ["logo.jpg", "ok.jpg"], allowedKeywords: ["youtube"], exclude: ["logo.jpg"] });
+    expect(p.upload.map((u: { file: string }) => u.file)).toEqual(["ok.jpg"]);
+    expect(p.excluded).toEqual(["logo.jpg"]);
+    expect(p.noCsvRow).toEqual([]);
+  });
+  it("요약에 '대표가 뺌' 으로 보인다", () => {
+    const p = planFolder({ category: "creator", keyword: "youtube", rows: [row("logo.jpg")], files: ["logo.jpg"], allowedKeywords: ["youtube"], exclude: ["logo.jpg"] });
+    expect(summarize([p])).toContain("대표가 뺌: logo.jpg");
+  });
+  it("저장소의 목록 파일 — creator/youtube 의 유튜브 로고 두 장(상표)", () => {
+    const list = JSON.parse(readFileSync("scripts/ops/news-default-exclude.json", "utf8")) as { path: string; reason: string }[];
+    expect(list.map((x) => x.path)).toEqual(["creator/youtube/flickr_029f217f.jpg", "creator/youtube/flickr_e6bf93f9.jpg"]);
+    expect(excludedFor(list, "creator", "youtube")).toEqual(["flickr_029f217f.jpg", "flickr_e6bf93f9.jpg"]);
+    expect(excludedFor(list, "kpop", "youtube")).toEqual([]);
+    for (const x of list) expect(x.reason.length).toBeGreaterThan(0);
   });
 });
 

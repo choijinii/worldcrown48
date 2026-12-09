@@ -74,8 +74,15 @@ export function parseCsv(text) {
 }
 
 /** 폴더 하나의 계획. */
-export function planFolder({ category, keyword, rows, files, allowedKeywords }) {
-  const out = { category, keyword, upload: [], skippedNoFile: 0, noCsvRow: [], badLicense: [], badKeyword: false };
+/** 빼는 사진 목록(news-default-exclude.json · "{분야}/{키워드}/{파일}")에서 그 폴더의 파일 이름만. */
+export function excludedFor(list, category, keyword) {
+  const head = `${category}/${keyword}/`;
+  return list.filter((x) => typeof x?.path === "string" && x.path.startsWith(head)).map((x) => x.path.slice(head.length));
+}
+
+export function planFolder({ category, keyword, rows, files, allowedKeywords, exclude = [] }) {
+  const out = { category, keyword, upload: [], skippedNoFile: 0, noCsvRow: [], badLicense: [], excluded: [], badKeyword: false };
+  const skip = new Set(exclude);
   const images = files.filter((f) => IMAGE_EXT.test(f) && !f.startsWith("."));
   if (!allowedKeywords.includes(keyword)) {
     out.badKeyword = true;
@@ -88,6 +95,10 @@ export function planFolder({ category, keyword, rows, files, allowedKeywords }) 
     seen.add(row.file);
     if (!have.has(row.file)) {
       out.skippedNoFile += 1;
+      continue;
+    }
+    if (skip.has(row.file)) {
+      out.excluded.push(row.file);
       continue;
     }
     if (!licenseOf(row.license, row.license_version)) {
@@ -139,6 +150,7 @@ export function summarize(plans) {
     const notes = [];
     if (p.badKeyword) notes.push("키워드 목록에 없는 폴더 — 통째로 올리지 않음");
     if (p.noCsvRow.length) notes.push(`csv 줄 없음: ${p.noCsvRow.join(", ")}`);
+    if (p.excluded?.length) notes.push(`대표가 뺌: ${p.excluded.join(", ")}`);
     if (p.badLicense.length) notes.push(`허락 밖 라이선스: ${p.badLicense.join(", ")}`);
     if (p.unreadable?.length) notes.push(`읽지 못한 그림: ${p.unreadable.join(", ")}`);
     if (p.upload.length === 0 && !p.badKeyword) empty.push(`${p.category}/${p.keyword}`);
