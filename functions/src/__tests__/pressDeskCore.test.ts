@@ -129,6 +129,7 @@ const okResponse = (): PressAiResponse => ({
 function rewriteDeps(opts: { article?: Record<string, unknown> | null; spent?: number; aiFails?: boolean } = {}) {
   const archived: string[] = [];
   const saved: Record<string, unknown>[] = [];
+  const copied: string[] = [];
   let aiCalls = 0;
   const deps: RewriteDeps = {
     now: () => NOW,
@@ -152,8 +153,11 @@ function rewriteDeps(opts: { article?: Record<string, unknown> | null; spent?: n
     archive: async (slug) => {
       archived.push(slug);
     },
+    copyPhoto: async (from, to) => {
+      copied.push(`${from}>${to}`);
+    },
   };
-  return { deps, archived, saved, calls: () => aiCalls };
+  return { deps, archived, saved, copied, calls: () => aiCalls };
 }
 
 describe("rewritePressDraftCore — 옛 초안은 새 초안이 생겼을 때만 보관", () => {
@@ -162,6 +166,14 @@ describe("rewritePressDraftCore — 옛 초안은 새 초안이 생겼을 때만
     expect(await rewritePressDraftCore("20261201-aaaaaa", "짧게", f.deps)).toEqual({ outcome: "created", slug: "20261201-bbbbbb" });
     expect(f.saved[0]).toMatchObject({ rewriteCount: 1, rewriteOf: "20261201-aaaaaa", rewriteNote: "짧게", category: "creator" });
     expect(f.archived).toEqual(["20261201-aaaaaa"]);
+  });
+  it("PR 3 — 새 초안이 생기면 옛 초안의 사진을 새 초안으로 넘긴다 · 못 만들었으면 넘기지 않는다", async () => {
+    const f = rewriteDeps();
+    await rewritePressDraftCore("20261201-aaaaaa", "짧게", f.deps);
+    expect(f.copied).toEqual(["20261201-aaaaaa>20261201-bbbbbb"]);
+    const a = rewriteDeps({ aiFails: true });
+    await rewritePressDraftCore("20261201-aaaaaa", "짧게", a.deps);
+    expect(a.copied).toEqual([]);
   });
   it("AI 실패 · 한도 → 옛 초안 그대로(보관 0)", async () => {
     const a = rewriteDeps({ aiFails: true });

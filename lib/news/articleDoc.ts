@@ -92,6 +92,18 @@ export interface ArticlePhoto {
   licenseUrl: string;
   sourcePageUrl: string;
   isDefault: boolean;
+  // ── PRESS-1 PR 3 — 옛 기사에는 없다(없으면 isDefault 로 읽는다) ──
+  /** folder = 추린 폴더 사진(기본 그림) · upload = 대표가 직접 넣은 사진. */
+  kind?: "folder" | "upload";
+  /** 목록 · 홈 카드용 작은 사본(없으면 url). */
+  thumbUrl?: string;
+  /** 폴더 사진의 `news_default_photos` 문서 id 와 그 키워드 폴더([사진 바꾸기]가 같은 폴더를 알도록). */
+  photoId?: string;
+  keyword?: string;
+  /** 직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있다). */
+  credit?: string;
+  /** 직접 넣은 사진의 Storage 자리(바꿀 때 지운다). */
+  storagePath?: string;
 }
 
 /** 외신 종합 초안을 만들 때만 넘기는 칸. photo 는 초안 뒤(뉴스데스크 · 발행)에 붙는다. */
@@ -130,7 +142,8 @@ export function isValidArticlePhoto(p: unknown): p is ArticlePhoto {
   return (
     isHttpUrl(o.url) &&
     typeof o.author === "string" &&
-    nonEmptyStr(o.licenseName) &&
+    // 직접 넣은 사진은 라이선스 대신 출처 한 줄이 꼭 있어야 한다(PRESS-1 PR 3).
+    (o.kind === "upload" ? typeof o.licenseName === "string" && nonEmptyStr(o.credit) : nonEmptyStr(o.licenseName)) &&
     (o.licenseUrl === "" || isHttpUrl(o.licenseUrl)) &&
     (o.sourcePageUrl === "" || isHttpUrl(o.sourcePageUrl)) &&
     typeof o.isDefault === "boolean"
@@ -247,6 +260,8 @@ export interface ArticleDoc {
   sources?: ArticleSource[];
   photo?: ArticlePhoto;
   photoKeyword?: string;
+  /** PRESS-1 PR 3 — [다시 발행]으로 고친 판이 지면에 나간 시각(서버만 쓴다). */
+  revisedAt?: unknown;
   /** 0~2 — 이 초안이 몇 번째 다시 쓰기인지. */
   rewriteCount?: number;
   /** 다시 쓴 원래 초안의 slug. */

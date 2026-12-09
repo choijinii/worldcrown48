@@ -88,7 +88,8 @@ describe("news — 외신 종합 칸이 든 기사", () => {
     await assertFails(getDoc(doc(guest(), "news/20261127-a1b2c3")));
     await assertSucceeds(getDoc(doc(guest(), "news/20261127-pub001")));
   });
-  it("관리자는 칸을 더한 초안을 쓰고(사진 칸 포함) · 팬은 못 쓴다", async () => {
+  // PRESS-1 PR 3 — 사진 칸은 서버(콜러블)만 쓴다. 관리자 브라우저도 직접 못 쓴다(옛: 관리자가 직접 썼다).
+  it("사진 칸은 관리자 브라우저도 못 쓰고(서버만) · 다른 칸은 관리자가 쓰고 · 팬은 못 쓴다", async () => {
     const photo = {
       url: "https://firebasestorage.googleapis.com/v0/b/x/o/a.jpg",
       author: "Jane",
@@ -97,7 +98,8 @@ describe("news — 외신 종합 칸이 든 기사", () => {
       sourcePageUrl: "https://www.flickr.com/photos/jane/1",
       isDefault: false,
     };
-    await assertSucceeds(updateDoc(doc(admin(), "news/20261127-a1b2c3"), { photo }));
+    await assertFails(updateDoc(doc(admin(), "news/20261127-a1b2c3"), { photo }));
+    await assertSucceeds(updateDoc(doc(admin(), "news/20261127-a1b2c3"), { photoKeyword: "stage" }));
     await assertFails(updateDoc(doc(fan(), "news/20261127-a1b2c3"), { photo }));
     await assertFails(setDoc(doc(fan(), "news/20261127-zzzzzz"), pressDraft("published")));
   });

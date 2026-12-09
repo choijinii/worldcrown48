@@ -13,7 +13,9 @@ import { useT } from "@/lib/i18n/useT";
 import { resolveArticleView } from "@/lib/news/renderArticle";
 import { recordArticleViewOnce } from "@/lib/news/recordArticleView";
 import type { ArticleRecord } from "@/lib/news/articleRecord";
-import type { ArticleBlock } from "@/lib/news/articleDoc";
+import type { ArticleBlock, ArticlePhoto } from "@/lib/news/articleDoc";
+import { photoCaption } from "@/lib/news/articlePhoto";
+import { formatRevisedAt } from "@/lib/news/articleRevision";
 import { MediaSlot } from "@/components/media/MediaSlot";
 import { AiReport } from "./AiReport";
 import { articleCrumb } from "@/lib/news/articleCrumb";
@@ -99,6 +101,56 @@ function Block({ block, sectionLabel }: { block: ArticleBlock; sectionLabel: str
   }
 }
 
+const OUT = { target: "_blank", rel: "noopener nofollow" } as const;
+
+/**
+ * 기사 사진 + 그 아래 표기(PRESS-1 PR 3 · 설계 5-4). 폴더 사진(기본 그림) = 안내 글 + "사진: {작가} · {라이선스}"
+ * (작가 → 원본 페이지 · 라이선스 → 라이선스 주소). 직접 넣은 사진 = "사진: {출처}" 만. 사진은 자르지 않는다.
+ */
+function ArticlePhotoFigure({ photo, alt }: { photo: ArticlePhoto; alt: string }): JSX.Element {
+  const { t } = useT();
+  const cap = photoCaption(photo);
+  const c = cap.credit;
+  return (
+    <figure className={styles.photo} data-testid="article-photo">
+      <img className={styles.photoImg} src={photo.url} alt={alt} />
+      <figcaption className={styles.photoCap}>
+        {cap.note ? <span data-testid="photo-note">{t("news.article.photoNote")}</span> : null}
+        {c ? (
+          <span data-testid="photo-credit">
+            {t("news.article.photoLabel")}{" "}
+            {c.kind === "upload" ? (
+              c.text
+            ) : (
+              <>
+                {c.author ? (
+                  <>
+                    {c.authorUrl ? (
+                      <a href={c.authorUrl} {...OUT}>
+                        {c.author}
+                      </a>
+                    ) : (
+                      c.author
+                    )}
+                    {" · "}
+                  </>
+                ) : null}
+                {c.licenseUrl ? (
+                  <a href={c.licenseUrl} {...OUT}>
+                    {c.licenseName}
+                  </a>
+                ) : (
+                  c.licenseName
+                )}
+              </>
+            )}
+          </span>
+        ) : null}
+      </figcaption>
+    </figure>
+  );
+}
+
 export function ArticleView({ article }: { article: ArticleRecord }): JSX.Element {
   const { lang } = useI18n();
   const { t } = useT();
@@ -148,14 +200,38 @@ export function ArticleView({ article }: { article: ArticleRecord }): JSX.Elemen
                 {t("news.article.dataAsOf", { asOf: article.evidence.asOf })}
               </span>
             ) : null}
+            {article.revisedAtMs ? (
+              <span className={styles.when} data-testid="revised-at">
+                {t("news.article.revisedAt", { time: formatRevisedAt(article.revisedAtMs) })}
+              </span>
+            ) : null}
             {view.isFallback ? (
               <span className={styles.fallbackNote}>· original-language fallback</span>
             ) : null}
           </div>
 
+          {article.photo ? <ArticlePhotoFigure photo={article.photo} alt={view.title} /> : null}
+
           {view.body.map((block, i) => (
             <Block key={i} block={block} sectionLabel={crumb} />
           ))}
+
+          {article.sources.length > 0 ? (
+            <section className={styles.sourcesBox} data-testid="article-sources">
+              <div className={styles.sourcesHead}>{t("news.article.sources")}</div>
+              <ul className={styles.sourcesList}>
+                {article.sources.map((x, i) => (
+                  <li key={i}>
+                    {x.outlet}
+                    {" · "}
+                    <a href={x.url} {...OUT}>
+                      {x.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </article>
 
         <AiReport asOf={article.evidence.asOf} />
