@@ -46,7 +46,7 @@ if (!existsSync(coreJs)) {
 }
 const { resizeToJpegs } = createRequire(join(root, "functions", "package.json"))(coreJs);
 
-// 대표가 빼라고 한 사진(상표 로고 등) — 다시 돌려도 올라가지 않게 저장소에 적어 둔다.
+// 대표가 빼라고 한 사진 — 다시 돌려도 올라가지 않게 저장소에 적어 둔다(지금은 없음 · 유튜브 로고 사진은 고를 수 있게 둔다 — 대표 2026-12-09).
 const EXCLUDE = JSON.parse(readFileSync(join(here, "news-default-exclude.json"), "utf8"));
 
 const subdirs = (d) => readdirSync(d).filter((n) => !n.startsWith(".") && statSync(join(d, n)).isDirectory());
