@@ -49,6 +49,7 @@ import {
   type DeskText,
 } from "@/lib/news/deskState";
 import { EvidencePanel } from "./EvidencePanel";
+import { PressPhotoBox } from "./PressPhotoBox";
 import styles from "./newsdesk.module.css";
 
 const textOf = (a: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }): DeskText => ({
@@ -112,6 +113,7 @@ export function ArticleEditor({
     dirty,
   });
   const warnings = openWarnings(article);
+  const isPress = article.origin === "cron_press" && !!article.category;
   const isPressDraft = article.origin === "cron_press" && article.status === "draft";
   const rw = rewriteState({ rewriteCount: article.rewriteCount, limited });
 
@@ -359,6 +361,9 @@ export function ArticleEditor({
           ) : null}
         </div>
       </div>
+
+      {/* PRESS-1 PR 3 — 외신 기사의 작은 사진 칸(판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]). */}
+      {isPress ? <PressPhotoBox slug={article.slug} status={article.status} locked={warnings.length > 0} /> : null}
 
       {isPressDraft ? (
         <div className={styles.panel} data-testid="rewrite-panel">
