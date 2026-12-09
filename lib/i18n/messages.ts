@@ -2056,7 +2056,7 @@ export const MESSAGES = {
     en: "Show article {n} · {section}",
     es: "Ver artículo {n} · {section}",
   },
-  // 아래 넷은 캔버스 ①의 글자 그대로 — §6 목록 밖이라 대표 승인 대기(승인 전 병합 금지 · PR 본문 표).
+  // 아래 넷은 캔버스 ①의 글자 그대로 — 대표 승인 2026-12-09("인기 토너먼트" 그대로).
   "news.home.latestCharts": { ko: "최신 차트", en: "Latest Charts", es: "Charts recientes" },
   "news.home.popularTournaments": { ko: "인기 토너먼트", en: "Popular Tournaments", es: "Tournaments populares" },
   "news.home.top1": { ko: "1위", en: "No. 1", es: "N.º 1" },
