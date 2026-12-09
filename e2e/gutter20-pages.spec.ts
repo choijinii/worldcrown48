@@ -42,8 +42,8 @@ const PAGES: PageCase[] = [
   { name: "Record Room", path: "/records", expectedLeft: (vw) => Math.max(GUTTER, centered(970)(vw)), banner: true },
   { name: "Locker Room", path: "/account", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true }, // LOCKER-1 — 최대 폭 1320 · h1 = "LOCKER ROOM"
   // (LANDING-1) 사전등록 화면은 랜딩 페이지가 됐다 — 시안 폭 1440 · 배너 자리 없음. 이 표에서 뺐다(e2e/landing-1.spec.ts 가 본다).
-  // .listWrap · 기사 지면 최대 760 — 여백이 그 안에 있다
-  { name: "뉴스 목록", path: "/news", expectedLeft: (vw) => centered(760)(vw) + GUTTER, banner: false },
+  // NEWS-4 PR 2 (D-136) — /news = 뉴스룸 홈: 아레나 홈과 같은 틀(.page 여백 바깥 · .inner 최대 1320 · 히어로 아래 배너). 기사 지면은 아래 시험.
+  { name: "뉴스 목록", path: "/news", expectedLeft: (vw) => Math.max(GUTTER, centered(1320)(vw)), banner: true },
 ];
 
 async function open(page: Page, baseURL: string | undefined, path: string) {
