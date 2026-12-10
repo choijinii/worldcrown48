@@ -5,6 +5,7 @@
  * + 진행 중 대회(status active · 공개 읽기) → 대회 id → 카테고리 지도. 외신 기사는 기사에 적힌 category.
  * 고르기는 순수 함수 pickLockerNews. 읽기 실패면 빈 목록(칸은 "뉴스 없음").
  */
+import { cardThumb } from "@/lib/news/cardThumb";
 import { collection, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
 import { toMs } from "@/lib/news/articleRecord";
@@ -12,15 +13,6 @@ import type { LocalizedBlocks, LocalizedText } from "@/lib/news/articleDoc";
 import type { LockerArticle } from "./lockerNews";
 
 const ARTICLE_LIMIT = 60;
-
-function heroThumb(body: unknown): string | null {
-  const b = (body ?? {}) as Partial<LocalizedBlocks>;
-  for (const l of ["ko", "en", "es"] as const) {
-    const hero = b[l]?.find((x) => x.type === "hero");
-    if (hero && hero.type === "hero" && hero.imageUrl) return hero.imageUrl;
-  }
-  return null;
-}
 
 export async function loadLockerNews(): Promise<{ articles: LockerArticle[]; categoryOf: Record<string, string> }> {
   const db = getDb();
@@ -41,7 +33,7 @@ export async function loadLockerNews(): Promise<{ articles: LockerArticle[]; cat
       title: { ko: title.ko ?? "", en: title.en ?? "", es: title.es ?? "" },
       publishedAtMs: toMs(x.publishedAt),
       tournamentId: typeof x.tournamentId === "string" && x.tournamentId ? x.tournamentId : null,
-      thumb: heroThumb(x.body),
+      thumb: cardThumb(x),
       category: typeof x.category === "string" && x.category ? x.category : null,
     };
   });

@@ -321,3 +321,18 @@ describe("ARENA-2 — 아레나 홈 배너 자리", () => {
     expect(resolveBanner([doc({ slot: "arena-side-active" })], "arena-side-active", NOW, "guest").source).toBe("doc");
   });
 });
+
+describe("NEWS-4 PR 2 — newsroom-hero-below · news-side", () => {
+  it("자리 목록에 있다", () => {
+    expect(BANNER_SLOT_NAMES).toContain("newsroom-hero-below");
+    expect(BANNER_SLOT_NAMES).toContain("news-side");
+  });
+
+  it("기본 공지는 newsroom-list 와 같다(새 문구 없음 · 지시서 §5)", () => {
+    for (const audience of ["guest", "member"] as const) {
+      const base = resolveBanner([], "newsroom-list", NOW, audience);
+      expect(resolveBanner([], "newsroom-hero-below", NOW, audience)).toEqual(base);
+      expect(resolveBanner([], "news-side", NOW, audience)).toEqual(base);
+    }
+  });
+});

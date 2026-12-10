@@ -46,7 +46,7 @@ test.afterEach(() => {
 test.describe("ND-1 News Desk — public", () => {
   test("/news renders the newsroom (list or empty state)", async ({ page }) => {
     await page.goto("/news?lang=en");
-    await expect(page.getByRole("heading", { name: /Newsroom/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /NEWS ROOM/i })).toBeVisible();
     // Either published items or the empty-state notice — both are valid.
     const items = page.getByTestId("news-list-item");
     const empty = page.getByTestId("news-list-empty");
@@ -72,7 +72,7 @@ test.describe("ND-1 News Desk — public", () => {
   test("mobile 320px: /news does not overflow horizontally", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/news?lang=en");
-    await expect(page.getByRole("heading", { name: /Newsroom/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /NEWS ROOM/i })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     );

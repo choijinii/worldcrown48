@@ -13,6 +13,7 @@
  * 엔트리 48명은 전광판 대회가 바뀔 때마다 화면이 따로 읽는다(components/arenaHome/useEntries).
  * 실패·시간 초과면 `failed` — 화면은 목록 없이 머리·배너만(없는 사실을 말하지 않는다).
  */
+import { cardThumb } from "@/lib/news/cardThumb";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where, type Firestore } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
 import { currentDeployEnv } from "@/lib/deployEnv";
@@ -58,15 +59,6 @@ async function readChampion(db: Firestore, tournamentId: string): Promise<NamedL
   return chartChampion(s.exists() ? (s.data() as ChampionCache) : null);
 }
 
-function heroThumb(body: unknown): string | null {
-  const b = (body ?? {}) as Partial<LocalizedBlocks>;
-  for (const l of ["ko", "en", "es"] as const) {
-    const hero = b[l]?.find((x) => x.type === "hero");
-    if (hero && hero.type === "hero" && hero.imageUrl) return hero.imageUrl;
-  }
-  return null;
-}
-
 /** 공개 기사 → 뉴스 칸 값. 기사를 못 읽어도 화면 전체를 실패로 만들지 않는다. */
 async function readArticles(db: Firestore): Promise<ArenaArticle[]> {
   const snap = await getDocs(
@@ -80,7 +72,7 @@ async function readArticles(db: Firestore): Promise<ArenaArticle[]> {
       title: { ko: title.ko ?? "", en: title.en ?? "", es: title.es ?? "" },
       publishedAtMs: toMs(x.publishedAt),
       tournamentId: typeof x.tournamentId === "string" && x.tournamentId ? x.tournamentId : null,
-      thumb: heroThumb(x.body),
+      thumb: cardThumb(x),
     };
   });
 }

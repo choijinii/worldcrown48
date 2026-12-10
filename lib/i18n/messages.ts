@@ -2099,6 +2099,18 @@ export const MESSAGES = {
   "news.section.editorial": { ko: "사설", en: "Editorial", es: "Editorial" },
   "news.section.feature": { ko: "기획", en: "Feature", es: "Reportaje" },
   "news.section.world": { ko: "외신", en: "World Press", es: "Prensa internacional" },
+  // NEWS-4 PR 2 — 뉴스룸 홈 `/news`(캔버스 ① · D-136). 검색창 · 히어로 점 = 대표 승인 2026-12-09(§6 ② · ③).
+  "news.home.search": { ko: "기사 검색", en: "Search news", es: "Buscar noticias" },
+  "news.home.heroDot": {
+    ko: "{n}번째 기사 보기 · {section}",
+    en: "Show article {n} · {section}",
+    es: "Ver artículo {n} · {section}",
+  },
+  // 아래 넷은 캔버스 ①의 글자 그대로 — 대표 승인 2026-12-09("인기 토너먼트" 그대로).
+  "news.home.latestCharts": { ko: "최신 차트", en: "Latest Charts", es: "Charts recientes" },
+  "news.home.popularTournaments": { ko: "인기 토너먼트", en: "Popular Tournaments", es: "Tournaments populares" },
+  "news.home.top1": { ko: "1위", en: "No. 1", es: "N.º 1" },
+  "news.home.announced": { ko: "{date} 발표", en: "{date} announced", es: "{date} publicado" },
   // 뉴스데스크 초안 대기함 — 같은 분류를 긴 이름으로(ko 만 다름: 차트 · 이슈). 지면에는 쓰지 않는다.
   "newsdesk.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
   "newsdesk.section.chart": { ko: "마감과 최종 차트", en: "Chart", es: "Chart" },
