@@ -11,6 +11,8 @@ on:
       - 'CLAUDE.md'
       - 'LANGUAGE.md'
       - 'outputs/DECISIONS_결정원장_v1.0_2026-09-11.md'
+      - '.claude/session-rules.md'
+      - 'outputs/PROJECT-INSTRUCTIONS_wc48_v1.0_2026-11-08.md'
       - 'scripts/check-docs.mjs'
       - 'scripts/check-docs.lib.mjs'
       - 'scripts/docs-link-allowlist.json'
