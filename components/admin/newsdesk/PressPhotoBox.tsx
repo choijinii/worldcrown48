@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { showToast } from "@/lib/toast";
 import { photoCaption, validateCredit } from "@/lib/news/articlePhoto";
-import { errorToastText } from "@/lib/news/deskState";
+import { errorToastText, republishState } from "@/lib/news/deskState";
 import {
   getArticleRevision,
   listPressPhotos,
@@ -26,6 +26,7 @@ import {
   setPressPhoto,
   uploadPressPhotoTemp,
   type PhotoView,
+  type ArticleRecord,
   type PickerPhoto,
 } from "@/lib/news/newsClient";
 import type { ArticleStatus } from "@/lib/news/articleDoc";
@@ -41,12 +42,12 @@ function creditText(view: PhotoView | null, label: string): string {
 export function PressPhotoBox({
   slug,
   status,
-  locked,
+  record,
 }: {
   slug: string;
   status: ArticleStatus;
-  /** 풀지 않은 경고가 남았는가 — [다시 발행]을 끈다(서버도 같은 조건으로 막는다). */
-  locked: boolean;
+  /** 기사의 빨강 · 노랑 — 남아 있으면 [다시 발행]을 끄고 이유 줄을 보인다(서버도 같은 조건으로 막는다). */
+  record: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings" | "proofItems">;
 }): JSX.Element {
   const { t } = useT();
   const [view, setView] = useState<PhotoView | null>(null);
@@ -54,8 +55,11 @@ export function PressPhotoBox({
   const [credit, setCredit] = useState("");
   const [creditError, setCreditError] = useState(false);
   const [picker, setPicker] = useState<{ photos: PickerPhoto[]; currentPhotoId: string | null } | null>(null);
+  /** 방금 누른 [다시 발행]을 서버가 blocked 로 거절했는가 — 이유 줄을 보인다. */
+  const [serverBlocked, setServerBlocked] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const published = status === "published";
+  const rep = republishState({ record, pending: !!view?.pending, serverBlocked });
 
   // 초안을 열면 서버가 미리 고른다(ensure). 그 밖에는 지금 보일 사진(고친 판 우선)만 읽는다.
   useEffect(() => {
@@ -64,6 +68,7 @@ export function PressPhotoBox({
     setPicker(null);
     setCredit("");
     setCreditError(false);
+    setServerBlocked(false);
     (status === "draft" ? setPressPhoto(slug, "ensure") : getArticleRevision(slug))
       .then((v) => alive && setView(v))
       // 뒤에서 읽는 것이라 오류로 찍지 않는다 — 읽는 도중 화면을 떠나면(다른 페이지로 이동) 끊긴 요청이 여기로 온다.
@@ -115,8 +120,8 @@ export function PressPhotoBox({
   const republish = () =>
     run(async () => {
       const r = await republishArticle(slug);
-      // 빨강 · 노랑이 남아 막힘 — 새 문구 없이 기존 오류 표시(코드)로. 경고는 편집기 위쪽 경고 상자에 이미 보인다.
-      if (r.outcome === "blocked") showToast(errorToastText({ details: { code: "republish-blocked" } }));
+      // 빨강 · 노랑이 남아(또는 검사가 아직이라) 서버가 막음 — 단추 아래 이유 줄로 보인다(PROOF-FIX-1).
+      setServerBlocked(r.outcome === "blocked");
       setView(await getArticleRevision(slug));
     });
 
@@ -150,13 +155,18 @@ export function PressPhotoBox({
                 type="button"
                 className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
                 onClick={republish}
-                disabled={busy || locked || !view?.pending}
+                disabled={busy || rep.disabled}
                 data-testid="republish-article"
               >
                 {t("newsdesk.republish")}
               </button>
             ) : null}
           </div>
+          {published && rep.showReason ? (
+            <div className={styles.warnLine} role="alert" data-testid="republish-blocked">
+              {t("newsdesk.republish.blocked")}
+            </div>
+          ) : null}
           <label className={styles.photoCreditRow}>
             <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
             <input

@@ -2109,6 +2109,14 @@ export const MESSAGES = {
   "newsdesk.photo.creditLabel": { ko: "사진 출처 (작가 · 사이트)", en: "Photo credit (creator · site)", es: "Crédito de la foto (autor · sitio)" },
   "newsdesk.photo.creditRequired": { ko: "사진 출처를 적어 주세요.", en: "Please add a photo credit.", es: "Añade el crédito de la foto." },
   "newsdesk.republish": { ko: "다시 발행", en: "Republish", es: "Volver a publicar" },
+  // PROOF-FIX-1 — 노랑(D-126) 단추 둘 · [다시 발행]이 막힌 이유 줄(D-133)
+  "newsdesk.proof.fix": { ko: "제안대로 고치기", en: "Apply suggestion", es: "Aplicar sugerencia" },
+  "newsdesk.proof.keep": { ko: "그대로 두기", en: "Keep as is", es: "Dejar como está" },
+  "newsdesk.republish.blocked": {
+    ko: "처리하지 않은 경고가 남아 있어 다시 발행할 수 없습니다. 위쪽 경고를 모두 처리해 주세요.",
+    en: "Can't republish. Some warnings are still open. Resolve every warning above first.",
+    es: "No se puede volver a publicar. Quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
+  },
   // 추가지시1 결정 K — 편집 방침 화면
   "newsdesk.policy.title": { ko: "TIOZ 편집 방침", en: "TIOZ editorial rules", es: "Normas editoriales de TIOZ" },
   "newsdesk.policy.rule": { ko: "규칙", en: "Rule", es: "Norma" },

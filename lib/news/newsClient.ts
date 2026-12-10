@@ -211,6 +211,15 @@ export async function clearNewsCheckWarnings(slug: string): Promise<void> {
   await c({ slug });
 }
 
+/**
+ * 노랑(D-126) 한 줄 처리 — fix = [제안대로 고치기](서버가 글에 바른 글을 넣고 다시 검사) · keep = [그대로 두기].
+ * 거절 details.code: already-resolved · text-changed(글이 바뀌어 원래 글이 없음) · not-found.
+ */
+export async function resolveNewsProof(slug: string, itemId: string, action: "fix" | "keep"): Promise<void> {
+  const c = httpsCallable<{ slug: string; itemId: string; action: "fix" | "keep" }, unknown>(getFunctionsInstance(), "resolveNewsProof");
+  await c({ slug, itemId, action });
+}
+
 /** TIOZ 편집 방침 한 줄(functions/src/core/tioKnowledge.ts NewsPolicyLine 과 같은 모양). */
 export interface NewsPolicyLine {
   text: string;
