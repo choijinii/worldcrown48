@@ -24,7 +24,7 @@ async function seedArticle(slug: string, title: string, publishedMs: number, o: 
     .set({
       slug,
       status: "published",
-      template: "column",
+      template: "feature", // 분류(기획)가 있어야 뉴스룸 히어로에 나온다
       origin: "manual_ai",
       title: { ko: title, en: title, es: title },
       subhead: { ko: `${title} 요약`, en: "", es: "" },
@@ -66,8 +66,7 @@ test.beforeEach(async ({ page }) => {
 async function openPitch(page: Page): Promise<void> {
   await page.goto("/pitch?lang=ko");
   await expect(page.getByTestId("pitch-side-news-item").first()).toBeVisible({ timeout: 30_000 });
-  const close = page.locator(".cookie-banner .btn-ghost");
-  if (await close.count()) await close.first().click();
+  await page.locator(".cookie-banner .btn-ghost").first().click({ timeout: 3000 }).catch(() => undefined);
 }
 
 const imgSrc = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => (el as HTMLImageElement).getAttribute("src"));
@@ -116,3 +115,38 @@ test("② 390 — 오른쪽 칸이 전광판 아래 · 뉴스 2줄 · 안쪽에 
   expect(side.y + side.height - (last.y + last.height), "마지막 뉴스 아래 빈 높이").toBeLessThanOrEqual(12);
   await page.screenshot({ path: `${SHOTS}/pitch-hero-side-390.png`, clip: { x: 0, y: 0, width: 390, height: Math.ceil(side.y + side.height + 24) }, fullPage: true });
 });
+
+/** ③ 뉴스룸 홈(/news)도 피치와 같은 순서 — 같은 기사는 어느 화면에서든 같은 사진(대표 2026-12-10). */
+const EXPECTED: Record<string, () => string | null> = {
+  "20261210-both": () => storageUrl(PHOTO_THUMB),
+  "20261210-photo": () => storageUrl(PHOTO_THUMB),
+  "20261210-hero": () => storageUrl(HERO_IMG),
+  "20261210-plain": () => null, // 왕관 마크
+};
+
+for (const vp of [
+  { name: "1440", width: 1440, height: 900 },
+  { name: "390", width: 390, height: 844 },
+]) {
+  test(`③ 뉴스룸 홈 카드 그림 — 기사 사진 → 본문 그림 → 왕관 마크 · 피치와 같은 사진 (${vp.name})`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto("/news?lang=ko");
+    const hero = page.getByTestId("newsroom-hero");
+    await expect(hero).toHaveAttribute("data-slug", "20261210-both", { timeout: 30_000 });
+    await page.locator(".cookie-banner .btn-ghost").first().click({ timeout: 3000 }).catch(() => undefined);
+    // 히어로 — 사진과 본문 그림이 다 있는 기사 → 기사 사진
+    await expect(hero.locator("[data-thumb] img").first()).toHaveAttribute("src", storageUrl(PHOTO_THUMB));
+    // 목록 카드 — 기사마다 순서대로
+    for (const [slug, want] of Object.entries(EXPECTED)) {
+      const thumb = page.locator(`[data-testid="news-list-item"][data-slug="${slug}"] [data-thumb]`).first();
+      await expect(thumb, slug).toHaveAttribute("data-thumb", want() ? "photo" : "mark");
+      if (want()) await expect(thumb.locator("img"), slug).toHaveAttribute("src", want() as string);
+    }
+    await page.screenshot({ path: `${SHOTS}/newsroom-thumb-${vp.name}.png`, fullPage: true });
+    // 피치의 같은 기사 = 같은 그림
+    await openPitch(page);
+    for (const slug of ["20261210-both", "20261210-photo", "20261210-hero"]) {
+      expect(await imgSrc(page, `[data-slug="${slug}"] img`), `피치 ${slug}`).toBe(EXPECTED[slug]());
+    }
+  });
+}

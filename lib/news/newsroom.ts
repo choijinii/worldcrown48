@@ -10,6 +10,7 @@
  *
  * 분류는 `sectionOf` 하나로 계산한 값(`HomeArticle.section`)만 본다(D-134).
  */
+import { pickCardThumb } from "@/lib/news/cardThumb";
 import { categoryFromParam, categoryParam, filterByCategory } from "@/lib/arenaHome/arenaHome";
 import type { ChartPickRow, HomeArticle } from "@/lib/pitch/home";
 import { MIN_RUNS_FOR_CHART } from "@/lib/ranking/rankState";
@@ -74,9 +75,9 @@ export function searchArticles(articles: readonly HomeArticle[], q: string): Hom
   return articles.filter((a) => has(a.title) || has(a.subhead)).sort(latestFirst);
 }
 
-/** 카드 그림 — 본문 첫 그림, 없으면 기사 사진. 둘 다 없으면 null(화면이 왕관 마크 칸을 그린다 — 빈 상자 금지). */
+/** 카드 그림 — 기사 사진, 없으면 본문 그림(피치와 같은 순서 · 대표 2026-12-10). 둘 다 없으면 null(화면이 왕관 마크 칸을 그린다 — 빈 상자 금지). */
 export function articleThumb(a: HomeArticle): string | null {
-  return a.thumb || a.photoThumb || null;
+  return pickCardThumb(a.photoThumb, a.thumb);
 }
 
 /** 카드의 분야 글자(영어 대문자 · Record Room 칩과 같은 표기) — 연결된 대회의 분야, 없으면 기사의 분야 칸. */

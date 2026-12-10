@@ -11,6 +11,7 @@
  *
  * 하나가 실패해도 화면 전체를 실패로 만들지 않는다(빈 값). 순수 규칙은 lib/pitch/home.ts.
  */
+import { bodyHeroThumb, photoThumb } from "@/lib/news/cardThumb";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where, type Firestore } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
 import { toMs } from "@/lib/news/articleRecord";
@@ -35,21 +36,6 @@ export interface PitchHomeData {
   promo: HeroPromo;
   articles: HomeArticle[];
   viewsBySlug: Record<string, ArticleViews>;
-}
-
-function heroThumb(body: unknown): string | null {
-  const b = (body ?? {}) as Partial<LocalizedBlocks>;
-  for (const l of ["ko", "en", "es"] as const) {
-    const hero = b[l]?.find((x) => x.type === "hero");
-    if (hero && hero.type === "hero" && hero.imageUrl) return hero.imageUrl;
-  }
-  return null;
-}
-
-function photoThumb(v: unknown): string | null {
-  const p = (v ?? null) as { url?: unknown; thumbUrl?: unknown } | null;
-  for (const u of [p?.thumbUrl, p?.url]) if (typeof u === "string" && u) return u;
-  return null;
 }
 
 const text = (v: unknown): LocalizedText => {
@@ -82,7 +68,7 @@ async function readArticles(db: Firestore): Promise<HomeArticle[]> {
       subhead: text(x.subhead),
       publishedAtMs: toMs(x.publishedAt),
       tournamentId: typeof x.tournamentId === "string" && x.tournamentId ? x.tournamentId : null,
-      thumb: heroThumb(x.body),
+      thumb: bodyHeroThumb(x.body),
       // PRESS-1 PR 2a — 외신 기사 표지(홈 거름 · LATEST · HOT 빼기).
       category: typeof x.category === "string" && x.category ? x.category : null,
       isPress: isPressArticle({ origin: typeof x.origin === "string" ? x.origin : null }),

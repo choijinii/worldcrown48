@@ -18,6 +18,7 @@ import type { DeployEnv } from "@/lib/deployEnv";
 import { splitChartTournaments, type ChartTournament } from "@/lib/records/chartList";
 import { arenaHomeHref, categoryFromParam, categoryParam, filterByCategory, paginate } from "@/lib/arenaHome/arenaHome";
 import { sortTrending, type ArticleViews } from "@/lib/news/articleViews";
+import { pickCardThumb } from "@/lib/news/cardThumb";
 import type { NewsSection } from "@/lib/news/newsSection";
 import { MIN_RUNS_FOR_CHART } from "@/lib/ranking/rankState";
 import type { LocalizedText } from "@/lib/news/articleDoc";
@@ -176,13 +177,13 @@ export interface HomeArticle {
   isPress?: boolean;
   /** NEWS-4 — 뉴스 분류(`sectionOf` 계산 값 · D-134). 뉴스룸 홈이 쓴다. */
   section?: NewsSection | null;
-  /** NEWS-4 — 기사 사진(작은 사본 먼저 · PRESS-1 PR 3). 뉴스룸 홈 카드는 본문 그림이 없을 때, 피치 카드는 먼저 쓴다(`pitchThumb`). */
+  /** NEWS-4 — 기사 사진(작은 사본 먼저 · PRESS-1 PR 3). 피치 · 뉴스룸 홈 카드가 본문 그림보다 먼저 쓴다(`pitchThumb` · `articleThumb`). */
   photoThumb?: string | null;
 }
 
 /** 피치 뉴스 카드 그림 — 사진 기능으로 넣은 기사 사진(`photo` 칸)이 먼저, 없으면 본문 hero 그림(대표 2026-12-10). */
 export function pitchThumb(a: Pick<HomeArticle, "thumb" | "photoThumb">): string | null {
-  return a.photoThumb || a.thumb || null;
+  return pickCardThumb(a.photoThumb, a.thumb);
 }
 
 /** 탭 거름 — 연결된 대회의 카테고리, 또는 기사 분야 칸(대소문자 무시). 탭이 없으면 전부. */

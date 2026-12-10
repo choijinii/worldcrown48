@@ -118,12 +118,12 @@ describe("searchArticles — 제목 · 부제에 그 말이 든 기사(3언어 �
   });
 });
 
-describe("articleThumb — 본문 첫 그림 → 기사 사진 → 없음", () => {
-  it("본문 그림이 먼저", () => {
-    expect(articleThumb(art("a", "open", 1, { thumb: "body.jpg", photoThumb: "photo.jpg" }))).toBe("body.jpg");
+describe("articleThumb — 기사 사진 → 본문 그림 → 없음 (피치와 같은 순서 · 대표 2026-12-10)", () => {
+  it("기사 사진이 먼저 — 본문 그림이 함께 있어도", () => {
+    expect(articleThumb(art("a", "open", 1, { thumb: "body.jpg", photoThumb: "photo.jpg" }))).toBe("photo.jpg");
   });
-  it("본문 그림이 없으면 기사 사진", () => {
-    expect(articleThumb(art("a", "world", 1, { photoThumb: "photo.jpg" }))).toBe("photo.jpg");
+  it("기사 사진이 없으면 본문 그림", () => {
+    expect(articleThumb(art("a", "world", 1, { thumb: "body.jpg" }))).toBe("body.jpg");
   });
   it("둘 다 없으면 null(화면은 왕관 마크 칸)", () => {
     expect(articleThumb(art("a", "open", 1))).toBeNull();
