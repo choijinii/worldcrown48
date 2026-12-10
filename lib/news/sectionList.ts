@@ -51,7 +51,9 @@ export function pageOf<T>(items: readonly T[], page: number, size = SECTION_PAGE
 export function pageNumbers(page: number, pageCount: number): (number | null)[] {
   if (pageCount <= 1) return [];
   if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
-  const keep = [...new Set([1, page - 1, page, page + 1, pageCount])].filter((n) => n >= 1 && n <= pageCount).sort((a, b) => a - b);
+  const keep = Array.from(new Set([1, page - 1, page, page + 1, pageCount]))
+    .filter((n) => n >= 1 && n <= pageCount)
+    .sort((a, b) => a - b);
   const out: (number | null)[] = [];
   keep.forEach((n, i) => {
     if (i > 0 && n - keep[i - 1] > 1) out.push(null);

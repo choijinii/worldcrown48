@@ -101,6 +101,146 @@
   cursor: pointer;
 }
 
+/* ── 공통 머리 — 기사 페이지 · 분류 목록 (캔버스 ② · ③): NEWS + 분야 탭 / 분류 7개 탭 + 검색창 ── */
+.headTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-text-light);
+}
+.headBrand {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.headSections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--space-4);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.sectionTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  font-size: 15px;
+}
+.sectionTab {
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
+}
+.sectionTab[aria-current="page"] {
+  border-bottom-color: var(--color-gold);
+  font-weight: 700;
+}
+
+/* ── 분류 목록 (캔버스 ③): 분류 이름 → 두 칸 10줄 → 쪽 번호 ── */
+.secH1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.secEmpty {
+  margin: 0;
+  color: var(--color-text-sub-light);
+}
+.secCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.secColHead {
+  margin: 0 0 4px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--color-text-light);
+  font-size: 20px;
+  font-weight: 800;
+}
+.secRow {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.secRowImg {
+  width: 150px;
+  height: 112px;
+}
+.secRowText {
+  height: 112px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.secRowTitle {
+  flex: none;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.secRowSub {
+  flex: none;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-sub-light);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.secRow:hover .secRowTitle {
+  text-decoration: underline;
+}
+.pager {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.pagerNum,
+.pagerNow,
+.pagerStep {
+  min-width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  background: var(--color-surface-light);
+}
+.pagerStep {
+  padding: 0 12px;
+}
+.pagerNow {
+  border-color: var(--color-deep-twil);
+  background: var(--color-deep-twil);
+  color: var(--color-white);
+  font-weight: 700;
+}
+.pagerGap {
+  min-width: 20px;
+  height: 36px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  color: var(--color-text-sub-light);
+}
+
 /* ── 두 칸 (왼쪽 924 · 오른쪽 372) ── */
 .two {
   margin-top: var(--space-6);
@@ -177,6 +317,10 @@
   inset: 0;
   border-radius: 0;
   background: var(--color-royal);
+}
+.heroImg .thumbMark {
+  opacity: 0.9;
+  filter: brightness(0) invert(1);
 }
 .heroShade {
   position: absolute;
@@ -487,6 +631,11 @@
   max-width: 100%;
   min-height: 250px;
 }
+.sideTall {
+  width: 300px;
+  max-width: 100%;
+  min-height: 600px;
+}
 .worldRow {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr);
@@ -614,7 +763,8 @@
     border-left: 0;
     padding-left: 0;
   }
-  .sideBanner {
+  .sideBanner,
+  .sideTall {
     align-self: center;
   }
   .tourGrid {
@@ -657,8 +807,36 @@
     right: 12px;
     top: 12px;
   }
-  .cols {
+  .cols,
+  .secCols {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .headBrand {
+    font-size: 26px;
+  }
+  .sectionTabs {
+    gap: 4px 18px;
+  }
+  .secH1 {
+    font-size: 24px;
+  }
+  .secRow {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .secRowImg {
+    width: 120px;
+    height: 90px;
+  }
+  .secRowText {
+    height: 90px;
+  }
+  .secRowTitle {
+    font-size: 15px;
+  }
+  .secRowSub {
+    font-size: 13px;
+    -webkit-line-clamp: 1;
   }
   .lead {
     grid-template-columns: 132px minmax(0, 1fr);

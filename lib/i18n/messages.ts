@@ -2111,6 +2111,21 @@ export const MESSAGES = {
   "news.home.popularTournaments": { ko: "인기 토너먼트", en: "Popular Tournaments", es: "Tournaments populares" },
   "news.home.top1": { ko: "1위", en: "No. 1", es: "N.º 1" },
   "news.home.announced": { ko: "{date} 발표", en: "{date} announced", es: "{date} publicado" },
+  // NEWS-4 PR 3 — 기사 페이지 · 분류 목록(캔버스 ② · ③ · D-136). 빈 분류 안내 = 대표 승인 2026-12-09(§6 ①) · 아래 넷 = 2026-12-10.
+  "news.section.empty": {
+    ko: "이 분류의 기사가 아직 없어요",
+    en: "No articles in this section yet",
+    es: "Aún no hay artículos en esta sección",
+  },
+  "news.article.seeChart": {
+    ko: "이 대회 차트 보기",
+    en: "See this Tournament's chart",
+    es: "Ver el chart de este Tournament",
+  },
+  "news.pager.next": { ko: "다음 ›", en: "Next ›", es: "Siguiente ›" },
+  "news.pager.prev": { ko: "‹ 이전", en: "‹ Previous", es: "‹ Anterior" },
+  // 쪽 번호 단추의 화면 읽기 프로그램용 이름
+  "news.pager.page": { ko: "{n}쪽", en: "Page {n}", es: "Página {n}" },
   // 뉴스데스크 초안 대기함 — 같은 분류를 긴 이름으로(ko 만 다름: 차트 · 이슈). 지면에는 쓰지 않는다.
   "newsdesk.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
   "newsdesk.section.chart": { ko: "마감과 최종 차트", en: "Chart", es: "Chart" },
