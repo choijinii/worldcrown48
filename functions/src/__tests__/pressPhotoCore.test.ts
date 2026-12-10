@@ -58,17 +58,31 @@ const article = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function world(opts: { article?: Record<string, unknown> | null; revision?: Record<string, unknown> | null; photos?: DefaultPhotoDoc[]; lastUrl?: string | null } = {}) {
+function world(
+  opts: {
+    article?: Record<string, unknown> | null;
+    revision?: Record<string, unknown> | null;
+    photos?: DefaultPhotoDoc[];
+    lastUrl?: string | null;
+    /** 대회 id → 대회 문서의 분야 칸(카테고리 id · 대문자). */
+    tournaments?: Record<string, string>;
+  } = {},
+) {
   const articles: Record<string, Record<string, unknown> | null> = { s1: opts.article === undefined ? article() : opts.article };
   const revisions: Record<string, Record<string, unknown> | null> = { s1: opts.revision ?? null };
   const deleted: string[] = [];
   const imported: string[] = [];
   const copied: string[] = [];
   const folders: string[] = [];
+  const asked: string[] = [];
   let n = 0;
   const deps: PressPhotoDeps = {
     getArticle: async (slug) => articles[slug] ?? null,
     getRevision: async (slug) => revisions[slug] ?? null,
+    tournamentCategory: async (id) => {
+      asked.push(id);
+      return opts.tournaments?.[id] ?? null;
+    },
     listPhotos: async (category) => (opts.photos ?? PHOTOS).filter((p) => p.category === category),
     listAllPhotos: async () => opts.photos ?? PHOTOS,
     lastPublishedPhotoUrl: async () => opts.lastUrl ?? null,
@@ -113,7 +127,7 @@ function world(opts: { article?: Record<string, unknown> | null; revision?: Reco
     },
     rand: () => 0,
   };
-  return { deps, articles, revisions, deleted, imported, copied, folders };
+  return { deps, articles, revisions, deleted, imported, copied, folders, asked };
 }
 
 async function code(p: Promise<unknown>): Promise<string> {
@@ -135,9 +149,9 @@ describe("받는 기사", () => {
     expect(await code(setPressPhotoCore(UID, { slug: "a/b", action: "ensure" }, world().deps))).toBe("bad-request");
     expect(await code(setPressPhotoCore(UID, { slug: "", action: "ensure" }, world().deps))).toBe("bad-request");
   });
-  it("외신 기사가 아니면 not-press", async () => {
-    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, world({ article: article({ origin: "cron_weekly" }) }).deps))).toBe("not-press");
-    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, world({ article: article({ category: undefined }) }).deps))).toBe("not-press");
+  it("외신 기사가 아니어도 받는다(대표 2026-12-10)", async () => {
+    const w = world({ article: article({ origin: "cron_weekly", category: undefined, photoKeyword: undefined }) });
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps))).toBe("(no error)");
   });
   it("모르는 action → bad-request", async () => {
     expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "remove" }, world().deps))).toBe("bad-request");
@@ -420,5 +434,76 @@ describe("발행 전 상태에서 사진을 바꾸면 남아 있던 옛 고친 �
     const w = world({ article: article({ status: "published", photo: A }) });
     await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
     expect((w.revisions.s1!.photo as ArticlePhoto).photoId).toBe(B.photoId);
+  });
+});
+
+describe("외신이 아닌 기사(개막 · 차트 · 주간 · 이슈 · 사설 · 기획) — 사진 칸을 모든 기사로 (대표 2026-12-10)", () => {
+  const ours = (over: Record<string, unknown> = {}) =>
+    article({ origin: "event_deadline", category: undefined, photoKeyword: undefined, tournamentId: "t1", ...over });
+  const CREATOR_D = PHOTOS[3];
+  const KPOP_D = PHOTOS[2];
+
+  it("[사진 고르기] 처음 폴더 = 그 기사 대회의 분야 기본 폴더", async () => {
+    const r = await listPressPhotosCore("s1", world({ article: ours(), tournaments: { t1: "CREATOR" } }).deps);
+    expect(r.initialFolder).toEqual({ category: "creator", keyword: "default" });
+    expect(r.folders[0].category).toBe("creator");
+    expect(r.folders.map((f) => f.category)).toContain("kpop");
+  });
+  it("대회가 없거나 · 대회 분야를 모르거나 · 폴더 목록에 없는 분야면 kpop/default", async () => {
+    const open = async (a: Record<string, unknown>, tournaments?: Record<string, string>) =>
+      (await listPressPhotosCore("s1", world({ article: a, tournaments }).deps)).initialFolder;
+    expect(await open(ours({ tournamentId: undefined }))).toEqual({ category: "kpop", keyword: "default" });
+    expect(await open(ours())).toEqual({ category: "kpop", keyword: "default" });
+    expect(await open(ours(), { t1: "KDRAMA" })).toEqual({ category: "kpop", keyword: "default" });
+    expect(await open(ours(), { t1: "KPOP" })).toEqual({ category: "kpop", keyword: "default" });
+  });
+  it("외신 기사는 대회를 묻지 않는다 — 기사 키워드 폴더 그대로", async () => {
+    const w = world({ article: article({ tournamentId: "t1" }), tournaments: { t1: "CREATOR" } });
+    expect((await listPressPhotosCore("s1", w.deps)).initialFolder).toEqual({ category: "kpop", keyword: "concert" });
+    expect(w.asked).toEqual([]);
+  });
+  it("ensure — 초안을 열어도 저절로 채우지 않는다(사진 없음 그대로 · 저장 0)", async () => {
+    const w = world({ article: ours(), tournaments: { t1: "CREATOR" } });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps);
+    expect(v.photo).toBeNull();
+    expect(w.articles.s1!.photo).toBeUndefined();
+    expect(v.canChange).toBe(true);
+  });
+  it("pick — 초안은 기사에 바로 · 다른 분야 폴더 사진도", async () => {
+    const w = world({ article: ours(), tournaments: { t1: "CREATOR" } });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: A.photoId }, w.deps);
+    expect(v.photo?.photoId).toBe(A.photoId);
+    expect((w.articles.s1!.photo as ArticlePhoto).photoId).toBe(A.photoId);
+  });
+  it("next — 사진이 없으면 대회 분야 기본 폴더의 첫 사진", async () => {
+    const w = world({ article: ours(), tournaments: { t1: "CREATOR" } });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect(v.photo?.photoId).toBe(CREATOR_D.photoId);
+    const k = world({ article: ours({ tournamentId: undefined }) });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, k.deps)).photo?.photoId).toBe(KPOP_D.photoId);
+  });
+  it("upload — 출처가 있으면 받고 · 없으면 photo-credit-required", async () => {
+    const path = `${uploadTempPrefix(UID)}a.jpg`;
+    const w = world({ article: ours() });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path, credit: "연합뉴스" }, w.deps);
+    expect(v.photo?.kind).toBe("upload");
+    expect((w.articles.s1!.photo as ArticlePhoto).credit).toBe("연합뉴스");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path, credit: " " }, world({ article: ours() }).deps))).toBe(
+      "photo-credit-required",
+    );
+  });
+  it("발행된 기사 — 고친 판에만 적고 [다시 발행]으로 지면에 나간다", async () => {
+    const w = world({ article: ours({ status: "published" }), tournaments: { t1: "CREATOR" } });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: CREATOR_D.photoId }, w.deps);
+    expect(v.pending).toBe(true);
+    expect(w.articles.s1!.photo).toBeUndefined();
+    expect((await getRevisionCore("s1", w.deps)).photo?.photoId).toBe(CREATOR_D.photoId);
+    expect((await republishCore("s1", w.deps)).outcome).toBe("republished");
+    expect((w.articles.s1!.photo as ArticlePhoto).photoId).toBe(CREATOR_D.photoId);
+  });
+  it("발행 때 그물은 그대로 외신만 — 우리 기사는 저절로 채우지 않는다", async () => {
+    const w = world({ article: ours({ status: "published" }), tournaments: { t1: "CREATOR" } });
+    expect(await fillOnPublishCore("s1", ours(), ours({ status: "published" }), w.deps)).toBe(false);
+    expect(w.articles.s1!.photo).toBeUndefined();
   });
 });

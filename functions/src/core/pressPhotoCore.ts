@@ -1,5 +1,9 @@
 /**
- * pressPhotoCore — 외신 기사 사진의 서버 판단 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). Firestore · Storage 는 주입식 deps.
+ * pressPhotoCore — 기사 사진의 서버 판단 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). Firestore · Storage 는 주입식 deps.
+ *
+ * 사진 칸은 모든 기사에 있다(대표 2026-12-10 · NEWS-4 PR 4 ④를 먼저) — 외신이 아닌 기사(개막 · 차트 · 주간 차트 · 이슈 ·
+ * 사설 · 기획)도 고르기 · 바꾸기 · 직접 넣기 · [다시 발행]을 받는다. 그 기사의 폴더 = 그 기사 대회의 분야 기본 폴더
+ * (분야를 모르면 kpop/default · `photoScopeOf`). 미리 고르기(ensure) · 발행 때 그물은 그대로 외신만.
  *
  *   setPressPhotoCore    ensure(초안을 열 때 미리 고름) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
  *   listPressPhotosCore  [사진 고르기] 목록 — 모든 분야의 폴더 · 처음 여는 폴더(기사 키워드 폴더)
@@ -10,9 +14,11 @@
  * 쓰는 곳: 발행된 기사 → 고친 판(`news_revisions/{slug}`) · 초안 · 보관 → 기사 문서. 지면은 [다시 발행] 전까지 옛 판 그대로.
  * 직접 넣은 사진 파일 지우기: 지면이 쓰는 파일은 [다시 발행]으로 밀려난 뒤에만, 지면이 쓰지 않는 파일(초안 · 고친 판에만 있던 것)은 바로.
  */
-import { isValidArticleCategory, normalizePhotoKeyword, type ArticlePhoto } from "../_news/articleDoc";
+import { normalizePhotoKeyword, type ArticlePhoto } from "../_news/articleDoc";
 import {
   canChangePhoto,
+  photoScopeOf,
+  type PhotoScope,
   nextPhotoInFolder,
   initialPhotoFolder,
   photoFoldersForPicker,
@@ -26,7 +32,7 @@ import {
 } from "../_news/articlePhoto";
 import type { RepublishPlan } from "../_news/articleRevision";
 
-export type PressPhotoErrorCode = "not-found" | "not-press" | "bad-request" | "photo-credit-required" | "bad-upload" | "not-published";
+export type PressPhotoErrorCode = "not-found" | "bad-request" | "photo-credit-required" | "bad-upload" | "not-published";
 
 export class PressPhotoError extends Error {
   constructor(readonly code: PressPhotoErrorCode) {
@@ -38,6 +44,8 @@ export class PressPhotoError extends Error {
 export interface PressPhotoDeps {
   getArticle(slug: string): Promise<Record<string, unknown> | null>;
   getRevision(slug: string): Promise<Record<string, unknown> | null>;
+  /** 대회 문서의 분야 칸(카테고리 id · 예 "KPOP"). 대회가 없거나 칸이 없으면 null — 외신이 아닌 기사의 사진 폴더를 정한다. */
+  tournamentCategory(tournamentId: string): Promise<string | null>;
   /** 그 분야의 폴더 사진 전부(`news_default_photos`). */
   listPhotos(category: string): Promise<DefaultPhotoDoc[]>;
   /** 모든 분야의 폴더 사진 — [사진 고르기] 폴더 선택 칸(다른 분야 폴더도 고른다). */
@@ -82,6 +90,8 @@ const own = (o: object | null, k: string): boolean => !!o && Object.prototype.ha
 interface Ctx {
   slug: string;
   article: Record<string, unknown>;
+  /** 외신 기사인가 — 초안을 열 때 미리 고르는 것은 외신만. */
+  press: boolean;
   category: string;
   keyword: string;
   published: boolean;
@@ -95,15 +105,21 @@ interface Ctx {
 }
 
 function isPress(a: Record<string, unknown>): boolean {
-  return a.origin === "cron_press" && isValidArticleCategory(a.category);
+  return photoScopeOf(a, null).press;
+}
+
+/** 사진 칸의 분야 · 폴더 — 외신은 기사 칸 그대로(대회를 묻지 않는다) · 그 밖은 그 기사 대회의 분야 기본 폴더. */
+async function scopeOf(article: Record<string, unknown>, deps: PressPhotoDeps): Promise<PhotoScope> {
+  if (isPress(article)) return photoScopeOf(article, null);
+  const tid = typeof article.tournamentId === "string" ? article.tournamentId.trim() : "";
+  return photoScopeOf(article, tid && !tid.includes("/") ? await deps.tournamentCategory(tid) : null);
 }
 
 async function load(slugIn: unknown, deps: PressPhotoDeps): Promise<Ctx> {
   const slug = parseSlug(slugIn);
   const article = await deps.getArticle(slug);
   if (!article) throw new PressPhotoError("not-found");
-  if (!isPress(article)) throw new PressPhotoError("not-press");
-  const category = article.category as string;
+  const { press, category, keyword } = await scopeOf(article, deps);
   const published = article.status === "published";
   const stored = await deps.getRevision(slug);
   const revision = published ? stored : null;
@@ -112,8 +128,9 @@ async function load(slugIn: unknown, deps: PressPhotoDeps): Promise<Ctx> {
   return {
     slug,
     article,
+    press,
     category,
-    keyword: normalizePhotoKeyword(category, article.photoKeyword),
+    keyword,
     published,
     current,
     fromRevision,
@@ -194,7 +211,8 @@ export async function setPressPhotoCore(
   const photos = await deps.listPhotos(c.category);
 
   if (action === "ensure") {
-    if (c.current || c.article.status !== "draft") return view(c, c.current, photos, c.pending);
+    // 미리 고르는 것은 외신 초안만 — 우리 대회 기사는 대표가 고를 때까지 사진 없는 기사 그대로(대표 2026-12-10).
+    if (c.current || c.article.status !== "draft" || !c.press) return view(c, c.current, photos, c.pending);
     const avoidUrl = await deps.lastPublishedPhotoUrl(c.category, slug);
     const picked = pickDefaultPhoto({ category: c.category, keyword: c.keyword, photos, avoidUrl, rand: deps.rand });
     if (!picked) return view(c, null, photos, false);
