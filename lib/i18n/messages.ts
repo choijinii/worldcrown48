@@ -2142,6 +2142,8 @@ export const MESSAGES = {
   "news.article.photoLabel": { ko: "사진:", en: "Photo:", es: "Foto:" },
   "news.article.revisedAt": { ko: "고친 시각 {time}", en: "Updated {time}", es: "Actualizado {time}" },
   "newsdesk.photo.choose": { ko: "사진 고르기", en: "Choose photo", es: "Elegir foto" },
+  // [사진 고르기] 폴더 선택 칸 이름(대표 승인 2026-12-10)
+  "newsdesk.photo.folder": { ko: "사진 폴더", en: "Photo folder", es: "Carpeta de fotos" },
   "newsdesk.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
   "newsdesk.photo.upload": { ko: "사진 직접 넣기", en: "Upload photo", es: "Subir foto" },
   "newsdesk.photo.creditLabel": { ko: "사진 출처 (작가 · 사이트)", en: "Photo credit (creator · site)", es: "Crédito de la foto (autor · sitio)" },

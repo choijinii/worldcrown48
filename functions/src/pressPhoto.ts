@@ -1,7 +1,7 @@
 /**
  * pressPhoto — 외신 기사 사진 · 고친 판 콜러블 넷 + 발행 때 그물 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). 판단은 core/pressPhotoCore.
  *
- *   listPressPhotos    { slug }                                        → { photos[], currentPhotoId }   [사진 고르기] 목록
+ *   listPressPhotos    { slug }                                        → { photos[], folders[], initialFolder, currentPhotoId }   [사진 고르기] 목록 · 폴더 선택 칸
  *   setPressPhoto      { slug, action, photoId?, uploadPath?, credit? } → { photo, canChange, pending }
  *                        action: ensure(초안을 열 때) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
  *   getArticleRevision { slug }                                        → { photo, canChange, pending }   편집기가 열 때

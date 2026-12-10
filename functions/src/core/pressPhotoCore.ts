@@ -2,7 +2,7 @@
  * pressPhotoCore — 외신 기사 사진의 서버 판단 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). Firestore · Storage 는 주입식 deps.
  *
  *   setPressPhotoCore    ensure(초안을 열 때 미리 고름) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
- *   listPressPhotosCore  [사진 고르기] 목록
+ *   listPressPhotosCore  [사진 고르기] 목록 — 모든 분야의 폴더 · 처음 여는 폴더(기사 키워드 폴더)
  *   getRevisionCore      편집기가 열 때 — 지금 보일 사진(고친 판 우선)
  *   republishCore        [다시 발행] — 고친 판을 지면으로
  *   fillOnPublishCore    발행 때 그물 — 사진 없이 발행된 외신 기사에 채움
@@ -14,12 +14,15 @@ import { isValidArticleCategory, normalizePhotoKeyword, type ArticlePhoto } from
 import {
   canChangePhoto,
   nextPhotoInFolder,
-  orderPhotosForPicker,
+  initialPhotoFolder,
+  photoFoldersForPicker,
+  photosInFolderOrder,
   pickDefaultPhoto,
   toArticlePhoto,
   uploadedArticlePhoto,
   validateCredit,
   type DefaultPhotoDoc,
+  type PhotoFolder,
 } from "../_news/articlePhoto";
 import type { RepublishPlan } from "../_news/articleRevision";
 
@@ -37,6 +40,8 @@ export interface PressPhotoDeps {
   getRevision(slug: string): Promise<Record<string, unknown> | null>;
   /** 그 분야의 폴더 사진 전부(`news_default_photos`). */
   listPhotos(category: string): Promise<DefaultPhotoDoc[]>;
+  /** 모든 분야의 폴더 사진 — [사진 고르기] 폴더 선택 칸(다른 분야 폴더도 고른다). */
+  listAllPhotos(): Promise<DefaultPhotoDoc[]>;
   /** 같은 분야에서 가장 최근에 발행된 외신 기사의 사진 주소(자기 자신 제외). */
   lastPublishedPhotoUrl(category: string, exceptSlug: string): Promise<string | null>;
   setArticlePhoto(slug: string, photo: ArticlePhoto | null): Promise<void>;
@@ -200,7 +205,8 @@ export async function setPressPhotoCore(
 
   let picked: DefaultPhotoDoc | null;
   if (action === "pick") {
-    picked = photos.find((p) => p.photoId === req.photoId && p.category === c.category) ?? null;
+    // 폴더 선택 칸 — 다른 분야 폴더의 사진도 고를 수 있다(대표 2026-12-10).
+    picked = (await deps.listAllPhotos()).find((p) => p.photoId === req.photoId) ?? null;
     if (!picked) throw new PressPhotoError("bad-request");
   } else {
     picked = nextPhotoInFolder({ current: c.current, category: c.category, keyword: c.keyword, photos });
@@ -211,14 +217,32 @@ export async function setPressPhotoCore(
   return view(c, photo, photos, c.published);
 }
 
-export async function listPressPhotosCore(
-  slug: unknown,
-  deps: PressPhotoDeps,
-): Promise<{ photos: { photoId: string; keyword: string; thumbUrl: string; author: string; licenseName: string }[]; currentPhotoId: string | null }> {
+export interface PhotoPickerList {
+  /** 모든 폴더의 사진(폴더 목록 순서 · 폴더 안은 id 순서) — 화면이 고른 폴더만 그린다. */
+  photos: { photoId: string; category: string; keyword: string; thumbUrl: string; author: string; licenseName: string }[];
+  /** 사진이 있는 폴더 — 기사 분야 먼저 · 다른 분야도. */
+  folders: PhotoFolder[];
+  /** 처음 여는 폴더 — 기사 키워드 폴더(비었으면 그 분야 default · 사진이 하나도 없으면 null). */
+  initialFolder: { category: string; keyword: string } | null;
+  currentPhotoId: string | null;
+}
+
+export async function listPressPhotosCore(slug: unknown, deps: PressPhotoDeps): Promise<PhotoPickerList> {
   const c = await load(slug, deps);
-  const photos = orderPhotosForPicker(c.category, c.keyword, await deps.listPhotos(c.category));
+  const all = await deps.listAllPhotos();
+  const folders = photoFoldersForPicker(c.category, all);
+  const first = initialPhotoFolder(c.category, c.keyword, folders);
   return {
-    photos: photos.map((p) => ({ photoId: p.photoId, keyword: p.keyword, thumbUrl: p.thumbUrl, author: p.author, licenseName: p.licenseName })),
+    photos: photosInFolderOrder(c.category, all).map((p) => ({
+      photoId: p.photoId,
+      category: p.category,
+      keyword: p.keyword,
+      thumbUrl: p.thumbUrl,
+      author: p.author,
+      licenseName: p.licenseName,
+    })),
+    folders,
+    initialFolder: first ? { category: first.category, keyword: first.keyword } : null,
     currentPhotoId: c.current?.photoId ?? null,
   };
 }

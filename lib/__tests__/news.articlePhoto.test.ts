@@ -3,7 +3,7 @@
  * 설계: docs/superpowers/specs/2026-12-07-press-1-pr3-photo-design.md 5-1 · 5-2 · 5-4
  */
 import { describe, expect, it } from "vitest";
-import { isValidArticlePhoto, type ArticlePhoto } from "@/lib/news/articleDoc";
+import { isValidArticlePhoto, pressKeywordsFor, type ArticlePhoto } from "@/lib/news/articleDoc";
 import { toArticleRecord } from "@/lib/news/articleRecord";
 import {
   PHOTO_CREDIT_MAX,
@@ -12,7 +12,10 @@ import {
   isUploadedPhoto,
   licenseDisplay,
   nextPhotoInFolder,
-  orderPhotosForPicker,
+  initialPhotoFolder,
+  photoFolderKey,
+  photoFoldersForPicker,
+  photosInFolderOrder,
   photoCaption,
   pickDefaultPhoto,
   toArticlePhoto,
@@ -118,15 +121,40 @@ describe("nextPhotoInFolder · canChangePhoto", () => {
   });
 });
 
-describe("orderPhotosForPicker", () => {
-  it("기사 키워드 폴더 먼저 → 키워드 목록 순서 → 폴더 안은 id 순서 · 다른 분야는 뺀다", () => {
-    const photos = [doc("kpop", "concert", "b"), doc("kpop", "chart", "z"), doc("kpop", "default", "d"), doc("kpop", "concert", "a"), doc("creator", "sns", "s")];
-    expect(orderPhotosForPicker("kpop", "concert", photos).map((p) => p.photoId)).toEqual([
-      "kpop_concert_flickr_a",
-      "kpop_concert_flickr_b",
-      "kpop_default_flickr_d",
-      "kpop_chart_flickr_z",
-    ]);
+describe("photoFoldersForPicker · initialPhotoFolder · photosInFolderOrder — [사진 고르기] 폴더 선택 칸", () => {
+  const photos = [
+    doc("kpop", "concert", "b"),
+    doc("kpop", "chart", "z"),
+    doc("kpop", "default", "d"),
+    doc("kpop", "concert", "a"),
+    doc("creator", "sns", "s"),
+    doc("creator", "default", "c"),
+    doc("anime", "default", "x"),
+  ];
+  const kpop = pressKeywordsFor("kpop").filter((k) => ["concert", "chart", "default"].includes(k));
+  it("사진이 있는 폴더만 · 기사 분야 먼저(그 분야 키워드 목록 순서) → 다른 분야는 이름 순서 · 장 수", () => {
+    const folders = photoFoldersForPicker("kpop", photos);
+    expect(folders.slice(0, 3).map((f) => `${f.category}/${f.keyword}`)).toEqual(kpop.map((k) => `kpop/${k}`));
+    expect(folders.slice(3).map((f) => f.category)).toEqual(["anime", "creator", "creator"]);
+    expect(folders.find((f) => f.category === "kpop" && f.keyword === "concert")?.count).toBe(2);
+    expect(folders).toHaveLength(6);
+  });
+  it("처음 여는 폴더 = 기사 키워드 폴더 → 비었으면 그 분야 default → 그것도 없으면 첫 폴더 → 폴더가 없으면 null", () => {
+    const folders = photoFoldersForPicker("kpop", photos);
+    expect(initialPhotoFolder("kpop", "concert", folders)).toMatchObject({ category: "kpop", keyword: "concert" });
+    expect(initialPhotoFolder("kpop", "stage", folders)).toMatchObject({ category: "kpop", keyword: "default" });
+    const onlyOther = photoFoldersForPicker("kpop", [doc("creator", "sns", "s")]);
+    expect(initialPhotoFolder("kpop", "stage", onlyOther)).toMatchObject({ category: "creator", keyword: "sns" });
+    expect(initialPhotoFolder("kpop", "stage", [])).toBeNull();
+  });
+  it("사진은 폴더 순서대로 · 폴더 안은 id 순서 · 모든 분야", () => {
+    const ids = photosInFolderOrder("kpop", photos).map((p) => p.photoId);
+    expect(ids).toHaveLength(7);
+    expect(ids.indexOf("kpop_concert_flickr_a")).toBeLessThan(ids.indexOf("kpop_concert_flickr_b"));
+    expect(ids.slice(-3)).toEqual(["anime_default_flickr_x", "creator_default_flickr_c", "creator_sns_flickr_s"]);
+  });
+  it("photoFolderKey — 폴더 한 개를 가리키는 글자", () => {
+    expect(photoFolderKey({ category: "kpop", keyword: "chart" })).toBe("kpop/chart");
   });
 });
 

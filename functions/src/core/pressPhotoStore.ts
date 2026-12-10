@@ -40,6 +40,10 @@ export function makePressPhotoDeps(): PressPhotoDeps {
       const snap = await adminDb.collection(DEFAULT_PHOTOS_COLLECTION).where("category", "==", category).get();
       return snap.docs.map((d) => ({ ...(d.data() as DefaultPhotoDoc), photoId: d.id }));
     },
+    listAllPhotos: async () => {
+      const snap = await adminDb.collection(DEFAULT_PHOTOS_COLLECTION).get();
+      return snap.docs.map((d) => ({ ...(d.data() as DefaultPhotoDoc), photoId: d.id }));
+    },
     lastPublishedPhotoUrl: async (category, exceptSlug) => {
       const snap = await adminDb
         .collection("news")
