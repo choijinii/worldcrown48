@@ -192,6 +192,19 @@ async function expectSurveyHiddenUntilSignIn(page: Page) {
   await expect(page.getByTestId("beta2-after").locator("a, button")).toHaveCount(1); // 버튼은 [구글로 로그인하기] 하나
 }
 
+/** 참여 순서 3번 "짧은 설문에 답하기" — 신청 뒤 로그인 전에는 링크가 아닌 글자(글자는 그대로 · 누를 수만 없다). */
+async function expectStep3PlainText(page: Page, text: string) {
+  await expect(page.getByTestId("beta2-survey-step")).toHaveCount(0);
+  const plain = page.getByTestId("beta2-survey-step-text");
+  await expect(plain).toHaveText(text);
+  expect(await plain.evaluate((el) => el.tagName)).toBe("SPAN");
+  expect(await plain.evaluate((el) => Boolean(el.closest("a, button")))).toBe(false);
+  // 박스 전체에 설문으로 가는 링크 · 단추가 하나도 없다.
+  await expect(page.locator('#beta [data-testid^="beta2-survey"]').locator("xpath=self::a | self::button")).toHaveCount(0);
+  await plain.click({ force: true });
+  await expect(page.getByTestId("survey-gate")).toHaveCount(0); // 눌러도 큰 안내 창이 뜨지 않는다
+}
+
 const gate = (page: Page) => page.getByTestId("survey-gate");
 
 test.beforeEach(async ({ context }) => {
@@ -366,6 +379,8 @@ test.describe("길 C — 로그인은 했지만 베타 신청은 안 한 분", (
     await expect(page.getByTestId("beta2-survey-button")).toBeVisible();
     await expect(page.getByTestId("beta2-survey-after")).toBeVisible();
     await expect(page.getByTestId("beta2-survey-line")).toBeVisible();
+    await expect(page.getByTestId("beta2-survey-step")).toBeVisible(); // 3번 줄도 링크 그대로
+    await expect(page.getByTestId("beta2-survey-step-text")).toHaveCount(0);
     await page.locator("#beta").scrollIntoViewIfNeeded();
     await shot(page, "applied-signed-in-links-shown-1440");
   });
@@ -375,10 +390,14 @@ test.describe("길 C — 로그인은 했지만 베타 신청은 안 한 분", (
       await page.goto(`${POST}/?lang=${lang}&landing=1`);
       // 신청 전의 박스(누구나 보는 박스)는 그대로 — 단추가 있고 누르면 큰 안내 창 ①.
       await expect(page.getByTestId("beta2-survey-button")).toBeVisible();
+      // 신청 전의 3번 줄은 링크 — 그 글자를 적어 두었다가 신청 뒤 글자와 맞댄다.
+      const step3Link = page.getByTestId("beta2-survey-step");
+      expect(await step3Link.evaluate((el) => el.tagName)).toMatch(/^(A|BUTTON)$/);
+      const step3Text = (await step3Link.innerText()).trim();
       await apply(page, `e2e-${RUN}-hide-${lang}@wc48.test`);
       await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
       await expectSurveyHiddenUntilSignIn(page);
-      await expect(page.getByTestId("beta2-survey-step")).toBeVisible(); // 참여 순서 3번의 링크는 그대로(대표가 숨기라 한 것은 두 곳)
+      await expectStep3PlainText(page, step3Text); // 참여 순서 3번은 글자만 — 누를 수 없다
       await page.locator("#beta").scrollIntoViewIfNeeded();
       await shot(page, `applied-not-signed-in-${lang}-1440`);
     });
@@ -389,6 +408,8 @@ test.describe("길 C — 로그인은 했지만 베타 신청은 안 한 분", (
     await page.goto(`${POST}/?lang=ko&landing=1`);
     await apply(page, `e2e-${RUN}-hide-390@wc48.test`);
     await expectSurveyHiddenUntilSignIn(page);
+    await expect(page.getByTestId("beta2-survey-step")).toHaveCount(0);
+    await expect(page.getByTestId("beta2-survey-step-text")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.locator("#beta").scrollIntoViewIfNeeded();
     await shot(page, "applied-not-signed-in-ko-390");
