@@ -8,7 +8,7 @@
  * 모양은 완주 화면의 기존 선 단추(crown.module.css shareBtn)를 그대로 쓴다 — 새 색을 만들지 않는다.
  */
 import { useT } from "@/lib/i18n/useT";
-import { showRunSurvey } from "@/lib/beta/survey";
+import { surveyAction } from "@/lib/beta/surveyGate";
 import { useBeta2CloseAtMs } from "./Beta2Window";
 import { SurveyLink } from "./SurveyLink";
 import styles from "@/components/crown/crown.module.css";
@@ -16,7 +16,8 @@ import styles from "@/components/crown/crown.module.css";
 export function RunSurveyLink(): JSX.Element | null {
   const { t } = useT();
   const closeAtMs = useBeta2CloseAtMs();
-  if (!showRunSurvey(closeAtMs, Date.now())) return null;
+  // 마감 뒤에는 단추가 없다. 마감 전의 동작(바로 열기 · 큰 안내 창)은 SurveyLink 가 누른 사람을 보고 고른다(BETA-GATE-3).
+  if (surveyAction({ signedIn: false, applied: false, place: "run", closeAtMs, nowMs: Date.now() }) === "hidden") return null;
   return (
     <div className={styles.runSurvey} data-testid="run-survey">
       <SurveyLink className={styles.shareBtn} data-testid="run-survey-link">

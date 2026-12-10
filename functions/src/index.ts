@@ -222,6 +222,8 @@ export { extractContestantsFromVideos } from "./extractContestants"; // 링크 �
 export { registerWaitlist } from "./registerWaitlist";
 // LANDING-1 — 2차 베타 신청(랜딩 페이지 박스). 사전등록과 같은 틀 · 선착순 번호 없음.
 export { registerBeta2 } from "./registerBeta2";
+// BETA-GATE-3 — 로그인한 계정의 메일로 2차 베타 신청 확인 · 자동 신청([설문 참여하기]의 큰 안내 창).
+export { joinBeta2 } from "./joinBeta2";
 // IMAGE-1 PR 1 (원장 D-77) — 엔트리 그림: ④ URL 한 장 · 발행 때 대회 경로로 복사
 export { importEntryImage } from "./importEntryImage";
 export { finalizeEntryImages } from "./finalizeEntryImages";

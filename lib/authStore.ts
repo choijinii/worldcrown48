@@ -82,11 +82,20 @@ interface AuthState {
 export interface GoogleSignInOptions {
   /** LOCKER-1 — [다른 계정으로 로그인]: 구글 계정 고르는 창을 띄운다. */
   selectAccount?: boolean;
+  /**
+   * BETA-GATE-3 §3-3 — 베타 신청 칸에 적은 메일. 구글 로그인 창에 그 계정을 미리 골라 둔다(login_hint).
+   * 고르기만 도울 뿐이다 — 다른 계정으로 로그인할 수 있고, 메일을 적은 것만으로 로그인되지 않는다.
+   */
+  loginHint?: string;
 }
 
 /** 구글 로그인 창 설정. 기본은 빈 값(계정이 하나면 바로 들어가는 지금 동작 그대로). */
 export function googleCustomParams(opts: GoogleSignInOptions = {}): Record<string, string> {
-  return opts.selectAccount ? { prompt: "select_account" } : {};
+  const hint = opts.loginHint?.trim();
+  return {
+    ...(opts.selectAccount ? { prompt: "select_account" } : {}),
+    ...(hint ? { login_hint: hint } : {}),
+  };
 }
 
 export const useAuthStore = create<AuthState>((set) => ({

@@ -89,3 +89,55 @@ export async function registerBeta2Core(
   }
   return result;
 }
+
+// ── BETA-GATE-3 (2026-12-10 대표) — 로그인한 계정의 메일로 하는 자동 베타 신청 ─────────────────────────────
+// 베타 신청을 한 사람 = 로그인 계정 메일이 beta2Applicants 에 있는 사람. [설문 참여하기]를 누른 분이 아직 신청하지
+// 않았으면 큰 안내 창을 거쳐, 로그인한 계정의 메일로 registerBeta2 와 같은 저장(통과 명단 추가 포함)을 한다.
+// 메일은 화면이 보내는 값이 아니라 **로그인 토큰의 메일**이다 — 남의 메일을 적어 그 사람 행세를 할 수 없다.
+
+/** 콜러블이 넘기는 로그인 정보(토큰에서 온다). betaPassCore 의 BetaAuth 와 같은 모양. */
+export interface Beta2Auth {
+  uid: string;
+  token: {
+    email?: string;
+    email_verified?: boolean;
+    firebase?: { sign_in_provider?: string };
+  };
+}
+
+/** 로그인하지 않았거나(익명 포함) 확인된 메일이 없는 계정. 콜러블이 unauthenticated 로 바꾼다. */
+export class Beta2AuthError extends Error {
+  constructor() {
+    super("sign-in-required");
+    this.name = "Beta2AuthError";
+  }
+}
+
+/** 로그인 계정의 메일(소문자로 다듬어). 익명 · 메일 없음 · 메일 미확인이면 던진다. */
+export function beta2AccountEmail(auth: Beta2Auth | undefined): string {
+  if (!auth || auth.token.firebase?.sign_in_provider === "anonymous") throw new Beta2AuthError();
+  const email = normalizeEmail(auth.token.email);
+  if (!isValidWaitlistEmail(email) || auth.token.email_verified !== true) throw new Beta2AuthError();
+  return email;
+}
+
+/** 그 메일이 베타 신청 명단에 있는가(시험 메일은 시험 모음에서 본다). */
+export async function isBeta2Applicant(db: Firestore, rawEmail: string): Promise<boolean> {
+  const email = normalizeEmail(rawEmail);
+  const col = isTestEmail(email) ? BETA2_TEST_COLLECTION : BETA2_COLLECTION;
+  return (await db.doc(`${col}/${waitlistDocId(email)}`).get()).exists;
+}
+
+/**
+ * 자동 베타 신청 — 로그인 계정의 메일로 registerBeta2Core 를 그대로 돈다(저장 · 중복 판정 · 통과 명단 추가 · 시험 메일 규칙 모두 같다).
+ * 화면이 넘긴 값에서는 언어 · 처음 들어온 경로만 받는다. `input.email` 은 보지 않는다.
+ */
+export async function joinBeta2Core(
+  db: Firestore,
+  auth: Beta2Auth | undefined,
+  input: Record<string, unknown>,
+  deps: Beta2Deps,
+): Promise<RegisterResult> {
+  const email = beta2AccountEmail(auth);
+  return registerBeta2Core(db, { email, lang: input.lang, utm: input.utm }, deps);
+}
