@@ -129,8 +129,8 @@ async function callFn<T>(name: string, data: unknown): Promise<T> {
 const news = (slug: string) => db().collection("news").doc(slug);
 const photoOf = async (slug: string) => ((await news(slug).get()).get("photo") ?? null) as { url: string; photoId?: string; kind?: string; credit?: string } | null;
 
-async function openDesk(page: Page, slug: string) {
-  await page.goto("/admin/newsdesk?lang=ko");
+async function openDesk(page: Page, slug: string, lang: "ko" | "en" | "es" = "ko") {
+  await page.goto(`/admin/newsdesk?lang=${lang}`);
   await signInAsAdmin(page);
   await dismissConsent(page);
   await page.locator(`[data-testid="draft-queue-row"][data-slug="${slug}"] [data-testid="draft-queue-item"]`).click();
@@ -171,12 +171,42 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", second);
   expect((await photoOf(slug))?.photoId).toBe(second);
 
-  // ③ [사진 고르기] → 그 분야 사진만 · 기사 키워드 폴더가 맨 앞 → 골라 바뀜
+  // ③ [사진 고르기] → 폴더 선택 칸(사진 폴더 · KO · EN · ES) · 처음엔 기사 키워드 폴더(kpop/chart) → 같은 분야 다른 폴더 · 다른 분야 폴더 → 골라 바뀜
   await page.getByTestId("press-photo-choose").click();
   const cells = page.getByTestId("press-photo-picker").locator("button[data-testid^='press-photo-pick-']");
-  await expect(cells).toHaveCount(3);
-  expect(await cells.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual([chartA.id, chartB.id, stage.id].map((x) => `press-photo-pick-${x}`));
+  const cellIds = () => cells.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+  const folder = page.getByTestId("press-photo-folder");
+  await expect(page.getByTestId("press-photo-folder-label")).toHaveText("사진 폴더");
+  await expect(folder).toHaveValue("kpop/chart");
+  expect(await folder.locator("option").evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value))).toEqual(["kpop/chart", "kpop/stage", "creator/default"]);
+  await expect(cells).toHaveCount(2);
+  expect(await cellIds()).toEqual([chartA.id, chartB.id].map((x) => `press-photo-pick-${x}`));
+  // 선택 칸은 사진 목록 위에 있다
+  const folderBox = await folder.boundingBox();
+  const firstCell = await cells.first().boundingBox();
+  expect(folderBox!.y + folderBox!.height).toBeLessThanOrEqual(firstCell!.y);
   await page.getByTestId("press-photo-box").screenshot({ path: `${SHOTS}/A3-picker.png` });
+  // 다른 분야 폴더 → 그 폴더 사진만 → 골라 바뀜(기사에 적힌다)
+  await folder.selectOption("creator/default");
+  await expect(cells).toHaveCount(1);
+  expect(await cellIds()).toEqual(["press-photo-pick-creator_default_c"]);
+  await page.getByTestId("press-photo-box").screenshot({ path: `${SHOTS}/A3-picker-other-category.png` });
+  await page.getByTestId("press-photo-pick-creator_default_c").click();
+  await expect(page.getByTestId("press-photo-picker")).toHaveCount(0);
+  await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", "creator_default_c");
+  expect((await photoOf(slug))?.photoId).toBe("creator_default_c");
+  // 다시 열면 처음 폴더는 다시 기사 키워드 폴더 · 선택 칸 이름 EN · ES
+  for (const [lang, label] of [["en", "Photo folder"], ["es", "Carpeta de fotos"], ["ko", "사진 폴더"]] as const) {
+    await openDesk(page, slug, lang);
+    await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", "creator_default_c", { timeout: 30_000 });
+    await page.getByTestId("press-photo-choose").click();
+    await expect(page.getByTestId("press-photo-folder-label")).toHaveText(label);
+    await expect(folder).toHaveValue("kpop/chart");
+    await page.getByTestId("press-photo-box").screenshot({ path: `${SHOTS}/A3-picker-${lang}.png` });
+  }
+  // 같은 분야의 다른 폴더
+  await folder.selectOption("kpop/stage");
+  await expect(cells).toHaveCount(1);
   await page.getByTestId(`press-photo-pick-${stage.id}`).click();
   await expect(page.getByTestId("press-photo-picker")).toHaveCount(0);
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", stage.id);

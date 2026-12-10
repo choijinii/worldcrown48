@@ -113,13 +113,52 @@ export function canChangePhoto(a: NextArgs): boolean {
   return nextPhotoInFolder(a) !== null;
 }
 
-/** [사진 고르기] 목록 순서 — 기사 키워드 폴더 → 그 분야 키워드 목록 순서 → 폴더 안은 id 순서. */
-export function orderPhotosForPicker(category: string, keyword: string, photos: readonly DefaultPhotoDoc[]): DefaultPhotoDoc[] {
-  const known = pressKeywordsFor(category);
-  const rank = (k: string) => (k === keyword ? -1 : known.indexOf(k) === -1 ? known.length : known.indexOf(k));
-  return photos
-    .filter((p) => p.category === category)
-    .sort((x, y) => rank(x.keyword) - rank(y.keyword) || (x.keyword < y.keyword ? -1 : x.keyword > y.keyword ? 1 : 0) || byId(x, y));
+/** [사진 고르기] 폴더 선택 칸의 폴더 하나(`news-default/{분야}/{키워드}/`)와 그 안의 사진 수. */
+export interface PhotoFolder {
+  category: string;
+  keyword: string;
+  count: number;
+}
+
+/** 폴더 하나를 가리키는 글자 — 선택 칸의 값("kpop/chart"). */
+export function photoFolderKey(f: Pick<PhotoFolder, "category" | "keyword">): string {
+  return `${f.category}/${f.keyword}`;
+}
+
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * [사진 고르기] 폴더 목록 — 사진이 있는 폴더만. 기사 분야가 먼저, 다른 분야는 이름 순서.
+ * 분야 안은 그 분야 키워드 목록 순서(목록에 없는 키워드는 뒤 · 이름 순서).
+ */
+export function photoFoldersForPicker(category: string, photos: readonly DefaultPhotoDoc[]): PhotoFolder[] {
+  const counts = new Map<string, PhotoFolder>();
+  for (const p of photos) {
+    const key = photoFolderKey(p);
+    const f = counts.get(key);
+    if (f) f.count += 1;
+    else counts.set(key, { category: p.category, keyword: p.keyword, count: 1 });
+  }
+  const rank = (f: PhotoFolder) => {
+    const i = pressKeywordsFor(f.category).indexOf(f.keyword);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  return Array.from(counts.values()).sort(
+    (x, y) =>
+      Number(x.category !== category) - Number(y.category !== category) || cmp(x.category, y.category) || rank(x) - rank(y) || cmp(x.keyword, y.keyword),
+  );
+}
+
+/** 처음 여는 폴더 — 기사 키워드 폴더 → 비었으면 그 분야 default 폴더 → 그것도 없으면 목록의 첫 폴더(없으면 null). */
+export function initialPhotoFolder(category: string, keyword: string, folders: readonly PhotoFolder[]): PhotoFolder | null {
+  const find = (k: string) => folders.find((f) => f.category === category && f.keyword === k);
+  return find(keyword) ?? find("default") ?? folders[0] ?? null;
+}
+
+/** [사진 고르기] 사진 순서 — 폴더 목록 순서 · 폴더 안은 id 순서(모든 분야). */
+export function photosInFolderOrder(category: string, photos: readonly DefaultPhotoDoc[]): DefaultPhotoDoc[] {
+  const order = new Map(photoFoldersForPicker(category, photos).map((f, i) => [photoFolderKey(f), i]));
+  return [...photos].sort((x, y) => order.get(photoFolderKey(x))! - order.get(photoFolderKey(y))! || byId(x, y));
 }
 
 /** 폴더 사진 → 기사 사진 칸(주소와 표기를 기사에 복사해 둔다 — 폴더가 바뀌어도 발행된 기사는 그대로). */

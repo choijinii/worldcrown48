@@ -17,7 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { showToast } from "@/lib/toast";
-import { photoCaption, validateCredit } from "@/lib/news/articlePhoto";
+import { photoCaption, photoFolderKey, validateCredit } from "@/lib/news/articlePhoto";
 import { errorToastText, republishState } from "@/lib/news/deskState";
 import {
   getArticleRevision,
@@ -27,9 +27,10 @@ import {
   uploadPressPhotoTemp,
   type PhotoView,
   type ArticleRecord,
-  type PickerPhoto,
+  type PhotoPickerData,
 } from "@/lib/news/newsClient";
 import type { ArticleStatus } from "@/lib/news/articleDoc";
+import { PressPhotoPicker } from "./PressPhotoPicker";
 import styles from "./newsdesk.module.css";
 
 function creditText(view: PhotoView | null, label: string): string {
@@ -54,7 +55,9 @@ export function PressPhotoBox({
   const [busy, setBusy] = useState(false);
   const [credit, setCredit] = useState("");
   const [creditError, setCreditError] = useState(false);
-  const [picker, setPicker] = useState<{ photos: PickerPhoto[]; currentPhotoId: string | null } | null>(null);
+  const [picker, setPicker] = useState<PhotoPickerData | null>(null);
+  /** [사진 고르기] 폴더 선택 칸에서 지금 고른 폴더 — 열 때마다 서버가 준 처음 폴더(기사 키워드 폴더)로. */
+  const [folderKey, setFolderKey] = useState<string | null>(null);
   /** 방금 누른 [다시 발행]을 서버가 blocked 로 거절했는가 — 이유 줄을 보인다. */
   const [serverBlocked, setServerBlocked] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -93,7 +96,12 @@ export function PressPhotoBox({
   }
 
   const change = () => run(async () => setView(await setPressPhoto(slug, "next")));
-  const openPicker = () => run(async () => setPicker(await listPressPhotos(slug)));
+  const openPicker = () =>
+    run(async () => {
+      const data = await listPressPhotos(slug);
+      setFolderKey(data.initialFolder ? photoFolderKey(data.initialFolder) : null);
+      setPicker(data);
+    });
   const pick = (photoId: string) =>
     run(async () => {
       setView(await setPressPhoto(slug, "pick", { photoId }));
@@ -200,29 +208,15 @@ export function PressPhotoBox({
       </div>
 
       {picker ? (
-        <div className={styles.photoPicker} role="dialog" aria-label={t("newsdesk.photo.choose")} data-testid="press-photo-picker">
-          <div className={styles.photoPickerHead}>
-            <span className={styles.panelLabel}>{t("newsdesk.photo.choose")}</span>
-            <button type="button" className={`${styles.btn} ${styles.small}`} onClick={() => setPicker(null)} data-testid="press-photo-picker-close">
-              {t("lab.names.close")}
-            </button>
-          </div>
-          <div className={styles.photoGrid}>
-            {picker.photos.map((p) => (
-              <button
-                key={p.photoId}
-                type="button"
-                className={`${styles.photoCell} ${p.photoId === (photo?.photoId ?? picker.currentPhotoId) ? styles.photoCellOn : ""}`}
-                onClick={() => pick(p.photoId)}
-                disabled={busy}
-                title={[p.author, p.licenseName].filter(Boolean).join(" · ")}
-                data-testid={`press-photo-pick-${p.photoId}`}
-              >
-                <img src={p.thumbUrl} alt="" loading="lazy" />
-              </button>
-            ))}
-          </div>
-        </div>
+        <PressPhotoPicker
+          data={picker}
+          folderKey={folderKey}
+          currentPhotoId={photo?.photoId ?? picker.currentPhotoId}
+          busy={busy}
+          onFolder={setFolderKey}
+          onPick={pick}
+          onClose={() => setPicker(null)}
+        />
       ) : null}
     </div>
   );

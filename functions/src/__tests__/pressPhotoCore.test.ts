@@ -70,6 +70,7 @@ function world(opts: { article?: Record<string, unknown> | null; revision?: Reco
     getArticle: async (slug) => articles[slug] ?? null,
     getRevision: async (slug) => revisions[slug] ?? null,
     listPhotos: async (category) => (opts.photos ?? PHOTOS).filter((p) => p.category === category),
+    listAllPhotos: async () => opts.photos ?? PHOTOS,
     lastPublishedPhotoUrl: async () => opts.lastUrl ?? null,
     setArticlePhoto: async (slug, photo) => {
       const a = { ...(articles[slug] as Record<string, unknown>) };
@@ -189,9 +190,17 @@ describe("next · pick — 초안은 기사에 바로", () => {
     const w = world({ article: article({ photo: A }) });
     expect((await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[2].photoId }, w.deps)).photo).toEqual(toArticlePhoto(PHOTOS[2]));
   });
-  it("pick — 다른 분야 · 없는 photoId → bad-request · 저장 0", async () => {
+  it("pick — 다른 분야 폴더의 사진도 고를 수 있다(폴더 선택 칸)", async () => {
     const w = world({ article: article({ photo: A }) });
-    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[3].photoId }, w.deps))).toBe("bad-request");
+    const r = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[3].photoId }, w.deps);
+    expect(r.photo).toEqual(toArticlePhoto(PHOTOS[3]));
+    expect(w.articles.s1?.photo).toEqual(toArticlePhoto(PHOTOS[3]));
+    // [사진 바꾸기]는 기사 키워드 폴더로 돌아온다
+    expect(r.canChange).toBe(true);
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps)).photo).toEqual(A);
+  });
+  it("pick — 없는 photoId → bad-request · 저장 0", async () => {
+    const w = world({ article: article({ photo: A }) });
     expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: "nope" }, w.deps))).toBe("bad-request");
     expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick" }, w.deps))).toBe("bad-request");
     expect(w.articles.s1?.photo).toEqual(A);
@@ -306,12 +315,24 @@ describe("republishCore — [다시 발행]", () => {
 });
 
 describe("listPressPhotosCore — [사진 고르기] 목록", () => {
-  it("그 분야 사진만 · 기사 키워드 폴더 먼저 · 지금 사진 id", async () => {
-    const w = world({ article: article({ photoKeyword: "default", photo: A }) });
+  it("모든 분야의 폴더 · 처음 여는 폴더 = 기사 키워드 폴더 · 지금 사진 id", async () => {
+    const w = world({ article: article({ photo: A }) });
     const r = await listPressPhotosCore("s1", w.deps);
-    expect(r.photos.map((p) => p.photoId)).toEqual([PHOTOS[2].photoId, PHOTOS[0].photoId, PHOTOS[1].photoId]);
-    expect(r.photos[0]).toEqual({ photoId: PHOTOS[2].photoId, keyword: "default", thumbUrl: PHOTOS[2].thumbUrl, author: "Peter", licenseName: "CC BY 2.0" });
+    expect(r.folders).toEqual([
+      { category: "kpop", keyword: "default", count: 1 },
+      { category: "kpop", keyword: "concert", count: 2 },
+      { category: "creator", keyword: "default", count: 1 },
+    ]);
+    expect(r.initialFolder).toEqual({ category: "kpop", keyword: "concert" });
+    expect(r.photos.map((p) => p.photoId)).toEqual([PHOTOS[2].photoId, PHOTOS[0].photoId, PHOTOS[1].photoId, PHOTOS[3].photoId]);
+    expect(r.photos[0]).toEqual({ photoId: PHOTOS[2].photoId, category: "kpop", keyword: "default", thumbUrl: PHOTOS[2].thumbUrl, author: "Peter", licenseName: "CC BY 2.0" });
     expect(r.currentPhotoId).toBe(A.photoId);
+  });
+  it("기사 키워드 폴더가 비었으면 그 분야 default 폴더를 처음 연다 · 사진이 하나도 없으면 null", async () => {
+    const w = world({ article: article({ photoKeyword: "chart" }) });
+    expect((await listPressPhotosCore("s1", w.deps)).initialFolder).toEqual({ category: "kpop", keyword: "default" });
+    const empty = await listPressPhotosCore("s1", world({ photos: [] }).deps);
+    expect(empty).toMatchObject({ photos: [], folders: [], initialFolder: null });
   });
   it("발행된 기사는 고친 판의 사진이 '지금 사진'", async () => {
     const w = world({ article: article({ status: "published", photo: A }), revision: { slug: "s1", photo: B } });
