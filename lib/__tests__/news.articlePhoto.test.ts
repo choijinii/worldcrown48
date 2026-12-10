@@ -17,6 +17,7 @@ import {
   photoFoldersForPicker,
   photosInFolderOrder,
   photoCaption,
+  photoScopeOf,
   pickDefaultPhoto,
   toArticlePhoto,
   uploadedArticlePhoto,
@@ -247,5 +248,27 @@ describe("키워드 폴더가 비었을 때 — 그 분야 기본 폴더로", ()
   it("[사진 바꾸기] 는 기본 폴더 안에서 돈다", () => {
     const cur = toArticlePhoto(photos[0]);
     expect(nextPhotoInFolder({ current: cur, category: "creator", keyword: "youtube", photos })?.photoId).toBe(photos[1].photoId);
+  });
+});
+
+describe("photoScopeOf — 사진 칸이 쓰는 분야 · 키워드 폴더 (모든 기사 · 대표 2026-12-10)", () => {
+  it("외신 기사 = 기사 분야 · 기사 키워드(목록 밖 키워드는 default)", () => {
+    expect(photoScopeOf({ origin: "cron_press", category: "kpop", photoKeyword: "chart" }, "CREATOR")).toEqual({ press: true, category: "kpop", keyword: "chart" });
+    expect(photoScopeOf({ origin: "cron_press", category: "creator", photoKeyword: "chart" }, null)).toEqual({ press: true, category: "creator", keyword: "default" });
+  });
+  it("외신이 아닌 기사 = 대회 분야(소문자)의 기본 폴더", () => {
+    expect(photoScopeOf({ origin: "event_deadline" }, "CREATOR")).toEqual({ press: false, category: "creator", keyword: "default" });
+    expect(photoScopeOf({ origin: "manual_planned", photoKeyword: "chart" }, "kpop")).toEqual({ press: false, category: "kpop", keyword: "default" });
+  });
+  it("분야를 모르면 kpop/default — 대회 없음 · 빈 값 · 폴더 목록에 없는 분야", () => {
+    const kpop = { press: false, category: "kpop", keyword: "default" };
+    expect(photoScopeOf({ origin: "cron_weekly" }, null)).toEqual(kpop);
+    expect(photoScopeOf({ origin: "cron_weekly" }, "")).toEqual(kpop);
+    expect(photoScopeOf({ origin: "cron_weekly" }, "KDRAMA")).toEqual(kpop);
+    expect(photoScopeOf({ origin: "cron_weekly" }, "constructor")).toEqual(kpop);
+    expect(photoScopeOf({}, undefined)).toEqual(kpop);
+  });
+  it("외신인데 분야 칸이 틀렸으면 외신이 아닌 기사처럼", () => {
+    expect(photoScopeOf({ origin: "cron_press", category: "K POP" }, null)).toEqual({ press: false, category: "kpop", keyword: "default" });
   });
 });

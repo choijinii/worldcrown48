@@ -104,6 +104,16 @@ async function apply(page: Page, email: string) {
 }
 
 /** 설문 링크 — 같은 주소 · 새 창으로 연다. */
+/** 신청은 했지만 아직 로그인 전 — 설문 링크 두 곳(마감 줄 아래 단추 · 로그인 버튼 아래 줄)이 숨는다(대표 2026-12-10). */
+async function expectSurveyHiddenUntilSignIn(page: Page) {
+  await expect(page.getByTestId("beta2-after")).toBeVisible();
+  await expect(page.getByTestId("beta2-signin")).toBeVisible();
+  await expect(page.getByTestId("beta2-survey-button")).toHaveCount(0);
+  await expect(page.getByTestId("beta2-survey-after")).toHaveCount(0);
+  await expect(page.getByTestId("beta2-survey-line")).toHaveCount(0);
+  await expect(page.getByTestId("beta2-after").locator("a, button")).toHaveCount(1); // 버튼은 [구글로 로그인하기] 하나
+}
+
 async function expectSurveyLink(link: Locator, label: string) {
   await expect(link, label).toBeVisible();
   await expect(link, label).toHaveAttribute("href", BETA2_SURVEY_URL);
@@ -162,9 +172,7 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
     await expect(page.locator("#beta").getByText("명단에 등록되었습니다!")).toHaveCount(0);
     const button = page.getByTestId("beta2-signin");
     await expect(button).toHaveText(COPY.ko.signIn);
-    await expectSurveyLink(page.getByTestId("beta2-survey-after"), "신청 성공 뒤 설문 링크");
-    await expect(page.getByTestId("beta2-survey-after")).toHaveText(COPY.ko.survey);
-    await expect(after.locator(".wl-survey")).toContainText(COPY.ko.surveyNote);
+    await expectSurveyHiddenUntilSignIn(page);
     await shot(page, "pre-beta2-after-apply-1440");
 
     expect((await db().collection("beta2Applicants").doc(await sha256(email)).get()).get("email")).toBe(email);
@@ -208,8 +216,7 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
     await expect(page.locator("#beta").getByText("이미 등록된 이메일입니다.")).toHaveCount(0);
     await expect(page.locator("#beta").getByText(COPY.ko.thanks)).toHaveCount(0);
     await expect(page.getByTestId("beta2-signin")).toHaveText(COPY.ko.signIn);
-    await expectSurveyLink(page.getByTestId("beta2-survey-after"), "다시 신청한 뒤 설문 링크");
-    await expect(after.locator(".wl-survey")).toContainText(COPY.ko.surveyNote);
+    await expectSurveyHiddenUntilSignIn(page);
     await page.locator("#beta").scrollIntoViewIfNeeded();
     await shot(page, "pre-beta2-again-1440");
     expect((await db().collection("beta2Applicants").get()).size).toBe(1);
@@ -256,8 +263,7 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
       const after = page.getByTestId("beta2-after");
       await expect(after.locator(".wl-thanks")).toHaveText(c.again);
       await expect(page.getByTestId("beta2-signin")).toHaveText(c.signIn);
-      await expect(page.getByTestId("beta2-survey-after")).toHaveText(c.survey);
-      await expect(after.locator(".wl-survey")).toContainText(c.surveyNote);
+      await expectSurveyHiddenUntilSignIn(page);
       // 시험 메일은 다시 신청해도 통과 명단에 들어가지 않는다.
       expect(await allowlist()).toEqual(["first.tester@example.com"]);
       await page.locator("#beta").scrollIntoViewIfNeeded();
@@ -319,8 +325,7 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
       const after = page.getByTestId("beta2-after");
       await expect(after.locator(".wl-thanks")).toHaveText(c.thanks);
       await expect(page.getByTestId("beta2-signin")).toHaveText(c.signIn);
-      await expect(page.getByTestId("beta2-survey-after")).toHaveText(c.survey);
-      await expect(after.locator(".wl-survey")).toContainText(c.surveyNote);
+      await expectSurveyHiddenUntilSignIn(page);
       await shot(page, `pre-beta2-after-apply-${lang}-1440`);
     });
   }
@@ -350,7 +355,7 @@ test.describe("런칭 뒤 — 같은 문구 · 같은 버튼", () => {
     await expect(after.locator(".wl-thanks")).toHaveText(COPY.ko.thanks);
     const button = page.getByTestId("beta2-signin");
     await expect(button).toHaveText(COPY.ko.signIn);
-    await expectSurveyLink(page.getByTestId("beta2-survey-after"), "런칭 뒤 신청 성공 뒤 설문 링크");
+    await expectSurveyHiddenUntilSignIn(page);
     await shot(page, "post-beta2-after-apply-1440");
 
     // 버튼이 구글 로그인 창을 연다(에뮬레이터의 구글 로그인 창) — /beta 로 보내지 않는다.
@@ -397,7 +402,8 @@ test.describe("설문 링크", () => {
 
     // ② 신청 성공 뒤
     await apply(page, `e2e-${RUN}-links@wc48.test`);
-    await expectSurveyLink(page.getByTestId("beta2-survey-after"), "② 신청 성공 뒤");
+    // 로그인 전에는 설문 링크 두 곳이 숨는다 — 로그인한 분의 신청 성공 뒤 링크는 beta-gate-3 가 본다.
+    await expectSurveyHiddenUntilSignIn(page);
 
     // ④ /beta — 설문 버튼 두 곳(글자는 그대로 · 주소만 2차 설문)
     await page.goto(`${PRE}/beta`);

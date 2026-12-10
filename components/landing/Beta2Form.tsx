@@ -34,7 +34,7 @@ import { useAuthStore } from "@/lib/authStore";
 import { getAuthInstance } from "@/lib/firebase";
 import { BETA_PATH } from "@/lib/launch/curtain";
 import { SurveyLink } from "@/components/beta/SurveyLink";
-import { APPLIED_HINT_KEY } from "@/lib/beta/surveyGate";
+import { APPLIED_HINT_KEY, hideSurveyUntilSignIn } from "@/lib/beta/surveyGate";
 import { joinBeta2 } from "@/lib/beta/joinBeta2";
 import { useSurveyGateStore } from "@/lib/beta/surveyGateStore";
 import type { LandingVariant } from "@/lib/landing/variant";
@@ -58,6 +58,9 @@ function AfterApply({ entry, again, email }: { entry: AfterApplyEntry; again: bo
   const markApplied = useSurveyGateStore((st) => st.markApplied);
   const analyticsConsent = useAnalyticsConsent();
   const [signingIn, setSigningIn] = useState(false);
+  // 신청은 했지만 아직 로그인 전 — 설문 줄을 숨기고 안내 문장과 버튼 하나만 보인다(대표 2026-12-10).
+  const user = useAuthStore((st) => st.user);
+  const hideSurvey = hideSurveyUntilSignIn({ applied: true, signedIn: Boolean(user && !user.isAnonymous) });
 
   // `/beta` 로 넘어가는 길 — 적은 메일을 이 탭에만 기억해 둔다(거기서 구글 로그인 창에 미리 고른다).
   useEffect(() => {
@@ -104,15 +107,26 @@ function AfterApply({ entry, again, email }: { entry: AfterApplyEntry; again: bo
           {t("landing.beta.signIn")}
         </button>
       )}
-      <p className="wl-survey">
-        <SurveyLink data-testid="beta2-survey-after">{t("beta2.survey.cta")}</SurveyLink>
-        <span>{t("beta2.survey.note")}</span>
-      </p>
+      {!hideSurvey && (
+        <p className="wl-survey" data-testid="beta2-survey-line">
+          <SurveyLink data-testid="beta2-survey-after">{t("beta2.survey.cta")}</SurveyLink>
+          <span>{t("beta2.survey.note")}</span>
+        </p>
+      )}
     </div>
   );
 }
 
-export function Beta2Form({ variant, afterApply }: { variant: LandingVariant; afterApply: AfterApplyEntry }): JSX.Element {
+export function Beta2Form({
+  variant,
+  afterApply,
+  onAppliedChange,
+}: {
+  variant: LandingVariant;
+  afterApply: AfterApplyEntry;
+  /** 신청을 마친 상태(성공 · 다시 신청)가 됐는지 박스에 알린다 — 박스가 마감 줄 아래 설문 단추를 숨길지 정한다. */
+  onAppliedChange?: (applied: boolean) => void;
+}): JSX.Element {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<Beta2State>("default");
   const { t, lang } = useT();
@@ -120,6 +134,11 @@ export function Beta2Form({ variant, afterApply }: { variant: LandingVariant; af
   const inputId = useId();
   const hintId = useId();
   const retention = retentionNoteParts(t("launch.waitlist.retention"));
+  const appliedNow = state === "success" || state === "duplicate";
+
+  useEffect(() => {
+    onAppliedChange?.(appliedNow);
+  }, [appliedNow, onAppliedChange]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

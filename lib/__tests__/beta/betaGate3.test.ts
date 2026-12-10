@@ -191,3 +191,26 @@ describe("구글 로그인 창에 메일 미리 고르기 (지시서 §3-3)", ()
     expect(read("components/beta/BetaGate.tsx")).toContain('signInWithGoogle("beta", { loginHint: appliedHint() ?? undefined })');
   });
 });
+
+// ── 신청은 했지만 로그인 전 — 설문 링크 두 곳을 숨긴다 (대표 2026-12-10 눈검사) ─────────────────────────
+describe("hideSurveyUntilSignIn — 랜딩 2차 베타 박스", () => {
+  it("신청을 마쳤고 로그인 전일 때만 숨긴다", async () => {
+    const { hideSurveyUntilSignIn } = await import("@/lib/beta/surveyGate");
+    expect(hideSurveyUntilSignIn({ applied: true, signedIn: false })).toBe(true);
+    expect(hideSurveyUntilSignIn({ applied: true, signedIn: true })).toBe(false); // 로그인이 끝나면 다시 보인다
+    expect(hideSurveyUntilSignIn({ applied: false, signedIn: false })).toBe(false); // 신청 전의 박스는 그대로
+    expect(hideSurveyUntilSignIn({ applied: false, signedIn: true })).toBe(false);
+  });
+
+  it("박스의 단추와 신청 뒤 설문 줄이 같은 판정 하나를 쓴다 · 새 문구 키를 만들지 않았다", async () => {
+    const { readFileSync } = await import("node:fs");
+    const box = readFileSync("components/landing/SignupBoxes.tsx", "utf8");
+    const form = readFileSync("components/landing/Beta2Form.tsx", "utf8");
+    expect(box).toContain("hideSurveyUntilSignIn(");
+    expect(form).toContain("hideSurveyUntilSignIn(");
+    // 숨길 뿐 — 문구는 있던 키 그대로(안내 문장 · 버튼 · 설문 줄).
+    for (const key of ["landing.beta.thanks", "landing.beta.again", "landing.beta.signIn", "beta2.survey.cta", "beta2.survey.note"]) {
+      expect(form).toContain(key);
+    }
+  });
+});

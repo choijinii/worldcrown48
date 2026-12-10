@@ -9,7 +9,7 @@
  *
  * 채우기 순서 = 키워드 폴더 → 같은 분야 default 폴더 → 없으면 사진 없는 기사(대표 2026-12-08 — 로고 단계 없음).
  */
-import { pressKeywordsFor, type ArticlePhoto } from "./articleDoc";
+import { PRESS_PHOTO_KEYWORDS, isValidArticleCategory, normalizePhotoKeyword, pressKeywordsFor, type ArticlePhoto } from "./articleDoc";
 
 /** `news_default_photos/{photoId}` 한 장. */
 export interface DefaultPhotoDoc {
@@ -159,6 +159,33 @@ export function initialPhotoFolder(category: string, keyword: string, folders: r
 export function photosInFolderOrder(category: string, photos: readonly DefaultPhotoDoc[]): DefaultPhotoDoc[] {
   const order = new Map(photoFoldersForPicker(category, photos).map((f, i) => [photoFolderKey(f), i]));
   return [...photos].sort((x, y) => order.get(photoFolderKey(x))! - order.get(photoFolderKey(y))! || byId(x, y));
+}
+
+/** 분야를 모르는 기사의 사진 폴더 분야(대표 2026-12-10). */
+export const FALLBACK_PHOTO_CATEGORY = "kpop";
+
+/** 사진 칸이 쓰는 분야 · 키워드 폴더. press = 외신 기사인가(미리 고르기 · 발행 때 그물은 외신만). */
+export interface PhotoScope {
+  press: boolean;
+  category: string;
+  keyword: string;
+}
+
+/**
+ * 사진 칸은 모든 기사에 있다(대표 2026-12-10 · NEWS-4 PR 4 ④를 먼저).
+ *   외신 기사            기사의 분야 · 키워드 폴더(옛 그대로)
+ *   그 밖(우리 대회 기사)  그 기사 대회의 분야(카테고리 id 소문자) 기본 폴더 — 분야를 모르거나 사진 폴더 목록에 없는 분야면 kpop/default
+ */
+export function photoScopeOf(
+  article: { origin?: unknown; category?: unknown; photoKeyword?: unknown },
+  tournamentCategory: unknown,
+): PhotoScope {
+  if (article.origin === "cron_press" && isValidArticleCategory(article.category)) {
+    return { press: true, category: article.category, keyword: normalizePhotoKeyword(article.category, article.photoKeyword) };
+  }
+  const c = typeof tournamentCategory === "string" ? tournamentCategory.trim().toLowerCase() : "";
+  const known = Object.prototype.hasOwnProperty.call(PRESS_PHOTO_KEYWORDS, c);
+  return { press: false, category: known ? c : FALLBACK_PHOTO_CATEGORY, keyword: "default" };
 }
 
 /** 폴더 사진 → 기사 사진 칸(주소와 표기를 기사에 복사해 둔다 — 폴더가 바뀌어도 발행된 기사는 그대로). */

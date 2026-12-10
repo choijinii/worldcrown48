@@ -1,5 +1,6 @@
 /**
- * pressPhoto — 외신 기사 사진 · 고친 판 콜러블 넷 + 발행 때 그물 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). 판단은 core/pressPhotoCore.
+ * pressPhoto — 기사 사진 · 고친 판 콜러블 넷 + 발행 때 그물 (PRESS-1 PR 3 · 설계 5-3 · 5-3a). 판단은 core/pressPhotoCore.
+ * 콜러블 넷은 모든 기사를 받는다(대표 2026-12-10) — 발행 때 그물만 외신 전용.
  *
  *   listPressPhotos    { slug }                                        → { photos[], folders[], initialFolder, currentPhotoId }   [사진 고르기] 목록 · 폴더 선택 칸
  *   setPressPhoto      { slug, action, photoId?, uploadPath?, credit? } → { photo, canChange, pending }
@@ -32,7 +33,6 @@ const OPTS = { secrets: ["ADMIN_UID"], cors: ALLOWED_ORIGINS };
 
 const KIND: Record<PressPhotoErrorCode, FunctionsErrorCode> = {
   "not-found": "not-found",
-  "not-press": "failed-precondition",
   "not-published": "failed-precondition",
   "bad-request": "invalid-argument",
   "photo-credit-required": "invalid-argument",
