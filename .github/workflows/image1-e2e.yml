@@ -29,8 +29,9 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    # 2026-11-30 실측 39분 50초(PR #200) — spec 이 늘어 40분 상한에 닿아 50분으로. 새 spec 은 "all specs" 단계가 돌린다.
-    timeout-minutes: 50
+    # 2026-11-30 실측 39분 50초(PR #200) — spec 이 늘어 40분 상한에 닿아 50분으로.
+    # 2026-12-10 실측 51분(PR #226 · 시험은 모두 통과했는데 정리 단계에서 취소) — 60분으로(대표 2026-12-10). 새 spec 은 "all specs" 단계가 돌린다.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
