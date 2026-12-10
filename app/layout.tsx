@@ -17,6 +17,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { DevNavFab } from "@/components/dev/DevNavFab";
 import { Toaster } from "@/components/Toaster";
+import { SurveyGateModal } from "@/components/beta/SurveyGateModal";
 
 export const metadata: Metadata = {
   // A-1 The Pitch is the homepage as of the route swap (handoff §3, Phase A).
@@ -103,6 +104,8 @@ export default function RootLayout({
                   <ConsentModal />
                 </div>
               </TranslateRemount>
+              {/* BETA-GATE-3 — [설문 참여하기]를 눌렀을 때만 뜨는 큰 안내 창. 페이지가 바뀌어도 남게 여기 한 번만 놓는다. */}
+              <SurveyGateModal />
               <Toaster />
               {/* Dev-only nav aid — renders null unless Cmd/Ctrl+Shift+D is on. */}
               <DevNavFab />

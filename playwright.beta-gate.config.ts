@@ -27,7 +27,8 @@ function server(port: number, env: Record<string, string>) {
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "beta-gate-2.spec.ts",
+  // BETA-GATE-3 — 큰 안내 창 · 모두의 길(e2e/beta-gate-3.spec.ts)도 같은 세 서버 위에서 돈다.
+  testMatch: ["beta-gate-2.spec.ts", "beta-gate-3.spec.ts"],
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

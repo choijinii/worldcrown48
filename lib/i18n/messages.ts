@@ -231,6 +231,56 @@ export const MESSAGES = {
     en: "Answer now, or after you play a few brackets",
     es: "Responde ahora o después de jugar varias veces",
   },
+  // BETA-GATE-3 — [설문 참여하기]를 눌렀을 때만 뜨는 큰 안내 창(SurveyGateModal). 대표 승인본(2026-12-10 · 설계 그림 §3 표)
+  // 글자 그대로 — lib/__tests__/beta/betaGate3.test.ts 가 글자 단위로 고정한다. "로그인 이유"의 마지막 두 문장은 같은 날
+  // 대표가 고친 글이다(계정에 이미 그 대회 기록이 있으면 로그인 전 판은 옮겨지지 않고 기존 기록이 남는다).
+  // 테스터 특권 세 줄은 랜딩 2차 베타 박스의 landing.beta.perksLabel · perk1~3 을 그대로 쓴다(새 키를 만들지 않는다).
+  "betaGate.title": {
+    ko: "2차 베타 테스터가 되어 주세요",
+    en: "Become a 2nd beta tester",
+    es: "Hazte beta tester de la 2.ª fase",
+  },
+  "betaGate.intro": {
+    ko: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 20일까지 모집합니다.",
+    en: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 20.",
+    es: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 20 de diciembre.",
+  },
+  "betaGate.whyLabel": {
+    ko: "왜 로그인이 필요한가요",
+    en: "Why do I need to sign in?",
+    es: "¿Por qué tengo que iniciar sesión?",
+  },
+  "betaGate.why": {
+    ko: "설문 답과 내가 한 판이 같은 사람의 기록으로 이어져야 배지를 드릴 수 있어요. 그래서 구글 계정으로 로그인을 부탁드려요. 로그인 전에 하신 판도 내 기록으로 옮겨져요. 이 계정으로 이미 한 대회는 기존 기록이 남아요.",
+    en: "Your survey answers and the brackets you play need to belong to the same person so we can give you the badge. That's why we ask you to sign in with Google. Brackets you played before signing in move to your account. For a tournament you've already played on this account, your existing record stays.",
+    es: "Tus respuestas y las partidas que juegues deben ser de la misma persona para poder darte la insignia. Por eso te pedimos iniciar sesión con Google. Las partidas que jugaste antes de iniciar sesión pasan a tu cuenta. Si ya jugaste ese torneo con esta cuenta, se mantiene tu registro anterior.",
+  },
+  "betaGate.stepsLabel": { ko: "순서", en: "How it works", es: "Cómo funciona" },
+  "betaGate.step1": { ko: "구글로 로그인", en: "Sign in with Google", es: "Inicia sesión con Google" },
+  "betaGate.step2": {
+    ko: "베타 신청은 자동으로",
+    en: "You're signed up for the beta automatically",
+    es: "Te apuntamos a la beta automáticamente",
+  },
+  // 세 번째 줄은 로그인 뒤 설문 창이 저절로 열리지 못했을 때 창 안에 남는 버튼의 글자이기도 하다(지시서 §3-1).
+  "betaGate.step3": { ko: "설문 열기", en: "Open the survey", es: "Abre la encuesta" },
+  "betaGate.signInCta": {
+    ko: "구글로 로그인하고 설문 시작하기",
+    en: "Sign in with Google and start the survey",
+    es: "Inicia sesión con Google y empieza la encuesta",
+  },
+  "betaGate.accountLabel": { ko: "신청할 계정", en: "Account to sign up with", es: "Cuenta con la que te apuntas" },
+  "betaGate.account": {
+    ko: "지금 로그인한 계정({메일})으로 신청돼요.",
+    en: "You'll be signed up with the account you're using ({email}).",
+    es: "Te apuntaremos con la cuenta que estás usando ({email}).",
+  },
+  "betaGate.joinCta": {
+    ko: "베타 테스터로 설문 시작하기",
+    en: "Start the survey as a beta tester",
+    es: "Empieza la encuesta como beta tester",
+  },
+  "betaGate.skip": { ko: "그냥 둘러볼게요", en: "Just browsing for now", es: "Solo estoy mirando" },
   "landing.intro.tagline": { ko: "Crown what you love.", en: "Crown what you love.", es: "Crown what you love." },
   "landing.intro.body1": {
     ko: "누가 더 나은지 겨루는 곳이 아니라, 내가 가장 사랑하는 것을 축하하는 곳.",

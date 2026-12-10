@@ -11,7 +11,11 @@ import {
   BETA2_COLLECTION,
   BETA2_TEST_COLLECTION,
   BETA_ALLOWLIST_PATH,
+  Beta2AuthError,
   addToBetaAllowlist,
+  beta2AccountEmail,
+  isBeta2Applicant,
+  joinBeta2Core,
   registerBeta2Core,
 } from "../core/beta2Core";
 import { WaitlistInputError, waitlistDocId } from "../core/waitlistCore";
@@ -245,5 +249,95 @@ describe("registerBeta2 콜러블 — 사전 등록과 같은 틀", () => {
   it("index.ts 가 내보낸다", () => {
     const index = readFileSync(path.join(__dirname, "../index.ts"), "utf8");
     expect(index).toContain('export { registerBeta2 } from "./registerBeta2";');
+  });
+});
+
+describe("BETA-GATE-3 — 로그인한 계정의 메일로 자동 베타 신청", () => {
+  const google = (email: string, verified = true) => ({
+    uid: "u1",
+    token: { email, email_verified: verified, firebase: { sign_in_provider: "google.com" } },
+  });
+  const LIST = { [BETA_ALLOWLIST_PATH]: { emails: ["first@example.com"] } };
+  const applicants = (store: Store) => [...store.keys()].filter((k) => k.startsWith(`${BETA2_COLLECTION}/`));
+
+  describe("beta2AccountEmail", () => {
+    it("로그인 계정의 메일을 소문자로 다듬어 돌려준다", () => {
+      expect(beta2AccountEmail(google("  Fan@Example.COM "))).toBe("fan@example.com");
+    });
+    it("로그인 없음 · 익명 계정 · 메일 없음 · 메일 미확인은 Beta2AuthError", () => {
+      expect(() => beta2AccountEmail(undefined)).toThrow(Beta2AuthError);
+      expect(() => beta2AccountEmail({ uid: "a", token: { firebase: { sign_in_provider: "anonymous" } } })).toThrow(
+        Beta2AuthError,
+      );
+      expect(() => beta2AccountEmail({ uid: "a", token: {} })).toThrow(Beta2AuthError);
+      expect(() => beta2AccountEmail(google("fan@example.com", false))).toThrow(Beta2AuthError);
+    });
+  });
+
+  describe("joinBeta2Core", () => {
+    it("새 메일 → 신청 명단에 저장하고 통과 명단에도 더한다", async () => {
+      const { db, store } = fakeDb(LIST);
+      expect(await joinBeta2Core(db, google("fan@example.com"), { lang: "es" }, deps)).toEqual({ status: "registered" });
+      expect(store.get(`${BETA2_COLLECTION}/${waitlistDocId("fan@example.com")}`)).toEqual({
+        email: "fan@example.com",
+        createdAt: "SERVER_TIME",
+        lang: "es",
+      });
+      expect(store.get(BETA_ALLOWLIST_PATH)?.emails).toEqual(["first@example.com", "fan@example.com"]);
+    });
+
+    it("이미 있는 메일 → duplicate · 더 저장하지 않는다 · 통과 명단에 없으면 그때 더한다", async () => {
+      const { db, store } = fakeDb(LIST);
+      await registerBeta2Core(db, { email: "fan@example.com" }, deps);
+      store.set(BETA_ALLOWLIST_PATH, { emails: ["first@example.com"] });
+      expect(await joinBeta2Core(db, google("fan@example.com"), {}, deps)).toEqual({ status: "duplicate" });
+      expect(applicants(store)).toHaveLength(1);
+      expect(store.get(BETA_ALLOWLIST_PATH)?.emails).toEqual(["first@example.com", "fan@example.com"]);
+    });
+
+    it("대문자가 섞인 계정 메일은 소문자 한 건으로 — 메일 칸으로 먼저 신청한 분과 같은 문서", async () => {
+      const { db, store } = fakeDb(LIST);
+      await registerBeta2Core(db, { email: "fan@example.com" }, deps);
+      expect(await joinBeta2Core(db, google("Fan@Example.com"), {}, deps)).toEqual({ status: "duplicate" });
+      expect(applicants(store)).toHaveLength(1);
+    });
+
+    it("시험 메일(@wc48.test) 계정은 시험 모음에만 · 통과 명단에 넣지 않는다", async () => {
+      const { db, store } = fakeDb(LIST);
+      await joinBeta2Core(db, google("e2e-1@wc48.test"), {}, deps);
+      expect(store.has(`${BETA2_TEST_COLLECTION}/${waitlistDocId("e2e-1@wc48.test")}`)).toBe(true);
+      expect(applicants(store)).toHaveLength(0);
+      expect(store.get(BETA_ALLOWLIST_PATH)?.emails).toEqual(["first@example.com"]);
+    });
+
+    it("화면이 보낸 email 은 보지 않는다 — 남의 메일로 신청할 수 없다", async () => {
+      const { db, store } = fakeDb(LIST);
+      await joinBeta2Core(db, google("me@example.com"), { email: "someone.else@example.com" }, deps);
+      expect(applicants(store)).toEqual([`${BETA2_COLLECTION}/${waitlistDocId("me@example.com")}`]);
+    });
+
+    it("익명 계정은 Beta2AuthError · 아무것도 저장하지 않는다", async () => {
+      const { db, store } = fakeDb();
+      await expect(
+        joinBeta2Core(db, { uid: "a", token: { firebase: { sign_in_provider: "anonymous" } } }, {}, deps),
+      ).rejects.toBeInstanceOf(Beta2AuthError);
+      expect(store.size).toBe(0);
+    });
+  });
+
+  describe("isBeta2Applicant", () => {
+    it("신청한 메일은 true(대문자로 물어도) · 안 한 메일은 false · 시험 메일은 시험 모음에서 본다", async () => {
+      const { db } = fakeDb();
+      await registerBeta2Core(db, { email: "fan@example.com" }, deps);
+      await registerBeta2Core(db, { email: "e2e-1@wc48.test" }, deps);
+      expect(await isBeta2Applicant(db, "FAN@example.com")).toBe(true);
+      expect(await isBeta2Applicant(db, "other@example.com")).toBe(false);
+      expect(await isBeta2Applicant(db, "e2e-1@wc48.test")).toBe(true);
+    });
+  });
+
+  it("index.ts 가 joinBeta2 를 내보낸다", () => {
+    const index = readFileSync(path.join(__dirname, "../index.ts"), "utf8");
+    expect(index).toContain('export { joinBeta2 } from "./joinBeta2";');
   });
 });
