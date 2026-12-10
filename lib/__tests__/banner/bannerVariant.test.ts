@@ -98,5 +98,7 @@ describe("AD_BOX_SIZES — 아레나 홈 광고 칸 (D-69)", () => {
   it("오른쪽 칸 = 300×250 (애드센스 중간 사각형) · 띠 옆 = 300×90", () => {
     expect(AD_BOX_SIZES.rect).toEqual({ width: 300, height: 250 });
     expect(AD_BOX_SIZES.strip).toEqual({ width: 300, height: 90 });
+    // NEWS-4 PR 3 — 뉴스룸 오른쪽 칸 맨 아래 세로 배너(300×600 · 휴대폰에서는 그리지 않는다).
+    expect(AD_BOX_SIZES.tall).toEqual({ width: 300, height: 600 });
   });
 });

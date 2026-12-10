@@ -82,7 +82,7 @@ export function articleThumb(a: HomeArticle): string | null {
 
 /** 카드의 분야 글자(영어 대문자 · Record Room 칩과 같은 표기) — 연결된 대회의 분야, 없으면 기사의 분야 칸. */
 export function articleArea(
-  a: HomeArticle,
+  a: { tournamentId?: string | null; category?: string | null },
   categoryOf: Readonly<Record<string, string>>,
   categories: readonly { id: string; name: { en: string } }[],
 ): string | null {

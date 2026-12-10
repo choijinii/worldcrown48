@@ -16,11 +16,11 @@ export const NEWS_SECTIONS = ["open", "chart", "weekly", "issue", "editorial", "
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
 /**
- * 분류 목록 페이지(`/news/section/{key}`)가 있는가. 페이지는 NEWS-4 PR 3에서 생긴다 —
- * 그때 true 로 바꾸면 사이트맵에 주소가 실린다(없는 주소를 먼저 내보내지 않는다).
+ * 분류 목록 페이지(`/news/section/{key}`)가 있는가. 페이지가 NEWS-4 PR 3에서 생겨 true —
+ * 발행 기사가 있는 분류의 주소가 사이트맵에 실린다.
  * 서랍의 분류 줄 링크는 이 스위치와 상관없다(lib/layout/navMap.ts 의 NEWSROOM_SUB_LINKS_LIVE).
  */
-export const NEWS_SECTION_PAGES_LIVE = false;
+export const NEWS_SECTION_PAGES_LIVE = true;
 
 const BY_TEMPLATE: Readonly<Record<string, NewsSection>> = {
   open: "open",

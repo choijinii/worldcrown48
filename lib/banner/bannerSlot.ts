@@ -46,6 +46,10 @@ export const BANNER_SLOT_NAMES = [
   "newsroom-hero-below",
   /** NEWS-4 — 뉴스룸 오른쪽 칸 · 최신 차트와 Global Trending 사이(300×250 · 세 화면 공통 · D-136). */
   "news-side",
+  /** NEWS-4 PR 3 — 뉴스룸 오른쪽 칸 맨 아래 세로 배너(300×600 · 기사 페이지 · 분류 목록 · 휴대폰에서는 그리지 않는다 · D-136). */
+  "news-side-tall",
+  /** NEWS-4 PR 3 — 분류 목록 두 칸 아래 가운데(728×90 · 휴대폰 320×100 · D-74 · D-136). */
+  "news-section-below",
 ] as const;
 
 export type BannerSlotName = (typeof BANNER_SLOT_NAMES)[number];

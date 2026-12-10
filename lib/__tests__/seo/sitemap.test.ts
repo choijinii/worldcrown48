@@ -263,4 +263,8 @@ describe("뉴스 분류 목록 주소 (NEWS-4 PR 1 · 결정 A)", () => {
   it("분류 목록 페이지가 아직 없으면(sectionPages false) 싣지 않는다", () => {
     expect(paths(false)).toEqual([]);
   });
+  it("NEWS-4 PR 3 — 분류 목록 페이지가 생겼으므로 기본값으로 싣는다", () => {
+    const urls = buildSitemapEntries({ deployEnv: "production", tournaments: [], articles: arts }).map((e) => e.url);
+    expect(urls).toContain("https://www.worldcrown48.com/news/section/weekly");
+  });
 });

@@ -12,14 +12,9 @@
  * 분야 탭과 검색어는 주소(`?cat=` · `?q=`)에 남는다. 검색은 발행 기사 제목 · 부제 단순 거름(3언어 · 검색 서버 없음).
  * 기사가 하나도 없으면 히어로 · 두 칸 자리에 안내 하나만(빈 카드 금지).
  */
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { BannerSlot } from "@/components/layout/BannerSlot";
 import { usePageBannerVariant } from "@/components/layout/useBannerVariant";
-import { VSThumb } from "@/components/thumbnail/VSThumb";
-import { useCoverPair } from "@/components/thumbnail/useCoverPair";
-import { arenaHomeHref } from "@/lib/arenaHome/arenaHome";
-import { formatNewsDate } from "@/lib/arenaHome/arenaPicks";
 import { useT } from "@/lib/i18n/useT";
 import {
   articleArea,
@@ -36,16 +31,11 @@ import {
 import { byCategory, type HomeArticle } from "@/lib/pitch/home";
 import { categoryChip } from "@/lib/records/chartList";
 import { todayKST } from "@/lib/run/kstReset";
-import { localizedTitle } from "@/lib/tournamentTitle";
 import { NewsHero } from "./NewsHero";
 import { NewsSide } from "./NewsSide";
-import { ArticleRow, LeadCard } from "./parts";
-import { useNewsroomData, type NewsroomTournament } from "./useNewsroomData";
+import { ArticleRow, LeadCard, TournamentCard, plainClick } from "./parts";
+import { useNewsroomData } from "./useNewsroomData";
 import styles from "./newsroom.module.css";
-
-function plainClick(e: MouseEvent): boolean {
-  return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-}
 
 function Column({ head, items, areaOf, testId }: { head: string; items: HomeArticle[]; areaOf: (a: HomeArticle) => string | null; testId: string }) {
   const [first, ...rest] = items;
@@ -61,26 +51,6 @@ function Column({ head, items, areaOf, testId }: { head: string; items: HomeArti
         </div>
       )}
     </section>
-  );
-}
-
-function TournamentCard({ tournament, chip }: { tournament: NewsroomTournament; chip: string | null }): JSX.Element {
-  const { t, lang } = useT();
-  const cover = useCoverPair(tournament.id, tournament.thumbnailPair, tournament.mediaTakedownAt);
-  const deadline = formatNewsDate(tournament.deadlineMs);
-  return (
-    <li className={styles.tourCard} data-testid="newsroom-tour-card" data-tid={tournament.id}>
-      <VSThumb a={cover.a} b={cover.b} onBroken={cover.onBroken} testId={`newsroom-tour-cover-${tournament.id}`} />
-      <div className={styles.tourBody}>
-        <span className={styles.tourName}>{localizedTitle(tournament, lang)}</span>
-        <span className={styles.meta}>
-          {[chip, deadline ? t("arenaHome.deadline", { date: deadline }) : ""].filter(Boolean).join(" · ")}
-        </span>
-        <Link href={arenaHomeHref({ t: tournament.id })} className={styles.tourPick} data-testid="newsroom-tour-pick">
-          {t("pitch.card.cta")}
-        </Link>
-      </div>
-    </li>
   );
 }
 
