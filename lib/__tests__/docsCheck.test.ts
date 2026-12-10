@@ -27,7 +27,7 @@ const claude = (row6: string, launch: string[]) =>
   ["## 🔒 불변 원칙", `| 6 | 이미지 소싱 | ${row6} |`, "", "## 🚀 런칭 목표일과 런칭 전 순서", ...launch, "## 🚀 MVP"].join("\n");
 
 const GOOD_LAUNCH = [
-  "- **런칭 = 2026-11-26(목)** — 원래 목표 10/08은 '49일 밀림'으로 남긴다",
+  "- **런칭 = 2026-12-10(목)** — 원래 목표 10/08과 2026-11-26은 밀림으로 남긴다: 10/08 → 11/26 '49일 밀림'",
   "- **런칭 전 작업 순서**: ARENA-2(✅) → IMAGE-1 PR 1 · 2 · 3 → 크라운 카드",
   "- 그 뒤 카테고리의 날짜는 11/26 런칭 기준",
 ];
@@ -100,7 +100,17 @@ describe("staleChecks", () => {
       ]),
       LEDGER,
     );
-    expect(fails.map((s) => s[0])).toEqual(["①", "②", "③", "④", "⑤", "⑤"]);
+    expect(fails.map((s) => s[0])).toEqual(["①", "②", "②", "③", "④", "⑤", "⑤"]);
+  });
+  it("런칭 절이 11/26 런칭으로 남아 있으면 ② (원장 D-147 — 런칭일 2026-12-10)", () => {
+    const row6 = `이미지 엔트리 원칙(원장 D-77): ${PRINCIPLE}`;
+    const old = ["- **런칭 = 2026-11-26(목)** — 원래 목표 10/08은 '49일 밀림'으로 남긴다", ...GOOD_LAUNCH.slice(1)];
+    expect(staleChecks(claude(row6, old), LEDGER)).toEqual(["② 런칭 절에 '런칭 = 2026-12-10' 없음(원장 D-147)"]);
+  });
+  it("12/10 만 남기고 11/26 을 지우면 ② (밀림으로 남긴다 — D-10)", () => {
+    const row6 = `이미지 엔트리 원칙(원장 D-77): ${PRINCIPLE}`;
+    const only = ["- **런칭 = 2026-12-10(목)**", ...GOOD_LAUNCH.slice(1)];
+    expect(staleChecks(claude(row6, only), LEDGER)).toEqual(["② 런칭 절에 2026-11-26 없음"]);
   });
   it("원칙 문장이 한 글자라도 다르면 ①", () => {
     const row6 = PRINCIPLE.replace("적극", "즉시");
