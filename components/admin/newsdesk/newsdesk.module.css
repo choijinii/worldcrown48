@@ -293,6 +293,53 @@
   color: var(--color-chrome-rose);
   line-height: 1.4;
 }
+/* PROOF-FIX-1 — 노랑(확인 필요 · D-126) 칸. 띄어쓰기 차이가 보이도록 원문 · 제안은 공백을 그대로 그리고 바탕을 깐다. */
+.proofBox {
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-border);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.proofRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.proofLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-chrome-text);
+}
+.proofLang {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-gold);
+}
+.proofText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-gold-subtle);
+  border-radius: var(--radius-border);
+  padding: 0 3px;
+}
+.proofReason {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-chrome-text-sub);
+}
+.proofActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .checking {
   align-self: center;
   font-size: 12px;
@@ -393,6 +440,9 @@
   min-width: 0;
 }
 .photoSide .actions {
+  margin-top: 8px;
+}
+.photoSide .warnLine {
   margin-top: 8px;
 }
 .photoSide .hint {
