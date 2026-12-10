@@ -119,7 +119,6 @@ export function ArticleEditor({
   });
   const warnings = openWarnings(article);
   const proofOpen = openProofItems(article);
-  const isPress = article.origin === "cron_press" && !!article.category;
   const isPressDraft = article.origin === "cron_press" && article.status === "draft";
   const rw = rewriteState({ rewriteCount: article.rewriteCount, limited });
 
@@ -417,8 +416,8 @@ export function ArticleEditor({
         </div>
       </div>
 
-      {/* PRESS-1 PR 3 — 외신 기사의 작은 사진 칸(판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]). */}
-      {isPress ? <PressPhotoBox slug={article.slug} status={article.status} record={article} /> : null}
+      {/* 작은 사진 칸 — 모든 기사(대표 2026-12-10 · 처음엔 외신만 PRESS-1 PR 3). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]. */}
+      <PressPhotoBox slug={article.slug} status={article.status} record={article} />
 
       {isPressDraft ? (
         <div className={styles.panel} data-testid="rewrite-panel">
