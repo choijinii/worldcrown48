@@ -182,6 +182,16 @@ function kstToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
+/** 신청은 했지만 아직 로그인 전 — 설문 링크 두 곳(마감 줄 아래 단추 · 로그인 버튼 아래 줄)이 숨는다(대표 2026-12-10). */
+async function expectSurveyHiddenUntilSignIn(page: Page) {
+  await expect(page.getByTestId("beta2-after")).toBeVisible();
+  await expect(page.getByTestId("beta2-signin")).toBeVisible();
+  await expect(page.getByTestId("beta2-survey-button")).toHaveCount(0);
+  await expect(page.getByTestId("beta2-survey-after")).toHaveCount(0);
+  await expect(page.getByTestId("beta2-survey-line")).toHaveCount(0);
+  await expect(page.getByTestId("beta2-after").locator("a, button")).toHaveCount(1); // 버튼은 [구글로 로그인하기] 하나
+}
+
 const gate = (page: Page) => page.getByTestId("survey-gate");
 
 test.beforeEach(async ({ context }) => {
@@ -346,6 +356,44 @@ test.describe("길 C — 로그인은 했지만 베타 신청은 안 한 분", (
     expect(await applicantCount()).toBe(1);
   });
 
+  test("로그인한 분이 메일 칸으로 신청 — 로그인이 돼 있으니 설문 링크 두 곳이 그대로 보인다(숨김은 로그인 전에만)", async ({ page }) => {
+    const fan = { uid: `gate3-in-${RUN}`, email: `gate3-in-${RUN}@example.com` };
+    await ensureUser(fan);
+    await page.goto(`${POST}/?lang=ko&landing=1`);
+    await signIn(page, fan.uid);
+    await apply(page, fan.email);
+    await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
+    await expect(page.getByTestId("beta2-survey-button")).toBeVisible();
+    await expect(page.getByTestId("beta2-survey-after")).toBeVisible();
+    await expect(page.getByTestId("beta2-survey-line")).toBeVisible();
+    await page.locator("#beta").scrollIntoViewIfNeeded();
+    await shot(page, "applied-signed-in-links-shown-1440");
+  });
+
+  for (const lang of ["ko", "en", "es"] as const) {
+    test(`신청은 했지만 로그인 전 — 설문 링크 두 곳이 숨고 안내 문장 + 버튼 하나만 · ${lang}`, async ({ page }) => {
+      await page.goto(`${POST}/?lang=${lang}&landing=1`);
+      // 신청 전의 박스(누구나 보는 박스)는 그대로 — 단추가 있고 누르면 큰 안내 창 ①.
+      await expect(page.getByTestId("beta2-survey-button")).toBeVisible();
+      await apply(page, `e2e-${RUN}-hide-${lang}@wc48.test`);
+      await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
+      await expectSurveyHiddenUntilSignIn(page);
+      await expect(page.getByTestId("beta2-survey-step")).toBeVisible(); // 참여 순서 3번의 링크는 그대로(대표가 숨기라 한 것은 두 곳)
+      await page.locator("#beta").scrollIntoViewIfNeeded();
+      await shot(page, `applied-not-signed-in-${lang}-1440`);
+    });
+  }
+
+  test("신청은 했지만 로그인 전 — 휴대폰 폭(390)에서도 숨고 화면을 넘치지 않는다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${POST}/?lang=ko&landing=1`);
+    await apply(page, `e2e-${RUN}-hide-390@wc48.test`);
+    await expectSurveyHiddenUntilSignIn(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.locator("#beta").scrollIntoViewIfNeeded();
+    await shot(page, "applied-not-signed-in-ko-390");
+  });
+
   test("[그냥 둘러볼게요] — 로그인한 분도 닫으면 그대로 · 신청되지 않는다", async ({ page }) => {
     const fan = { uid: `gate3-skip-${RUN}`, email: `gate3-skip-${RUN}@example.com` };
     await ensureUser(fan);
@@ -467,10 +515,11 @@ test.describe("길 A · F — 메일로 신청한 분: 구글 로그인 창에 �
     await expect(page.getByTestId("beta2-form")).toHaveAttribute("data-state", "success");
     expect((await applicant(typed)).exists).toBe(true);
 
-    // 메일을 적은 것만으로는 로그인이 아니다 — 지금 설문을 누르면 창 ①이 뜬다.
-    await page.getByTestId("beta2-survey-after").click();
-    await expect(gate(page)).toHaveAttribute("data-variant", "sign-in");
-    await page.getByTestId("survey-gate-skip").click();
+    // 메일을 적은 것만으로는 로그인이 아니다 — 설문 링크 두 곳은 숨고, 안내 문장과 [구글로 로그인하기] 하나만 보인다.
+    await expectSurveyHiddenUntilSignIn(page);
+    await expect(page.getByTestId("beta2-after").locator(".wl-thanks")).toBeVisible();
+    await page.locator("#beta").scrollIntoViewIfNeeded();
+    await shot(page, "A-applied-not-signed-in-1440");
 
     const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByTestId("beta2-signin").click()]);
     await popup.waitForLoadState("domcontentloaded");

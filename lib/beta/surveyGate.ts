@@ -57,3 +57,12 @@ export const PENDING_SURVEY_KEY = "wc48_pending_survey";
  * 골라 두고, 다른 계정으로 로그인했을 때 그 계정으로 한 번 더 자동 신청하는 데 쓴다. 탭 하나에만 남는 sessionStorage.
  */
 export const APPLIED_HINT_KEY = "wc48_beta2_applied_hint";
+
+/**
+ * 랜딩 2차 베타 박스에서 신청을 마쳤지만 아직 로그인하지 않은 때 — 설문 링크 두 곳(마감 줄 아래 단추 · 로그인 버튼 아래 줄)을
+ * 숨긴다(대표 2026-12-10 눈검사). 그때는 안내 문장과 [구글로 로그인하기] 하나만 보인다. 로그인이 끝나면 다시 보인다.
+ * 신청 전의 박스(누구나 보는 박스)는 그대로다.
+ */
+export function hideSurveyUntilSignIn({ applied, signedIn }: { applied: boolean; signedIn: boolean }): boolean {
+  return applied && !signedIn;
+}
