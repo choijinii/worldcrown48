@@ -8,6 +8,11 @@
  * ⑤ 오류 → [다시 시도]
  *
  * 익명 계정은 만들지 않는다(원장 D-41) — 구글 로그인만(signInWithGoogle("beta")).
+ *
+ * BETA-GATE-3 §3-3 (대표 2026-12-10) — 2차 베타 신청 직후 [구글로 로그인하기]로 온 분(이 탭에 적은 메일이 기억돼 있다 ·
+ * APPLIED_HINT_KEY)은 ① 구글 로그인 창에 그 메일이 미리 골라져 있고 ② 다른 계정으로 로그인해 명단 밖(④)이 나오면
+ * 그 계정의 메일로 자동 베타 신청을 한 번 하고 다시 확인한다 — 통과시킨다. 신청하지 않고 `/beta` 로 바로 온 계정은
+ * 지금처럼 명단 밖이다.
  */
 "use client";
 
@@ -17,7 +22,18 @@ import { getFunctionsInstance } from "@/lib/firebase";
 import { useAuthStore } from "@/lib/authStore";
 import { betaCookieString, isKakaoTalkUA } from "@/lib/launch/betaPass";
 import { BETA_COPY, betaCheckResultFromError, betaView, type BetaCheck } from "@/lib/beta/betaState";
+import { APPLIED_HINT_KEY } from "@/lib/beta/surveyGate";
+import { joinBeta2 } from "@/lib/beta/joinBeta2";
 import s from "@/app/beta/beta.module.css";
+
+/** 2차 베타 신청 직후 넘어온 탭이면 그때 적은 메일. 아니면 null. */
+function appliedHint(): string | null {
+  try {
+    return sessionStorage.getItem(APPLIED_HINT_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function GoogleMark() {
   return (
@@ -49,13 +65,28 @@ export function BetaGate() {
 
   const runCheck = useCallback(async () => {
     setCheck("checking");
-    try {
+    const pass = async () => {
       const call = httpsCallable<void, { token: string; expMs: number }>(getFunctionsInstance(), "betaPass");
       const { data } = await call();
       document.cookie = betaCookieString(data.token, data.expMs, Date.now(), window.location.protocol === "https:");
       setCheck("allowed");
+    };
+    try {
+      await pass();
     } catch (err) {
-      setCheck(betaCheckResultFromError(err));
+      const result = betaCheckResultFromError(err);
+      // 신청 직후 넘어와 다른 계정으로 로그인한 분 — 그 계정의 메일로 자동 베타 신청을 하고 한 번만 다시 확인한다.
+      if (result === "denied" && appliedHint()) {
+        try {
+          await joinBeta2("ko", null);
+          await pass();
+          return;
+        } catch (again) {
+          setCheck(betaCheckResultFromError(again));
+          return;
+        }
+      }
+      setCheck(result);
     }
   }, []);
 
@@ -73,7 +104,7 @@ export function BetaGate() {
   const onSignIn = async () => {
     setSigningIn(true);
     try {
-      await signInWithGoogle("beta");
+      await signInWithGoogle("beta", { loginHint: appliedHint() ?? undefined });
     } catch {
       // 창을 닫음 · 취소 — 로그인 전 상태 그대로 둔다.
     } finally {

@@ -231,6 +231,56 @@ export const MESSAGES = {
     en: "Answer now, or after you play a few brackets",
     es: "Responde ahora o después de jugar varias veces",
   },
+  // BETA-GATE-3 — [설문 참여하기]를 눌렀을 때만 뜨는 큰 안내 창(SurveyGateModal). 대표 승인본(2026-12-10 · 설계 그림 §3 표)
+  // 글자 그대로 — lib/__tests__/beta/betaGate3.test.ts 가 글자 단위로 고정한다. "로그인 이유"의 마지막 두 문장은 같은 날
+  // 대표가 고친 글이다(계정에 이미 그 대회 기록이 있으면 로그인 전 판은 옮겨지지 않고 기존 기록이 남는다).
+  // 테스터 특권 세 줄은 랜딩 2차 베타 박스의 landing.beta.perksLabel · perk1~3 을 그대로 쓴다(새 키를 만들지 않는다).
+  "betaGate.title": {
+    ko: "2차 베타 테스터가 되어 주세요",
+    en: "Become a 2nd beta tester",
+    es: "Hazte beta tester de la 2.ª fase",
+  },
+  "betaGate.intro": {
+    ko: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 20일까지 모집합니다.",
+    en: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 20.",
+    es: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 20 de diciembre.",
+  },
+  "betaGate.whyLabel": {
+    ko: "왜 로그인이 필요한가요",
+    en: "Why do I need to sign in?",
+    es: "¿Por qué tengo que iniciar sesión?",
+  },
+  "betaGate.why": {
+    ko: "설문 답과 내가 한 판이 같은 사람의 기록으로 이어져야 배지를 드릴 수 있어요. 그래서 구글 계정으로 로그인을 부탁드려요. 로그인 전에 하신 판도 내 기록으로 옮겨져요. 이 계정으로 이미 한 대회는 기존 기록이 남아요.",
+    en: "Your survey answers and the brackets you play need to belong to the same person so we can give you the badge. That's why we ask you to sign in with Google. Brackets you played before signing in move to your account. For a tournament you've already played on this account, your existing record stays.",
+    es: "Tus respuestas y las partidas que juegues deben ser de la misma persona para poder darte la insignia. Por eso te pedimos iniciar sesión con Google. Las partidas que jugaste antes de iniciar sesión pasan a tu cuenta. Si ya jugaste ese torneo con esta cuenta, se mantiene tu registro anterior.",
+  },
+  "betaGate.stepsLabel": { ko: "순서", en: "How it works", es: "Cómo funciona" },
+  "betaGate.step1": { ko: "구글로 로그인", en: "Sign in with Google", es: "Inicia sesión con Google" },
+  "betaGate.step2": {
+    ko: "베타 신청은 자동으로",
+    en: "You're signed up for the beta automatically",
+    es: "Te apuntamos a la beta automáticamente",
+  },
+  // 세 번째 줄은 로그인 뒤 설문 창이 저절로 열리지 못했을 때 창 안에 남는 버튼의 글자이기도 하다(지시서 §3-1).
+  "betaGate.step3": { ko: "설문 열기", en: "Open the survey", es: "Abre la encuesta" },
+  "betaGate.signInCta": {
+    ko: "구글로 로그인하고 설문 시작하기",
+    en: "Sign in with Google and start the survey",
+    es: "Inicia sesión con Google y empieza la encuesta",
+  },
+  "betaGate.accountLabel": { ko: "신청할 계정", en: "Account to sign up with", es: "Cuenta con la que te apuntas" },
+  "betaGate.account": {
+    ko: "지금 로그인한 계정({메일})으로 신청돼요.",
+    en: "You'll be signed up with the account you're using ({email}).",
+    es: "Te apuntaremos con la cuenta que estás usando ({email}).",
+  },
+  "betaGate.joinCta": {
+    ko: "베타 테스터로 설문 시작하기",
+    en: "Start the survey as a beta tester",
+    es: "Empieza la encuesta como beta tester",
+  },
+  "betaGate.skip": { ko: "그냥 둘러볼게요", en: "Just browsing for now", es: "Solo estoy mirando" },
   "landing.intro.tagline": { ko: "Crown what you love.", en: "Crown what you love.", es: "Crown what you love." },
   "landing.intro.body1": {
     ko: "누가 더 나은지 겨루는 곳이 아니라, 내가 가장 사랑하는 것을 축하하는 곳.",
@@ -2053,6 +2103,18 @@ export const MESSAGES = {
   "news.section.editorial": { ko: "사설", en: "Editorial", es: "Editorial" },
   "news.section.feature": { ko: "기획", en: "Feature", es: "Reportaje" },
   "news.section.world": { ko: "외신", en: "World Press", es: "Prensa internacional" },
+  // NEWS-4 PR 2 — 뉴스룸 홈 `/news`(캔버스 ① · D-136). 검색창 · 히어로 점 = 대표 승인 2026-12-09(§6 ② · ③).
+  "news.home.search": { ko: "기사 검색", en: "Search news", es: "Buscar noticias" },
+  "news.home.heroDot": {
+    ko: "{n}번째 기사 보기 · {section}",
+    en: "Show article {n} · {section}",
+    es: "Ver artículo {n} · {section}",
+  },
+  // 아래 넷은 캔버스 ①의 글자 그대로 — 대표 승인 2026-12-09("인기 토너먼트" 그대로).
+  "news.home.latestCharts": { ko: "최신 차트", en: "Latest Charts", es: "Charts recientes" },
+  "news.home.popularTournaments": { ko: "인기 토너먼트", en: "Popular Tournaments", es: "Tournaments populares" },
+  "news.home.top1": { ko: "1위", en: "No. 1", es: "N.º 1" },
+  "news.home.announced": { ko: "{date} 발표", en: "{date} announced", es: "{date} publicado" },
   // 뉴스데스크 초안 대기함 — 같은 분류를 긴 이름으로(ko 만 다름: 차트 · 이슈). 지면에는 쓰지 않는다.
   "newsdesk.section.open": { ko: "개막", en: "Opening", es: "Apertura" },
   "newsdesk.section.chart": { ko: "마감과 최종 차트", en: "Chart", es: "Chart" },
@@ -2096,11 +2158,21 @@ export const MESSAGES = {
   "news.article.photoLabel": { ko: "사진:", en: "Photo:", es: "Foto:" },
   "news.article.revisedAt": { ko: "고친 시각 {time}", en: "Updated {time}", es: "Actualizado {time}" },
   "newsdesk.photo.choose": { ko: "사진 고르기", en: "Choose photo", es: "Elegir foto" },
+  // [사진 고르기] 폴더 선택 칸 이름(대표 승인 2026-12-10)
+  "newsdesk.photo.folder": { ko: "사진 폴더", en: "Photo folder", es: "Carpeta de fotos" },
   "newsdesk.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
   "newsdesk.photo.upload": { ko: "사진 직접 넣기", en: "Upload photo", es: "Subir foto" },
   "newsdesk.photo.creditLabel": { ko: "사진 출처 (작가 · 사이트)", en: "Photo credit (creator · site)", es: "Crédito de la foto (autor · sitio)" },
   "newsdesk.photo.creditRequired": { ko: "사진 출처를 적어 주세요.", en: "Please add a photo credit.", es: "Añade el crédito de la foto." },
   "newsdesk.republish": { ko: "다시 발행", en: "Republish", es: "Volver a publicar" },
+  // PROOF-FIX-1 — 노랑(D-126) 단추 둘 · [다시 발행]이 막힌 이유 줄(D-133)
+  "newsdesk.proof.fix": { ko: "제안대로 고치기", en: "Apply suggestion", es: "Aplicar sugerencia" },
+  "newsdesk.proof.keep": { ko: "그대로 두기", en: "Keep as is", es: "Dejar como está" },
+  "newsdesk.republish.blocked": {
+    ko: "처리하지 않은 경고가 남아 있어 다시 발행할 수 없습니다. 위쪽 경고를 모두 처리해 주세요.",
+    en: "Can't republish. Some warnings are still open. Resolve every warning above first.",
+    es: "No se puede volver a publicar. Quedan avisos sin resolver. Resuelve primero todos los avisos de arriba.",
+  },
   // 추가지시1 결정 K — 편집 방침 화면
   "newsdesk.policy.title": { ko: "TIOZ 편집 방침", en: "TIOZ editorial rules", es: "Normas editoriales de TIOZ" },
   "newsdesk.policy.rule": { ko: "규칙", en: "Rule", es: "Norma" },

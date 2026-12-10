@@ -7,7 +7,9 @@ import {
   TRENDING_PAGE_SIZE,
   chartPicks,
   chartRows,
+  HERO_NEWS_SIZE,
   heroNews,
+  pitchThumb,
   heroSlides,
   promoAssetUrl,
   newsColumns,
@@ -231,16 +233,32 @@ describe("NEWS ROOM 열 — 외신 기사(PR 2a)", () => {
     expect(byCategory(articles, categoryOf, null)).toHaveLength(4);
   });
 
-  it("오른쪽 칸 뉴스 3줄(heroNews)은 그대로 — 외신도 들어간다", () => {
-    expect(heroNews(articles, views).map((a) => a.slug)).toEqual(["p2", "p1", "m1"]);
+  it("오른쪽 칸 뉴스 2줄(heroNews)은 그대로 — 외신도 들어간다", () => {
+    expect(heroNews(articles, views).map((a) => a.slug)).toEqual(["p2", "p1"]);
   });
 });
 
-describe("오른쪽 칸 뉴스 3줄 — 누적 조회 많은 순", () => {
+describe("오른쪽 칸 뉴스 2줄 — 누적 조회 많은 순", () => {
+  it("2줄만 — 전광판과 오른쪽 칸 높이를 맞춘다(대표 2026-12-10)", () => {
+    expect(HERO_NEWS_SIZE).toBe(2);
+  });
   it("total 많은 순 · 0·동점은 최신순", () => {
     const articles = [art("a", 1), art("b", 2), art("c", 3), art("d", 4)];
-    expect(heroNews(articles, { a: { total: 7 }, c: { total: 7 }, b: { total: 1 } }).map((x) => x.slug)).toEqual(["c", "a", "b"]);
-    expect(heroNews(articles, {}).map((x) => x.slug)).toEqual(["d", "c", "b"]);
+    expect(heroNews(articles, { a: { total: 7 }, c: { total: 7 }, b: { total: 1 } }).map((x) => x.slug)).toEqual(["c", "a"]);
+    expect(heroNews(articles, {}).map((x) => x.slug)).toEqual(["d", "c"]);
+  });
+});
+
+describe("피치 뉴스 카드 그림 — 기사 사진 먼저 · 없으면 본문 그림", () => {
+  const base = art("x", 1);
+  it("기사 사진(photoThumb)이 있으면 그것 — 본문 그림이 함께 있어도", () => {
+    expect(pitchThumb({ ...base, thumb: "https://img.test/hero.jpg", photoThumb: "https://img.test/photo_t.jpg" })).toBe("https://img.test/photo_t.jpg");
+    expect(pitchThumb({ ...base, thumb: null, photoThumb: "https://img.test/photo_t.jpg" })).toBe("https://img.test/photo_t.jpg");
+  });
+  it("기사 사진이 없으면 본문 그림 · 둘 다 없으면 null", () => {
+    expect(pitchThumb({ ...base, thumb: "https://img.test/hero.jpg", photoThumb: null })).toBe("https://img.test/hero.jpg");
+    expect(pitchThumb({ ...base, thumb: "https://img.test/hero.jpg" })).toBe("https://img.test/hero.jpg");
+    expect(pitchThumb({ ...base, thumb: null })).toBeNull();
   });
 });
 

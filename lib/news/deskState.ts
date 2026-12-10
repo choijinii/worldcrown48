@@ -7,9 +7,10 @@
  * formatQueueStamp — 카드 날짜 "11.27 12:44"(KST).
  * rewriteState — 다시 쓰기 {n}/2 · 2/2 이거나 이번 달 한도면 끔.
  * openWarnings — 아직 풀지 않은 경고(같은 경고 = 검사 종류 · 언어 · 자리 · 걸린 말).
+ * openProofItems — 남은 노랑(D-126 · state "open"). republishState — [다시 발행] 끄기와 거절 이유 줄(D-133).
  */
 import { PRESS_REWRITE_MAX, type ArticleCheckWarning, type ArticleStatus, type LocalizedBlocks, type LocalizedText } from "./articleDoc";
-import type { ArticleRecord } from "./articleRecord";
+import type { ArticleProofItem, ArticleRecord } from "./articleRecord";
 import { NEWS_SECTIONS, sectionOf, type NewsSection } from "./newsSection";
 import type { NewsPolicyLine } from "./newsClient";
 
@@ -42,6 +43,8 @@ export function publishGate(p: {
   text: DeskText;
   checkedText: DeskText | undefined;
   checkBlocked: boolean | undefined;
+  /** 남은 노랑이 있는가(D-126 · 규칙 newsPublishPassed 가 같은 조건으로 막는다). */
+  proofBlocked?: boolean;
   /** 편집기에 저장 안 한 고침이 있는가. */
   dirty: boolean;
 }): PublishGate {
@@ -53,7 +56,7 @@ export function publishGate(p: {
     sameValue(p.text.subhead, p.checkedText.subhead) &&
     sameValue(p.text.body, p.checkedText.body);
   if (!same) return "checking";
-  return p.checkBlocked ? "blocked" : "ready";
+  return p.checkBlocked || p.proofBlocked ? "blocked" : "ready";
 }
 
 export type QueueFilter = "all" | NewsSection;
@@ -119,4 +122,25 @@ const keyOf = (w: ArticleCheckWarning) => `${w.rule}|${w.lang}|${w.field}|${w.ma
 export function openWarnings(r: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings">): ArticleCheckWarning[] {
   const cleared = new Set((r.clearedWarnings ?? []).map(keyOf));
   return (r.checkWarnings ?? []).filter((w) => !cleared.has(keyOf(w)));
+}
+
+/** 남은 노랑(D-126) — [제안대로 고치기] · [그대로 두기]로 아직 처리하지 않은 줄. */
+export function openProofItems(r: Pick<ArticleRecord, "proofItems">): ArticleProofItem[] {
+  return (r.proofItems ?? []).filter((i) => i.state === "open");
+}
+
+/**
+ * [다시 발행] (D-133 — 빨강 0 · 노랑 처리 끝일 때만).
+ * disabled — 내보낼 고친 판이 없거나, 빨강 · 노랑이 남았다.
+ * showReason — 고친 판이 기다리는데 막혔다(화면이 본 경고 · 또는 서버가 blocked 로 거절) → 이유 줄을 보인다.
+ */
+export function republishState(p: {
+  record: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings" | "proofItems">;
+  /** 아직 지면에 나가지 않은 고친 판이 있는가. */
+  pending: boolean;
+  /** 방금 누른 [다시 발행]을 서버가 blocked 로 거절했는가. */
+  serverBlocked: boolean;
+}): { disabled: boolean; showReason: boolean } {
+  const locked = openWarnings(p.record).length > 0 || openProofItems(p.record).length > 0;
+  return { disabled: !p.pending || locked, showReason: p.pending && (locked || p.serverBlocked) };
 }

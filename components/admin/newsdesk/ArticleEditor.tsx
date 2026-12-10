@@ -9,6 +9,8 @@
  *   checkedText 가 같아지고 경고가 없을 때. 그 사이에는 "검사 중 …"(12-02 승인)이 보이고, 켜지면 사라진다.
  * - 발행은 글을 바꾸지 않는다(상태만). 빈 단락은 저장 때 버린다(saveArticleFields).
  * - 경고는 위쪽에 "확인 필요: {걸린 말}" 줄마다 + [경고 풀기](clearNewsCheckWarnings).
+ * - 노랑(D-126 · PROOF-FIX-1)은 그 아래 노랑 칸에 줄마다 — 언어 · 원문 → 제안 · 이유 · [제안대로 고치기] · [그대로 두기]
+ *   (resolveNewsProof). 초안이든 발행된 기사든 남은 노랑이 있으면 보인다. 고치기는 서버가 글을 바꾸므로 저장 안 한 고침이 있으면 끈다.
  * - 단락 ＋/− — 세 언어 단락 순서가 같으면 세 언어 같은 자리에 함께, 다르면 보는 언어만(대표 2026-12-06).
  * - 외신 초안: 출처 목록 · [다시 쓰기](2번까지 · 이번 달 한도면 끔) · [버리기](초안만 · 묻지 않음).
  * - 서버에서 기사가 바뀌면(재검사 · 다른 탭 저장) 저장 안 한 고침이 없을 때만 다시 채운다.
@@ -25,6 +27,7 @@ import {
   discardDraft,
   rewritePressDraft,
   clearNewsCheckWarnings,
+  resolveNewsProof,
   type ArticleRecord,
 } from "@/lib/news/newsClient";
 import { newsErrorMessageKey } from "@/lib/news/newsErrorCodes";
@@ -42,6 +45,7 @@ import {
 import {
   acceptSaveResult,
   errorToastText,
+  openProofItems,
   openWarnings,
   publishGate,
   rewriteState,
@@ -110,10 +114,11 @@ export function ArticleEditor({
     text: server,
     checkedText: article.checkedText,
     checkBlocked: article.checkBlocked,
+    proofBlocked: article.proofBlocked,
     dirty,
   });
   const warnings = openWarnings(article);
-  const isPress = article.origin === "cron_press" && !!article.category;
+  const proofOpen = openProofItems(article);
   const isPressDraft = article.origin === "cron_press" && article.status === "draft";
   const rw = rewriteState({ rewriteCount: article.rewriteCount, limited });
 
@@ -169,6 +174,9 @@ export function ArticleEditor({
 
   const handleClear = () => run(() => clearNewsCheckWarnings(article.slug), errorToastText);
 
+  const handleProof = (itemId: string, action: "fix" | "keep") =>
+    run(() => resolveNewsProof(article.slug, itemId, action), errorToastText);
+
   const handleDiscard = () =>
     run(async () => {
       await discardDraft(article);
@@ -213,6 +221,52 @@ export function ArticleEditor({
             >
               {t("newsdesk.clearWarning")}
             </button>
+          </div>
+        ) : null}
+
+        {proofOpen.length > 0 ? (
+          <div className={styles.proofBox} data-testid="editor-proof">
+            {proofOpen.map((it) => (
+              <div key={it.id} className={styles.proofRow} data-testid="proof-item" data-proof-id={it.id}>
+                <div className={styles.proofLine}>
+                  <span className={styles.proofLang} data-testid="proof-lang">
+                    {it.lang.toUpperCase()}
+                  </span>
+                  <span className={styles.proofText} data-testid="proof-original">
+                    {it.original}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className={styles.proofText} data-testid="proof-suggestion">
+                    {it.suggestion}
+                  </span>
+                </div>
+                {it.reason ? (
+                  <div className={styles.proofReason} data-testid="proof-reason">
+                    {it.reason}
+                  </div>
+                ) : null}
+                <div className={styles.proofActions}>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.small}`}
+                    onClick={() => handleProof(it.id, "fix")}
+                    disabled={busy || dirty}
+                    data-testid="proof-fix"
+                  >
+                    {t("newsdesk.proof.fix")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.small}`}
+                    onClick={() => handleProof(it.id, "keep")}
+                    disabled={busy || dirty}
+                    data-testid="proof-keep"
+                  >
+                    {t("newsdesk.proof.keep")}
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         ) : null}
 
@@ -362,8 +416,8 @@ export function ArticleEditor({
         </div>
       </div>
 
-      {/* PRESS-1 PR 3 — 외신 기사의 작은 사진 칸(판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]). */}
-      {isPress ? <PressPhotoBox slug={article.slug} status={article.status} locked={warnings.length > 0} /> : null}
+      {/* 작은 사진 칸 — 모든 기사(대표 2026-12-10 · 처음엔 외신만 PRESS-1 PR 3). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]. */}
+      <PressPhotoBox slug={article.slug} status={article.status} record={article} />
 
       {isPressDraft ? (
         <div className={styles.panel} data-testid="rewrite-panel">

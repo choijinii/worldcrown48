@@ -102,13 +102,14 @@ test("① 외신 기사 지면 — 서명 · 'K-POP · WORLD PRESS' (KO · EN ·
   await expectNoConsoleErrors(errors);
 });
 
-test("② /news 목록 — 외신은 'K-POP · WORLD PRESS' · 개막은 TOURNAMENT OPEN", async ({ page }) => {
+// NEWS-4 PR 2 — /news 가 뉴스룸 홈으로 바뀌었다(D-136): 외신은 Global Trending 칸에 "분야 · TIOZ · 날짜", 개막 기사는 분류 이름 "개막".
+test("② /news 뉴스룸 홈 — 외신은 'K-POP · TIOZ' · 개막은 분류 '개막'", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   await page.goto("/news?lang=ko");
   await dismissConsent(page);
   const items = page.getByTestId("news-list-item");
-  await expect(items.filter({ hasText: PRESS_TITLE })).toContainText("K-POP · WORLD PRESS", { timeout: 30_000 });
-  await expect(items.filter({ hasText: OPEN_TITLE })).toContainText("TOURNAMENT OPEN");
+  await expect(items.filter({ hasText: PRESS_TITLE }).first()).toContainText("K-POP · TIOZ", { timeout: 30_000 });
+  await expect(items.filter({ hasText: OPEN_TITLE }).first()).toContainText("개막");
   await page.screenshot({ path: "test-results-emulator/press2a-news-list-1440.png", clip: { x: 0, y: 0, width: 1440, height: 600 } });
   await expectNoConsoleErrors(errors);
 });

@@ -42,6 +42,10 @@ export const BANNER_SLOT_NAMES = [
   "pitch-news-below",
   /** PITCH-2 — 홈 배너 ③ CHARTS 아래(970×90 · 728×90 · 320×100 · D-74 · D-82 후보). */
   "pitch-charts-below",
+  /** NEWS-4 — 뉴스룸 홈 히어로 아래 가운데(728×90 · 넓으면 970×90 · 휴대폰 320×100 · D-74 · D-136). */
+  "newsroom-hero-below",
+  /** NEWS-4 — 뉴스룸 오른쪽 칸 · 최신 차트와 Global Trending 사이(300×250 · 세 화면 공통 · D-136). */
+  "news-side",
 ] as const;
 
 export type BannerSlotName = (typeof BANNER_SLOT_NAMES)[number];

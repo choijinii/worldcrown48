@@ -36,8 +36,16 @@ export function makePressPhotoDeps(): PressPhotoDeps {
       const s = await rev(slug).get();
       return s.exists ? (s.data() as Record<string, unknown>) : null;
     },
+    tournamentCategory: async (tournamentId) => {
+      const c = (await adminDb.doc(`tournaments/${tournamentId}`).get()).get("category");
+      return typeof c === "string" ? c : null;
+    },
     listPhotos: async (category) => {
       const snap = await adminDb.collection(DEFAULT_PHOTOS_COLLECTION).where("category", "==", category).get();
+      return snap.docs.map((d) => ({ ...(d.data() as DefaultPhotoDoc), photoId: d.id }));
+    },
+    listAllPhotos: async () => {
+      const snap = await adminDb.collection(DEFAULT_PHOTOS_COLLECTION).get();
       return snap.docs.map((d) => ({ ...(d.data() as DefaultPhotoDoc), photoId: d.id }));
     },
     lastPublishedPhotoUrl: async (category, exceptSlug) => {

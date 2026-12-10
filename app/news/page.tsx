@@ -1,9 +1,9 @@
 /**
- * /news — 뉴스 목록 (ND-1 §3 #9). Server route with static list metadata; the
- * live published feed renders in the <NewsList> client component.
+ * /news — 뉴스룸 홈 (NEWS-4 PR 2 · 원장 D-136 · 옛 ND-1 목록을 바꿈). 머리 정보만 서버에서 —
+ * 화면은 <NewsroomHome> 클라이언트 부품이 공개 자료를 읽어 그린다.
  */
 import type { Metadata } from "next";
-import { NewsList } from "@/components/news/NewsList";
+import { NewsroomHome } from "@/components/news/newsroom/NewsroomHome";
 
 export const metadata: Metadata = {
   title: "Newsroom · WorldCrown48",
@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function NewsIndexPage(): JSX.Element {
-  return <NewsList />;
+  return <NewsroomHome />;
 }

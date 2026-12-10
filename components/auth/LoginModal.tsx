@@ -290,3 +290,8 @@ const STRINGS: Record<Lang, ModalStrings> = {
 function strings(lang: Lang): ModalStrings {
   return STRINGS[lang] ?? STRINGS.en;
 }
+
+/** 로그인 실패 안내(승인 문구 그대로) — 다른 로그인 자리(BETA-GATE-3 큰 안내 창)가 같은 글자를 쓴다. */
+export function signInFailedText(lang: Lang): string {
+  return strings(lang).signInFailed;
+}

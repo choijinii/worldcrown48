@@ -39,6 +39,7 @@ import {
   type LocalizedBlocks,
 } from "./articleDoc";
 import { toArticleRecord as toRecord, type ArticleRecord } from "./articleRecord";
+import type { PhotoFolder } from "./articlePhoto";
 import { dropEmptyParagraphs } from "./blockEdit";
 
 export type { ArticleRecord };
@@ -163,10 +164,19 @@ export interface PhotoView {
 }
 export interface PickerPhoto {
   photoId: string;
+  /** 옛 서버 답에는 없다(그때는 모두 기사 분야). */
+  category?: string;
   keyword: string;
   thumbUrl: string;
   author: string;
   licenseName: string;
+}
+/** [사진 고르기] 창이 받는 것 — folders · initialFolder 는 폴더 선택 칸(옛 서버 답에는 없다). */
+export interface PhotoPickerData {
+  photos: PickerPhoto[];
+  folders?: PhotoFolder[];
+  initialFolder?: { category: string; keyword: string } | null;
+  currentPhotoId: string | null;
 }
 type PhotoReq = { slug: string; action: "ensure" | "next" | "pick" | "upload"; photoId?: string; uploadPath?: string; credit?: string };
 
@@ -176,9 +186,9 @@ export async function setPressPhoto(slug: string, action: PhotoReq["action"], ex
   return (await c({ slug, action, ...extra })).data;
 }
 
-/** [사진 고르기] 목록 — 그 기사 분야의 폴더 사진(기사 키워드 폴더가 맨 앞). */
-export async function listPressPhotos(slug: string): Promise<{ photos: PickerPhoto[]; currentPhotoId: string | null }> {
-  const c = httpsCallable<{ slug: string }, { photos: PickerPhoto[]; currentPhotoId: string | null }>(getFunctionsInstance(), "listPressPhotos");
+/** [사진 고르기] 목록 — 모든 분야의 폴더 사진 · 폴더 목록 · 처음 여는 폴더(기사 키워드 폴더). */
+export async function listPressPhotos(slug: string): Promise<PhotoPickerData> {
+  const c = httpsCallable<{ slug: string }, PhotoPickerData>(getFunctionsInstance(), "listPressPhotos");
   return (await c({ slug })).data;
 }
 
@@ -209,6 +219,15 @@ export async function uploadPressPhotoTemp(file: File): Promise<string> {
 export async function clearNewsCheckWarnings(slug: string): Promise<void> {
   const c = httpsCallable<{ slug: string }, unknown>(getFunctionsInstance(), "clearNewsCheckWarnings");
   await c({ slug });
+}
+
+/**
+ * 노랑(D-126) 한 줄 처리 — fix = [제안대로 고치기](서버가 글에 바른 글을 넣고 다시 검사) · keep = [그대로 두기].
+ * 거절 details.code: already-resolved · text-changed(글이 바뀌어 원래 글이 없음) · not-found.
+ */
+export async function resolveNewsProof(slug: string, itemId: string, action: "fix" | "keep"): Promise<void> {
+  const c = httpsCallable<{ slug: string; itemId: string; action: "fix" | "keep" }, unknown>(getFunctionsInstance(), "resolveNewsProof");
+  await c({ slug, itemId, action });
 }
 
 /** TIOZ 편집 방침 한 줄(functions/src/core/tioKnowledge.ts NewsPolicyLine 과 같은 모양). */

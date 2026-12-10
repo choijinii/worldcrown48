@@ -1,14 +1,14 @@
 "use client";
 
 /**
- * 히어로 오른쪽 칸 — 차트 1줄 크게(1위 그림 132 + 대회 제목 + 1·2·3위 + 발표 시각 알약) + 뉴스 3줄(많이 본 순 ·
+ * 히어로 오른쪽 칸 — 차트 1줄 크게(1위 그림 132 + 대회 제목 + 1·2·3위 + 발표 시각 알약) + 뉴스 2줄(많이 본 순 ·
  * 그림 72 + 제목 2줄) (PITCH-2 1절 2′행). 태블릿 · 휴대폰은 히어로 아래로 내려간다(pitch.css).
  *
  * 칸 머리 글자 = 시안 그대로 "CROWN SCORE" · "NEWSROOM"(3언어 공통 영어 · 추가 지시 ② 3절).
  * 수치는 쓰지 않는다(등수 · 이름만 · 대진 흐름 #8).
  */
 import Link from "next/link";
-import type { ChartPickRow, HomeArticle } from "@/lib/pitch/home";
+import { pitchThumb, type ChartPickRow, type HomeArticle } from "@/lib/pitch/home";
 import { useT } from "@/lib/i18n/useT";
 import { localizedTitle } from "@/lib/tournamentTitle";
 import { localizedName } from "@/lib/contestantName";
@@ -49,7 +49,7 @@ export function HeroSide({ chart, news }: { chart: ChartPickRow | null; news: Ho
           {news.map((a) => (
             <li key={a.slug}>
               <Link href={`/news/${encodeURIComponent(a.slug)}`} className="side-news-item" data-testid="pitch-side-news-item">
-                <NewsThumb src={a.thumb} className="side-news-img" />
+                <NewsThumb src={pitchThumb(a)} className="side-news-img" />
                 <span className="side-news-text">
                   <span className="side-news-title">{articleTitle(a.title, lang)}</span>
                   <span className="news-date">{formatNewsDate(a.publishedAtMs)}</span>
