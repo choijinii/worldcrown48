@@ -4,7 +4,7 @@
  *   request.data:  { mode?: "check" | "join", utm?, lang? }   — 메일은 받지 않는다(로그인 토큰의 메일을 쓴다)
  *   returns:       mode "check" → { status: "applied" | "none" }           (아무것도 쓰지 않는다)
  *                  mode "join"  → { status: "registered" | "duplicate" }   (registerBeta2 와 같은 저장 + 통과 명단)
- *   errors:        unauthenticated     로그인 없음 · 익명 계정 · 확인된 메일 없음
+ *   errors:        unauthenticated     (join 만) 로그인 없음 · 익명 계정 · 확인된 메일 없음 — check 는 그때 "none" 으로 답한다
  *                  resource-exhausted  같은 계정에서 너무 잦음
  *
  * [설문 참여하기]를 누른 분이 베타 신청을 했는지 화면이 알 길은 이 함수뿐이다 — 브라우저는 신청 명단을 읽지 못한다(firestore.rules).
@@ -40,11 +40,20 @@ export const joinBeta2 = onCall(
     const auth = req.auth as Beta2Auth | undefined;
     const data = (req.data ?? {}) as Record<string, unknown>;
     try {
-      const email = beta2AccountEmail(auth);
-      if (!limiter.check(auth!.uid, Date.now())) throw new HttpsError("resource-exhausted", "rate-limited");
       if (data.mode !== "join") {
-        return { status: (await isBeta2Applicant(adminDb, email)) ? "applied" : "none" };
+        // 확인만 하는 물음은 오류로 답하지 않는다 — 확인된 메일이 없는 계정(익명 · 메일 미확인)은 "신청 없음"이다.
+        // (단추에 손이 가기만 해도 묻는 물음이라, 여기서 거절하면 화면 콘솔에 401 이 남는다 — 2026-12-10 CI 실패)
+        let checkEmail: string;
+        try {
+          checkEmail = beta2AccountEmail(auth);
+        } catch {
+          return { status: "none" };
+        }
+        if (!limiter.check(auth!.uid, Date.now())) throw new HttpsError("resource-exhausted", "rate-limited");
+        return { status: (await isBeta2Applicant(adminDb, checkEmail)) ? "applied" : "none" };
       }
+      beta2AccountEmail(auth); // 익명 · 메일 없음 · 미확인 → Beta2AuthError
+      if (!limiter.check(auth!.uid, Date.now())) throw new HttpsError("resource-exhausted", "rate-limited");
       return await joinBeta2Core(adminDb, auth, data, {
         serverTime: () => FieldValue.serverTimestamp(),
         arrayUnion: (...values) => FieldValue.arrayUnion(...values),
