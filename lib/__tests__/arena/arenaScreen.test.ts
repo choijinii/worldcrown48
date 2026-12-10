@@ -11,7 +11,7 @@
  *     (and wrong) statement — no retry was offered.
  */
 import { describe, it, expect } from "vitest";
-import { arenaScreenState, type ArenaScreenInput } from "@/lib/arena/arenaScreen";
+import { arenaScreenState, isBracketPending, type ArenaScreenInput } from "@/lib/arena/arenaScreen";
 
 function input(over: Partial<ArenaScreenInput> = {}): ArenaScreenInput {
   return {
@@ -61,5 +61,18 @@ describe("arenaScreenState", () => {
 
   it("prefers the error over a stale tournament", () => {
     expect(arenaScreenState(input({ hasTournament: true, error: "not-found" }))).toBe("not-found");
+  });
+});
+
+// RUN-FIX-3 (2026-12-11) — [다시 참여]는 씨앗을 0으로 되돌리고 새 판의 씨앗을 받아 온다. 받아 오는 동안 무대를
+// 그리면 임시 대진이 보였다가 바뀌고, 그때 누른 선택이 버려지거나 사라질 대진의 엔트리로 저장된다.
+describe("isBracketPending", () => {
+  it("씨앗이 0이면 대진이 아직 도착하지 않았다 — 무대를 그리지 않는다", () => {
+    expect(isBracketPending(0)).toBe(true);
+  });
+
+  it("씨앗이 있으면 무대를 그린다", () => {
+    expect(isBracketPending(1)).toBe(false);
+    expect(isBracketPending(4_294_967_295)).toBe(false);
   });
 });
