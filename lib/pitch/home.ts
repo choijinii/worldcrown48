@@ -8,7 +8,7 @@
  *     최신 대회 중복 없음 · 추가 지시 ② 6절). 판 수는 정렬에만 쓴다(화면에 안 씀).
  *   · NEWS ROOM = LATEST 최신 3 · HOT 급등 3(`sortTrending` — D-78 후보) · 탭 = 연결 대회의 카테고리.
  *     WORLD PRESS 는 `lib/pitch/worldPress.ts` 하나로만 읽는다.
- *   · 오른쪽 칸 뉴스 3줄 = 누적 조회(`news_views.total`) 많은 순 · 0·동점 최신순.
+ *   · 오른쪽 칸 뉴스 2줄 = 누적 조회(`news_views.total`) 많은 순 · 0·동점 최신순.
  *   · CHARTS = 점수를 보이는 차트(완주 10판 이상 · 대진 흐름 #8)만 · 큰 차트 = 판 수 가장 많은 것 ·
  *     2×2 = 그다음 최근 발표 4 · 오른쪽 칸 차트 1줄 = 가장 최근 발표(탭 무관).
  *
@@ -27,7 +27,8 @@ import type { NamedLike } from "@/lib/contestantName";
 export const HERO_TOURNAMENT_COUNT = 4;
 export const TRENDING_PAGE_SIZE = 6;
 export const NEWS_COLUMN_SIZE = 3;
-export const HERO_NEWS_SIZE = 3;
+/** 오른쪽 칸 NEWSROOM 줄 수 — 2줄이어야 오른쪽 칸 높이가 전광판과 맞는다(대표 2026-12-10 · 옛 값 3). */
+export const HERO_NEWS_SIZE = 2;
 export const LATEST_CHARTS = 4;
 
 type WithCreated = ChartTournament & { createdAtMs: number | null };
@@ -175,8 +176,13 @@ export interface HomeArticle {
   isPress?: boolean;
   /** NEWS-4 — 뉴스 분류(`sectionOf` 계산 값 · D-134). 뉴스룸 홈이 쓴다. */
   section?: NewsSection | null;
-  /** NEWS-4 — 기사 사진(작은 사본 먼저 · PRESS-1 PR 3). 뉴스룸 홈 카드가 본문 그림이 없을 때 쓴다. */
+  /** NEWS-4 — 기사 사진(작은 사본 먼저 · PRESS-1 PR 3). 뉴스룸 홈 카드는 본문 그림이 없을 때, 피치 카드는 먼저 쓴다(`pitchThumb`). */
   photoThumb?: string | null;
+}
+
+/** 피치 뉴스 카드 그림 — 사진 기능으로 넣은 기사 사진(`photo` 칸)이 먼저, 없으면 본문 hero 그림(대표 2026-12-10). */
+export function pitchThumb(a: Pick<HomeArticle, "thumb" | "photoThumb">): string | null {
+  return a.photoThumb || a.thumb || null;
 }
 
 /** 탭 거름 — 연결된 대회의 카테고리, 또는 기사 분야 칸(대소문자 무시). 탭이 없으면 전부. */

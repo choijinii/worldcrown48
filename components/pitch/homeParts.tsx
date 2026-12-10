@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { HomeArticle } from "@/lib/pitch/home";
+import { pitchThumb, type HomeArticle } from "@/lib/pitch/home";
 import type { NamedLike } from "@/lib/contestantName";
 import { localizedName } from "@/lib/contestantName";
 import { useT } from "@/lib/i18n/useT";
@@ -86,7 +86,7 @@ export function NewsCard({ article, media, testId }: { article: HomeArticle; med
   const { lang } = useT();
   return (
     <Link href={`/news/${encodeURIComponent(article.slug)}`} className="news-card" data-testid={testId} data-slug={article.slug}>
-      <NewsThumb src={article.thumb} className="news-card-img" />
+      <NewsThumb src={pitchThumb(article)} className="news-card-img" />
       <span className="news-card-text">
         {media && <span className="news-card-media">{media}</span>}
         <span className="news-card-title">{articleTitle(article.title, lang)}</span>
