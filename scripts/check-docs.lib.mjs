@@ -99,6 +99,8 @@ export function staleChecks(claude, ledger) {
 
   const launch = section(claude, "## 🚀 런칭 목표일");
   if (!launch.includes("2026-11-26")) fails.push("② 런칭 절에 2026-11-26 없음");
+  // 원장 D-147 — 런칭일은 2026-12-10. 11/26 은 지우지 않고 밀림으로 남긴다(위 줄이 지킨다).
+  if (!launch.includes("런칭 = 2026-12-10")) fails.push("② 런칭 절에 '런칭 = 2026-12-10' 없음(원장 D-147)");
 
   const order = launch.split("\n").find((l) => l.includes("런칭 전 작업 순서")) ?? "";
   if (!order.includes("IMAGE-1 PR 1 · 2 · 3")) fails.push("③ 런칭 전 순서 줄에 'IMAGE-1 PR 1 · 2 · 3' 없음");

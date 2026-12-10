@@ -10,7 +10,7 @@
  *   2차 베타 마감(BETA2_CLOSE_AT)이 지나면 2차 베타 박스는 없다.
  * `/apply` 와 [참가하기](런칭 전)가 이 id 로 내려온다. 배너 자리는 없다(결정 B).
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { WaitlistForm } from "@/components/launch/WaitlistForm";
 import { SurveyLink } from "@/components/beta/SurveyLink";
 import { useT } from "@/lib/i18n/useT";
@@ -18,6 +18,8 @@ import type { MessageKey } from "@/lib/i18n/messages";
 import type { AfterApplyEntry, LandingPhase } from "@/lib/landing/phase";
 import type { LandingVariant } from "@/lib/landing/variant";
 import { Beta2Form } from "./Beta2Form";
+import { useAuthStore } from "@/lib/authStore";
+import { hideSurveyUntilSignIn } from "@/lib/beta/surveyGate";
 import s from "./SignupBoxes.module.css";
 
 interface Props {
@@ -28,7 +30,8 @@ interface Props {
   afterApply: AfterApplyEntry;
 }
 
-function Copy({ kind, perksLabel }: { kind: "beta" | "prereg"; perksLabel: MessageKey }) {
+/** `step3AsText` — 신청을 마쳤지만 로그인 전이면 3번 줄은 링크가 아니라 글자(글자는 그대로 · 누를 수만 없다 · 대표 2026-12-10). */
+function Copy({ kind, perksLabel, step3AsText = false }: { kind: "beta" | "prereg"; perksLabel: MessageKey; step3AsText?: boolean }) {
   const { t } = useT();
   const k = (name: string) => t(`landing.${kind}.${name}` as MessageKey);
   return (
@@ -50,12 +53,14 @@ function Copy({ kind, perksLabel }: { kind: "beta" | "prereg"; perksLabel: Messa
           <li>{k("step2")}</li>
           {/* BETA-GATE-2 §3-4 ① — 2차 베타의 3번 "짧은 설문에 답하기"는 누를 수 있는 링크. */}
           <li>
-            {kind === "beta" ? (
+            {kind !== "beta" ? (
+              k("step3")
+            ) : step3AsText ? (
+              <span data-testid="beta2-survey-step-text">{k("step3")}</span>
+            ) : (
               <SurveyLink className={s.stepLink} data-testid="beta2-survey-step">
                 {k("step3")}
               </SurveyLink>
-            ) : (
-              k("step3")
             )}
           </li>
         </ol>
@@ -74,9 +79,13 @@ function Deadline({ kind }: { kind: "beta" | "prereg" }) {
   );
 }
 
-/** BETA-GATE-2 §3-4 ① — 마감 줄 아래의 [설문 참여하기](선 단추 · 노란 신청 버튼보다 작다). */
-function SurveyButton() {
+/**
+ * BETA-GATE-2 §3-4 ① — 마감 줄 아래의 [설문 참여하기](선 단추 · 노란 신청 버튼보다 작다).
+ * 신청을 마쳤지만 아직 로그인 전이면 숨긴다 — 그때는 안내 문장과 [구글로 로그인하기] 하나만 보인다(대표 2026-12-10).
+ */
+function SurveyButton({ hidden }: { hidden: boolean }) {
   const { t } = useT();
+  if (hidden) return null;
   return (
     <SurveyLink className={s.surveyBtn} data-testid="beta2-survey-button">
       {t("beta2.survey.cta")}
@@ -95,6 +104,10 @@ function Box({ id, wide, children }: { id: string; wide?: boolean; children: Rea
 export function SignupBoxes({ phase, beta2Open, variant, afterApply }: Props): JSX.Element {
   const { t } = useT();
   const showPrereg = phase === "pre";
+  const [applied, setApplied] = useState(false);
+  const user = useAuthStore((st) => st.user);
+  // 신청을 마쳤지만 로그인 전 — 설문으로 가는 길 셋(3번 줄 · 단추 · 신청 뒤 설문 줄)을 닫는다. 로그인이 끝나면 다시 열린다.
+  const hideSurvey = hideSurveyUntilSignIn({ applied, signedIn: Boolean(user && !user.isAnonymous) });
 
   return (
     <section className={s.section}>
@@ -103,11 +116,11 @@ export function SignupBoxes({ phase, beta2Open, variant, afterApply }: Props): J
       {beta2Open && showPrereg && (
         <div className={s.grid}>
           <Box id="beta">
-            <Copy kind="beta" perksLabel="landing.beta.perksLabel" />
+            <Copy kind="beta" perksLabel="landing.beta.perksLabel" step3AsText={hideSurvey} />
             <Deadline kind="beta" />
-            <SurveyButton />
+            <SurveyButton hidden={hideSurvey} />
             <div className={s.form}>
-              <Beta2Form variant={variant} afterApply={afterApply} />
+              <Beta2Form variant={variant} afterApply={afterApply} onAppliedChange={setApplied} />
             </div>
           </Box>
           <Box id="preregister">
@@ -123,12 +136,12 @@ export function SignupBoxes({ phase, beta2Open, variant, afterApply }: Props): J
       {beta2Open && !showPrereg && (
         <Box id="beta" wide>
           <div className={s.wideCopy}>
-            <Copy kind="beta" perksLabel="landing.beta.perksLabel" />
+            <Copy kind="beta" perksLabel="landing.beta.perksLabel" step3AsText={hideSurvey} />
           </div>
           <div className={s.wideForm}>
             <Deadline kind="beta" />
-            <SurveyButton />
-            <Beta2Form variant={variant} afterApply={afterApply} />
+            <SurveyButton hidden={hideSurvey} />
+            <Beta2Form variant={variant} afterApply={afterApply} onAppliedChange={setApplied} />
           </div>
         </Box>
       )}

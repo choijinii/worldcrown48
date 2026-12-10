@@ -1,8 +1,8 @@
-/* /news 지면 — 기준본 v3(WC48_news-sample_tournament-open_v3) 시각 정합.
-   masthead · rail · headline · byline · hero · 드롭캡 · 스탯 타일 · 매치업 VS ·
-   closer · ✦ AI-Report v2.5(8px·50%·골드 모노). */
+/* /news 기사 지면의 옛 블록(본문 hero · 스탯 타일 · 매치업 VS) · 기사 사진 · 출처 목록 · ✦ AI-Report v2.5 ·
+   기사를 찾을 수 없음 안내. 기사 카드의 새 틀(머리 줄 · 제목 · 문단 · 막대 · 원 그림 · 꼬리)은
+   articlePage.module.css (NEWS-4 PR 3 · D-136). */
 
-.page {
+.tokens {
   --wc-gold: var(--color-gold);
   --wc-crimson: var(--color-crimson);
   --wc-turquoise: var(--color-turquoise);
@@ -15,6 +15,11 @@
   --font-ui: "Inter", "Pretendard", -apple-system, "Apple SD Gothic Neo", sans-serif;
   --font-display: "Playfair Display", "Pretendard", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* 기사를 찾을 수 없음 안내(ArticleNotFound)의 바탕 */
+.page {
+  composes: tokens;
   background: var(--color-paper-soft);
   min-height: 100vh;
   font-family: var(--font-ui);
@@ -22,107 +27,6 @@
   line-height: 1.75;
 }
 
-.sheet {
-  max-width: 760px;
-  margin: 32px auto 64px;
-  background: var(--wc-paper);
-  box-shadow: 0 2px 24px rgba(20, 16, 43, 0.14);
-  overflow: hidden;
-}
-
-/* masthead */
-.masthead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px var(--page-gutter);
-  border-bottom: 3px solid var(--wc-ink);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.brandName {
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: 0.02em;
-  color: var(--wc-ink);
-  text-decoration: none;
-}
-.brandName em {
-  font-style: normal;
-  color: var(--color-gold-ink);
-}
-.date {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--wc-ink-soft);
-  letter-spacing: 0.08em;
-}
-
-/* rail (tag + crumb) */
-.rail {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 12px var(--page-gutter);
-  border-bottom: 1px solid var(--wc-paper-line);
-}
-.tag {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  background: var(--wc-ink);
-  color: var(--wc-gold);
-  padding: 4px 10px;
-}
-.crumb {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--wc-ink-soft);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.article {
-  padding: 36px var(--page-gutter) 44px;
-}
-.headline {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(26px, 5vw, 34px);
-  line-height: 1.32;
-  letter-spacing: -0.01em;
-  margin-bottom: 10px;
-}
-.subhead {
-  font-size: 16px;
-  color: var(--wc-ink-soft);
-  margin-bottom: 18px;
-  line-height: 1.6;
-}
-.byline {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  padding: 13px 0;
-  border-top: 1px solid var(--wc-paper-line);
-  border-bottom: 1px solid var(--wc-paper-line);
-  margin-bottom: 26px;
-  flex-wrap: wrap;
-}
-.who {
-  font-size: 13px;
-  font-weight: 600;
-}
-.when {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--wc-ink-soft);
-  letter-spacing: 0.06em;
-}
 .fallbackNote {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -156,14 +60,6 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-.sourcesBox {
-  margin-top: 34px;
-  padding-top: 14px;
-  border-top: 1px solid var(--wc-paper-line);
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--wc-ink-soft);
 }
 .sourcesHead {
   font-family: var(--font-mono);
@@ -221,20 +117,6 @@
   letter-spacing: 0.04em;
   margin: 7px 0 28px;
   opacity: 0.75;
-}
-
-.para {
-  font-size: 15.5px;
-  margin-bottom: 20px;
-}
-.drop::first-letter {
-  font-family: var(--font-display);
-  font-size: 52px;
-  font-weight: 800;
-  float: left;
-  line-height: 0.9;
-  padding: 6px 10px 0 0;
-  color: var(--color-gold-ink);
 }
 
 /* 스탯 타일 */
@@ -337,25 +219,12 @@
   line-height: 1.65;
 }
 
-.closer {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 700;
-  font-size: 19px;
-  text-align: center;
-  color: var(--wc-ink);
-  margin: 38px 0 4px;
-}
-
-/* ✦ AI-Report — v2.5: 8px · 50% 투명 · 골드 모노 · 본문 블록 최하단 */
-.articleFooter {
-  background: var(--wc-twilight-deep);
-  padding: 12px var(--page-gutter);
-}
+/* ✦ AI-Report — v2.5: 8px · 50% 투명 · 모노 · 기사 꼬리 맨 아래 한 곳(밝은 지면용 금색) */
 .aiReport {
+  margin-top: 8px;
   font-family: var(--font-mono);
   font-size: 8px;
-  color: var(--wc-gold);
+  color: var(--color-gold-ink);
   opacity: 0.5;
   letter-spacing: 0.06em;
 }
