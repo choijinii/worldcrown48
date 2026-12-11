@@ -1,6 +1,8 @@
 // 문서 검사(scripts/check-docs.lib.mjs) 로직 시험 — 가드가 조용히 고장 나면 초록도 뜻이 없다.
 import { describe, expect, it } from "vitest";
 import {
+  autoProceedBlock,
+  autoProceedChecks,
   addedLines,
   extractPaths,
   findForbidden,
@@ -179,5 +181,37 @@ describe("termsTakedownChecks — 이용약관 5.4 가 ko · en · es 세 파일
       "⑨ content/en/terms.md 에 5.4절이 없음",
       "⑨ content/es/terms.md 5.4절에 '24' 없음",
     ]);
+  });
+});
+
+describe("autoProceedChecks — 결정 자동 진행 규칙이 세 곳에 글자 그대로 (대표 2026-12-10)", () => {
+  const block = [
+    "- 결정 자동 진행 규칙(대표 결정 2026-12-10): 가",
+    "- 다섯 = ① 돈",
+    "- 하나라도 걸리면 모아서 묻는다.",
+    '- 대표가 "아니"라고 하면 되돌린다.',
+  ].join("\n");
+  const wrap = (b: string) => `## 4. 질문과 결정\n- 앞 줄\n${b}\n\n## 5. 다음`;
+  const three = (a: string, b: string, c: string) => ({ "CLAUDE.md": a, "session-rules": b, "PROJECT-INSTRUCTIONS": c });
+
+  it("규칙 묶음 = 머리 줄부터 이어지는 '- ' 줄", () => {
+    expect(autoProceedBlock(wrap(block))).toBe(block);
+    expect(autoProceedBlock("## 4.\n- 앞 줄\n")).toBe("");
+  });
+  it("세 곳이 같으면 통과", () => {
+    expect(autoProceedChecks(three(wrap(block), wrap(block), `# 머리\n\n## 결정 자동 진행 규칙\n\n${block}\n\n---`), [])).toEqual([]);
+  });
+  it("한 곳에 없으면 그 파일을 짚는다", () => {
+    expect(autoProceedChecks(three(wrap(block), "## 4.\n- 앞 줄", wrap(block)), [])).toEqual([
+      "⑨ session-rules 에 결정 자동 진행 규칙이 없음",
+    ]);
+  });
+  it("한 글자라도 다르면 그 파일을 짚는다", () => {
+    const fails = autoProceedChecks(three(wrap(block), wrap(block), wrap(block.replace("되돌린다", "되돌린다 "))), []);
+    expect(fails).toEqual(["⑨ PROJECT-INSTRUCTIONS 의 결정 자동 진행 규칙이 CLAUDE.md 와 글자가 다름"]);
+  });
+  it("다섯 가지 이름과 보고 한 줄 꼴이 빠지면 실패", () => {
+    const fails = autoProceedChecks(three(wrap(block), wrap(block), wrap(block)), ["① 돈", "② 대상"]);
+    expect(fails).toEqual(["⑨ 결정 자동 진행 규칙에 '② 대상' 없음"]);
   });
 });

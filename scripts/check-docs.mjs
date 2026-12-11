@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import {
   addedLines,
+  autoProceedChecks,
   extractPaths,
   withoutChangelogRows,
   findForbidden,
@@ -55,6 +56,16 @@ report("Stale-Doc 대조", [
 report(
   "이용약관 5.4 세 언어 (policy@ · 24시간)",
   termsTakedownChecks(Object.fromEntries(["ko", "en", "es"].map((l) => [l, readFileSync(`content/${l}/terms.md`, "utf8")]))),
+);
+
+// 결정 자동 진행 규칙(대표 2026-12-10) — 세 곳의 글자가 같은지.
+report(
+  "결정 자동 진행 규칙 세 곳 (CLAUDE.md · 세션 규칙 · 프로젝트 지침)",
+  autoProceedChecks({
+    "CLAUDE.md": readFileSync("CLAUDE.md", "utf8"),
+    ".claude/session-rules.md": readFileSync(".claude/session-rules.md", "utf8"),
+    "outputs/PROJECT-INSTRUCTIONS_wc48_v1.0_2026-11-08.md": readFileSync("outputs/PROJECT-INSTRUCTIONS_wc48_v1.0_2026-11-08.md", "utf8"),
+  }),
 );
 
 process.exit(failed ? 1 : 0);
