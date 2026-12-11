@@ -84,7 +84,9 @@ for (const pc of PAGES) {
   }
 }
 
-test("뉴스 기사 390 · 768 — 지면 안쪽 여백도 20", async ({ page, baseURL }) => {
+// NEWS-4 PR 3 (D-136) — 기사 페이지도 뉴스룸 홈과 같은 틀. 제목은 흰 기사 카드 안(카드 안쪽 여백 따로)이라
+// 여기서는 기사 카드의 왼쪽 끝이 화면 여백 20 인지 잰다.
+test("뉴스 기사 390 · 768 — 기사 카드 바깥 여백도 20", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, baseURL, "/news");
   const href = await page.locator('a[href^="/news/"]').first().getAttribute("href");
@@ -93,8 +95,8 @@ test("뉴스 기사 390 · 768 — 지면 안쪽 여백도 20", async ({ page, b
     await page.setViewportSize({ width: w, height: 900 });
     await open(page, baseURL, href!.split("?")[0]);
     const m = await measure(page);
-    const expected = Math.round(Math.max(0, (w - 760) / 2) + GUTTER);
-    expect(Math.abs(m.h1Left - expected), `기사 ${w}: h1 왼쪽 ${m.h1Left} ≈ ${expected}`).toBeLessThanOrEqual(1);
+    const cardLeft = await page.getByTestId("article-card").evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    expect(Math.abs(cardLeft - GUTTER), `기사 ${w}: 카드 왼쪽 ${cardLeft} ≈ ${GUTTER}`).toBeLessThanOrEqual(1);
     expect(m.overflow, "가로 넘침").toBe(false);
   }
 });

@@ -47,7 +47,7 @@ import {
   selectCurrentRound,
   selectIsComplete,
 } from "@/lib/arena/voteStore";
-import { arenaScreenState } from "@/lib/arena/arenaScreen";
+import { arenaScreenState, isBracketPending } from "@/lib/arena/arenaScreen";
 import { isFinalRound, type RoundIndex } from "@/lib/arena/roundConfig";
 import { useRoundTransition } from "@/lib/arena/useRoundTransition";
 import { SplitStage } from "@/components/arena/SplitStage";
@@ -544,6 +544,10 @@ export default function ArenaPage(): JSX.Element {
     // championId not yet readable (Eventarc trigger lag) — brief hold.
     return <Center>👑 Champion 확정 · Crown Card 준비 중…</Center>;
   }
+
+  // RUN-FIX-3 — [다시 참여] 직후 새 판의 대진(씨앗)이 도착하기 전에는 무대를 그리지 않는다. 그리면 임시 대진이
+  // 보였다가 바뀌고, 그때 누른 선택이 버려지거나 사라질 대진의 엔트리로 저장된다(lib/arena/arenaScreen).
+  if (isBracketPending(seed)) return <Center>{t("arena.load.loading")}</Center>;
 
   const match = selectCurrentMatch(state);
   const round = selectCurrentRound(state);

@@ -99,6 +99,8 @@ export function staleChecks(claude, ledger) {
 
   const launch = section(claude, "## 🚀 런칭 목표일");
   if (!launch.includes("2026-11-26")) fails.push("② 런칭 절에 2026-11-26 없음");
+  // 원장 D-147 — 런칭일은 2026-12-10. 11/26 은 지우지 않고 밀림으로 남긴다(위 줄이 지킨다).
+  if (!launch.includes("런칭 = 2026-12-10")) fails.push("② 런칭 절에 '런칭 = 2026-12-10' 없음(원장 D-147)");
 
   const order = launch.split("\n").find((l) => l.includes("런칭 전 작업 순서")) ?? "";
   if (!order.includes("IMAGE-1 PR 1 · 2 · 3")) fails.push("③ 런칭 전 순서 줄에 'IMAGE-1 PR 1 · 2 · 3' 없음");
@@ -162,5 +164,34 @@ export function termsTakedownChecks(texts) {
     for (const w of ["policy@worldcrown48.com", "24"])
       if (!sec.includes(w)) fails.push(`⑨ content/${lang}/terms.md 5.4절에 '${w}' 없음`);
   }
+  return fails;
+}
+
+/** 결정 자동 진행 규칙(대표 2026-12-10) — 머리 줄부터 이어지는 "- " 줄 묶음. 없으면 빈 글. */
+export const AUTO_PROCEED_HEAD = "- 결정 자동 진행 규칙(";
+export const AUTO_PROCEED_MUST = ["자동 진행: ○○를 △△로 했습니다(근거: …)", "① 돈", "② 대상", "③ 얼굴", "④ 밖으로 나감", "⑤ 되돌리기 어려움", "모아서 묻는다", "되돌린다"];
+
+export function autoProceedBlock(text) {
+  const lines = text.split("\n");
+  const start = lines.findIndex((l) => l.startsWith(AUTO_PROCEED_HEAD));
+  if (start < 0) return "";
+  let end = start;
+  while (end < lines.length && lines[end].startsWith("- ")) end++;
+  return lines.slice(start, end).join("\n");
+}
+
+/**
+ * ⑨ 같은 규칙 글이 세 곳(CLAUDE.md · 세션 규칙 파일 · 프로젝트 지침 파일)에 글자 그대로 있는지.
+ * files = { 이름: 글 } — 첫 이름이 기준.
+ */
+export function autoProceedChecks(files, must = AUTO_PROCEED_MUST) {
+  const fails = [];
+  const names = Object.keys(files);
+  const blocks = names.map((n) => autoProceedBlock(files[n]));
+  names.forEach((n, i) => {
+    if (!blocks[i]) fails.push(`⑨ ${n} 에 결정 자동 진행 규칙이 없음`);
+    else if (blocks[0] && blocks[i] !== blocks[0]) fails.push(`⑨ ${n} 의 결정 자동 진행 규칙이 ${names[0]} 와 글자가 다름`);
+  });
+  if (blocks[0]) for (const w of must) if (!blocks[0].includes(w)) fails.push(`⑨ 결정 자동 진행 규칙에 '${w}' 없음`);
   return fails;
 }

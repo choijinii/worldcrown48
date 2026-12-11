@@ -213,4 +213,19 @@ describe("hideSurveyUntilSignIn — 랜딩 2차 베타 박스", () => {
       expect(form).toContain(key);
     }
   });
+
+  it("참여 순서 3번 — 신청 뒤 로그인 전에는 링크가 아니라 글자 · 같은 판정 · 같은 문구 키", async () => {
+    const { readFileSync } = await import("node:fs");
+    const box = readFileSync("components/landing/SignupBoxes.tsx", "utf8");
+    // 판정은 박스에서 한 번 — 단추와 3번 줄이 같은 값 하나를 받는다.
+    expect(box.match(/hideSurveyUntilSignIn\(/g)?.length).toBe(1);
+    expect(box.match(/step3AsText=\{hideSurvey\}/g)?.length).toBe(2); // 런칭 전 박스 · 런칭 뒤 박스
+    expect(box.match(/<SurveyButton hidden=\{hideSurvey\} \/>/g)?.length).toBe(2);
+    // 글자일 때의 자리 이름 — 링크(beta2-survey-step)와 따로 센다.
+    expect(box).toContain('data-testid="beta2-survey-step-text"');
+    expect(box).toContain('data-testid="beta2-survey-step"');
+    // 새 문구 키 없음 — 3번 줄은 링크일 때도 글자일 때도 step3 하나.
+    expect(box.match(/k\("step3"\)/g)?.length).toBe(3); // 링크 · 글자 · 사전 등록 박스
+    expect(box).not.toMatch(/k\("step3[^"]/); // step3 뒤에 다른 이름을 붙인 새 키가 없다
+  });
 });

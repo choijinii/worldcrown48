@@ -70,7 +70,8 @@ export function bracketSeedDocId(
 export function randomSeed(): number {
   const buf = new Uint32Array(1);
   crypto.getRandomValues(buf);
-  return buf[0];
+  // 0은 "씨앗이 아직 없음"을 뜻한다(voteStore · isBracketPending) — 0을 만들면 그 판은 무대가 열리지 않는다.
+  return buf[0] || 1;
 }
 
 /** Injected I/O so the decision logic stays pure and testable. */

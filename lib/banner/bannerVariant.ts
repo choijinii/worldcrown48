@@ -33,12 +33,14 @@ export function leaderboardSize(available: number): LeaderboardSize {
  * 아레나 홈 광고 칸 (원장 D-69) — 배너 자리와 따로 센다(배너는 970×90 / 728×90 / 320×100).
  *   rect  300×250  오른쪽 뉴스 칸 안 (애드센스 "중간 사각형")
  *   strip 300×90   가로 띠 오른쪽 · 데스크톱만 (구글 표준 목록 밖 — 붙일 때 반응형 광고)
+ *   tall  300×600  뉴스룸 오른쪽 칸 맨 아래 (애드센스 "하프 페이지" · NEWS-4 PR 3 · 휴대폰에서는 그리지 않는다)
  */
-export type AdBoxVariant = "rect" | "strip";
+export type AdBoxVariant = "rect" | "strip" | "tall";
 
 export const AD_BOX_SIZES: Record<AdBoxVariant, { width: number; height: number }> = {
   rect: { width: 300, height: 250 },
   strip: { width: 300, height: 90 },
+  tall: { width: 300, height: 600 },
 };
 
 /** 매치 무대에 배너를 그리나. null = 그리지 않는다(휴대폰 가로). */

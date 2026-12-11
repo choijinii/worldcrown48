@@ -1,6 +1,8 @@
 // 문서 검사(scripts/check-docs.lib.mjs) 로직 시험 — 가드가 조용히 고장 나면 초록도 뜻이 없다.
 import { describe, expect, it } from "vitest";
 import {
+  autoProceedBlock,
+  autoProceedChecks,
   addedLines,
   extractPaths,
   findForbidden,
@@ -27,7 +29,7 @@ const claude = (row6: string, launch: string[]) =>
   ["## 🔒 불변 원칙", `| 6 | 이미지 소싱 | ${row6} |`, "", "## 🚀 런칭 목표일과 런칭 전 순서", ...launch, "## 🚀 MVP"].join("\n");
 
 const GOOD_LAUNCH = [
-  "- **런칭 = 2026-11-26(목)** — 원래 목표 10/08은 '49일 밀림'으로 남긴다",
+  "- **런칭 = 2026-12-10(목)** — 원래 목표 10/08과 2026-11-26은 밀림으로 남긴다: 10/08 → 11/26 '49일 밀림'",
   "- **런칭 전 작업 순서**: ARENA-2(✅) → IMAGE-1 PR 1 · 2 · 3 → 크라운 카드",
   "- 그 뒤 카테고리의 날짜는 11/26 런칭 기준",
 ];
@@ -100,7 +102,17 @@ describe("staleChecks", () => {
       ]),
       LEDGER,
     );
-    expect(fails.map((s) => s[0])).toEqual(["①", "②", "③", "④", "⑤", "⑤"]);
+    expect(fails.map((s) => s[0])).toEqual(["①", "②", "②", "③", "④", "⑤", "⑤"]);
+  });
+  it("런칭 절이 11/26 런칭으로 남아 있으면 ② (원장 D-147 — 런칭일 2026-12-10)", () => {
+    const row6 = `이미지 엔트리 원칙(원장 D-77): ${PRINCIPLE}`;
+    const old = ["- **런칭 = 2026-11-26(목)** — 원래 목표 10/08은 '49일 밀림'으로 남긴다", ...GOOD_LAUNCH.slice(1)];
+    expect(staleChecks(claude(row6, old), LEDGER)).toEqual(["② 런칭 절에 '런칭 = 2026-12-10' 없음(원장 D-147)"]);
+  });
+  it("12/10 만 남기고 11/26 을 지우면 ② (밀림으로 남긴다 — D-10)", () => {
+    const row6 = `이미지 엔트리 원칙(원장 D-77): ${PRINCIPLE}`;
+    const only = ["- **런칭 = 2026-12-10(목)**", ...GOOD_LAUNCH.slice(1)];
+    expect(staleChecks(claude(row6, only), LEDGER)).toEqual(["② 런칭 절에 2026-11-26 없음"]);
   });
   it("원칙 문장이 한 글자라도 다르면 ①", () => {
     const row6 = PRINCIPLE.replace("적극", "즉시");
@@ -169,5 +181,37 @@ describe("termsTakedownChecks — 이용약관 5.4 가 ko · en · es 세 파일
       "⑨ content/en/terms.md 에 5.4절이 없음",
       "⑨ content/es/terms.md 5.4절에 '24' 없음",
     ]);
+  });
+});
+
+describe("autoProceedChecks — 결정 자동 진행 규칙이 세 곳에 글자 그대로 (대표 2026-12-10)", () => {
+  const block = [
+    "- 결정 자동 진행 규칙(대표 결정 2026-12-10): 가",
+    "- 다섯 = ① 돈",
+    "- 하나라도 걸리면 모아서 묻는다.",
+    '- 대표가 "아니"라고 하면 되돌린다.',
+  ].join("\n");
+  const wrap = (b: string) => `## 4. 질문과 결정\n- 앞 줄\n${b}\n\n## 5. 다음`;
+  const three = (a: string, b: string, c: string) => ({ "CLAUDE.md": a, "session-rules": b, "PROJECT-INSTRUCTIONS": c });
+
+  it("규칙 묶음 = 머리 줄부터 이어지는 '- ' 줄", () => {
+    expect(autoProceedBlock(wrap(block))).toBe(block);
+    expect(autoProceedBlock("## 4.\n- 앞 줄\n")).toBe("");
+  });
+  it("세 곳이 같으면 통과", () => {
+    expect(autoProceedChecks(three(wrap(block), wrap(block), `# 머리\n\n## 결정 자동 진행 규칙\n\n${block}\n\n---`), [])).toEqual([]);
+  });
+  it("한 곳에 없으면 그 파일을 짚는다", () => {
+    expect(autoProceedChecks(three(wrap(block), "## 4.\n- 앞 줄", wrap(block)), [])).toEqual([
+      "⑨ session-rules 에 결정 자동 진행 규칙이 없음",
+    ]);
+  });
+  it("한 글자라도 다르면 그 파일을 짚는다", () => {
+    const fails = autoProceedChecks(three(wrap(block), wrap(block), wrap(block.replace("되돌린다", "되돌린다 "))), []);
+    expect(fails).toEqual(["⑨ PROJECT-INSTRUCTIONS 의 결정 자동 진행 규칙이 CLAUDE.md 와 글자가 다름"]);
+  });
+  it("다섯 가지 이름과 보고 한 줄 꼴이 빠지면 실패", () => {
+    const fails = autoProceedChecks(three(wrap(block), wrap(block), wrap(block)), ["① 돈", "② 대상"]);
+    expect(fails).toEqual(["⑨ 결정 자동 진행 규칙에 '② 대상' 없음"]);
   });
 });

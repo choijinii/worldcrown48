@@ -6,6 +6,7 @@
  *   ① 최신 차트 5 — 첫 칸 사진 176×110(다른 칸의 두 배) + 대회 이름(2줄) · 1위 · 발표 시각 / 나머지 88×55 · 발표 시각은 사진 바닥선
  *   ② 배너 300×250 — 자리 `news-side`
  *   ③ Global Trending 5 — 외신 최신 5 · 88×88 사진 왼쪽 위 번호(남색 바탕 · 금색 숫자) · 제목(2줄) · 부제(1줄) · "분야 · TIOZ · 날짜"
+ *   ④ 배너 300×600 — 자리 `news-side-tall` · 기사 페이지와 분류 목록에만(`tall`) · 휴대폰(599 이하)에서는 그리지 않는다(PR 3)
  *
  * 차트도 외신도 없으면 그 구역 제목째 그리지 않는다(빈 카드 금지). 발표 시각 글은 차트 화면의 기존 문구 그대로.
  */
@@ -34,16 +35,33 @@ function Updated({ generatedAtMs }: { generatedAtMs: number }): JSX.Element | nu
   return <span className={styles.chartTime}>{t(`ranking.updated.${u.day}`, { time: u.time, date: u.date })}</span>;
 }
 
+/** 휴대폰 폭이 아닌가 — 첫 그리기는 "아님"(세로 배너를 휴대폰에서 읽지도 그리지도 않게). */
+function useWiderThanPhone(): boolean {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 600px)");
+    const apply = () => setWide(mq.matches);
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, []);
+  return wide;
+}
+
 export function NewsSide({
   charts,
   world,
   areaOf,
+  tall = false,
 }: {
   charts: ChartPickRow[];
   world: HomeArticle[];
   areaOf: (a: HomeArticle) => string | null;
+  /** 맨 아래 세로 배너 300×600 을 그리는가(기사 페이지 · 분류 목록). */
+  tall?: boolean;
 }): JSX.Element {
   const { t, lang } = useT();
+  const wide = useWiderThanPhone();
   const [first, ...rest] = charts;
   return (
     <aside className={styles.side} data-testid="news-side">
@@ -92,6 +110,7 @@ export function NewsSide({
           ))}
         </section>
       )}
+      {tall && wide && <BannerSlot slot="news-side-tall" variant="tall" className={styles.sideTall} />}
     </aside>
   );
 }

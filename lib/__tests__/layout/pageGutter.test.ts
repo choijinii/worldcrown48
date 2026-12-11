@@ -59,10 +59,7 @@ const GUTTER_RULES: Array<[file: string, selector: string]> = [
   ["components/records/chartsList.module.css", ".page"], // Record Room
   ["components/locker/locker.module.css", ".page"], // Locker Room(로그인 전 · 로그인 — LOCKER-1)
   ["components/news/news.module.css", ".listWrap"], // 뉴스 목록
-  ["components/news/news.module.css", ".masthead"], // 뉴스 기사 지면
-  ["components/news/news.module.css", ".rail"],
-  ["components/news/news.module.css", ".article"],
-  ["components/news/news.module.css", ".articleFooter"],
+  ["components/news/newsroom/newsroom.module.css", ".page"], // 뉴스룸 홈 · 기사 페이지 · 분류 목록(NEWS-4 — 같은 틀)
 ];
 
 describe("D-84 공개 페이지 좌우 여백 = --page-gutter(20px) 하나", () => {

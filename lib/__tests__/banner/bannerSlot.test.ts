@@ -336,3 +336,19 @@ describe("NEWS-4 PR 2 — newsroom-hero-below · news-side", () => {
     }
   });
 });
+
+describe("NEWS-4 PR 3 — news-side-tall · news-section-below", () => {
+  it("자리 목록에 있다", () => {
+    expect(BANNER_SLOT_NAMES).toContain("news-side-tall");
+    expect(BANNER_SLOT_NAMES).toContain("news-section-below");
+  });
+
+  it("기본 공지는 newsroom-list 와 같다(새 문구 없음 · 지시서 §5)", () => {
+    for (const audience of ["guest", "member"] as const) {
+      const base = resolveBanner([], "newsroom-list", NOW, audience);
+      expect(resolveBanner([], "news-side-tall", NOW, audience)).toEqual(base);
+      expect(resolveBanner([], "news-section-below", NOW, audience)).toEqual(base);
+      expect(resolveBanner([], "newsroom-article", NOW, audience)).toEqual(base);
+    }
+  });
+});

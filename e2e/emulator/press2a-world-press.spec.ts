@@ -79,26 +79,33 @@ test.beforeEach(async () => {
   await db().collection("news_views").doc(PRESS_SLUG).set({ total: 50, [`d${today}`]: 30 });
 });
 
-test("① 외신 기사 지면 — 서명 · 'K-POP · WORLD PRESS' (KO · EN · ES)", async ({ page }) => {
+const KICKER = {
+  ko: /^K-POP · 외신 · \d{4}-\d{2}-\d{2} 발표$/,
+  en: /^K-POP · World Press · \d{4}-\d{2}-\d{2} announced$/,
+  es: /^K-POP · Prensa internacional · \d{4}-\d{2}-\d{2} publicado$/,
+} as const;
+
+test("① 외신 기사 지면 — 서명 · 머리 'K-POP · 외신 · 발표 날짜' (KO · EN · ES)", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   for (const lang of ["ko", "en", "es"] as const) {
     await page.goto(`/news/${PRESS_SLUG}?lang=${lang}`);
     await dismissConsent(page);
     await expect(page.getByText(BYLINE[lang], { exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("K-POP · WORLD PRESS", { exact: true })).toBeVisible({ timeout: 30_000 });
+    // NEWS-4 PR 3(D-136) — 기사 머리는 "분야 · 분류 · 발표 날짜" 한 줄. 옛 "K-POP · WORLD PRESS" 줄은 없다.
+    await expect(page.getByTestId("article-kicker")).toHaveText(KICKER[lang], { timeout: 30_000 });
+    await expect(page.getByText("K-POP · WORLD PRESS", { exact: true })).toHaveCount(0);
     if (lang === "ko") await expectNoForbiddenWords(page);
     await page.screenshot({ path: `test-results-emulator/press2a-article-${lang}-1440.png`, clip: { x: 0, y: 0, width: 1440, height: 700 } });
   }
   // CREATOR 외신 — 카테고리 이름의 ko · es("크리에이터" · "CREADOR")가 아니라 홈 탭과 같은 "CREATOR"
   for (const lang of ["ko", "es"] as const) {
     await page.goto(`/news/${CREATOR_SLUG}?lang=${lang}`);
-    await expect(page.getByText("CREATOR · WORLD PRESS", { exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText(/크리에이터 · WORLD PRESS|CREADOR · WORLD PRESS/)).toHaveCount(0);
+    await expect(page.getByTestId("article-kicker")).toHaveText(/^CREATOR · (외신|Prensa internacional) · /, { timeout: 30_000 });
   }
-  // 개막 기사 지면 — 서명은 같고 분류는 옛 표시 그대로
+  // 개막 기사 지면 — 서명은 같고 머리는 "분야 · 개막 · 발표 날짜"
   await page.goto(`/news/${OPEN_SLUG}?lang=ko`);
   await expect(page.getByText(BYLINE.ko, { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("TOURNAMENT OPEN", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("article-kicker")).toHaveText(/^K-POP · 개막 · \d{4}-\d{2}-\d{2} 발표$/);
   await expectNoConsoleErrors(errors);
 });
 

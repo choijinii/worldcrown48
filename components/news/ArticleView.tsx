@@ -1,8 +1,14 @@
 /**
- * ArticleView — /news/[slug] 지면 렌더러 (ND-1 §3 #9). 기준본 v3와 시각 정합:
- * masthead · rail · headline · byline · hero · 드롭캡 lead · stats 타일 · matchups
- * VS · closer · ✦ AI-Report v2.5. Language is read from the i18n Context and the
- * displayed fields are chosen by resolveArticleView (미번역 언어 → 원문 fallback).
+ * ArticleView — /news/[slug] 기사 카드 (ND-1 §3 #9 → NEWS-4 PR 3 · 원장 D-136 · 캔버스 ②
+ * `outputs/design/NEWS-4_canvas_2026-12-09/Article.dc.html`). 겉 틀(공통 머리 · 오른쪽 칸)은 ArticlePage 가 그린다.
+ *
+ *   머리 한 줄 "분야 · 분류 · 발표 날짜" → 제목 → 부제 → 기사 사진 + 표기 → 본문(리드 · 문단 · 막대 · 원 그림 · 끝 한 줄)
+ *   → [이 대회 차트 보기](대회가 이어진 기사만) → 배너 `newsroom-article` → 꼬리(출처 · 데이터 기준 · 서명 ·
+ *   고친 시각(고친 기사만 · 서명 바로 아래 — 대표 2026-12-10) · ✦ AI-Report)
+ *
+ * 옛 발행 기사의 숫자 칸 · VS 칸 · 본문 hero 는 지금처럼 그대로 그린다. 기사 사진 부분(ArticlePhotoFigure)은
+ * PRESS-1 PR 3 그대로다. Language is read from the i18n Context and the displayed fields are chosen by
+ * resolveArticleView (미번역 언어 → 원문 fallback).
  */
 "use client";
 
@@ -17,25 +23,21 @@ import type { ArticleBlock, ArticlePhoto } from "@/lib/news/articleDoc";
 import { photoCaption } from "@/lib/news/articlePhoto";
 import { formatRevisedAt } from "@/lib/news/articleRevision";
 import { MediaSlot } from "@/components/media/MediaSlot";
+import { BannerSlot } from "@/components/layout/BannerSlot";
+import { usePageBannerVariant } from "@/components/layout/useBannerVariant";
 import { AiReport } from "./AiReport";
+import { Infographic } from "./Infographic";
 import { articleCrumb } from "@/lib/news/articleCrumb";
+import { articleChartHref, articleKicker, formatAnnouncedDate } from "@/lib/news/articlePage";
+import { isInfographicBlock } from "@/lib/news/infographic";
+import { sectionOf } from "@/lib/news/newsSection";
 import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import styles from "./news.module.css";
-
-const dateFmt = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  weekday: "short",
-});
-
-function fmtDate(ms: number | null): string {
-  if (!ms) return "";
-  return `${dateFmt.format(new Date(ms)).toUpperCase()} · KST`;
-}
+import page from "./articlePage.module.css";
 
 function Block({ block, sectionLabel }: { block: ArticleBlock; sectionLabel: string }): JSX.Element | null {
+  // 막대 · 원 그림 — 아직 ArticleBlock 묶음 밖의 블록이라(PR 4에서 넣는다) 모양으로 알아본다.
+  if (isInfographicBlock(block)) return <Infographic block={block} />;
   switch (block.type) {
     case "hero":
       return (
@@ -58,9 +60,9 @@ function Block({ block, sectionLabel }: { block: ArticleBlock; sectionLabel: str
         </figure>
       );
     case "lead":
-      return <p className={`${styles.para} ${styles.drop}`}>{block.text}</p>;
+      return <p className={page.lead}>{block.text}</p>;
     case "paragraph":
-      return <p className={styles.para}>{block.text}</p>;
+      return <p className={page.para}>{block.text}</p>;
     case "stats":
       return (
         <div className={styles.stats}>
@@ -95,7 +97,7 @@ function Block({ block, sectionLabel }: { block: ArticleBlock; sectionLabel: str
         </>
       );
     case "closer":
-      return <p className={styles.closer}>{block.text}</p>;
+      return <p className={page.closer}>{block.text}</p>;
     default:
       return null;
   }
@@ -151,7 +153,7 @@ function ArticlePhotoFigure({ photo, alt }: { photo: ArticlePhoto; alt: string }
   );
 }
 
-export function ArticleView({ article }: { article: ArticleRecord }): JSX.Element {
+export function ArticleView({ article, area }: { article: ArticleRecord; area: string | null }): JSX.Element {
   const { lang } = useI18n();
   const { t } = useT();
   const view = resolveArticleView(article, lang);
@@ -161,81 +163,68 @@ export function ArticleView({ article }: { article: ArticleRecord }): JSX.Elemen
   }, [article.slug]);
   const categories = useCrumbCategories();
   const crumb = articleCrumb(article, categories, lang);
+  const bannerVariant = usePageBannerVariant();
+
+  const section = sectionOf(article);
+  const date = formatAnnouncedDate(article.publishedAtMs ?? article.createdAtMs);
+  const kicker = articleKicker(area, section ? t(`news.section.${section}`) : "", date ? t("news.home.announced", { date }) : "");
+  const chartHref = articleChartHref(article);
 
   return (
-    <div className={styles.page}>
-      {/* 언어 토글은 전역 Navbar가 제공(중복 방지) — §14 한/영 토글. */}
-      <div className={styles.sheet}>
-        <header className={styles.masthead}>
-          <div className={styles.brand}>
-            <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true">
-              <path
-                d="M2 16 L4 5 L9 10 L13 2 L17 10 L22 5 L24 16 Z"
-                fill="var(--color-gold)"
-                stroke="var(--color-ink)"
-                strokeWidth="1.2"
-              />
-              <rect x="3" y="16" width="20" height="2.5" fill="var(--color-ink)" />
-            </svg>
-            <Link href="/news" className={styles.brandName}>
-              World<em>Crown</em>48
-            </Link>
-          </div>
-          <div className={styles.date}>{fmtDate(article.publishedAtMs ?? article.createdAtMs)}</div>
-        </header>
-
-        <div className={styles.rail}>
-          <span className={styles.tag}>NEWS</span>
-          <span className={styles.crumb}>{crumb}</span>
+    <article className={`${styles.tokens} ${page.card}`} data-testid="article-card">
+      {kicker ? (
+        <div className={page.kicker} data-testid="article-kicker">
+          {kicker}
         </div>
+      ) : null}
+      <h1 className={page.h1}>{view.title}</h1>
+      {view.subhead ? <p className={page.sub}>{view.subhead}</p> : null}
 
-        <article className={styles.article}>
-          <h1 className={styles.headline}>{view.title}</h1>
-          {view.subhead ? <p className={styles.subhead}>{view.subhead}</p> : null}
+      {article.photo ? <ArticlePhotoFigure photo={article.photo} alt={view.title} /> : null}
 
-          <div className={styles.byline}>
-            <span className={styles.who}>{t("news.article.byline")}</span>
-            {article.evidence.asOf ? (
-              <span className={styles.when}>
-                {t("news.article.dataAsOf", { asOf: article.evidence.asOf })}
-              </span>
-            ) : null}
-            {article.revisedAtMs ? (
-              <span className={styles.when} data-testid="revised-at">
-                {t("news.article.revisedAt", { time: formatRevisedAt(article.revisedAtMs) })}
-              </span>
-            ) : null}
-            {view.isFallback ? (
-              <span className={styles.fallbackNote}>· original-language fallback</span>
-            ) : null}
-          </div>
+      {view.body.map((block, i) => (
+        <Block key={i} block={block} sectionLabel={crumb} />
+      ))}
 
-          {article.photo ? <ArticlePhotoFigure photo={article.photo} alt={view.title} /> : null}
+      {chartHref ? (
+        <div className={page.cta}>
+          <Link href={chartHref} className={page.ctaBtn} data-testid="article-see-chart">
+            {t("news.article.seeChart")}
+          </Link>
+        </div>
+      ) : null}
 
-          {view.body.map((block, i) => (
-            <Block key={i} block={block} sectionLabel={crumb} />
-          ))}
+      {bannerVariant ? (
+        <div className={page.banner}>
+          <BannerSlot slot="newsroom-article" variant={bannerVariant} />
+        </div>
+      ) : null}
 
-          {article.sources.length > 0 ? (
-            <section className={styles.sourcesBox} data-testid="article-sources">
-              <div className={styles.sourcesHead}>{t("news.article.sources")}</div>
-              <ul className={styles.sourcesList}>
-                {article.sources.map((x, i) => (
-                  <li key={i}>
-                    {x.outlet}
-                    {" · "}
-                    <a href={x.url} {...OUT}>
-                      {x.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </article>
-
+      <footer className={page.tail} data-testid="article-tail">
+        {article.sources.length > 0 ? (
+          <section className={page.tailSources} data-testid="article-sources">
+            <div className={styles.sourcesHead}>{t("news.article.sources")}</div>
+            <ul className={styles.sourcesList}>
+              {article.sources.map((x, i) => (
+                <li key={i}>
+                  {x.outlet}
+                  {" · "}
+                  <a href={x.url} {...OUT}>
+                    {x.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {article.evidence.asOf ? <div>{t("news.article.dataAsOf", { asOf: article.evidence.asOf })}</div> : null}
+        <div data-testid="article-byline">{t("news.article.byline")}</div>
+        {article.revisedAtMs ? (
+          <div data-testid="revised-at">{t("news.article.revisedAt", { time: formatRevisedAt(article.revisedAtMs) })}</div>
+        ) : null}
+        {view.isFallback ? <div className={styles.fallbackNote}>original-language fallback</div> : null}
         <AiReport asOf={article.evidence.asOf} />
-      </div>
-    </div>
+      </footer>
+    </article>
   );
 }
