@@ -344,3 +344,52 @@ describe("generatePressDraft — 손 생성(PR 2-1 · 결정 F)", () => {
     expect(f.prompts).toHaveLength(0);
   });
 });
+
+// ── NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도의 문 · TIO 답 ─────────────────────────────
+describe("외신 크론 — 하루 한도의 문", () => {
+  it("문이 닫히면 AI 를 부르지 않고 deferred · 문에 { kind press · 분야 }", async () => {
+    const f = fake();
+    const asked: unknown[] = [];
+    const r = await generatePressDraft("kpop", f.deps, { claim: true, gate: async (item) => { asked.push(item); return false; } });
+    expect(r).toEqual({ outcome: "deferred" });
+    expect(f.prompts).toHaveLength(0);
+    expect(f.saved).toHaveLength(0);
+    expect(asked).toEqual([{ kind: "press", category: "kpop" }]);
+  });
+  it("문이 열리면 지금처럼 만든다", async () => {
+    const f = fake();
+    expect((await generatePressDraft("kpop", f.deps, { claim: true, gate: async () => true })).outcome).toBe("created");
+  });
+});
+
+describe("TIO 답 — 다시 쓰기에서 무엇을 어떻게 고쳤는지 한국어 한두 줄", () => {
+  const rewrite = { of: "20261127-a1b2c3", count: 1, note: "숫자를 앞으로", oldTitle: "옛 제목", oldText: "옛 본문", oldSources: [] };
+  it("다시 쓰기 지시문만 rewriteReply 를 달라고 한다", async () => {
+    const f = fake({ responses: [aiResponse(reply({ rewriteReply: "숫자를 첫 문단으로 올렸습니다." })), aiResponse(reply())] });
+    await generatePressDraft("kpop", f.deps, { rewrite });
+    await generatePressDraft("kpop", f.deps);
+    expect(f.prompts[0]).toContain('"rewriteReply"');
+    expect(f.prompts[1]).not.toContain("rewriteReply");
+  });
+  it("답의 rewriteReply 가 새 초안에 저장된다", async () => {
+    const f = fake({ responses: [aiResponse(reply({ rewriteReply: "  숫자를 첫 문단으로 올렸습니다.  " }))] });
+    await generatePressDraft("kpop", f.deps, { rewrite });
+    expect(f.saved[0].rewriteReply).toBe("숫자를 첫 문단으로 올렸습니다.");
+    expect(f.saved[0].rewriteCount).toBe(1);
+  });
+  it("300자를 넘으면 자른다 · 없거나 글자가 아니면 칸을 만들지 않는다", async () => {
+    const long = fake({ responses: [aiResponse(reply({ rewriteReply: "가".repeat(400) }))] });
+    await generatePressDraft("kpop", long.deps, { rewrite });
+    expect(long.saved[0].rewriteReply).toHaveLength(300);
+    for (const v of [undefined, "", 7]) {
+      const f = fake({ responses: [aiResponse(reply(v === undefined ? {} : { rewriteReply: v }))] });
+      await generatePressDraft("kpop", f.deps, { rewrite });
+      expect("rewriteReply" in f.saved[0]).toBe(false);
+    }
+  });
+  it("처음 초안(다시 쓰기가 아님)은 답이 rewriteReply 를 보내도 저장하지 않는다", async () => {
+    const f = fake({ responses: [aiResponse(reply({ rewriteReply: "x" }))] });
+    await generatePressDraft("kpop", f.deps);
+    expect("rewriteReply" in f.saved[0]).toBe(false);
+  });
+});

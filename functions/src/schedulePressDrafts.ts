@@ -10,6 +10,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 import { pressDraftsEnabled, runDailyPress } from "./core/pressDraftCore";
 import { makePressDeps } from "./pressShared";
+import { autoDraftGate } from "./newsAutoStore";
 
 export const schedulePressDrafts = onSchedule(
   {
@@ -31,7 +32,8 @@ export const schedulePressDrafts = onSchedule(
       logger.error("schedulePressDrafts: ANTHROPIC_API_KEY unset — skipping");
       return;
     }
-    const out = await runDailyPress(makePressDeps(apiKey));
+    // NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도: 자리가 없으면 만들지 않고 대기 줄에 적는다.
+    const out = await runDailyPress(makePressDeps(apiKey), autoDraftGate);
     logger.info("schedulePressDrafts: done", out);
   },
 );

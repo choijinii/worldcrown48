@@ -198,6 +198,8 @@ export { scheduleNewsAfterChart } from "./scheduleNewsAfterChart"; // 09:15 · 2
 export { getNewsSettings, saveNewsSettings } from "./newsSettings"; // NEWS-3 결정 S — 기사거리 켬 · 끔 · 중간 기사 숫자 · 원장 줄(🔒)
 export { resolveNewsProof } from "./newsProof"; // NEWS-3 결정 Q — 노랑 [제안대로 고치기] · [그대로 두기]
 export { startNewsPlanning, sendNewsPlanningMessage, draftFromNewsPlanning } from "./newsPlanning"; // NEWS-3 결정 R — 사설 · 기획 대화
+export { scheduleNewsAutoQueue } from "./scheduleNewsAutoQueue"; // NEWS-4 PR 4a 매일 00:05 KST — 하루 한도에서 넘친 자동 초안을 가치 순서대로
+export { reapplyNewsTemplate } from "./reapplyNewsTemplate"; // NEWS-4 PR 4a [템플릿 다시 적용](관리자만 · 초안 한 건에 3번)
 export { scheduleWeeklyNews } from "./scheduleWeeklyNews"; // 금 12:00 KST → 주간 draft
 export { schedulePressDrafts } from "./schedulePressDrafts"; // PRESS-1 매일 06:40 KST → TIO 외신 종합 draft(K-POP · CREATOR)
 export { generatePressNow, rewritePressDraft, getPressUsage } from "./pressDesk"; // PRESS-1 PR 2-1 뉴스데스크 외신 손 생성 · 다시 쓰기 · 이번 달 금액(관리자만)

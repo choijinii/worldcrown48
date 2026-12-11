@@ -106,6 +106,8 @@ export function buildPressPrompt(args: {
       ...r.oldSources.map((s) => `  - ${s.outlet} · ${s.title} · ${s.url}`),
       `발행인의 고칠 점: ${r.note}`,
       "옛 출처 주소를 다시 쓰려면 이번에 검색해 결과로 다시 읽어야 한다(검색 결과에 있는 주소만 남는다).",
+      // NEWS-4 PR 4a(원장 D-137) — TIO 답: 뉴스데스크의 고칠 점 입력 칸 위에 보인다.
+      'JSON 맨 바깥에 "rewriteReply": string 칸을 더한다 — 고칠 점을 받아 무엇을 어떻게 고쳤는지 발행인에게 한국어 한두 문장으로 답한다(300자 안 · 하지 못한 것이 있으면 그것도 적는다).',
     );
   }
   const data = [

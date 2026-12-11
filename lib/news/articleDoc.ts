@@ -116,6 +116,8 @@ export interface PressFields {
   rewriteCount?: number;
   rewriteOf?: string;
   rewriteNote?: string;
+  /** NEWS-4 PR 4a — TIO 답(다시 쓰기일 때만). */
+  rewriteReply?: string;
 }
 
 const HTTP_URL_RE = /^https?:\/\/[^\s]+$/i;
@@ -341,6 +343,7 @@ function pressFieldsFor(origin: ArticleOrigin, press: PressFields | undefined): 
     out.rewriteOf = press.rewriteOf;
   }
   if (press.rewriteNote !== undefined) out.rewriteNote = String(press.rewriteNote).trim();
+  if (typeof press.rewriteReply === "string" && press.rewriteReply.trim()) out.rewriteReply = press.rewriteReply.trim();
   return out;
 }
 

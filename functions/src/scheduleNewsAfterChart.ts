@@ -10,18 +10,10 @@
  */
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
-import { Timestamp } from "firebase-admin/firestore";
-import { adminDb } from "./admin";
 import { runAfterChart } from "./core/newsDraftRunners";
-import { NEWS_INTERIM_DOC, interimSettingsFrom, type ArchiveGenLike } from "./core/newsAfterChartCore";
-import { ARCHIVE } from "./core/rankingArchive";
-import { makeNewsCreateMessage, newNewsSlug, kstStamp, existingDraftKeys, writeNewsDraft, loadNewsPolicyLines, loadNewsTopics } from "./newsShared";
-import { kstDate } from "./core/voteRecord";
+import { afterChartDeps } from "./newsRunnerDeps";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
-
-const DAY_MS = 86_400_000;
-/** 마감 뒤 결과 초안을 찾는 기간 — 한 번 놓쳐도 다음 발표들에서 다시 본다. */
-const RESULT_LOOKBACK_DAYS = 7;
+import { autoDraftGate } from "./newsAutoStore";
 
 export const scheduleNewsAfterChart = onSchedule(
   {
@@ -39,35 +31,8 @@ export const scheduleNewsAfterChart = onSchedule(
       return;
     }
     try {
-      const r = await runAfterChart({
-        loadCandidates: async () => {
-          const since = Timestamp.fromMillis(Date.now() - RESULT_LOOKBACK_DAYS * DAY_MS);
-          const snap = await adminDb.collection("tournaments").where("tournamentDeadline", ">", since).get();
-          return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
-        },
-        loadRankingCache: async (tid) => {
-          const d = (await adminDb.collection("ranking_cache").doc(tid).get()).data();
-          if (!d) return undefined;
-          const at = (d.generatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null;
-          return { ...d, generatedAtMs: at };
-        },
-        loadArchiveGens: async (tid, n) => {
-          const snap = await adminDb.collection(ARCHIVE).doc(tid).collection("gens").orderBy("seq", "desc").limit(n).get();
-          return snap.docs.map((d) => d.data() as ArchiveGenLike);
-        },
-        existingDraftKeys,
-        loadInterimSettings: async () => interimSettingsFrom((await adminDb.doc(NEWS_INTERIM_DOC).get()).data()),
-        createMessage: makeNewsCreateMessage(apiKey),
-        writeNewsDraft,
-        newSlug: newNewsSlug,
-        kstDay: kstDate,
-        stamp: kstStamp,
-        nowMs: Date.now,
-        logError: (m, e) => logger.error(m, e),
-        logInfo: (m) => logger.info(m),
-        loadPolicyLines: loadNewsPolicyLines,
-        loadTopics: loadNewsTopics,
-      });
+      // NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도: 자리가 없으면 만들지 않고 대기 줄에 적는다(autoDraftGate).
+      const r = await runAfterChart(afterChartDeps(apiKey, autoDraftGate));
       logger.info("scheduleNewsAfterChart: done", r);
     } catch (err) {
       logger.error("scheduleNewsAfterChart: failed", err);
