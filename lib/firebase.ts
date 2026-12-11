@@ -22,8 +22,11 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import {
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   connectAuthEmulator,
   getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
   setPersistence,
   signInAnonymously,
   signInWithCustomToken,
@@ -113,9 +116,33 @@ export function getDb(): Firestore {
 let auth: Auth | null = null;
 let persistenceReady: Promise<void> | null = null;
 
+/**
+ * AUTH-TAB-FIX (2026-12-11) — 브라우저에서는 로그인 정보를 처음부터 localStorage 에서 읽는다.
+ *
+ * 전에는 `getAuth()`(IndexedDB 먼저) 뒤에 `setPersistence(localStorage)`를 불렀다. 그러면 탭을 열 때마다 도구가
+ * 로그인 정보를 localStorage → IndexedDB 로 옮기고, 서버에 계정을 확인한 뒤(accounts:lookup), 다시 localStorage 로
+ * 되돌렸다. 그 사이에 먼저 열려 있던 탭이 보관함을 들여다보면 localStorage 가 비어 있어 "로그아웃됐다"고 읽었다 —
+ * 로그인이 잠깐 풀렸다 붙으면서 관리자 화면이 처음 상태로 다시 그려졌다(e2e/emulator/auth-second-tab.spec.ts).
+ *
+ * localStorage 를 맨 앞에 두면 옮길 일이 없다. IndexedDB 를 뒤에 둔 것은 옮기던 도중에 탭을 닫은 사람의 로그인을
+ * 한 번 되가져오기 위해서다. 팝업 · 리다이렉트 로그인 처리기는 `getAuth()`가 넣던 것과 같다.
+ * 서버(SSR)와, 이미 만들어진 경우(개발 중 새로 고침)에는 `getAuth()` 그대로.
+ */
+function createAuth(app: FirebaseApp): Auth {
+  if (typeof window === "undefined") return getAuth(app);
+  try {
+    return initializeAuth(app, {
+      persistence: [browserLocalPersistence, indexedDBLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
 export function getAuthInstance(): Auth {
   if (auth) return auth;
-  auth = getAuth(getFirebaseApp());
+  auth = createAuth(getFirebaseApp());
   if (USE_EMULATORS) {
     connectAuthEmulator(auth, `http://${EMU_HOST}:${EMULATOR_PORTS.auth}`, { disableWarnings: true });
     // 에뮬레이터 E2E 만 — 시험이 만든 토큰으로 관리자 계정에 들어간다(e2e/emulator/helpers.ts).
