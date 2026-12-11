@@ -1,12 +1,16 @@
 /**
- * LoopPlayer — 무음 루프 임베드 플레이어 (LAB-EV-1 W3 · ARENA-1 세로 지원).
+ * LoopPlayer — 루프 임베드 플레이어 (LAB-EV-1 W3 · ARENA-1 세로 지원 · STAGE-FIX-1 소리).
  *
  * 전 서비스가 재사용할 코어다: 검수기 미리보기(이 킥) → Arena VS 무대 → Pitch
  * 쇼케이스(다음 킥들). 그래서 UI 의존이 없다 — props로 받은 구간을 그대로 돌린다
  * (ADR-EV-7 "코어는 UI 비의존").
  *
  * 규칙(ADR-EV-1·3):
- *   · 무음 고정 — 자동재생을 브라우저가 허용하는 유일한 조건이기도 하다
+ *   · 언제나 무음으로 시작한다 — 자동재생을 브라우저가 반드시 허용하는 조건이다.
+ *   · STAGE-FIX-1(대표 2026-12-11 · ADR-EV-1 "무음 고정" 바뀜): `sound` 속성(기본 꺼짐)을 켠 자리(매치 무대)만,
+ *     팬이 페이지를 한 번이라도 누른 뒤에 소리를 켠다. 브라우저가 막으면 무음으로 계속 돌고, 팬이 플레이어에서
+ *     소리를 끄면 `onFanMuteChange` 로 알린다. The Lab 검수기는 `sound` 를 켜지 않는다 — 지금처럼 무음.
+ *     플레이어를 없앨 때는 먼저 소리를 끈다(화면이 바뀐 뒤 소리가 남지 않게).
  *   · YT-FIX-1(원장 D-76 · 정책 III.I.4 · III.I.6): 16:9 상자에 **자르지 않고** 넣는다. 조작 막기
  *     없음, controls 등 유튜브 기본값 그대로, opacity·filter·transform 금지. 세로 영상은 유튜브가
  *     스스로 양옆 검은 띠를 넣는다.
@@ -27,6 +31,12 @@ import {
 } from "@/lib/embed/loopRange";
 import { describePlayerError, type PlayerErrorInfo } from "@/lib/embed/playerErrors";
 import { loadIframeApi, type YTPlayer } from "@/lib/embed/client/iframeApi";
+import { hasPageActivation, watchPageActivation } from "@/lib/embed/client/pageActivation";
+import {
+  createSoundController,
+  silenceAndDestroy,
+  type SoundController,
+} from "@/lib/embed/client/soundController";
 import styles from "./LoopPlayer.module.css";
 
 /** 되감기 검사 주기 — 250ms면 이음매가 보이지 않고 CPU도 한가하다. */
@@ -49,6 +59,15 @@ export interface LoopPlayerProps {
   /** 실제로 재생이 시작된 순간 — 무대가 포스터를 여기서 걷기 시작한다(D-15 · D-76). */
   onPlaying?: () => void;
   onError?: (info: PlayerErrorInfo) => void;
+  /**
+   * STAGE-FIX-1 — 소리 켜기. 기본 꺼짐(The Lab 검수기). 매치 무대만 켠다.
+   * 켜도 무음으로 시작하고, 팬이 페이지를 누른 뒤에만 소리가 난다.
+   */
+  sound?: boolean;
+  /** 팬이 이 판에서 소리를 껐다 — 켜지 않는다. */
+  fanMuted?: boolean;
+  /** 팬이 플레이어에서 소리를 끄거나(true) 다시 켰다(false). */
+  onFanMuteChange?: (muted: boolean) => void;
 }
 
 export function LoopPlayer({
@@ -63,10 +82,15 @@ export function LoopPlayer({
   fill = false,
   onPlaying,
   onError,
+  sound = false,
+  fanMuted = false,
+  onFanMuteChange,
 }: LoopPlayerProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const [failed, setFailed] = useState(false);
+  /** 실제 `isMuted()` 값 — 화면에 보이는 글자가 아니라 틀의 표시(data-sound)로만 나간다. */
+  const [soundState, setSoundState] = useState<"on" | "muted">("muted");
 
   const range =
     typeof endSec === "number"
@@ -81,11 +105,21 @@ export function LoopPlayer({
   onErrorRef.current = onError;
   const onPlayingRef = useRef(onPlaying);
   onPlayingRef.current = onPlaying;
+  const fanMutedRef = useRef(fanMuted);
+  fanMutedRef.current = fanMuted;
+  const onFanMuteChangeRef = useRef(onFanMuteChange);
+  onFanMuteChangeRef.current = onFanMuteChange;
+
+  // 누름을 기억하기 시작한다 — userActivation 이 없는 브라우저를 위해.
+  useEffect(() => {
+    if (sound) watchPageActivation();
+  }, [sound]);
 
   useEffect(() => {
     if (thumbnailOnly) return;
     let cancelled = false;
     let timer: ReturnType<typeof setInterval> | null = null;
+    let soundCtl: SoundController | null = null;
 
     void loadIframeApi()
       .then((YT) => {
@@ -99,12 +133,15 @@ export function LoopPlayer({
           playerVars: buildPlayerVars(rangeRef.current),
           events: {
             onReady: (e) => {
-              e.target.mute(); // 무음은 협상 대상이 아니다 (ADR-EV-1)
+              e.target.mute(); // 언제나 무음으로 시작한다 — 소리는 재생이 시작된 뒤 조종기가 켠다.
               e.target.seekTo(rangeRef.current.startSec, true);
               e.target.playVideo();
             },
             onStateChange: (e) => {
-              if (e.data === YT.PlayerState.PLAYING) onPlayingRef.current?.();
+              if (e.data === YT.PlayerState.PLAYING) {
+                onPlayingRef.current?.();
+                soundCtl?.onPlaying();
+              }
               if (e.data === YT.PlayerState.ENDED) {
                 e.target.seekTo(rangeRef.current.startSec, true);
                 e.target.playVideo();
@@ -118,11 +155,28 @@ export function LoopPlayer({
           },
         });
         playerRef.current = player;
+        if (sound) {
+          soundCtl = createSoundController({
+            player,
+            sound,
+            fanMuted: () => fanMutedRef.current,
+            activated: hasPageActivation,
+            pausedState: YT.PlayerState.PAUSED,
+            onFanMuteChange: (muted) => {
+              fanMutedRef.current = muted;
+              onFanMuteChangeRef.current?.(muted);
+            },
+          });
+        }
 
         // `end` 파라미터만 믿으면 정지 후 ENDED까지 한 박자 검은 화면이 생긴다.
         timer = setInterval(() => {
           const p = playerRef.current;
           if (!p) return;
+          if (soundCtl && typeof p.isMuted === "function") {
+            soundCtl.tick();
+            setSoundState(soundCtl.state());
+          }
           const now = p.getCurrentTime?.();
           if (typeof now !== "number" || Number.isNaN(now)) return;
           if (shouldLoopBack(now, rangeRef.current)) {
@@ -140,10 +194,11 @@ export function LoopPlayer({
     return () => {
       cancelled = true;
       if (timer) clearInterval(timer);
-      playerRef.current?.destroy?.();
+      silenceAndDestroy(playerRef.current);
       playerRef.current = null;
+      setSoundState("muted");
     };
-  }, [videoId, thumbnailOnly]);
+  }, [videoId, thumbnailOnly, sound]);
 
   // 슬라이더로 구간만 바꾼 경우 — 플레이어는 그대로 두고 위치만 옮긴다.
   useEffect(() => {
@@ -163,6 +218,8 @@ export function LoopPlayer({
         .join(" ")}
       data-testid="loop-player"
       data-failed={failed}
+      data-sound={sound ? soundState : undefined}
+      data-range={`${range.startSec}-${range.endSec}`}
     >
       {showThumb ? (
         <>

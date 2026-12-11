@@ -11,6 +11,10 @@
  * 루프 길이 = 15초 무음 (원장 D-12 — ADR-EV-1의 10초는 "반복이 티 나서" 기각, 3초도 기각).
  * 검수기·슬롯 튜너·킬링파트 추천·functions 사본(_embed, 빌드 때 복사)이 모두 이 값 하나를 쓴다.
  * 기존 참가자 구간 보정: scripts/fix-loop-15.mjs (ARENA-1 PR 1, 2026-09-19 대표 판정).
+ *
+ * STAGE-FIX-1(대표 2026-12-11): **매치 무대의 재생 구간은 60초**다 — 무대 전용 값
+ * `STAGE_PLAY_SECONDS`(lib/media/stageCrop.ts)가 따로 있다. 이 값(15)은 바꾸지 않는다:
+ * 검수 판정의 "너무 짧음" · 킬링 파트 계산 · The Lab 검수기 미리 보기는 15초 그대로다.
  */
 export const LOOP_SECONDS = 15;
 
