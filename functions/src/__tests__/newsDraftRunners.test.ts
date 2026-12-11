@@ -423,3 +423,78 @@ describe("기사거리 켬 · 끔", () => {
     expect(x.written.map((w) => w.origin)).toEqual(["event_runaway"]);
   });
 });
+
+// ── NEWS-4 PR 4a(원장 D-137) — 하루 10건의 문(gate) · 처음 재료(draftSeed) · 차트 뒤 묶음의 가치 순서 ───────────
+import type { AutoQueueItem } from "../core/newsAutoQuota";
+
+describe("자동 초안의 문 — 자리가 없으면 AI 를 부르지 않고 미룬다", () => {
+  const closedGate = () => {
+    const asked: AutoQueueItem[] = [];
+    return { asked, gate: async (item: AutoQueueItem) => { asked.push(item); return false; } };
+  };
+  it("개막 — deferred · AI 0번 · 문에 { kind open · 대회 }", async () => {
+    const b = base();
+    const g = closedGate();
+    expect(await runOpenDraft("t1", real, { ...b, gate: g.gate, existingDraftKeys: async () => [] })).toBe("deferred");
+    expect(b.createMessage).not.toHaveBeenCalled();
+    expect(b.written).toHaveLength(0);
+    expect(g.asked).toEqual([{ kind: "open", tournamentId: "t1", fans: 0 }]);
+  });
+  it("결과 — deferred · 문에 참여 횟수(fans)", async () => {
+    const b = base();
+    const g = closedGate();
+    const r = await runResultDraft("t1", { ...b, gate: g.gate, existingDraftKeys: async () => [], loadTournament: async () => real, loadRankingCache: async () => cache });
+    expect(r).toBe("deferred");
+    expect(b.createMessage).not.toHaveBeenCalled();
+    expect(g.asked).toEqual([{ kind: "result", tournamentId: "t1", fans: 12 }]);
+  });
+  it("주간 — deferred", async () => {
+    const b = base();
+    const g = closedGate();
+    const r = await runWeeklyDraft({ ...b, gate: g.gate, weeklyDraftExistsToday: async () => false, loadRankingCaches: async () => [], loadTournaments: async () => new Map() });
+    expect(r.outcome).toBe("deferred");
+    expect(b.createMessage).not.toHaveBeenCalled();
+    expect(g.asked).toEqual([{ kind: "weekly" }]);
+  });
+  it("이미 있는 초안 · 시험 대회는 문을 두드리지 않는다(자리를 쓰지 않는다)", async () => {
+    const b = base();
+    const g = closedGate();
+    await runOpenDraft("t1", real, { ...b, gate: g.gate, existingDraftKeys: async () => [{ origin: "event_open", tournamentId: "t1" }] });
+    await runOpenDraft("t2", { ...real, e2e: true }, { ...b, gate: g.gate, existingDraftKeys: async () => [] });
+    expect(g.asked).toEqual([]);
+  });
+  it("문이 열려 있으면 지금처럼 만든다 · 초안에 처음 재료(draftSeed)가 남는다", async () => {
+    const b = base();
+    expect(await runOpenDraft("t1", real, { ...b, gate: async () => true, existingDraftKeys: async () => [] })).toBe("written");
+    const seed = (b.written[0] as unknown as { draftSeed?: { kind: string; data: string } }).draftSeed;
+    expect(seed?.kind).toBe("open");
+    expect(seed?.data).toContain("근거 데이터");
+  });
+});
+
+describe("runAfterChart — 한 번에 여러 대회를 볼 때 가치 순서대로 문을 두드린다", () => {
+  it("결과(참여 많은 대회 먼저) → 장기 1위 · 문이 닫히면 미룬 것으로 센다", async () => {
+    const x = afterChartDeps({
+      tournaments: [
+        { id: "mid", data: open },
+        { id: "end-small", data: closed },
+        { id: "end-big", data: closed },
+      ],
+      gens: Array(14).fill(g("c1", 520, 500)),
+    });
+    const runs: Record<string, number> = { mid: 30, "end-small": 20, "end-big": 900 };
+    x.deps.loadRankingCache = async (tid: string) => ({ ...cache, runsTotal: runs[tid], generatedAtMs: NOW - 15 * 60_000 });
+    const asked: string[] = [];
+    let left = 2;
+    const out = await runAfterChart({
+      ...x.deps,
+      gate: async (item: AutoQueueItem) => {
+        asked.push(`${item.kind}:${item.tournamentId}`);
+        return left-- > 0;
+      },
+    });
+    expect(asked).toEqual(["result:end-big", "result:end-small", "streak:mid"]);
+    expect(x.written.map((w) => `${w.origin}:${w.tournamentId}`)).toEqual(["event_deadline:end-big", "event_deadline:end-small"]);
+    expect(out.deferred).toEqual(["streak:mid"]);
+  });
+});

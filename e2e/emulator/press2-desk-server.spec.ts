@@ -45,6 +45,8 @@ test.beforeAll(async () => {
         es: lang("es"),
         sources: [{ outlet: "Example News", title: "K-pop story", url: SOURCE_URL }],
         photoKeyword: "chart",
+        // NEWS-4 PR 4a — 다시 쓰기에만 TIO 답(첫 생성의 답에 있어도 저장하지 않는다).
+        rewriteReply: "첫 문단을 고쳤습니다.",
       });
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
@@ -103,9 +105,9 @@ async function callFn(name: string, data: unknown): Promise<{ ok: boolean; resul
   return { ok: r.ok && !j.error, ...j };
 }
 
-async function pressDocs(): Promise<{ slug: string; status: string; category?: string; rewriteCount?: number; rewriteOf?: string }[]> {
+async function pressDocs(): Promise<{ slug: string; status: string; category?: string; rewriteCount?: number; rewriteOf?: string; rewriteReply?: string }[]> {
   const snap = await db().collection("news").where("origin", "==", "cron_press").get();
-  return snap.docs.map((d) => ({ slug: d.id, ...(d.data() as { status: string; category?: string; rewriteCount?: number; rewriteOf?: string }) }));
+  return snap.docs.map((d) => ({ slug: d.id, ...(d.data() as { status: string; category?: string; rewriteCount?: number; rewriteOf?: string; rewriteReply?: string }) }));
 }
 
 test("① ② ③ 외신 종합 손 생성 — 편집 방침 · 단락 길이 · 같은 날 또 · 공개 아닌 분야 거절", async () => {
@@ -163,6 +165,9 @@ test("④ ⑤ 다시 쓰기 2번까지 · 옛 초안 보관 · 이번 달 금액
     const docs = await pressDocs();
     expect(docs.find((d) => d.slug === slug)?.status).toBe("archived");
     expect(docs.find((d) => d.slug === next)).toMatchObject({ status: "draft", rewriteCount: n, rewriteOf: slug });
+    // NEWS-4 PR 4a — TIO 답은 다시 쓴 초안에만 남는다(처음 만든 초안에는 없다).
+    expect(docs.find((d) => d.slug === next)?.rewriteReply).toBe("첫 문단을 고쳤습니다.");
+    if (n === 1) expect(docs.find((d) => d.slug === slug)?.rewriteReply).toBeUndefined();
     expect(prompts[prompts.length - 1]).toContain(`발행인의 고칠 점: E2E 고칠 점 ${n}`);
     slug = next;
   }

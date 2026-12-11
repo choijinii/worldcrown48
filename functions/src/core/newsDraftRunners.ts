@@ -18,7 +18,8 @@ import {
   runsTotalFromCache,
   type RankingRowLike,
 } from "./newsDigestCore";
-import { buildOpenPrompt, buildResultPrompt, buildRunawayPrompt, buildStreakPrompt, buildWeeklyPrompt } from "./newsPrompts";
+import { buildOpenPrompt, buildResultPrompt, buildRunawayPrompt, buildStreakPrompt, buildWeeklyPrompt, evidenceLines } from "./newsPrompts";
+import { sortByValue, type AutoGate, type AutoQueueItem } from "./newsAutoQuota";
 import { decideInterim, resultDue, type ArchiveGenLike, type InterimSettings } from "./newsAfterChartCore";
 import { assembleLocalizedDraft } from "./newsDraftPipeline";
 import { newsDraftExists, type ExistingDraftKey } from "./newsDraftAssembly";
@@ -42,6 +43,16 @@ export interface NewsRunnerBase {
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
   /** NEWS-3 결정 S — 기사거리 켬 · 끔(config/newsTopics). 없거나 읽기 실패면 모두 켬. */
   loadTopics?: () => Promise<NewsTopics>;
+  /**
+   * NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도의 문. AI 를 부르기 바로 전에 두드린다(이미 있는 초안 · 시험 대회 ·
+   * 꺼진 기사거리는 두드리지 않는다 — 자리를 쓰지 않게). false 면 만들지 않고 "deferred"(문이 대기 줄에 적어 둔다).
+   * 없으면 늘 만든다(옛 동작 · 시험).
+   */
+  gate?: AutoGate;
+}
+
+async function pass(deps: NewsRunnerBase, item: AutoQueueItem): Promise<boolean> {
+  return deps.gate ? deps.gate(item) : true;
 }
 
 async function topicsOf(deps: NewsRunnerBase): Promise<NewsTopics> {
@@ -72,7 +83,7 @@ function rankingsOf(data: Doc | undefined): RankingRowLike[] {
 const toMs = (v: unknown): number | null =>
   typeof v === "number" ? v : ((v as { toMillis?: () => number } | null)?.toMillis?.() ?? null);
 
-export type OpenOutcome = "test-tournament" | "exists" | "written" | "topic-off";
+export type OpenOutcome = "test-tournament" | "exists" | "written" | "topic-off" | "deferred";
 
 /** 개막 초안 — 대회가 'active' 로 만들어진 순간. */
 export async function runOpenDraft(
@@ -92,6 +103,7 @@ export async function runOpenDraft(
     totalContestants: Number(data.totalContestants ?? 48),
     deadlineMs: toMs(data.tournamentDeadline),
   };
+  if (!(await pass(deps, { kind: "open", tournamentId, fans: 0 }))) return "deferred";
   const digest = buildOpenDigest(meta, deps.stamp(deps.nowMs()));
   const prompt = buildOpenPrompt({ title: meta.title, category: meta.category, digest, policyLines: await policyOf(deps) });
   const draft = await assembleLocalizedDraft(
@@ -103,6 +115,7 @@ export async function runOpenDraft(
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
+      seed: { kind: "open", data: evidenceLines(digest) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
@@ -111,7 +124,7 @@ export async function runOpenDraft(
   return "written";
 }
 
-export type ResultOutcome = "exists" | "no-evidence" | "test-tournament" | "written";
+export type ResultOutcome = "exists" | "no-evidence" | "test-tournament" | "written" | "deferred";
 
 /**
  * 결과 초안(마감과 최종 크라운) — NEWS-3 결정 P: 대회 마감 뒤 첫 차트 발표 뒤 한 번(runAfterChart 가 부른다).
@@ -144,6 +157,7 @@ export async function runResultDraft(
   const championId = rankings[0]?.contestantId;
   // 대회 전체 참여 횟수 — AI 재료 줄에만(기사 숫자 허용 목록 · 2026-11-25).
   const runsTotal = runsTotalFromCache(cacheData);
+  if (!(await pass(deps, { kind: "result", tournamentId, fans: runsTotal ?? 0 }))) return "deferred";
   const digest = buildResultDigest({ meta, rankings, championId, asOf: deps.stamp(deps.nowMs()), runsTotal });
   const prompt = buildResultPrompt({
     title: meta.title,
@@ -162,6 +176,7 @@ export async function runResultDraft(
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
       names: nameGlossaryOf(digest),
+      seed: { kind: "result", data: evidenceLines(digest) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
@@ -202,11 +217,12 @@ export async function runWeeklyDraft(
     loadRankingCaches: () => Promise<{ id: string; data: Doc }[]>;
     loadTournaments: (ids: string[]) => Promise<Map<string, Doc | undefined>>;
   },
-): Promise<{ outcome: "exists" | "written" | "topic-off"; tournaments: number }> {
+): Promise<{ outcome: "exists" | "written" | "topic-off" | "deferred"; tournaments: number }> {
   if (!(await topicsOf(deps)).weekly) return { outcome: "topic-off", tournaments: 0 };
   const day = deps.kstDay();
   if (await deps.weeklyDraftExistsToday(day)) return { outcome: "exists", tournaments: 0 };
 
+  if (!(await pass(deps, { kind: "weekly" }))) return { outcome: "deferred", tournaments: 0 };
   const all = await deps.loadRankingCaches();
   const docs = await deps.loadTournaments(all.map((c) => c.id));
   const { caches, activeCount } = selectWeeklyCaches(all, docs);
@@ -221,6 +237,7 @@ export async function runWeeklyDraft(
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats },
       names: nameGlossaryOf(digest),
+      seed: { kind: "weekly", data: evidenceLines(digest) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
@@ -240,17 +257,94 @@ export interface AfterChartDeps extends NewsRunnerBase {
   loadInterimSettings: () => Promise<InterimSettings>;
 }
 
+type InterimKind = "streak" | "runaway";
+const INTERIM_ORIGIN = { streak: "event_streak", runaway: "event_runaway" } as const;
+
+/**
+ * 마감 전 대회 하나의 중간 기사 판단 — 차트 사진으로 장기 1위 · 1위 독주를 가리고, 이미 만든 종류는 뺀다.
+ * 재료(digest)는 지금 차트에서 다시 읽는다. 차트 뒤 크론과 대기 줄 크론이 함께 쓴다.
+ */
+async function planInterim(id: string, data: Doc, deps: AfterChartDeps, settings: InterimSettings, topics: NewsTopics) {
+  const gens = await deps.loadArchiveGens(id, Math.max(settings.streakPublishes, settings.runawayPublishes));
+  const decided = decideInterim(gens, settings);
+  const keys = await deps.existingDraftKeys(id);
+  const streak = topics.streak && !newsDraftExists(keys, "event_streak", id) ? decided.streak : null;
+  const runaway = topics.runaway && !newsDraftExists(keys, "event_runaway", id) ? decided.runaway : null;
+  if (!streak && !runaway) return null;
+  const cacheData = await deps.loadRankingCache(id);
+  const meta = { id, title: String(data.title ?? ""), category: String(data.category ?? ""), totalContestants: Number(data.totalContestants ?? 48) };
+  const runsTotal = runsTotalFromCache(cacheData);
+  const digest = buildResultDigest({ meta, rankings: rankingsOf(cacheData), asOf: deps.stamp(deps.nowMs()), runsTotal });
+  return { streak, runaway, meta, digest, fans: runsTotal ?? 0, deadlineMs: toMs(data.tournamentDeadline) };
+}
+
+async function writeInterim(
+  kind: InterimKind,
+  id: string,
+  plan: NonNullable<Awaited<ReturnType<typeof planInterim>>>,
+  settings: InterimSettings,
+  deps: AfterChartDeps,
+): Promise<void> {
+  const { meta, digest, deadlineMs } = plan;
+  const policyLines = await policyOf(deps);
+  const prompt =
+    kind === "streak"
+      ? buildStreakPrompt({ title: meta.title, name: plan.streak!.name, count: plan.streak!.count, deadlineMs, digest, policyLines })
+      : buildRunawayPrompt({ title: meta.title, name: plan.runaway!.name, count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, deadlineMs, digest, policyLines });
+  const origin = INTERIM_ORIGIN[kind];
+  const draft = await assembleLocalizedDraft(
+    {
+      slug: deps.newSlug(deps.kstDay()),
+      template: kind,
+      origin,
+      sourceLang: "ko",
+      prompt,
+      evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: id },
+      tournamentId: id,
+      names: nameGlossaryOf(digest),
+      seed: { kind, data: evidenceLines(digest) },
+    },
+    { createMessage: deps.createMessage, logError: deps.logError },
+  );
+  await deps.writeNewsDraft(draft);
+  deps.logInfo(`scheduleNewsAfterChart: ${origin} draft ${draft.slug} for ${id}`);
+}
+
+export type InterimOutcome = "written" | "deferred" | "gone";
+
+/**
+ * 중간 기사 한 건(대기 줄 크론이 부른다) — 조건이 아직 맞는지 지금 차트로 다시 본다. 조건이 사라졌거나(독주가 끝남 ·
+ * 마감이 지남 · 숨긴 대회 · 꺼진 기사거리) 이미 만들었으면 "gone".
+ */
+export async function runInterimDraft(kind: InterimKind, id: string, data: Doc | undefined, deps: AfterChartDeps): Promise<InterimOutcome> {
+  if (!data || isTestTournament(data) || data.status !== "active") return "gone";
+  const deadlineMs = toMs(data.tournamentDeadline);
+  if (deadlineMs !== null && deadlineMs <= deps.nowMs()) return "gone";
+  const settings = await deps.loadInterimSettings();
+  const plan = await planInterim(id, data, deps, settings, await topicsOf(deps));
+  if (!plan || !plan[kind]) return "gone";
+  if (!(await pass(deps, { kind, tournamentId: id, fans: plan.fans }))) return "deferred";
+  await writeInterim(kind, id, plan, settings, deps);
+  return "written";
+}
+
 /**
  * NEWS-3 결정 P(대표 2026-11-30) — 차트 발표(09:00 · 21:00 KST) 15분 뒤 한 번(scheduleNewsAfterChart):
  *   ① 마감이 지났고 · 공개 대회이고 · 판 수 10 이상이고 · 마감 뒤에 발표된 차트가 있고 · 결과 초안이 아직 없는 대회 → 결과 초안 1건
  *   ② 마감 전 공개 대회 → 장기 1위 · 1위 독주 판단(차트 사진) → 종류마다 대회당 한 번
+ * NEWS-4 PR 4a(원장 D-137) — 먼저 할 일을 모두 모은 뒤 가치 순서(결과 → 장기 1위 · 1위 독주 · 같은 종류는 참여 많은 대회 먼저)로
+ * 만든다. 하루 한도의 문(gate)이 닫히면 그 일은 미룬다(deferred — 문이 대기 줄에 적는다).
  * 대회 하나가 실패해도 다른 대회는 계속한다.
  */
-export async function runAfterChart(deps: AfterChartDeps): Promise<{ results: string[]; streaks: string[]; runaways: string[] }> {
-  const out = { results: [] as string[], streaks: [] as string[], runaways: [] as string[] };
+export async function runAfterChart(
+  deps: AfterChartDeps,
+): Promise<{ results: string[]; streaks: string[]; runaways: string[]; deferred: string[] }> {
+  const out = { results: [] as string[], streaks: [] as string[], runaways: [] as string[], deferred: [] as string[] };
   const now = deps.nowMs();
   const settings = await deps.loadInterimSettings();
   const topics = await topicsOf(deps);
+  type Job = AutoQueueItem & { tournamentId: string; run: () => Promise<"written" | "deferred" | "skip"> };
+  const jobs: Job[] = [];
   for (const { id, data } of await deps.loadCandidates()) {
     try {
       if (isTestTournament(data) || data.status !== "active") continue;
@@ -258,44 +352,47 @@ export async function runAfterChart(deps: AfterChartDeps): Promise<{ results: st
       if (deadlineMs !== null && deadlineMs <= now) {
         if (!topics.result) continue;
         const cacheData = await deps.loadRankingCache(id);
-        const due = resultDue(data, cacheData && { runsTotal: runsTotalFromCache(cacheData), generatedAtMs: cacheData.generatedAtMs }, now, settings.minRuns);
+        const runsTotal = runsTotalFromCache(cacheData);
+        const due = resultDue(data, cacheData && { runsTotal, generatedAtMs: cacheData.generatedAtMs }, now, settings.minRuns);
         if (!due) continue;
-        const r = await runResultDraft(id, { ...deps, loadTournament: async () => data, loadRankingCache: async () => cacheData });
-        if (r === "written") out.results.push(id);
+        jobs.push({
+          kind: "result",
+          tournamentId: id,
+          fans: runsTotal ?? 0,
+          run: async () => {
+            const r = await runResultDraft(id, { ...deps, loadTournament: async () => data, loadRankingCache: async () => cacheData });
+            return r === "written" || r === "deferred" ? r : "skip";
+          },
+        });
         continue;
       }
       // ② 마감 전 — 중간 기사
-      const gens = await deps.loadArchiveGens(id, Math.max(settings.streakPublishes, settings.runawayPublishes));
-      const decided = decideInterim(gens, settings);
-      const d = { streak: topics.streak ? decided.streak : null, runaway: topics.runaway ? decided.runaway : null };
-      if (!d.streak && !d.runaway) continue;
-      const keys = await deps.existingDraftKeys(id);
-      const cacheData = await deps.loadRankingCache(id);
-      const meta = { id, title: String(data.title ?? ""), category: String(data.category ?? ""), totalContestants: Number(data.totalContestants ?? 48) };
-      const digest = buildResultDigest({ meta, rankings: rankingsOf(cacheData), asOf: deps.stamp(now), runsTotal: runsTotalFromCache(cacheData) });
-      const policyLines = await policyOf(deps);
-      const write = async (template: "streak" | "runaway", origin: "event_streak" | "event_runaway", prompt: string) => {
-        const draft = await assembleLocalizedDraft(
-          { slug: deps.newSlug(deps.kstDay()), template, origin, sourceLang: "ko", prompt, evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: id }, tournamentId: id, names: nameGlossaryOf(digest) },
-          { createMessage: deps.createMessage, logError: deps.logError },
-        );
-        await deps.writeNewsDraft(draft);
-        deps.logInfo(`scheduleNewsAfterChart: ${origin} draft ${draft.slug} for ${id}`);
-      };
-      if (d.streak && !newsDraftExists(keys, "event_streak", id)) {
-        await write("streak", "event_streak", buildStreakPrompt({ title: meta.title, name: d.streak.name, count: d.streak.count, deadlineMs, digest, policyLines }));
-        out.streaks.push(id);
-      }
-      if (d.runaway && !newsDraftExists(keys, "event_runaway", id)) {
-        await write(
-          "runaway",
-          "event_runaway",
-          buildRunawayPrompt({ title: meta.title, name: d.runaway.name, count: d.runaway.count, gap: d.runaway.gap, threshold: settings.runawayGap, deadlineMs, digest, policyLines }),
-        );
-        out.runaways.push(id);
+      const plan = await planInterim(id, data, deps, settings, topics);
+      if (!plan) continue;
+      for (const kind of ["streak", "runaway"] as const) {
+        if (!plan[kind]) continue;
+        jobs.push({
+          kind,
+          tournamentId: id,
+          fans: plan.fans,
+          run: async () => {
+            if (!(await pass(deps, { kind, tournamentId: id, fans: plan.fans }))) return "deferred";
+            await writeInterim(kind, id, plan, settings, deps);
+            return "written";
+          },
+        });
       }
     } catch (err) {
       deps.logError(`scheduleNewsAfterChart: failed for ${id}`, err);
+    }
+  }
+  for (const job of sortByValue(jobs)) {
+    try {
+      const r = await job.run();
+      if (r === "deferred") out.deferred.push(`${job.kind}:${job.tournamentId}`);
+      else if (r === "written") (job.kind === "result" ? out.results : job.kind === "streak" ? out.streaks : out.runaways).push(job.tournamentId);
+    } catch (err) {
+      deps.logError(`scheduleNewsAfterChart: failed for ${job.tournamentId}`, err);
     }
   }
   return out;

@@ -301,12 +301,42 @@ function blockTexts(b: ArticleBlock): { prose: string[]; labels: string[] } {
       return { prose: [], labels: b.items.map((i) => i.l) };
     case "matchups":
       return { prose: [b.note], labels: [] };
+    case "infographic":
+      // 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름). 숫자(items[].value)는 데이터 — findFigureNumbers 가 따로 본다.
+      return { prose: [b.title, b.desc ?? "", b.note ?? ""], labels: b.items.map((i) => i.label) };
     default:
       return { prose: [], labels: [] };
   }
 }
 
 const LANGS: Lang[] = ["ko", "en", "es"];
+
+/**
+ * NEWS-4 PR 4a(원장 D-137) — 그림 숫자 = 글 숫자. 그림 조각의 숫자가 그 언어 기사 글(제목 · 부제 · 그림이 아닌 조각)에
+ * 없으면 틀린 숫자(wrong_number)로 적는다. field = 그 그림 조각 자리(body.N) · match = 그 숫자.
+ * "1,204" 와 1204 · "31.0%" 와 31 은 같은 수로 본다(normNum).
+ */
+export function findFigureNumbers(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, lang: Lang): CheckWarning[] {
+  const blocks = d.body?.[lang] ?? [];
+  if (!blocks.some((b) => b.type === "infographic")) return [];
+  const parts = [d.title?.[lang] ?? "", d.subhead?.[lang] ?? ""];
+  for (const b of blocks) {
+    if (b.type === "infographic") continue;
+    const { prose, labels } = blockTexts(b);
+    parts.push(...prose, ...labels);
+    if (b.type === "stats") parts.push(...b.items.map((i) => i.n));
+  }
+  const inText = numbersOf(parts.join("\n"), false);
+  const out: CheckWarning[] = [];
+  blocks.forEach((b, i) => {
+    if (b.type !== "infographic") return;
+    for (const it of b.items) {
+      const shown = String(it.value);
+      if (!inText.has(normNum(shown))) out.push({ rule: "wrong_number", lang, field: `body.${i}`, match: shown });
+    }
+  });
+  return out;
+}
 
 export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }): CheckWarning[] {
   const out: CheckWarning[] = [];
@@ -332,6 +362,7 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
   };
   for (const w of findLangMismatch(d)) push(w);
   for (const lang of LANGS) {
+    for (const w of findFigureNumbers(d, lang)) push(w);
     scan(lang, "title", [d.title?.[lang] ?? ""]);
     scan(lang, "subhead", [d.subhead?.[lang] ?? ""]);
     (d.body?.[lang] ?? []).forEach((b, i) => {

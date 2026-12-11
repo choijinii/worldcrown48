@@ -31,7 +31,8 @@ export interface PlanningDoc {
   tournamentIds: string[];
   brief: string;
   messages: PlanningMessage[];
-  status: "open" | "drafted";
+  /** queued = [초안 만들기]를 눌렀지만 하루 자동 초안 한도가 차 대기 줄에 섬(NEWS-4 PR 4a · 원장 D-137). */
+  status: "open" | "drafted" | "queued";
   draftSlug?: string;
   createdBy: string;
   createdAt: number;

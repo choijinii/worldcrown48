@@ -196,15 +196,25 @@ export const TIO_KIND_SKILLS: Record<NewsKind, string> = {
     "[3층 · 1위 독주] 1위 엔트리의 Crown Score 가 2위와 크게 벌어진 채 이어지는 흐름을 쓴다. 훅은 그 차이가 이어진 시간으로 연다. 가운데는 팬들이 그 엔트리를 고르는 이유를 비추고, 다른 엔트리들도 각자의 자리에서 함께 소개한다. 1위를 비추되 2위 아래를 뒤처졌다 · 밀려났다 · 졌다로 쓰지 않는다. 마감 전이므로 결과를 단정하지 않는다.",
 };
 
+/**
+ * 출력 모양 — NEWS-4 PR 4a(원장 D-137): 자동 초안이 처음부터 템플릿대로 나온다.
+ * 흐름 = 헤드라인(title) → 서브라인(subhead) → [첫 그림 — 지면이 맡는다] → 리드 훅(lead) → 데이터(paragraph) →
+ * 뒷받침 자료(infographic — 지면이 숫자로 막대 · 원을 그린다) → 킥(마지막 paragraph) → 클로저(closer).
+ * 외신 종합은 자기 출력 모양(pressPrompt.ts)을 쓴다 — 이 글을 쓰지 않는다.
+ */
+export const INFOGRAPHIC_MAX_PER_ARTICLE = 2;
 export const OUTPUT_SPEC = [
   "출력은 JSON 객체 하나로만:",
   '{ "title": string, "subhead": string, "blocks": Block[] }',
   "Block 종류(type):",
-  '- hero: { "type":"hero", "kicker":string, "title":string, "subtitle":string }',
-  '- lead: { "type":"lead", "text":string }  (드롭캡 첫 문단)',
-  '- paragraph: { "type":"paragraph", "text":string }',
-  '- closer: { "type":"closer", "text":string }',
-  "규칙: 수치와 고유명사는 원문 데이터 그대로. Block 은 위 다섯 종류만 쓴다(대표 2026-11-29 — 숫자 칸 · VS 칸 없음). JSON 외 텍스트 금지.",
+  '- lead: { "type":"lead", "text":string }  (리드 훅 — 드롭캡 첫 문단)',
+  '- paragraph: { "type":"paragraph", "text":string }  (데이터 문단 · 마지막 paragraph 는 킥)',
+  '- infographic: { "type":"infographic", "chart":"bar"|"pie", "title":string, "desc":string, "items":[{ "label":string, "value":number, "highlight":boolean }], "note":string }  (뒷받침 자료 — 그림은 지면이 그린다)',
+  '- closer: { "type":"closer", "text":string }  (클로저 한 줄)',
+  `순서: 맨 앞 lead 1개 → paragraph(데이터) → infographic 0~${INFOGRAPHIC_MAX_PER_ARTICLE}개(데이터 문단 뒤) → 마지막 paragraph(킥) → 맨 끝 closer 1개. 제목 · 부제는 title · subhead 에만 쓴다.`,
+  "그림 조각 규칙: 그림 조각의 숫자는 이 기사 글(문단)에 쓴 숫자만 담는다 — 글에 없는 숫자를 그림에 넣지 않는다. 비교할 숫자가 둘 이상 없으면 그림 조각을 만들지 않는다. 둘째 그림 조각은 데이터가 많을 때만.",
+  "  bar = 크기 비교(항목 8개까지 · 강조할 한 항목만 highlight true) · pie = 합이 전체가 되는 몫(항목 2개 이상). value 는 숫자만(단위 · 기호 없이). desc = 범위 · 발표 시각 한 줄 · note = 그림 아래 설명 한 줄.",
+  "규칙: 수치와 고유명사는 원문 데이터 그대로. Block 은 위 네 종류만 쓴다(대표 2026-11-29 — 숫자 칸 · VS 칸 없음). JSON 외 텍스트 금지.",
 ].join("\n");
 
 /** 4층 한 줄 — config/newsPolicy 의 lines[]. kinds 가 없으면 모든 종류. */

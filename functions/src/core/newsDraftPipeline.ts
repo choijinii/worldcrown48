@@ -16,6 +16,7 @@ import {
   type ArticleDoc,
   type ArticleOrigin,
   type ArticleTemplate,
+  type DraftSeed,
   type Evidence,
   type Lang,
 } from "../_news/articleDoc";
@@ -39,6 +40,8 @@ export interface AssembleArgs {
   tournamentId?: string;
   /** 엔트리 이름 표(한글 → 공식 영어) — en·es 번역에 넘긴다(NAME-I18N-1 · 원장 D-61). */
   names?: { ko: string; en: string }[];
+  /** NEWS-4 PR 4a — 처음 재료(그 종류 · 근거 글). 초안의 draftSeed 칸에 남아 [템플릿 다시 적용]이 같은 재료로 다시 쓴다. */
+  seed?: DraftSeed;
 }
 
 export async function assembleLocalizedDraft(
@@ -78,5 +81,9 @@ export async function assembleLocalizedDraft(
   });
   // 4. NEWS-1 5층 생성 뒤 검사 — 번역까지 끝난 3언어를 본다. 상태(draft)는 그대로.
   //    NEWS-2 결정 J — 검사한 글(checkedText)과 잠금(checkBlocked)도 함께 적는다: 경고가 남으면 발행 규칙이 막는다.
-  return { ...draft, ...checkPatchFor(draft as unknown as Record<string, unknown>) };
+  return {
+    ...draft,
+    ...(args.seed ? { draftSeed: { ...args.seed, ...(args.names && args.names.length > 0 ? { names: args.names } : {}) } } : {}),
+    ...checkPatchFor(draft as unknown as Record<string, unknown>),
+  };
 }

@@ -16,6 +16,8 @@
  * (`LocalizedBlocks`), mirroring `LocalizedText` for title/subhead.
  */
 
+import { isInfographicBlock, type InfographicBlock } from "./infographic";
+
 export type Lang = "ko" | "en" | "es";
 export const LANGS: readonly Lang[] = ["ko", "en", "es"] as const;
 
@@ -114,6 +116,8 @@ export interface PressFields {
   rewriteCount?: number;
   rewriteOf?: string;
   rewriteNote?: string;
+  /** NEWS-4 PR 4a — TIO 답(다시 쓰기일 때만). */
+  rewriteReply?: string;
 }
 
 const HTTP_URL_RE = /^https?:\/\/[^\s]+$/i;
@@ -219,7 +223,9 @@ export type ArticleBlock =
   | ParagraphBlock
   | StatsBlock
   | MatchupsBlock
-  | CloserBlock;
+  | CloserBlock
+  // NEWS-4 PR 4a — 그림 조각(막대 · 원 · 대표 결정 2026-12-10 "가"). 모양 · 계산은 ./infographic.
+  | InfographicBlock;
 
 export type LocalizedBlocks = {
   ko: ArticleBlock[];
@@ -242,6 +248,19 @@ export interface Evidence {
   stats: EvidenceStat[];
   tournamentId?: string;
 }
+
+/**
+ * NEWS-4 PR 4a — 초안을 처음 만들 때의 재료(서버만 씀). [템플릿 다시 적용]이 같은 재료로 다시 쓴다.
+ * kind = TIO 종류별 스킬 이름 · data = AI 에게 준 근거 글 그대로 · names = 엔트리 이름 대응(한글 → 공식 영어).
+ */
+export interface DraftSeed {
+  kind: string;
+  data: string;
+  names?: { ko: string; en: string }[];
+}
+
+/** 초안 한 건의 [템플릿 다시 적용] 상한(원장 D-137). */
+export const TEMPLATE_REAPPLY_MAX = 3;
 
 export interface ArticleDoc {
   slug: string; // 고유·불변 (buildSlug)
@@ -268,6 +287,12 @@ export interface ArticleDoc {
   rewriteOf?: string;
   /** 대표가 적은 고칠 점. */
   rewriteNote?: string;
+  /** NEWS-4 PR 4a — TIO 답: 다시 쓰기에서 무엇을 어떻게 고쳤는지 한국어 한두 줄(서버만 씀 · 새 초안에 남는다). */
+  rewriteReply?: string;
+  /** NEWS-4 PR 4a — 처음 재료(서버만 씀). */
+  draftSeed?: DraftSeed;
+  /** NEWS-4 PR 4a — [템플릿 다시 적용]을 누른 횟수 0~3(서버만 씀). */
+  templateApplyCount?: number;
   /**
    * NEWS-1 5층 생성 뒤 검사 경고(functions/src/core/newsCheck.ts) — 발행을 막지 않는다.
    * 옛 기사 · 손 초안에는 칸이 없다. 비어 있으면 걸린 것 없음.
@@ -318,6 +343,7 @@ function pressFieldsFor(origin: ArticleOrigin, press: PressFields | undefined): 
     out.rewriteOf = press.rewriteOf;
   }
   if (press.rewriteNote !== undefined) out.rewriteNote = String(press.rewriteNote).trim();
+  if (typeof press.rewriteReply === "string" && press.rewriteReply.trim()) out.rewriteReply = press.rewriteReply.trim();
   return out;
 }
 
@@ -358,6 +384,7 @@ const KNOWN_TYPES = new Set<ArticleBlock["type"]>([
   "stats",
   "matchups",
   "closer",
+  "infographic",
 ]);
 
 function nonEmpty(v: unknown): boolean {
@@ -399,6 +426,8 @@ function validateBlock(b: ArticleBlock): ValidationResult {
       )
         ? { ok: true }
         : { ok: false, error: "each matchup pair needs left/right group+title" };
+    case "infographic":
+      return isInfographicBlock(b) ? { ok: true } : { ok: false, error: "infographic block is malformed" };
     default:
       return { ok: false, error: "unhandled block type" };
   }

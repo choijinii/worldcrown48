@@ -74,3 +74,25 @@ describe("설정 저장 — 기사거리 · 중간 기사 숫자 · 이유 필�
     expect(planSettingsSave(cur, { topics: { weekly: true }, reason: "r" }, "op", 1)).toEqual({ ok: false, code: "no-change" });
   });
 });
+
+/** NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도(처음 값 10)를 설정 저장으로 바꾼다. */
+describe("설정 저장 — 하루 자동 초안 한도(autoDraftMax)", () => {
+  const cur = { topics: TOPIC_DEFAULTS, interim: INTERIM_DEFAULTS, autoMax: 10 };
+  it("1~50 정수로 바꾸면 기록에 auto.max", () => {
+    const r = planSettingsSave(cur, { autoDraftMax: 6, reason: "검수 시간이 모자람" }, "op", 5);
+    expect(r.ok && r.autoMax).toBe(6);
+    expect(r.ok && r.log.changes).toEqual([{ key: "auto.max", from: 10, to: 6 }]);
+  });
+  it("0 · 51 · 소수 · 글자는 거절(bad-number) · 같은 값은 바뀐 것 없음", () => {
+    for (const v of [0, 51, 2.5, "6"]) expect(planSettingsSave(cur, { autoDraftMax: v, reason: "r" }, "op", 1)).toEqual({ ok: false, code: "bad-number" });
+    expect(planSettingsSave(cur, { autoDraftMax: 10, reason: "r" }, "op", 1)).toEqual({ ok: false, code: "no-change" });
+  });
+  it("한도를 안 보내면 지금 값 그대로(옛 화면)", () => {
+    const r = planSettingsSave(cur, { topics: { weekly: false }, reason: "r" }, "op", 1);
+    expect(r.ok && r.autoMax).toBe(10);
+  });
+  it("지금 값을 안 넘기면 처음 값 10 으로 본다", () => {
+    const r = planSettingsSave({ topics: TOPIC_DEFAULTS, interim: INTERIM_DEFAULTS }, { autoDraftMax: 12, reason: "r" }, "op", 1);
+    expect(r.ok && r.log.changes).toEqual([{ key: "auto.max", from: 10, to: 12 }]);
+  });
+});

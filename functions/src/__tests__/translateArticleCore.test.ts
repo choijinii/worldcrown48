@@ -236,3 +236,40 @@ describe("buildArticleTranslatePrompt — 엔트리 이름 표기", () => {
     for (const p of seen) expect(p).toContain("뉴진스 → NewJeans");
   });
 });
+
+/** NEWS-4 PR 4a — 그림 조각: 글자(제목 · 설명 · 항목 이름 · 아래 설명)만 옮기고 숫자 · 종류 · 강조 · 기준값은 원문 그대로. */
+describe("translateArticleCore — 그림 조각", () => {
+  const body: ArticleBlock[] = [
+    { type: "lead", text: "리드" },
+    { type: "infographic", chart: "bar", title: "선두", desc: "12월 10일 발표", note: "Crown Score 기준", max: 1000, items: [{ label: "가수 A", value: 812, highlight: true }, { label: "가수 B", value: 640 }] },
+    { type: "closer", text: "클로저" },
+  ];
+  it("번역 답이 숫자를 바꿔도 원문 숫자가 남고 글자만 옮겨진다", async () => {
+    const createMessage = vi.fn(async (prompt: string) => {
+      const l = targetOf(prompt);
+      return JSON.stringify({
+        title: `T-${l}`,
+        subhead: `S-${l}`,
+        body: [
+          { type: "lead", text: `lead-${l}` },
+          { type: "infographic", chart: "pie", title: `Leaders-${l}`, desc: `desc-${l}`, note: `note-${l}`, max: 5, items: [{ label: `A-${l}`, value: 999 }, { label: `B-${l}`, value: 1 }] },
+          { type: "closer", text: `closer-${l}` },
+        ],
+      });
+    });
+    const out = await translateArticleCore({ title: "제목", subhead: "부제", body, sourceLang: "ko" }, { createMessage });
+    expect(out.body.en[1]).toEqual({
+      type: "infographic",
+      chart: "bar",
+      title: "Leaders-en",
+      desc: "desc-en",
+      note: "note-en",
+      max: 1000,
+      items: [{ label: "A-en", value: 812, highlight: true }, { label: "B-en", value: 640 }],
+    });
+    expect(out.body.ko[1]).toEqual(body[1]);
+  });
+  it("번역 지시문이 그림 숫자를 그대로 두라고 말한다", () => {
+    expect(buildArticleTranslatePrompt({ title: "제목", subhead: "", body, sourceLang: "ko" }, "en")).toContain("items[].value");
+  });
+});

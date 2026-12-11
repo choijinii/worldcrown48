@@ -91,8 +91,9 @@ test("① 마감 결과 1건 · 장기 1위 1건 · 숨김 · 시험 · 13번 0�
   };
   const first = await runAfterChart(deps as never);
   const second = await runAfterChart(deps as never);
-  expect(first).toEqual({ results: ["n3-closed"], streaks: ["n3-streak"], runaways: [] });
-  expect(second).toEqual({ results: [], streaks: [], runaways: [] });
+  // NEWS-4 PR 4a — deferred = 하루 자동 초안 한도에 걸려 대기 줄로 간 일(여기는 문이 없어 늘 비어 있다).
+  expect(first).toEqual({ results: ["n3-closed"], streaks: ["n3-streak"], runaways: [], deferred: [] });
+  expect(second).toEqual({ results: [], streaks: [], runaways: [], deferred: [] });
 
   const all = (await db().collection("news").get()).docs.map((d) => d.data());
   expect(all.map((d) => `${d.tournamentId}:${d.origin}:${d.template}`).sort()).toEqual(["n3-closed:event_deadline:result", "n3-streak:event_streak:streak"]);

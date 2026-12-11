@@ -11,6 +11,7 @@
  * 한 분야의 실패는 다른 분야를 멈추지 않는다.
  */
 import { buildLocalizedArticleDraft, type ArticleCategory, type ArticleDoc, type ArticleSource } from "../_news/articleDoc";
+import type { AutoGate } from "./newsAutoQuota";
 import { PRESS_MAX_SEARCHES, decidePressCall, pressMonthDocId, pressRequestCost } from "./pressBudget";
 import { buildPressPrompt } from "./pressPrompt";
 import type { NewsPolicyLine } from "./tioKnowledge";
@@ -62,7 +63,8 @@ export interface PressDeps {
   logError: (m: string, e?: unknown) => void;
 }
 
-export type PressOutcome = "created" | "skipped_exists" | "limit" | "error";
+/** deferred = 하루 자동 초안 한도의 문이 닫혀 만들지 않음(대기 줄에 적힘 · NEWS-4 PR 4a). */
+export type PressOutcome = "created" | "skipped_exists" | "limit" | "error" | "deferred";
 
 /** 초안 1건 결과 — 만들었으면 slug(뉴스데스크가 바로 그 초안을 연다). */
 export interface PressResult {
@@ -110,7 +112,7 @@ export function pressDraftsEnabled(env: Readonly<Record<string, string | undefin
 export async function generatePressDraft(
   category: ArticleCategory,
   deps: PressDeps,
-  opts: { claim?: boolean; rewrite?: PressRewrite; label?: string } = {},
+  opts: { claim?: boolean; rewrite?: PressRewrite; label?: string; gate?: AutoGate } = {},
 ): Promise<PressResult> {
   const now = deps.now();
   const day = kstDayFmt.format(new Date(now));
@@ -126,6 +128,12 @@ export async function generatePressDraft(
   if (opts.claim && !(await deps.claimRun(`${day}_${category}`))) {
     deps.logInfo(`press: ${category} — draft already made today, skip`, { day });
     return { outcome: "skipped_exists" };
+  }
+
+  // ②-1 하루 자동 초안 한도의 문(크론 · 대기 줄만 넘긴다 — 손 생성 · 다시 쓰기는 세지 않는다).
+  if (opts.gate && !(await opts.gate({ kind: "press", category }))) {
+    deps.logInfo(`press: ${category} — daily auto-draft limit, deferred`, { day });
+    return { outcome: "deferred" };
   }
 
   const prompt = buildPressPrompt({
@@ -229,6 +237,7 @@ export async function generatePressDraft(
         photoKeyword: parsed.photoKeyword,
         rewriteCount: opts.rewrite?.count ?? 0,
         ...(opts.rewrite ? { rewriteOf: opts.rewrite.of, rewriteNote: opts.rewrite.note } : {}),
+        ...(opts.rewrite && parsed.rewriteReply ? { rewriteReply: parsed.rewriteReply } : {}),
       },
     });
     await deps.saveDraft(draft);
@@ -241,11 +250,11 @@ export async function generatePressDraft(
 }
 
 /** 06:40 크론 한 번 — 분야마다 1건. */
-export async function runDailyPress(deps: PressDeps): Promise<Record<ArticleCategory, PressOutcome>> {
+export async function runDailyPress(deps: PressDeps, gate?: AutoGate): Promise<Record<ArticleCategory, PressOutcome>> {
   const out = {} as Record<ArticleCategory, PressOutcome>;
   for (const c of PRESS_CATEGORIES) {
     try {
-      out[c] = (await generatePressDraft(c, deps, { claim: true })).outcome;
+      out[c] = (await generatePressDraft(c, deps, { claim: true, gate })).outcome;
     } catch (e) {
       deps.logError(`press: ${c} — unexpected failure`, e);
       out[c] = "error";
