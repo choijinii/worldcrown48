@@ -86,20 +86,15 @@ const NEWS_SUB_KEY: Readonly<Record<NewsSection, NavSubKey>> = {
 };
 
 /**
- * 서랍의 분류 7줄에 링크를 거는가. NEWS-4 에서는 켜지 않는다 — 분류 목록 페이지가 생겨도(PR 3) 흐린 글자 그대로.
- * 링크 켜기와 서랍 움직임 고침은 대표가 따로 여는 서랍 고침 세션의 몫(대표 2026-12-09).
- */
-export const NEWSROOM_SUB_LINKS_LIVE = false;
-
-/**
  * Newsroom 하위 = 전체 기사(`/news`) + 뉴스 분류 7개(NEWS-4 결정 A — 옛 6개를 바꿈). 글자는 지면 분류 이름.
- * `linksLive` 가 false 면 분류 7줄은 주소 없는 흐린 줄.
+ * 분류 줄은 하나하나 따로 켜진다 — `live`(발행 기사가 있는 분류 · lib/news/liveSections)에 든 분류만 링크,
+ * 나머지는 주소 없는 흐린 줄(DRAWER-FIX-1 · 대표 2026-12-12 · 원장 D-151). 전체 기사는 언제나 링크.
  */
-export function newsroomSubs(linksLive: boolean): NavSub[] {
+export function newsroomSubs(live: readonly NewsSection[]): NavSub[] {
   return [
     { key: "allArticles", labelKey: "nav.sub.allArticles", href: "/news", inDropdown: true },
     ...NEWS_SECTIONS.map(
-      (s): NavSub => ({ key: NEWS_SUB_KEY[s], labelKey: `news.section.${s}`, href: linksLive ? sectionHref(s) : null }),
+      (s): NavSub => ({ key: NEWS_SUB_KEY[s], labelKey: `news.section.${s}`, href: live.includes(s) ? sectionHref(s) : null }),
     ),
   ];
 }
@@ -131,7 +126,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: "newsroom",
     label: "Newsroom",
     href: "/news",
-    children: newsroomSubs(NEWSROOM_SUB_LINKS_LIVE),
+    // 여기(메뉴바 · 펼침이 보는 고정 지도)는 분류 7줄이 흐림 — 서랍만 `drawerItems` 에서 기사 있는 분류를 켠다.
+    children: newsroomSubs([]),
   },
   { key: "locker", label: "Locker Room", href: "/account" },
   {
@@ -160,9 +156,26 @@ export function menubarItems(opts: { admin: boolean; labPublic: boolean }): NavI
   return opts.admin || opts.labPublic ? withLab(fan) : [...fan];
 }
 
-/** 서랍의 팬 항목. 스위치가 켜지면 The Lab 이 팬 항목이 된다. */
-export function drawerItems(opts: { labPublic: boolean }): NavItem[] {
-  return opts.labPublic ? withLab(NAV_ITEMS) : [...NAV_ITEMS];
+/**
+ * 서랍의 팬 항목. 스위치가 켜지면 The Lab 이 팬 항목이 된다.
+ * `liveSections` = 발행 기사가 있는 뉴스 분류 — 그 분류 줄만 링크가 된다. 없으면(아직 못 받음 · 실패) 7줄 모두 흐림.
+ */
+export function drawerItems(opts: { labPublic: boolean; liveSections?: readonly NewsSection[] }): NavItem[] {
+  const live = opts.liveSections ?? [];
+  const items = NAV_ITEMS.map((n) => (n.key === "newsroom" ? { ...n, children: newsroomSubs(live) } : n));
+  return opts.labPublic ? withLab(items) : items;
+}
+
+/**
+ * 서랍에서 누른 줄의 종류 (DRAWER-FIX-1 · 대표 2026-12-12 · 원장 D-152 · D-47 일부 바뀜).
+ *   sub 하위 줄 · leaf 하위 없는 대분류(The Pitch · Locker Room) · admin 관리자 줄 · signOut 로그아웃
+ *   parent 하위가 있는 대분류(펼침/접기) · dimmed 흐린 줄 · langChip 언어 칩
+ */
+export type DrawerPress = "sub" | "leaf" | "admin" | "signOut" | "parent" | "dimmed" | "langChip";
+
+/** 다른 곳으로 가는 줄을 누르면 서랍이 닫힌다(지금 페이지와 같은 줄도). 펼치기 줄 · 흐린 줄 · 언어 칩은 그대로. */
+export function closesDrawer(press: DrawerPress): boolean {
+  return press === "sub" || press === "leaf" || press === "admin" || press === "signOut";
 }
 
 /** 서랍 구분선 아래 관리자 묶음(정본 5). 관리자가 아니면 빈 목록. */

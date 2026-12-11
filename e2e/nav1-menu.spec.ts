@@ -183,7 +183,8 @@ test.describe("데스크톱 1280", () => {
     await expect(drawer).toBeVisible();
   });
 
-  test("서랍 ③ 하위 줄(Charts)을 누르면 이동하고 서랍은 열린 채", async ({ page, baseURL }) => {
+  // DRAWER-FIX-1(대표 2026-12-12 · 원장 D-152 — D-47 일부 바뀜) — 다른 곳으로 가는 줄을 누르면 서랍이 닫힌다.
+  test("서랍 ③ 하위 줄(Charts)을 누르면 이동하고 서랍이 닫힌다", async ({ page, baseURL }) => {
     await prime(page, baseURL);
     await page.goto("/pitch?lang=en");
     await page.getByTestId("nav-burger").click();
@@ -191,7 +192,7 @@ test.describe("데스크톱 1280", () => {
     await page.getByTestId("drawer-sub-charts").click();
     await expect(page).toHaveURL(/\/records(\?|$)/);
     await expect(page.getByTestId("records-page")).toBeVisible();
-    await expect(page.getByTestId("nav-drawer")).toBeVisible();
+    await expect(page.getByTestId("nav-drawer")).toHaveCount(0);
   });
 
   test("서랍 ④ 닫힘은 바깥 누르기 · ✕ · Esc 세 가지", async ({ page, baseURL }) => {

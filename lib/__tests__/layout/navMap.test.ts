@@ -17,7 +17,7 @@ import {
   menubarItems,
   NAV_ITEMS,
   newsroomSubs,
-  NEWSROOM_SUB_LINKS_LIVE,
+  closesDrawer,
   type NavSub,
 } from "@/lib/layout/navMap";
 import { MESSAGES } from "@/lib/i18n/messages";
@@ -277,8 +277,19 @@ describe("Newsroom 하위 = 전체 + 뉴스 분류 7개 (NEWS-4 결정 A)", () =
       "news.section.world",
     ]);
   });
-  it("newsroomSubs(true) — 링크를 켜면 /news/section/{key} 로 간다(서랍 고침 세션에서 켠다)", () => {
-    expect(newsroomSubs(true).slice(1).map((s) => s.href)).toEqual([
+  it("newsroomSubs — 기사 있는 분류만 링크 · 나머지는 주소 없는 흐린 줄 (DRAWER-FIX-1 · 대표 2026-12-12)", () => {
+    expect(newsroomSubs(["weekly", "world"]).slice(1).map((s) => s.href)).toEqual([
+      null,
+      null,
+      "/news/section/weekly",
+      null,
+      null,
+      null,
+      "/news/section/world",
+    ]);
+  });
+  it("newsroomSubs — 7개 모두 기사가 있으면 7줄 모두 /news/section/{key}", () => {
+    expect(newsroomSubs(["open", "chart", "weekly", "issue", "editorial", "feature", "world"]).slice(1).map((s) => s.href)).toEqual([
       "/news/section/open",
       "/news/section/chart",
       "/news/section/weekly",
@@ -288,9 +299,31 @@ describe("Newsroom 하위 = 전체 + 뉴스 분류 7개 (NEWS-4 결정 A)", () =
       "/news/section/world",
     ]);
   });
-  it("newsroomSubs(false) — 주소 없이 흐린 줄 · NEWS-4 에서는 이 모양으로 둔다", () => {
-    expect(newsroomSubs(false).slice(1).every((s) => s.href === null)).toBe(true);
-    expect(NEWSROOM_SUB_LINKS_LIVE).toBe(false);
-    expect(newsroomSubs(false)[0]).toMatchObject({ key: "allArticles", href: "/news" });
+  it("newsroomSubs([]) — 자료가 없으면 7줄 모두 흐림 · 전체 기사는 언제나 링크", () => {
+    expect(newsroomSubs([]).slice(1).every((s) => s.href === null)).toBe(true);
+    expect(newsroomSubs([])[0]).toMatchObject({ key: "allArticles", href: "/news" });
+    expect(newsroomSubs(["open"])[0]).toMatchObject({ key: "allArticles", href: "/news" });
+  });
+  it("drawerItems — liveSections 를 주지 않으면 7줄 모두 흐림 · 주면 그 분류만 링크 · 다른 묶음은 그대로", () => {
+    const subsOf = (items: ReturnType<typeof drawerItems>, key: string) => items.find((n) => n.key === key)?.children ?? [];
+    const none = drawerItems({ labPublic: false });
+    expect(subsOf(none, "newsroom").slice(1).every(isDimmed)).toBe(true);
+    const some = drawerItems({ labPublic: false, liveSections: ["issue"] });
+    expect(subsOf(some, "newsroom").filter((s) => !isDimmed(s)).map((s) => s.key)).toEqual(["allArticles", "newsIssue"]);
+    expect(subsOf(some, "arena")).toEqual(subsOf(none, "arena"));
+    expect(keys(drawerItems({ labPublic: true, liveSections: ["issue"] })).slice(0, 3)).toEqual(["pitch", "arena", "lab"]);
+  });
+  it("메뉴바는 분류 목록과 상관없다 — Newsroom 은 펼침 없이 바로 간다", () => {
+    expect(hasDropdown("newsroom")).toBe(false);
+    expect(NAV_ITEMS.find((n) => n.key === "newsroom")?.children?.slice(1).every(isDimmed)).toBe(true);
+  });
+});
+
+describe("서랍 — 누르면 닫히는 줄 (DRAWER-FIX-1 · 대표 2026-12-12 · 원장 D-152 · D-47 일부 바뀜)", () => {
+  it.each(["sub", "leaf", "admin", "signOut"] as const)("이동하는 줄 %s = 닫힘", (press) => {
+    expect(closesDrawer(press)).toBe(true);
+  });
+  it.each(["parent", "dimmed", "langChip"] as const)("%s = 서랍 그대로", (press) => {
+    expect(closesDrawer(press)).toBe(false);
   });
 });
