@@ -8,7 +8,7 @@
  * stays refresh-stable even when the server never acks.
  */
 import { describe, it, expect, vi } from "vitest";
-import { bracketSeedDocId, resolveBracketSeed, type SeedIO } from "@/lib/arena/bracketSeed";
+import { bracketSeedDocId, randomSeed, resolveBracketSeed, type SeedIO } from "@/lib/arena/bracketSeed";
 
 const NEW = 4242;
 const SERVER = 777;
@@ -136,5 +136,20 @@ describe("bracketSeedDocId — 회차 (RUN-1)", () => {
   it("④ 5회차까지 문서 이름이 전부 다르다 — 판마다 대진표가 새로 섞인다 (AC 3)", () => {
     const ids = [1, 2, 3, 4, 5].map((n) => bracketSeedDocId("u1", "gen4_idol_48", n));
     expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// RUN-FIX-3 (2026-12-11) — 씨앗 0은 "아직 없음"이다(isBracketPending). 난수가 0을 내도 0을 돌려주지 않는다.
+describe("randomSeed", () => {
+  it("난수가 0이어도 0을 만들지 않는다", () => {
+    const spy = vi.spyOn(globalThis.crypto, "getRandomValues").mockImplementation((buf) => {
+      (buf as unknown as Uint32Array)[0] = 0;
+      return buf;
+    });
+    try {
+      expect(randomSeed()).not.toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
