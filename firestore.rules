@@ -584,7 +584,10 @@ service cloud.firestore {
       // PRESS-1 PR 3 — 기사 사진 · 고친 시각도 서버(콜러블 setPressPhoto · republishArticle · 발행 때 그물)만 쓴다.
       return ['checkWarnings', 'checkedText', 'checkBlocked', 'clearedWarnings',
               'proofItems', 'proofCheckedText', 'proofKept', 'proofBlocked', 'proofStatus',
-              'photo', 'revisedAt'];
+              'photo', 'revisedAt',
+              // NEWS-4 PR 4a(원장 D-137) — 처음 재료 · [템플릿 다시 적용] 횟수 · TIO 답도 서버(자동 초안 길 ·
+              // reapplyNewsTemplate · rewritePressDraft)만 쓴다. 브라우저가 횟수를 0 으로 돌리면 3번 상한이 무의미.
+              'draftSeed', 'templateApplyCount', 'rewriteReply'];
     }
     function newsPublishPassed() {
       return resource.data.get('checkBlocked', true) == false
@@ -645,6 +648,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /config/newsInterim {
+      allow read, write: if false;
+    }
+    // ── NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도 · 그날 잡은 자리 수 · 넘친 일의 대기 줄 — 트리거 · 크론 · 콜러블만.
+    // 뉴스데스크는 getNewsSettings 콜러블로 숫자만 본다. 브라우저가 쓰면 한도가 무의미해진다.
+    match /config/newsAuto {
+      allow read, write: if false;
+    }
+    match /news_auto_usage/{day} {
+      allow read, write: if false;
+    }
+    match /news_auto_queue/{id} {
       allow read, write: if false;
     }
 
