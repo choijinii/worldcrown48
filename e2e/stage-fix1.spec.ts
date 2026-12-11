@@ -217,6 +217,88 @@ async function waitSoundOn(page: Page, side: "L" | "M" | "R"): Promise<boolean> 
   return false;
 }
 
+/**
+ * 가짜 유튜브 연결 스크립트 — 유튜브는 CI(데이터센터 IP)에서 재생을 거절하므로, 소리 조종을 끝까지 보려면
+ * 플레이어를 우리가 쥐어야 한다. `iframe_api` 응답만 바꾸고, 플레이어는 **진짜 <audio> 요소**(무음 WAV 되풀이)다.
+ * 앱 코드는 그대로다 — LoopPlayer 가 이 플레이어에 mute · unMute · isMuted 를 부른다.
+ * `window.__blockUnmute = true` 면 브라우저가 소리를 막은 것처럼 unMute 때 재생을 멈춘다.
+ */
+const FAKE_IFRAME_API = `
+(() => {
+  const wav = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  const players = (window.__fakePlayers = []);
+  class Player {
+    constructor(host, opts) {
+      this.opts = opts; this.calls = []; this.alive = true; this.t0 = Date.now(); this.state = -1;
+      this.el = document.createElement("audio");
+      this.el.src = wav; this.el.loop = true; this.el.muted = true;
+      this.el.setAttribute("data-fake-yt", opts.videoId);
+      host.replaceWith(this.el);
+      players.push(this);
+      setTimeout(() => { if (this.alive) opts.events.onReady({ target: this }); }, 50);
+    }
+    emit(state) { this.state = state; if (this.alive) this.opts.events.onStateChange({ target: this, data: state }); }
+    playVideo() { this.calls.push("playVideo"); this.el.play().catch(() => {}); setTimeout(() => this.emit(1), 30); }
+    pauseVideo() { this.calls.push("pauseVideo"); this.emit(2); }
+    mute() { this.calls.push("mute"); this.el.muted = true; }
+    unMute() {
+      this.calls.push("unMute");
+      if (window.__blockUnmute) { this.el.pause(); this.state = 2; return; }
+      this.el.muted = false;
+    }
+    isMuted() { return this.el.muted; }
+    getPlayerState() { return this.state; }
+    seekTo() { this.calls.push("seekTo"); }
+    getCurrentTime() { return this.opts.playerVars.start + ((Date.now() - this.t0) / 1000) % 50; }
+    destroy() { this.calls.push("destroy"); this.alive = false; this.mutedAtDestroy = this.el.muted; this.el.remove(); }
+  }
+  window.YT = { Player, PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 } };
+  if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();
+})();
+`;
+
+async function useFakeYouTube(page: Page): Promise<void> {
+  await page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: FAKE_IFRAME_API }),
+  );
+}
+
+interface FakePlayerInfo {
+  alive: boolean;
+  muted: boolean;
+  state: number;
+  calls: string[];
+  mutedAtDestroy: boolean | null;
+}
+interface FakePlayerRaw {
+  alive: boolean;
+  el: HTMLAudioElement;
+  state: number;
+  calls: string[];
+  mutedAtDestroy?: boolean;
+}
+const fakePlayers = (page: Page): Promise<FakePlayerInfo[]> =>
+  page.evaluate(() =>
+    ((window as unknown as { __fakePlayers?: FakePlayerRaw[] }).__fakePlayers ?? []).map((p) => ({
+      alive: p.alive,
+      muted: p.el.muted,
+      state: p.state,
+      calls: [...p.calls],
+      mutedAtDestroy: p.mutedAtDestroy ?? null,
+    })),
+  );
+/** 살아 있고 소리가 나는 플레이어 수 — 0 이면 화면에 소리가 남지 않았다. */
+const audibleCount = async (page: Page) => (await fakePlayers(page)).filter((p) => p.alive && !p.muted).length;
+const aliveCount = async (page: Page) => (await fakePlayers(page)).filter((p) => p.alive).length;
+/** 팬이 플레이어의 스피커 버튼을 누른 것처럼 — 살아 있는 플레이어의 소리를 끄거나 켠다. */
+const fanSetsMuted = (page: Page, muted: boolean) =>
+  page.evaluate((m) => {
+    const list = (window as unknown as { __fakePlayers: FakePlayerRaw[] }).__fakePlayers;
+    list.filter((p) => p.alive)[0].el.muted = m;
+  }, muted);
+/** 실제처럼 페이지를 한 번 누른다 — 무대 제목 글자(선택이 아니다). */
+const pressPageOnce = (page: Page) => page.locator('[data-stage-layer="guide"] h1').click();
+
 test.describe("STAGE-FIX-1 매치 무대 세 가지 고침", () => {
   test.skip(!process.env.PREVIEW_URL, "PREVIEW_URL not set — STAGE-FIX-1 E2E runs in CI");
 
@@ -426,6 +508,156 @@ test.describe("STAGE-FIX-1 매치 무대 세 가지 고침", () => {
       await expect(page.locator('[data-testid="loop-player"]')).toHaveCount(0);
       await expect(page.locator(YT_IFRAME)).toHaveCount(0);
       await shot(page, testInfo, "stage-fix1-complete-no-player");
+    });
+  });
+
+  // ── ② 소리 — 플레이어를 우리가 쥔 판(가짜 연결 스크립트 · 진짜 audio 요소) ───────────────────
+  // 유튜브가 재생을 거절하는 실행 환경에서도 소리 조종을 끝까지 단언한다. 누름은 실제 클릭이다.
+  test.describe("② 소리 조종 — 한 번 누른 뒤 · 막힘 · 팬이 끔 · 화면이 바뀐 뒤", () => {
+    test.use({ viewport: { width: 1536, height: 730 } });
+
+    test("누르기 전에는 무음으로 돈다 → 한 번 누른 뒤 isMuted() == false · 재생은 계속", async ({ page }) => {
+      await useFakeYouTube(page);
+      await openStage(page);
+      // 누르기 전 — 호버만. (동의 바를 닫는 클릭이 있었으면 이미 누른 것이므로 이 단계는 건너뛴다.)
+      const activeBefore = await page.evaluate(
+        () => (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? false,
+      );
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect.poll(() => aliveCount(page)).toBe(1);
+      if (!activeBefore) {
+        await page.waitForTimeout(1500);
+        const [p] = (await fakePlayers(page)).filter((x) => x.alive);
+        expect(p.muted, "누름이 없으면 무음").toBe(true);
+        expect(p.calls, "누름이 없으면 unMute 를 부르지 않는다").not.toContain("unMute");
+        expect(p.state, "무음으로 재생 중").toBe(1);
+        await expect(page.locator('[data-testid="loop-player"]')).toHaveAttribute("data-sound", "muted");
+      }
+      await page.mouse.move(5, 5);
+      await pressPageOnce(page);
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect(page.locator(SOUND_ON)).toHaveCount(1, { timeout: 10_000 });
+      const live = (await fakePlayers(page)).filter((x) => x.alive);
+      expect(live).toHaveLength(1);
+      expect(live[0].muted, "isMuted() == false").toBe(false);
+      expect(live[0].state, "재생 중").toBe(1);
+      expect(live[0].calls[0], "무음으로 시작한다").toBe("mute");
+      // 유예(1.5초)가 지나도 그대로 소리가 난다.
+      await page.waitForTimeout(2200);
+      expect(await audibleCount(page)).toBe(1);
+    });
+
+    test("브라우저가 소리를 막으면 무음으로 계속 돈다 — 멈춘 채 남지 않는다", async ({ page }) => {
+      await useFakeYouTube(page);
+      await page.addInitScript(() => {
+        (window as unknown as { __blockUnmute: boolean }).__blockUnmute = true;
+      });
+      await openStage(page);
+      await pressPageOnce(page);
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect
+        .poll(async () => (await fakePlayers(page)).filter((x) => x.alive)[0]?.calls.includes("unMute") ?? false)
+        .toBe(true);
+      await page.waitForTimeout(1200);
+      const [p] = (await fakePlayers(page)).filter((x) => x.alive);
+      expect(p.muted, "무음으로 돌아갔다").toBe(true);
+      expect(p.state, "재생 중(멈춘 채 남지 않음)").toBe(1);
+      expect(p.calls.filter((c) => c === "unMute"), "막힌 플레이어는 다시 켜지 않는다").toHaveLength(1);
+      await expect(page.locator('[data-testid="loop-player"]')).toHaveAttribute("data-sound", "muted");
+    });
+
+    test("팬이 소리를 끄면 다음 칸 · 다음 매치에서도 무음 — 팬이 다시 켜면 다시 난다", async ({ page }) => {
+      await useFakeYouTube(page);
+      await openStage(page);
+      const [m0Left] = seededRound1Ids();
+      await pressPageOnce(page);
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect(page.locator(SOUND_ON)).toHaveCount(1, { timeout: 10_000 });
+      await page.waitForTimeout(2000); // 유예가 지난 뒤
+      await fanSetsMuted(page, true);
+      await expect(page.locator(SOUND_ON)).toHaveCount(0);
+      await page.waitForTimeout(600);
+      // 옆 칸 — 새 플레이어도 무음, unMute 를 부르지 않는다.
+      await page.hover('[data-testid="stage-box-R"]');
+      await expect(stage(page)).toHaveAttribute("data-stage-status", "focusR");
+      await page.waitForTimeout(2500);
+      let live = (await fakePlayers(page)).filter((x) => x.alive);
+      expect(live).toHaveLength(1);
+      expect(live[0].muted).toBe(true);
+      expect(live[0].calls).not.toContain("unMute");
+      // 다음 매치 — 여전히 무음.
+      await page.getByTestId("vote-right").click();
+      await expect(page.getByTestId("vote-left")).not.toContainText(nameOf(m0Left), { timeout: 15_000 });
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect.poll(() => aliveCount(page)).toBe(1);
+      await page.waitForTimeout(2500);
+      live = (await fakePlayers(page)).filter((x) => x.alive);
+      expect(live).toHaveLength(1);
+      expect(live[0].muted, "다음 매치에서도 무음").toBe(true);
+      expect(live[0].calls).not.toContain("unMute");
+      // 팬이 다시 켠다 → 옆 칸에서는 소리가 난다.
+      await fanSetsMuted(page, false);
+      await expect(page.locator(SOUND_ON)).toHaveCount(1);
+      await page.waitForTimeout(600);
+      await page.hover('[data-testid="stage-box-R"]');
+      await expect(page.locator(`[data-testid="stage-box-R"] ${SOUND_ON}`)).toHaveCount(1, { timeout: 10_000 });
+    });
+
+    test("화면이 바뀐 뒤 소리가 남지 않는다 — ① 칸 포커스 이동 ② 다음 매치", async ({ page }) => {
+      await useFakeYouTube(page);
+      await openStage(page);
+      const [m0Left] = seededRound1Ids();
+      await pressPageOnce(page);
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect(page.locator(SOUND_ON)).toHaveCount(1, { timeout: 10_000 });
+      // ① 옆 칸으로 — 앞 플레이어는 소리를 끄고 없어진다. 소리 나는 플레이어는 하나.
+      await page.hover('[data-testid="stage-box-R"]');
+      await expect(page.locator(`[data-testid="stage-box-R"] ${SOUND_ON}`)).toHaveCount(1, { timeout: 10_000 });
+      let all = await fakePlayers(page);
+      expect(all[0].alive, "앞 칸 플레이어는 없어졌다").toBe(false);
+      expect(all[0].mutedAtDestroy, "없애기 전에 소리를 껐다").toBe(true);
+      expect(all[0].calls.slice(-2)).toEqual(["mute", "destroy"]);
+      expect(await audibleCount(page)).toBe(1);
+      // ② 선택 → 다음 매치. 어느 칸도 포커스하지 않으면 소리 나는 플레이어 0.
+      await page.getByTestId("vote-right").click();
+      await page.mouse.move(5, 5);
+      await expect(page.getByTestId("vote-left")).not.toContainText(nameOf(m0Left), { timeout: 15_000 });
+      await expect.poll(() => audibleCount(page)).toBe(0);
+      await expect.poll(() => aliveCount(page)).toBe(0);
+      all = await fakePlayers(page);
+      for (const p of all) expect(p.mutedAtDestroy, "없어진 플레이어는 모두 소리를 끄고 없어졌다").toBe(true);
+    });
+
+    test("화면이 바뀐 뒤 소리가 남지 않는다 — ③ 라운드 전환 안내", async ({ page }) => {
+      await useFakeYouTube(page);
+      await seedRound1Votes(23);
+      await openStage(page);
+      await pressPageOnce(page);
+      await page.hover('[data-testid="stage-box-L"]');
+      await expect(page.locator(SOUND_ON)).toHaveCount(1, { timeout: 10_000 });
+      await page.getByTestId("vote-left").click();
+      await expect(page.getByTestId("round-transition")).toBeVisible({ timeout: 20_000 });
+      expect(await audibleCount(page), "라운드 전환 안내에서 소리 나는 플레이어 0").toBe(0);
+      expect(await aliveCount(page)).toBe(0);
+      await expect(page.locator("audio[data-fake-yt]")).toHaveCount(0);
+    });
+
+    test("화면이 바뀐 뒤 소리가 남지 않는다 — ④ 결승 선택 뒤 완주 화면", async ({ page }) => {
+      await useFakeYouTube(page);
+      await seedRound1Votes(24);
+      await seedLaterRounds();
+      await page.goto(`/arena/${TID}?lang=ko`);
+      await dismissCookieBanner(page);
+      await expect(page.getByTestId("final-stage")).toBeVisible({ timeout: 30_000 });
+      await pressPageOnce(page);
+      await page.hover('[data-testid="stage-box-M"]');
+      await expect(page.locator(SOUND_ON)).toHaveCount(1, { timeout: 10_000 });
+      expect(await audibleCount(page), "결승도 소리 나는 플레이어는 하나").toBe(1);
+      await page.getByTestId("vote-mid").click();
+      await expect(page.locator('[data-arena-surface="champion"]')).toBeVisible({ timeout: 30_000 });
+      expect(await audibleCount(page), "완주 화면에서 소리 나는 플레이어 0").toBe(0);
+      expect(await aliveCount(page)).toBe(0);
+      await expect(page.locator("audio[data-fake-yt]")).toHaveCount(0);
     });
   });
 });
