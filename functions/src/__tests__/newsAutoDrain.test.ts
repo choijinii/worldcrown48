@@ -56,6 +56,13 @@ describe("drainAutoQueue", () => {
     expect(h.removed).toEqual(["open_t2"]);
     expect(r.left).toBe(1);
   });
+  it("시간이 다 되면 새 일을 시작하지 않는다(자리만 쓰고 잘리지 않게) — 나머지는 줄에 남는다", async () => {
+    const h = harness([q("result", { tournamentId: "t1" }), q("weekly"), q("open", { tournamentId: "t3" })]);
+    let n = 0;
+    const r = await drainAutoQueue({ ...h.deps, outOfTime: () => n++ >= 1 });
+    expect(h.ran).toEqual(["result_t1"]);
+    expect(r).toEqual({ written: ["result_t1"], gone: [], left: 2 });
+  });
   it("줄이 비면 아무것도 하지 않는다", async () => {
     expect(await drainAutoQueue(harness([]).deps)).toEqual({ written: [], gone: [], left: 0 });
   });

@@ -28,7 +28,7 @@ function fakeAi(prompt: string): string {
 }
 
 function deps(article: Record<string, unknown> | null) {
-  const updates: { slug: string; patch: Record<string, unknown> }[] = [];
+  const updates: { slug: string; patch: Record<string, unknown>; guard?: { prevCount: number } }[] = [];
   const prompts: string[] = [];
   const d: ReapplyDeps = {
     getArticle: async () => article,
@@ -37,8 +37,8 @@ function deps(article: Record<string, unknown> | null) {
       return fakeAi(p);
     }),
     loadPolicyLines: async () => [],
-    update: async (slug, patch) => {
-      updates.push({ slug, patch });
+    update: async (slug, patch, guard) => {
+      updates.push({ slug, patch, guard });
     },
     logError: () => {},
   };
@@ -120,5 +120,27 @@ describe("reapplyTemplateCore", () => {
     );
     await reapplyTemplateCore("20261211-a1b2c3", x.d);
     expect((x.updates[0].patch.body as { ko: { type: string }[] }).ko.map((b) => b.type)).toEqual(["lead", "closer"]);
+  });
+  // ── 독립 검토 지적(2026-12-11) ──
+  it("쓰는 순간의 지킴 — 읽을 때의 횟수를 함께 넘긴다(그 사이 또 눌렀거나 발행했으면 어댑터가 거절)", async () => {
+    const x = deps(draft({ templateApplyCount: 1 }));
+    await reapplyTemplateCore("20261211-a1b2c3", x.d);
+    expect(x.updates[0].guard).toEqual({ prevCount: 1 });
+  });
+  it("번역이 한 언어라도 실패하면 글도 횟수도 바꾸지 않는다(멀쩡한 영어 · 스페인어 판을 한국어로 덮지 않는다)", async () => {
+    const x = deps(draft());
+    x.d.createMessage = vi.fn(async (p: string) => {
+      if (/번역/.test(p) && p.includes("(es)")) throw new Error("overloaded");
+      return fakeAi(p);
+    });
+    await expect(reapplyTemplateCore("20261211-a1b2c3", x.d)).rejects.toThrow();
+    expect(x.updates).toHaveLength(0);
+  });
+  it("외신 — 근거 칸의 웹 검색 수 · 비용은 재료가 아니다", () => {
+    const a = draft({ template: "column", origin: "cron_press", draftSeed: undefined, sources: [{ outlet: "Example", title: "t", url: "https://e.com/1" }], evidence: { asOf: "x", stats: [{ label: "웹 검색", value: "3" }, { label: "비용(USD)", value: "0.1234" }] } });
+    const p = buildReapplyPrompt({ kind: "press", article: a, policyLines: [] });
+    expect(p).not.toContain("0.1234");
+    expect(p).not.toContain("비용(USD)");
+    expect(p).toContain("Example · t · https://e.com/1");
   });
 });

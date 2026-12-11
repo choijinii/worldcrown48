@@ -19,6 +19,9 @@ import { listAutoQueue, removeQueued, slotOnlyGate } from "./newsAutoStore";
 import { draftPlanningById } from "./newsPlanning";
 import { afterChartDeps, loadTournamentDoc, openDeps, weeklyDeps } from "./newsRunnerDeps";
 import { makePressDeps } from "./pressShared";
+import { loadNewsTopics } from "./newsShared";
+
+const DRAIN_BUDGET_MS = 420_000;
 
 export function queueRunners(apiKey: string): QueueRunners {
   const gate = slotOnlyGate;
@@ -33,12 +36,15 @@ export function queueRunners(apiKey: string): QueueRunners {
       const data = await loadTournamentDoc(tid);
       // 숨겼거나 지운 대회는 결과 기사를 만들지 않는다(차트 뒤 크론과 같은 기준).
       if (!data || data.status !== "active") return "gone";
+      // 줄에 선 뒤 기사거리를 껐으면 만들지 않는다(차트 뒤 크론과 같은 기준).
+      if (!(await loadNewsTopics()).result) return "gone";
       return runResultDraft(tid, { ...afterChartDeps(apiKey, gate), loadTournament: async () => data });
     },
     weekly: async () => (await runWeeklyDraft(weeklyDeps(apiKey, gate))).outcome,
     press: async (category) => {
       if (!isValidArticleCategory(category) || !pressDraftsEnabled(process.env)) return "gone";
-      return (await generatePressDraft(category, makePressDeps(apiKey), { gate })).outcome;
+      // claim — 그날 표지를 잡는다: 같은 날 06:40 외신 크론이 같은 분야를 한 건 더 만들지 않게(외신의 "이미 있음"은 표지뿐).
+      return (await generatePressDraft(category, makePressDeps(apiKey), { claim: true, gate })).outcome;
     },
     interim: async (kind, tid) => runInterimDraft(kind, tid, await loadTournamentDoc(tid), afterChartDeps(apiKey, gate)),
     planning: async (id) => (await draftPlanningById(id, apiKey, gate)).outcome,
@@ -62,6 +68,7 @@ export const scheduleNewsAutoQueue = onSchedule(
       logger.error("scheduleNewsAutoQueue: ANTHROPIC_API_KEY unset — skipping");
       return;
     }
+    const startedAt = Date.now();
     try {
       const runners = queueRunners(apiKey);
       const r = await drainAutoQueue({
@@ -70,6 +77,8 @@ export const scheduleNewsAutoQueue = onSchedule(
         run: (item) => runQueued(item, runners),
         logInfo: (m) => logger.info(m),
         logError: (m, e) => logger.error(m, e),
+        // 제한 540초 — 한 건이 길어도 2분 안쪽이라 7분을 넘기면 새 일을 시작하지 않는다.
+        outOfTime: () => Date.now() - startedAt > DRAIN_BUDGET_MS,
       });
       logger.info("scheduleNewsAutoQueue: done", r);
     } catch (err) {

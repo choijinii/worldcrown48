@@ -61,9 +61,11 @@ function seedOf(article: Doc): DraftSeed | null {
   return s && typeof s.data === "string" && s.data.trim() ? s : null;
 }
 
-function materialOf(article: Doc): string {
+function materialOf(article: Doc, press: boolean): string {
   const seed = seedOf(article);
   if (seed) return seed.data;
+  // 외신의 근거 칸은 웹 검색 수 · 비용이다 — 기사 재료가 아니다(재료 = 처음 읽은 출처 + 지금 글).
+  if (press) return "";
   const ev = article.evidence as { asOf?: unknown; stats?: { label?: unknown; value?: unknown }[] } | undefined;
   const stats = Array.isArray(ev?.stats) ? ev.stats.map((s) => `  - ${String(s.label ?? "")}: ${String(s.value ?? "")}`).join("\n") : "";
   return `근거 데이터 (기준시각 ${String(ev?.asOf ?? "")}):\n${stats}`;
@@ -79,7 +81,7 @@ export function buildReapplyPrompt(args: { kind: NewsKind; article: Doc; policyL
   ].join("\n");
   const sources = Array.isArray(a.sources) ? (a.sources as ArticleSource[]) : [];
   const data = [
-    materialOf(a),
+    materialOf(a, press),
     ...(press && sources.length > 0 ? ["", "처음 읽은 출처(이 목록은 그대로 남는다):", ...sources.map((s) => `  - ${s.outlet} · ${s.title} · ${s.url}`)] : []),
     "",
     "지금 초안:",
@@ -94,7 +96,11 @@ export interface ReapplyDeps {
   getArticle: (slug: string) => Promise<Doc | null>;
   createMessage: (prompt: string) => Promise<string>;
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
-  update: (slug: string, patch: Doc) => Promise<void>;
+  /**
+   * 쓰기 — guard.prevCount = 읽을 때의 횟수. 어댑터는 한 트랜잭션에서 아직 초안이고 횟수가 그대로일 때만 쓴다
+   * (그 사이 또 눌렀거나 발행했으면 ReapplyError 로 거절 — 상한 3번이 새지 않고 발행된 글을 덮지 않는다).
+   */
+  update: (slug: string, patch: Doc, guard: { prevCount: number }) => Promise<void>;
   logError: (message: string, err?: unknown) => void;
 }
 
@@ -110,11 +116,14 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
   }
   const parsed = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article: article!, policyLines })));
   const body = kind === "press" ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body;
+  const failed: string[] = [];
   const t = await translateArticleCore(
     { title: parsed.title, subhead: parsed.subhead, body, sourceLang: "ko", names: seedOf(article!)?.names },
-    { createMessage: deps.createMessage, logError: deps.logError },
+    { createMessage: deps.createMessage, logError: deps.logError, onFallback: (l) => failed.push(l) },
   );
+  // 번역이 실패한 언어는 원문(한국어)으로 채워져 온다 — 그대로 저장하면 멀쩡하던 판을 덮는다. 저장하지 않고 횟수도 쓰지 않는다.
+  if (failed.length > 0) throw new Error(`reapply: translation failed (${failed.join(",")})`);
   const text: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks } = { title: t.title, subhead: t.subhead, body: t.body as LocalizedBlocks };
-  await deps.update(slug, { ...text, templateApplyCount: count, ...checkPatchFor({ ...article!, ...text }) });
+  await deps.update(slug, { ...text, templateApplyCount: count, ...checkPatchFor({ ...article!, ...text }) }, { prevCount: count - 1 });
   return { slug, count };
 }

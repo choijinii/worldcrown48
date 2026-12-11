@@ -22,6 +22,8 @@ export interface DrainDeps {
   run: (item: QueuedDoc) => Promise<QueuedOutcome>;
   logInfo: (message: string) => void;
   logError: (message: string, err?: unknown) => void;
+  /** 함수 제한 시간이 가까우면 true — 새 일을 시작하지 않는다(만들다 잘리면 자리만 쓰고 초안이 없다). */
+  outOfTime?: () => boolean;
 }
 
 export async function drainAutoQueue(deps: DrainDeps): Promise<{ written: string[]; gone: string[]; left: number }> {
@@ -29,6 +31,10 @@ export async function drainAutoQueue(deps: DrainDeps): Promise<{ written: string
   const written: string[] = [];
   const gone: string[] = [];
   for (const item of queue) {
+    if (deps.outOfTime?.()) {
+      deps.logInfo(`newsAutoQueue: time budget reached before ${item.id} — rest stays queued`);
+      break;
+    }
     let outcome: QueuedOutcome;
     try {
       outcome = await deps.run(item);

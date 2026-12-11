@@ -105,6 +105,8 @@ export interface TranslateArticleInput {
 export interface TranslateArticleDeps {
   createMessage: (prompt: string) => Promise<string>;
   logError?: (message: string, err: unknown) => void;
+  /** 그 언어 번역이 실패해 원문으로 채웠다는 신호(NEWS-4 PR 4a — [템플릿 다시 적용]은 이때 저장하지 않는다). */
+  onFallback?: (lang: Lang) => void;
 }
 
 export interface TranslateArticleResult {
@@ -316,6 +318,7 @@ export async function translateArticleCore(
   targets.forEach((l, i) => {
     const got = results[i];
     // Whole-language fallback to source on any failure — never a partial slot.
+    if (!got) deps.onFallback?.(l);
     titleI18n[l] = got ? got.title : title;
     subheadI18n[l] = got ? got.subhead : subhead;
     bodyI18n[l] = got ? got.body : input.body;

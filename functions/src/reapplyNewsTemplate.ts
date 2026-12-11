@@ -31,8 +31,16 @@ export const reapplyNewsTemplate = onCall(
         },
         createMessage: makeNewsCreateMessage(apiKey),
         loadPolicyLines: loadNewsPolicyLines,
-        update: async (s, patch) => {
-          await adminDb.doc(`news/${s}`).update(patch);
+        update: async (s, patch, guard) => {
+          const ref = adminDb.doc(`news/${s}`);
+          await adminDb.runTransaction(async (tx) => {
+            const cur = await tx.get(ref);
+            if (!cur.exists) throw new ReapplyError("not-found");
+            if (cur.get("status") !== "draft") throw new ReapplyError("not-draft");
+            // 그 사이 다른 [템플릿 다시 적용]이 먼저 끝났다 — 이번 것은 버린다(횟수는 먼저 끝난 것만 센다).
+            if (Number(cur.get("templateApplyCount") ?? 0) !== guard.prevCount) throw new ReapplyError("reapply-limit");
+            tx.update(ref, patch);
+          });
         },
         logError: (m, e) => logger.error(m, e),
       });
