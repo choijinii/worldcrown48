@@ -42,8 +42,9 @@ export function resolveLoopRange({
  * ADR-EV-3 카드 노출 조합의 파라미터 절반. 나머지 절반(1:1 크롭·클릭 차단·출처
  * 칩)은 LoopPlayer의 CSS/마크업이 맡는다.
  *
- * mute=1은 협상 대상이 아니다: 자동재생을 브라우저가 허용하는 유일한 조건이자
- * ADR-EV-1의 "무음 고정"이다.
+ * mute=1은 시작 값이다: 무음 자동재생은 브라우저가 반드시 허용한다. 어느 자리든 무음으로 시작한다.
+ * STAGE-FIX-1(대표 2026-12-11 · ADR-EV-1 "무음 고정" 바뀜): 매치 무대만, 재생이 시작된 뒤 팬이 페이지를
+ * 누른 적이 있으면 소리를 켠다(lib/embed/client/soundController.ts). The Lab 검수기는 무음 그대로.
  */
 export function buildPlayerVars({ startSec, endSec }: LoopRange): Record<string, number> {
   return {
