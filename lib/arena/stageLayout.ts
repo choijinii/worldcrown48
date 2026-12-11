@@ -10,6 +10,9 @@
  * 기기별 숫자는 시안 기준값이고, 화면이 다르면 같은 비율로 늘고 준다. 두 하한은 정책이다:
  * 재생 상자는 어디서든 200×200 이상(III.C.1), 포스터는 120×70 이상(III.C.1).
  *
+ * STAGE-FIX-1(2026-12-11): 데스크톱 칸은 "메뉴 · 제목 · 설명 · 무대 · 이름 버튼"이 첫 화면에 들어가는 만큼까지
+ * 커진다. 배너는 높이 계산에 넣지 않는다(첫 화면 밖으로 내려가도 된다).
+ *
  * `top` 은 화면 맨 위에서 무대 자리 윗변까지의 실제 거리다(메뉴·안내 문구 층을 화면이 재서 넘긴다).
  */
 
@@ -31,8 +34,12 @@ const MIN_POSTER_W = 125;
 
 const NAME_GAP = 16;
 const NAME_H = 72;
-/** 프레임 아래 — 배너 간격 22 + 배너 90 + 첫 화면 경계까지 15 (시안: 배너 아래 끝 885). */
-const BELOW_FRAME = 127;
+/**
+ * 이름 버튼 아래 — 첫 화면 경계까지 남기는 여백 (STAGE-FIX-1 · 대표 2026-12-11).
+ * 예전에는 배너 간격 22 + 배너 90 + 경계 15 = 127 을 높이 계산에서 뺐다. 그래서 노트북에서 칸이 작았다.
+ * 이제 배너 몫은 빼지 않는다 — 배너는 무대 아래 그 자리에 있고, 화면이 낮으면 스크롤해야 보인다.
+ */
+const FOLD_GAP = 15;
 /** 결승 프레임 안 맨 아래 한 줄(간격 14 + 글자 20). */
 const FINAL_FOOT = 34;
 
@@ -111,7 +118,7 @@ export function computeStageLayout(input: {
 }): StageLayout {
   const mode = stageMode(input.width, input.height);
   if (mode === "desktop") {
-    const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + BELOW_FRAME;
+    const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + FOLD_GAP;
     const row = desktopRow(input, chrome, MATCH_FOCUS_SCALE, 2);
     const big = box(Math.round((row / 2) * MATCH_FOCUS_SCALE));
     const rowH = big.h;
@@ -178,7 +185,7 @@ export function computeFinalLayout(input: {
 }): StageLayout {
   const mode = stageMode(input.width, input.height);
   if (mode === "desktop") {
-    const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + FINAL_FOOT + BELOW_FRAME;
+    const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + FINAL_FOOT + FOLD_GAP;
     const row = desktopRow(input, chrome, FINAL_FOCUS_SCALE, 3);
     const unit = Math.floor(row / 3);
     const big = box(Math.max(MIN_PLAYING_W, Math.round((row / 3) * FINAL_FOCUS_SCALE)));
@@ -192,8 +199,8 @@ export function computeFinalLayout(input: {
       small,
       rowH: big.h,
       frameW: row + 2 * FRAME_PAD,
-      // 배너 아래 끝을 매치와 같은 자리에 둔다(시안) — 프레임이 낮은 만큼 위가 빈다.
-      slotH: Math.max(frameSlotH(big.h, FINAL_FOOT), Math.min(input.height, 900) - input.top - BELOW_FRAME),
+      // 배너를 매치와 같은 자리에 둔다(시안) — 같은 화면의 매치 무대 자리 높이에 맞추고, 프레임이 낮은 만큼 위가 빈다.
+      slotH: Math.max(frameSlotH(big.h, FINAL_FOOT), computeStageLayout(input).slotH),
     };
   }
   if (mode === "portrait") {
