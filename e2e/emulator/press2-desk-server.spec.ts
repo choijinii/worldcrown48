@@ -105,9 +105,9 @@ async function callFn(name: string, data: unknown): Promise<{ ok: boolean; resul
   return { ok: r.ok && !j.error, ...j };
 }
 
-async function pressDocs(): Promise<{ slug: string; status: string; category?: string; rewriteCount?: number; rewriteOf?: string }[]> {
+async function pressDocs(): Promise<{ slug: string; status: string; category?: string; rewriteCount?: number; rewriteOf?: string; rewriteReply?: string }[]> {
   const snap = await db().collection("news").where("origin", "==", "cron_press").get();
-  return snap.docs.map((d) => ({ slug: d.id, ...(d.data() as { status: string; category?: string; rewriteCount?: number; rewriteOf?: string }) }));
+  return snap.docs.map((d) => ({ slug: d.id, ...(d.data() as { status: string; category?: string; rewriteCount?: number; rewriteOf?: string; rewriteReply?: string }) }));
 }
 
 test("① ② ③ 외신 종합 손 생성 — 편집 방침 · 단락 길이 · 같은 날 또 · 공개 아닌 분야 거절", async () => {

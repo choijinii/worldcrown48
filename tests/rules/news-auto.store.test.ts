@@ -38,8 +38,11 @@ afterAll(async () => {
   await deleteApp(adminApp);
   await testEnv?.cleanup();
 });
+// 이 시험이 쓰는 자리만 비운다 — 에뮬레이터의 "자료 통째 비우기"는 함께 도는 다른 시험 파일의 열린 트랜잭션을 끊는다
+// (card-serial 저장부 시험이 "Transaction is invalid or closed" 로 깨졌다 · 2026-12-11).
 beforeEach(async () => {
-  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`, { method: "DELETE" });
+  for (const c of ["news_auto_usage", "news_auto_queue", "news"]) await db.recursiveDelete(db.collection(c));
+  await db.doc("config/newsAuto").delete();
 });
 
 const store = (day: string) => makeAutoStore(db, { day: () => day, now: () => Date.parse(`${day}T03:00:00Z`) });
