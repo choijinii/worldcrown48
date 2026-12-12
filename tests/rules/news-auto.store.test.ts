@@ -57,7 +57,9 @@ describe("하루 자동 초안 10건 · 넘치면 대기 줄", () => {
     const queue = await s.listQueue();
     expect(queue).toHaveLength(1);
     expect(queue[0].kind).toBe("open");
-  });
+    // 시간 한도 60초 — 11건이 같은 문서를 두고 다투면 에뮬레이터는 잠금을 기다렸다가 다시 돌린다. 로컬 3.6 ~ 7.2초,
+    // 자동 검사 기계에서는 기본 15초를 넘겨 시간 초과로 두 번 떨어졌다(2026-12-12 · 단언 실패는 아님 — 한도 10건은 지켜짐).
+  }, 60_000);
 
   it("같은 일은 대기 줄에 한 번만 · 처음 줄 선 시각을 지킨다", async () => {
     await db.doc("config/newsAuto").set({ max: 1 });
