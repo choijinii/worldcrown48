@@ -19,6 +19,8 @@ import { discardDraft, type ArticleRecord } from "@/lib/news/newsClient";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { QUEUE_FILTERS, errorToastText, filterQueue, formatQueueStamp, queueSectionLabelKey, type QueueFilter } from "@/lib/news/deskState";
 import { archiveCount, queueCounts, splitQueue } from "@/lib/news/deskDoc";
+import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
+import { sameCategory } from "@/lib/news/articleCrumb";
 import styles from "./newsdesk.module.css";
 
 export function DraftQueue({
@@ -33,6 +35,12 @@ export function DraftQueue({
   const { t } = useT();
   const [filter, setFilter] = useState<QueueFilter>("all");
   const [archive, setArchive] = useState(false);
+  const categories = useCrumbCategories();
+  /** 분야 글자 = 홈 분야 탭 · 기사 머리 줄과 같은 글자(영어 이름 대문자 — 예 K-POP). */
+  const areaOf = (id: string) => {
+    const c = categories?.find((x) => sameCategory(id, x.id));
+    return c ? (c.name.en || c.id).toUpperCase() : id.toUpperCase();
+  };
   const shown = filterQueue(splitQueue(articles, archive), filter);
 
   async function discard(a: ArticleRecord): Promise<void> {
@@ -88,8 +96,9 @@ export function DraftQueue({
                     {a.status === "published" ? <span className={`${styles.badge} ${styles.badgePublished}`}>{a.status}</span> : null}
                     {a.status === "archived" ? <span className={`${styles.badge} ${styles.badgeArchived}`}>{a.status}</span> : null}
                     <span data-testid="queue-section">{sectionLabel ? t(sectionLabel) : a.template}</span>
-                    {a.category ? <span>· {a.category}</span> : null}
-                    <span data-testid="queue-stamp">· {formatQueueStamp(a.createdAtMs)}</span>
+                    {a.category ? <span data-testid="queue-area">· {areaOf(a.category)}</span> : null}
+                    <span>·</span>
+                    <span data-testid="queue-stamp">{formatQueueStamp(a.createdAtMs)}</span>
                   </div>
                   <div className={styles.queueCounts}>
                     <span className={red > 0 ? styles.red : undefined} data-testid="queue-red" data-n={red}>

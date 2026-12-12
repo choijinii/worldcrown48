@@ -47,12 +47,13 @@ import {
   formatQueueStamp,
   openWarnings,
   publishGate,
-  queueSectionLabelKey,
   rewriteState,
   sameValue,
   type DeskText,
 } from "@/lib/news/deskState";
 import { blockLabels, figureSlots, proofAt, proofElsewhere, publishLabel, reapplyState, templateNameKey, type BlockLabel } from "@/lib/news/deskDoc";
+import { articleCrumb } from "@/lib/news/articleCrumb";
+import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import { Infographic } from "@/components/news/Infographic";
 import { AiReport } from "@/components/news/AiReport";
 import newsTokens from "@/components/news/news.module.css";
@@ -191,7 +192,7 @@ export function ArticleEditor({
   const ra = reapplyState(article, dirty);
   const pub = publishLabel(article);
   const tplKey = templateNameKey(article);
-  const sectionKey = queueSectionLabelKey(article);
+  const categories = useCrumbCategories();
 
   const blocks = body[lang] ?? [];
   const labels = blockLabels(blocks);
@@ -359,8 +360,7 @@ export function ArticleEditor({
           {slot === "second" ? (
             <div className={styles.tag} data-testid="block-tag" data-tag="second">
               {t("newsdesk.figure.second")}
-              <br />
-              {t("newsdesk.figure.infographic")}
+              <br /> {t("newsdesk.figure.infographic")}
             </div>
           ) : null}
           {isInfographicBlock(block) ? (
@@ -407,7 +407,8 @@ export function ArticleEditor({
     );
   }
 
-  const kicker = [article.category, sectionKey ? t(sectionKey) : "", formatQueueStamp(article.publishedAtMs ?? article.createdAtMs)].filter(Boolean).join(" · ");
+  // 지면 머리 줄 = 기사 페이지와 같은 계산(외신 "K-POP · WORLD PRESS" · 그 밖은 분류 글자) + 시각.
+  const kicker = [articleCrumb(article, categories, lang), formatQueueStamp(article.publishedAtMs ?? article.createdAtMs)].filter(Boolean).join(" · ");
 
   return (
     <>
@@ -507,7 +508,7 @@ export function ArticleEditor({
           ) : null}
           {proofRows(otherProof, true)}
 
-          {kicker ? <div className={styles.kicker}>{kicker}</div> : null}
+          {kicker ? <div className={styles.kicker} data-testid="article-kicker">{kicker}</div> : null}
           {langEmpty ? (
             <div className={styles.field}>
               <button type="button" className={`${styles.btn} ${styles.small}`} onClick={copyFromSource}>

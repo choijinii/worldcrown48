@@ -106,9 +106,10 @@
   border-radius: var(--radius-border);
   display: flex;
   flex-direction: column;
+  /* 전역 메뉴바(--nav-h) 아래에 붙는다 — 대기함만 제자리에서 스크롤 */
   position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: calc(var(--nav-h) + 16px);
+  max-height: calc(100vh - var(--nav-h) - 32px);
 }
 .queueHead {
   padding: 16px 16px 8px;

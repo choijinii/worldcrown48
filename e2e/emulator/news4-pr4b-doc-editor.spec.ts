@@ -207,6 +207,8 @@ for (const vp of [
     const mainRow = page.locator(`[data-testid="draft-queue-row"][data-slug="${MAIN}"]`);
     await expect(mainRow.getByTestId("queue-red")).toHaveText("빨강 0");
     await expect(mainRow.getByTestId("queue-yellow")).toHaveText("노랑 1");
+    // 분야 글자 = 홈 분야 탭 · 기사 머리 줄과 같은 글자(id "kpop" 이 아니라 "K-POP")
+    await expect(mainRow.getByTestId("queue-area")).toHaveText("· K-POP");
     await expect(mainRow.getByTestId("queue-section")).toHaveText("외신");
 
     // 대기함 칸 안에서만 스크롤 — 목록을 내려도 페이지는 그대로
@@ -236,6 +238,7 @@ for (const vp of [
     await mainRow.getByTestId("draft-queue-item").click();
     await expect(page.getByText(`편집기 · ${MAIN}`)).toBeVisible();
     await expect(page.getByTestId("template-name")).toHaveText("템플릿: 외신 종합");
+    await expect(page.getByTestId("article-kicker")).toHaveText(/^K-POP · WORLD PRESS · \d\d\.\d\d \d\d:\d\d$/);
     await expect(page.getByTestId("reapply-template")).toHaveText("템플릿 다시 적용 1/3");
     await expect(page.getByTestId("edit-hint")).toHaveText("글은 그 자리에서 고칩니다 · Enter = 새 문단");
     const paper = page.getByTestId("editor-paper");
@@ -323,7 +326,7 @@ for (const vp of [
 
   test(`② [템플릿 다시 적용] — 도는 동안 잠금 · 3/3 이 되면 꺼짐 (${vp.name})`, async ({ page }) => {
     test.setTimeout(240_000);
-    const slug = `20261212-re${vp.name}`;
+    const slug = `20261212-re${vp.name.padStart(4, "0")}`;
     await seed(slug, { templateApplyCount: 2, draftSeed: { kind: "open", data: "대회 이름: 시험 무대" }, evidence: { asOf: "2026-12-12 09:00 KST", stats: [{ label: "엔트리", value: "48" }] } });
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);

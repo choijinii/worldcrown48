@@ -145,7 +145,7 @@ export function PressPhotoBox({
         {t("newsdesk.figure.first")}
         {photo && photo.kind !== "upload" ? (
           <>
-            <br />
+            <br />{" "}
             <span data-testid="press-photo-by-ai">{t("newsdesk.photo.byAi")}</span>
           </>
         ) : null}

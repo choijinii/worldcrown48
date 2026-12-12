@@ -4,7 +4,7 @@
  *   ① "외신 종합" + 분야 → 새 초안이 열림 · 출처 목록 · 이번 달 금액 · 고쳐 저장 → "검사 중 …" 보임 → 사라짐 → [발행] 켜짐
  *      (KO · EN · ES 캡처 — 12-02 승인 문구) → 발행 → 기사 꼬리 새 AI-Report 글자(12-01)
  *   ② 발행된 기사: ＋ 단락(세 언어 같은 자리) → 채워 저장 → /news/{slug} 에 바로 보임 → − → 사라짐 · 경고가 생겨도 발행 그대로
- *   ③ 경고 초안: [발행] 꺼짐 · 편집기 · 카드에 "확인 필요: 전쟁" → [경고 풀기] → [발행] 켜짐
+ *   ③ 경고 초안: [발행] 꺼짐 · 편집기에 "확인 필요: 전쟁" · 카드에 "빨강 1"(NEWS-4 PR 4b) → [경고 풀기] → [발행] 켜짐
  *   ④ [다시 쓰기] → 새 초안이 열림 · "다시 쓰기 1/2" · 옛 초안 archived
  *   ⑤ [버리기] · 카드 ✕ → archived · 거름 "외신"은 외신만 · 카드 날짜 "MM.DD HH:mm"
  *   ⑥ 편집 방침: 규칙 더하기 → 저장 → "규칙 1/30" · 외신 종류 저장
@@ -244,7 +244,8 @@ test("③ 경고 초안 — [발행] 꺼짐 · 확인 필요 줄 · [경고 풀�
   const slug = await pressDraft();
   await openDesk(page, "ko");
   const row = page.locator(`[data-testid="draft-queue-row"][data-slug="${slug}"]`);
-  await expect(row).toContainText("확인 필요: 전쟁");
+  // NEWS-4 PR 4b(캔버스 ④) — 카드는 경고 줄 대신 "빨강 n · 노랑 n". 걸린 말은 편집기 경고 칸에서 본다.
+  await expect(row.getByTestId("queue-red")).toHaveText("빨강 1");
   await selectBySlug(page, slug);
   await expect(page.getByTestId("editor-warnings")).toContainText("확인 필요: 전쟁");
   await expect(page.getByTestId("publish-article")).toBeDisabled();
