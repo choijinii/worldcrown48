@@ -1,4 +1,5 @@
 /**
+ * (NEWS-4 PR 4b — 머리 글자가 "승인제 뉴스 · 자동 발행 없음"으로 바뀌어 기다리는 글자도 바꿈)
  * AUTH-TAB-FIX — 같은 브라우저에서 새 탭을 열어도, 먼저 열려 있던 탭의 로그인이 풀리지 않는다.
  *
  * 결함(2026-12-11 · IMAGE-1 묶음 photo-all-articles B 실패의 원인): 로그인 도구가 새 탭을 열 때마다 로그인 정보를
@@ -21,7 +22,7 @@ test("새 탭을 열어도 뉴스데스크 탭의 로그인은 한 번도 풀리
   await page.goto("/admin/newsdesk?lang=ko");
   await signInAsAdmin(page);
   await dismissConsent(page);
-  await page.getByText("승인제 뉴스 팩토리").waitFor();
+  await page.getByText("승인제 뉴스 · 자동 발행 없음").waitFor();
 
   // 뉴스데스크 머리글이 화면에서 사라진 횟수를 센다(문지기가 화면을 걷으면 사라진다).
   await page.evaluate(() => {
@@ -29,7 +30,7 @@ test("새 탭을 열어도 뉴스데스크 탭의 로그인은 한 번도 풀리
     w.__deskLost = 0;
     w.__deskOn = true;
     new MutationObserver(() => {
-      const on = document.body.innerText.includes("승인제 뉴스 팩토리");
+      const on = document.body.innerText.includes("승인제 뉴스 · 자동 발행 없음");
       if (w.__deskOn && !on) w.__deskLost += 1;
       w.__deskOn = on;
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -48,5 +49,5 @@ test("새 탭을 열어도 뉴스데스크 탭의 로그인은 한 번도 풀리
 
   const lost = await page.evaluate(() => (window as unknown as { __deskLost: number }).__deskLost);
   expect(lost, "새 탭을 여는 동안 뉴스데스크가 사라진 횟수").toBe(0);
-  await expect(page.getByText("승인제 뉴스 팩토리")).toBeVisible();
+  await expect(page.getByText("승인제 뉴스 · 자동 발행 없음")).toBeVisible();
 });
