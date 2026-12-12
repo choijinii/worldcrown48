@@ -1,7 +1,8 @@
 /**
  * NewsDesk — /admin/newsdesk 뉴스데스크 문서 편집기의 틀 (NEWS-4 PR 4b · 원장 D-137 · 캔버스 ④).
  *
- *   머리: News Desk · 이번 달 금액 · 오늘 자동 초안 n / 한도 · [TIOZ 편집 방침] · [/news 보기 ↗]
+ *   머리: News Desk · 이번 달 금액 · 오늘 자동 초안 n / 한도 · [TIOZ 편집 방침] · [외신 종합] · [/news 보기 ↗]
+ *         [외신 종합] = 카테고리 + 주제와 방향 한 줄 + [초안 만들기](원장 D-153 · PressNowPanel)
  *   왼쪽: 초안 대기함(DraftQueue)      오른쪽: 문서 편집기(ArticleEditor)
  *
  * 옛 "초안 생성" 칸은 없다 — 초안은 서버가 템플릿을 입혀 만들고(하루 한도 · 넘치면 대기 줄), 사람은 대기함에서 골라
@@ -19,7 +20,9 @@ import {
   type PressUsage,
 } from "@/lib/news/newsClient";
 import { useT } from "@/lib/i18n/useT";
+import { loadCategories } from "@/lib/taxonomy/loadCategories";
 import { DraftQueue } from "./DraftQueue";
+import { PressNowPanel, type PressNowCategory } from "./PressNowPanel";
 import { ArticleEditor } from "./ArticleEditor";
 import styles from "./newsdesk.module.css";
 
@@ -29,7 +32,23 @@ export function NewsDesk(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<PressUsage | null>(null);
   const [auto, setAuto] = useState<AutoDraftStatus | null>(null);
+  const [pressOpen, setPressOpen] = useState(false);
+  const [categories, setCategories] = useState<PressNowCategory[]>([]);
   const { t } = useT();
+
+  // [외신 종합] 카테고리 칸 — 카테고리 데이터 중 공개(live)된 것만 · 순서대로(서버도 live 만 받는다).
+  useEffect(() => {
+    let alive = true;
+    void loadCategories()
+      .then((cats) => {
+        if (!alive) return;
+        setCategories(cats.filter((c) => c.status === "live").sort((a, b) => a.order - b.order));
+      })
+      .catch((e) => console.error("[NewsDesk] loadCategories", e));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // 이번 달 외신 금액 · 오늘 자동 초안 수 — 기사 목록이 바뀔 때(새 초안 · 다시 쓰기) 다시 읽는다.
   const articleCount = articles.length;
@@ -88,10 +107,29 @@ export function NewsDesk(): JSX.Element {
             <a className={styles.headLink} href="/admin/newsdesk/policy" data-testid="desk-policy-link">
               {t("newsdesk.policy.title")}
             </a>
+            <button
+              type="button"
+              className={styles.headLink}
+              aria-expanded={pressOpen}
+              onClick={() => setPressOpen((v) => !v)}
+              data-testid="press-open"
+            >
+              {t("newsdesk.template.press")}
+            </button>
             <a className={styles.headLink} href="/news" target="_blank" rel="noreferrer">
               /news 보기 ↗
             </a>
           </div>
+          {pressOpen ? (
+            <PressNowPanel
+              categories={categories}
+              limited={limited}
+              onCreated={(slug) => {
+                setPressOpen(false);
+                setSelectedSlug(slug);
+              }}
+            />
+          ) : null}
           {limited ? (
             <div className={styles.limitNote} role="status" data-testid="press-limit">
               {t("newsdesk.limitReached")}

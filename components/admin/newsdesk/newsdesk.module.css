@@ -72,6 +72,52 @@
   padding: 8px 12px;
   color: var(--color-text-light);
 }
+/* [외신 종합] 칸 — 원장 D-153. 머리 줄 아래 한 줄(좁으면 접힌다). */
+.pressNow {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  background: var(--color-surface-light);
+}
+.pressField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pressTopicField {
+  flex: 1 1 280px;
+}
+.pressLabel {
+  font-size: 12px;
+  color: var(--color-text-sub-light);
+}
+.pressSelect,
+.pressInput {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  background: var(--color-bg-light);
+  color: var(--color-text-light);
+}
+.pressInput {
+  width: 100%;
+}
+button.headLink {
+  font: inherit;
+  font-size: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+button.headLink[aria-expanded="true"] {
+  border-color: var(--color-text-light);
+}
 .limitNote {
   flex-basis: 100%;
   font-size: 13px;

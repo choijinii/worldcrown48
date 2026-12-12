@@ -2179,6 +2179,9 @@ export const MESSAGES = {
   "newsdesk.filter.weekly": { ko: "주간", en: "Weekly", es: "Semanal" },
   // 본 지시서 §5(11-27)
   "newsdesk.template.press": { ko: "외신 종합", en: "World press roundup", es: "Resumen de prensa internacional" },
+  // 원장 D-153 — 외신 손 생성 칸(PRESS-1 추가지시 2 승인 문구 · 2026-11-30)
+  "newsdesk.press.topic": { ko: "주제와 방향", en: "Topic and direction", es: "Tema y enfoque" },
+  "newsdesk.press.create": { ko: "초안 만들기", en: "Create draft", es: "Crear borrador" },
   "newsdesk.para.add": { ko: "아래에 단락 더하기", en: "Add paragraph below", es: "Añadir párrafo debajo" },
   "newsdesk.para.remove": { ko: "이 단락 빼기", en: "Remove this paragraph", es: "Quitar este párrafo" },
   // 원 지시서 §5(11-26)

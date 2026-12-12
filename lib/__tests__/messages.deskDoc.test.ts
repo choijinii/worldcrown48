@@ -44,6 +44,9 @@ const ROWS: [string, string, string, string][] = [
     "Numbers in the visual are checked before publishing · Text is translated into 3 languages",
     "Los números de la imagen se revisan antes de publicar · El texto se traduce a 3 idiomas",
   ],
+  // 원장 D-153 — 외신 손 생성 칸(승인 2026-11-30 PRESS-1 추가지시 2 문구 그대로)
+  ["newsdesk.press.topic", "주제와 방향", "Topic and direction", "Tema y enfoque"],
+  ["newsdesk.press.create", "초안 만들기", "Create draft", "Crear borrador"],
   [
     "newsdesk.auto.queued",
     "오늘 자동 초안이 다 찼습니다. 대기 줄에 넣었고, 내일 새벽부터 차례대로 만들어집니다.",

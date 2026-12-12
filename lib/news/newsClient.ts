@@ -132,6 +132,16 @@ export interface PressResult {
 }
 
 /** [다시 쓰기] — 새 초안이 생기면 서버가 옛 초안을 archived 로 돌린다. */
+/**
+ * [외신 종합] 손 생성 — 분야 하나(categories 문서 id) + 주제와 방향 한 줄(원장 D-153 · 비우면 분야 전체).
+ * 주제가 비면 분야만 보낸다(서버는 지금처럼 분야 전체를 찾는다).
+ */
+export async function generatePressNow(categoryId: string, topic = ""): Promise<PressResult> {
+  const c = httpsCallable<{ categoryId: string; topic?: string }, PressResult>(getFunctionsInstance(), "generatePressNow");
+  const t = topic.trim();
+  return (await c(t ? { categoryId, topic: t } : { categoryId })).data;
+}
+
 export async function rewritePressDraft(slug: string, note: string): Promise<PressResult> {
   const c = httpsCallable<{ slug: string; note: string }, PressResult>(getFunctionsInstance(), "rewritePressDraft");
   return (await c({ slug, note })).data;

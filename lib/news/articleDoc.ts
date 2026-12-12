@@ -77,6 +77,9 @@ export function pressKeywordsFor(category: ArticleCategory): readonly string[] {
 /** 초안 1건의 다시 쓰기 상한(킥 v0.2 결정 3 · 4). */
 export const PRESS_REWRITE_MAX = 2;
 
+/** 원장 D-153 — 외신 손 생성 "주제와 방향" 한 줄 상한(글자). 화면 입력 칸과 서버 검사가 같은 값을 쓴다. */
+export const PRESS_TOPIC_MAX = 200;
+
 /** TIO 가 읽은 출처 한 줄. 주소는 그 호출의 검색 결과에 실제로 있던 것만(서버가 거른다). */
 export interface ArticleSource {
   outlet: string;

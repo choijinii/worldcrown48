@@ -8,6 +8,8 @@
  *   ④ [다시 쓰기] → 새 초안이 열림 · "다시 쓰기 1/2" · 옛 초안 archived
  *   ⑤ [버리기] · 카드 ✕ → archived · 거름 "외신"은 외신만 · 카드 날짜 "MM.DD HH:mm"
  *   ⑥ 편집 방침: 규칙 더하기 → 저장 → "규칙 1/30" · 외신 종류 저장
+ *   ⑨ [외신 종합](원장 D-153): 카테고리 + 주제와 방향 → [초안 만들기] → 대기함에 1건 · 그 초안이 열림 · 지시문 · 근거 칸에 주제
+ *      · 편집기 아래 "다시 쓰기 0/2"(1440 · 390 캡처)
  */
 import { createServer, type Server } from "node:http";
 import { mkdirSync } from "node:fs";
@@ -20,6 +22,8 @@ const SHOTS = "test-results-emulator/press2-desk-screen";
 mkdirSync(SHOTS, { recursive: true });
 
 let ai: Server;
+/** 가짜 AI 가 받은 지시문(⑨ — 주제가 서버까지 갔는가). */
+const prompts: string[] = [];
 /** "clean" = 경고 없는 기사 · "warn" = 앞 훅에 「전쟁」(생성 뒤 검사 금지 낱말 → 잠김). */
 let mode: "clean" | "warn" = "clean";
 
@@ -60,6 +64,7 @@ test.beforeAll(async () => {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
+      prompts.push((JSON.parse(body || "{}") as { messages?: { content: string }[] }).messages?.[0]?.content ?? "");
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
         JSON.stringify({
@@ -94,6 +99,7 @@ test.beforeEach(async () => {
   await resetEmulators();
   await seedCategories();
   mode = "clean";
+  prompts.length = 0;
 });
 
 async function idToken(): Promise<string> {
@@ -360,3 +366,53 @@ test("⑧ 편집 방침을 못 불러오면 [규칙 더하기] · [저장]이 �
   const lines = (await db().doc("config/newsPolicy").get()).get("lines") as { text: string }[];
   expect(lines.map((l) => l.text)).toEqual(["[E2E] 있던 줄"]);
 });
+
+// ── 원장 D-153(대표 2026-12-12 18:45) — 외신 손 생성 = 분야 + 주제 한 줄 ─────────────────
+for (const vp of [
+  { name: "1440", width: 1440, height: 900 },
+  { name: "390", width: 390, height: 844 },
+]) {
+  test(`⑨ [외신 종합] → 카테고리 + 주제와 방향 → [초안 만들기] → 대기함에 1건 (${vp.name})`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const TOPIC = "블랙핑크 월드투어 서울 공연";
+    const errors = collectConsoleErrors(page);
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await openDesk(page, "ko");
+    const before = await page.getByTestId("draft-queue-row").count();
+
+    // 머리의 [외신 종합] — 누르면 칸이 열린다(기존 승인 문구만)
+    const open = page.getByTestId("press-open");
+    await expect(open).toHaveText("외신 종합");
+    await expect(page.getByTestId("press-now")).toHaveCount(0);
+    await open.click();
+    await expect(open).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("press-category-label")).toHaveText("카테고리");
+    await expect(page.getByTestId("press-category").locator("option")).toHaveText(["K-POP"]);
+    await expect(page.getByTestId("press-topic-label")).toHaveText("주제와 방향");
+    await expect(page.getByTestId("press-create")).toHaveText("초안 만들기");
+    await expect(page.getByTestId("press-create")).toBeEnabled();
+    await page.getByTestId("press-category").selectOption("KPOP");
+    await page.getByTestId("press-topic").fill(TOPIC);
+    await page.screenshot({ path: `${SHOTS}/9-press-now-${vp.name}.png`, fullPage: true });
+
+    await page.getByTestId("press-create").click();
+    // 새 초안이 대기함에 1건 · 그 초안이 열리고 칸은 닫힌다
+    await expect(page.getByTestId("draft-queue-row")).toHaveCount(before + 1, { timeout: 60_000 });
+    await expect(page.getByTestId("press-now")).toHaveCount(0);
+    await expect(page.getByTestId("editor-slug")).toBeVisible();
+    const slug = (await page.getByTestId("editor-slug").textContent())?.match(/\d{8}-[0-9a-z]{6}/)?.[0] ?? "";
+    expect(slug).not.toBe("");
+    await expect(page.locator(`[data-testid="draft-queue-row"][data-slug="${slug}"]`)).toBeVisible();
+
+    // 주제가 서버까지 갔다 — 지시문 · 초안 근거 칸(편집기 아래 근거 스냅샷)
+    expect(prompts.some((p) => p.includes(`주제와 방향(발행인이 짚은 것): ${TOPIC}`))).toBe(true);
+    const doc = (await news(slug).get()).data() as { origin: string; evidence: { stats: { label: string; value: string }[] } };
+    expect(doc.origin).toBe("cron_press");
+    expect(doc.evidence.stats).toContainEqual({ label: "주제와 방향", value: TOPIC });
+    await expect(page.getByTestId("evidence-panel")).toContainText(TOPIC);
+    // 편집기 아래 다시 쓰기 칸 — "다시 쓰기 0/2"
+    await expect(page.getByTestId("rewrite-count")).toHaveText("다시 쓰기 0/2");
+    await page.screenshot({ path: `${SHOTS}/9-press-created-${vp.name}.png`, fullPage: true });
+    expect(errors).toEqual([]);
+  });
+}

@@ -4,7 +4,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  PRESS_TOPIC_MAX,
   PressDeskError,
+  normalizePressTopic,
   planRewrite,
   pressUsageView,
   resolveManualCategory,
@@ -199,5 +201,30 @@ describe("pressUsageView — 한 달 한도 알림 숫자(3-9)", () => {
     expect(pressUsageView("2026-12", 0.1245, 15)).toEqual({ month: "2026-12", usd: 0.12, limitUsd: 15, limited: false });
     expect(pressUsageView("2026-12", 15, 15).limited).toBe(true);
     expect(pressUsageView("2026-12", 15.004, 15).usd).toBe(15);
+  });
+});
+
+// ── 원장 D-153 — 주제와 방향 한 줄 ────────────────────────────────────────────────
+describe("normalizePressTopic — 주제 한 줄(D-153)", () => {
+  it("없음 · 빈 글자 → 빈 글자(분야 전체)", () => {
+    expect(normalizePressTopic(undefined)).toBe("");
+    expect(normalizePressTopic(null)).toBe("");
+    expect(normalizePressTopic("   ")).toBe("");
+  });
+  it("앞뒤 빈칸을 지우고 줄바꿈 · 겹친 빈칸은 한 칸으로 — 한 줄", () => {
+    expect(normalizePressTopic("  블랙핑크\n서울  공연 ")).toBe("블랙핑크 서울 공연");
+  });
+  it(`${PRESS_TOPIC_MAX}자까지 · 넘거나 글자가 아니면 bad-topic`, () => {
+    expect(normalizePressTopic("가".repeat(PRESS_TOPIC_MAX))).toHaveLength(PRESS_TOPIC_MAX);
+    expect(code(() => normalizePressTopic("가".repeat(PRESS_TOPIC_MAX + 1)))).toBe("bad-topic");
+    expect(code(() => normalizePressTopic(3))).toBe("bad-topic");
+  });
+});
+
+describe("다시 쓰기는 옛 초안의 주제를 이어 간다(D-153)", () => {
+  it("옛 초안 근거 칸의 주제 → 판단 결과에 topic", () => {
+    const withTopic = pressDraft({ evidence: { asOf: "", stats: [{ label: "주제와 방향", value: "서울 공연" }] } });
+    expect(planRewrite(withTopic, "짧게").topic).toBe("서울 공연");
+    expect(planRewrite(pressDraft(), "짧게")).not.toHaveProperty("topic");
   });
 });
