@@ -16,6 +16,32 @@ type FV = { serverTimestamp(): unknown };
 
 export const SERIAL_COUNTERS = "card_serials";
 
+/** 닫힌 트랜잭션 답을 받았을 때 처음부터 다시 도는 횟수(처음 한 번은 빼고). */
+const CLOSED_TX_RETRIES = 3;
+
+function isClosedTransaction(err: unknown): boolean {
+  const e = err as { code?: unknown; message?: unknown } | null;
+  return e?.code === 3 && typeof e.message === "string" && /Transaction is invalid or closed/.test(e.message);
+}
+
+/**
+ * FLAKY-FIX (2026-12-12) — 트랜잭션이 "Transaction is invalid or closed"(INVALID_ARGUMENT)를 받으면 처음부터 다시 돈다.
+ *
+ * 같은 카드를 두 번 쓰면, 하나가 잠금 시간 초과(ABORTED)로 다시 도는 동안 다른 하나의 읽기가 막혀 있다가 이 답을 받는다
+ * (에뮬레이터 기록 · tests/rules/card-serial.store.test.ts). SDK 는 INVALID_ARGUMENT 중 "transaction has expired" 글자만
+ * 다시 돌리므로 이 답은 그대로 밖으로 나왔다. 다시 돌아도 안전하다 — 서버가 거절한 시도라 쓰인 것이 없고, 다시 돈 트랜잭션은
+ * 카드가 이미 있는지(번호가 이미 있는지)부터 다시 읽는다.
+ */
+export async function runSerialTransaction<T>(db: Firestore, fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await db.runTransaction(fn);
+    } catch (err) {
+      if (attempt >= CLOSED_TX_RETRIES || !isClosedTransaction(err)) throw err;
+    }
+  }
+}
+
 async function nextSerial(
   db: Firestore,
   tx: Transaction,
@@ -37,7 +63,7 @@ export async function writeCardWithSerial(
   opts: { uid: string; numbered: boolean; now: Date },
   fv: FV,
 ): Promise<"exists" | "plain" | SerialFields> {
-  return db.runTransaction(async (tx: Transaction) => {
+  return runSerialTransaction(db, async (tx: Transaction) => {
     if ((await tx.get(cardRef)).exists) return "exists";
     if (!opts.numbered) {
       tx.set(cardRef, { ...record, createdAt: fv.serverTimestamp() });
@@ -56,7 +82,7 @@ export async function assignSerialToExisting(
   opts: { uid: string; at: Date },
   fv: FV,
 ): Promise<SerialFields | null> {
-  return db.runTransaction(async (tx: Transaction) => {
+  return runSerialTransaction(db, async (tx: Transaction) => {
     const card = await tx.get(cardRef);
     if (!card.exists || typeof card.get("serialNo") === "number") return null;
     const { fields, commit } = await nextSerial(db, tx, opts.uid, opts.at, opts.at.getTime());
