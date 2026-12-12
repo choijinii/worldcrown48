@@ -66,14 +66,18 @@ for (const status of ["published", "draft"] as const) {
     const rows = all(root, "proof-item");
     it("남은 노랑만 한 줄씩", () => {
       expect(all(root, "editor-proof")).toHaveLength(1);
-      expect(rows.map((r) => attr(r, "data-proof-id"))).toEqual(["a", "c"]);
+      // NEWS-4 PR 4b(캔버스 ④) — 노랑은 걸린 자리 바로 아래. 지금 언어의 지면에 없는 자리(es body.3)는
+      // 지면 맨 위 "다른 자리" 칸에 먼저 · 제목에 걸린 노랑은 제목 바로 아래.
+      expect(rows.map((r) => attr(r, "data-proof-id"))).toEqual(["c", "a"]);
     });
     it("줄마다 언어 · 원문 · 제안 · 이유", () => {
-      expect(text(all(rows[0], "proof-lang")[0])).toBe("KO");
-      expect(text(all(rows[0], "proof-original")[0])).toBe("유튜브  크리에이터");
-      expect(text(all(rows[0], "proof-suggestion")[0])).toBe("유튜브 크리에이터");
-      expect(text(all(rows[0], "proof-reason")[0])).toBe("이중 띄어쓰기 오류.");
-      expect(text(all(rows[1], "proof-lang")[0])).toBe("ES");
+      const a = rows.find((r) => attr(r, "data-proof-id") === "a")!;
+      const c = rows.find((r) => attr(r, "data-proof-id") === "c")!;
+      expect(text(all(a, "proof-lang")[0])).toBe("KO");
+      expect(text(all(a, "proof-original")[0])).toBe("유튜브  크리에이터");
+      expect(text(all(a, "proof-suggestion")[0])).toBe("유튜브 크리에이터");
+      expect(text(all(a, "proof-reason")[0])).toBe("이중 띄어쓰기 오류.");
+      expect(text(all(c, "proof-lang")[0])).toBe("ES");
     });
     it("줄마다 [제안대로 고치기] · [그대로 두기]", () => {
       for (const r of rows) {

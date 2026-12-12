@@ -45,13 +45,14 @@ function toProofItems(v: unknown): ArticleProofItem[] {
 }
 
 export interface ArticleRecord
-  extends Omit<ArticleDoc, "createdAt" | "publishedAt" | "checkWarnings" | "clearedWarnings" | "sources" | "rewriteCount" | "revisedAt"> {
+  extends Omit<ArticleDoc, "createdAt" | "publishedAt" | "checkWarnings" | "clearedWarnings" | "sources" | "rewriteCount" | "revisedAt" | "templateApplyCount"> {
   createdAtMs: number | null;
   publishedAtMs: number | null;
   checkWarnings: ArticleCheckWarning[];
   clearedWarnings: NonNullable<ArticleDoc["clearedWarnings"]>;
   sources: ArticleSource[];
   rewriteCount: number;
+  templateApplyCount: number;
   /** PRESS-1 PR 3 — [다시 발행]으로 고친 판이 나간 시각. 없으면 null(줄을 그리지 않는다). */
   revisedAtMs: number | null;
   /** D-126 노랑 목록(남음 · 고침 · 그대로 둠). 옛 기사에는 없다 → 빈 목록. */
@@ -98,5 +99,8 @@ export function toArticleRecord(
     revisedAtMs: toMs(data.revisedAt),
     proofItems: toProofItems(data.proofItems),
     proofBlocked: typeof data.proofBlocked === "boolean" ? data.proofBlocked : undefined,
+    // NEWS-4 PR 4a · 4b — [템플릿 다시 적용] 횟수(옛 초안 0) · 다시 쓰기의 TIO 답(다시 쓴 초안에만).
+    templateApplyCount: typeof data.templateApplyCount === "number" ? data.templateApplyCount : 0,
+    rewriteReply: typeof data.rewriteReply === "string" && data.rewriteReply.trim() ? data.rewriteReply : undefined,
   };
 }

@@ -114,3 +114,31 @@ export function applyAcrossLangs(
   if (!together) return { body: { ...body, [lang]: op(body[lang] ?? []) }, together };
   return { body: { ko: op(body.ko), en: op(body.en), es: op(body.es) }, together };
 }
+
+// ── NEWS-4 PR 4b — Enter = 새 문단 ───────────────────────────────────────────
+
+/**
+ * index 조각을 글자 자리(offset)에서 둘로 — 뒤쪽 글이 바로 아래 새 문단이 된다. 리드에서 누르면 리드는 앞쪽만 남는다
+ * (리드는 하나). 클로저 · 그림 조각 · 옛 숫자 칸에서는 아무 일도 없다(같은 배열).
+ */
+export function splitBlockAt(blocks: ArticleBlock[], index: number, offset: number): ArticleBlock[] {
+  const b = blocks[index];
+  if (!b || (b.type !== "paragraph" && b.type !== "lead")) return blocks;
+  const at = Math.max(0, Math.min(offset, b.text.length));
+  const next = [...blocks];
+  // 나눈 자리의 빈칸은 버린다(앞 문단 끝 · 새 문단 처음).
+  next.splice(index, 1, { ...b, text: b.text.slice(0, at).trimEnd() }, { type: "paragraph", text: b.text.slice(at).trimStart() });
+  return next;
+}
+
+/** 보는 언어는 나누고, 세 언어 순서가 같으면 다른 언어에도 같은 자리에 빈 문단(대표 결정 2026-12-06 (가)와 같은 규칙). */
+export function splitAcrossLangs(body: LocalizedBlocks, lang: Lang, index: number, offset: number): LocalizedBlocks {
+  const cur = body[lang] ?? [];
+  const split = splitBlockAt(cur, index, offset);
+  if (split === cur) return body;
+  const s = shapeOf(body.ko);
+  const together = shapeOf(body.en) === s && shapeOf(body.es) === s;
+  const out: LocalizedBlocks = { ...body, [lang]: split };
+  if (together) for (const l of ["ko", "en", "es"] as const) if (l !== lang) out[l] = insertParagraphAfter(body[l] ?? [], index);
+  return out;
+}

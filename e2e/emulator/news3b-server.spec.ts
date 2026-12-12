@@ -2,7 +2,7 @@
  * NEWS-3 PR 3b — 서버 콜러블 E2E 스크립트(에뮬레이터 · AI 가짜 127.0.0.1:9313). 화면(노랑 목록 · 대화 창 · 설정창)은 A줄 newsdesk 탭이
  * 이 콜러블을 붙인 뒤 화면 E2E 를 돌린다 — 이 파일은 서버가 약속대로 움직이는지를 넘겨 주는 증거다.
  *
- *   ① 결정 Q — 초안 저장 → onNewsCheck 가 노랑(가짜 AI)을 적고 잠근다(proofBlocked) → [그대로 두기] → 풀림 ·
+ *   ① 결정 Q — 개막 초안(대회를 열면 생김) → onNewsCheck 가 노랑(가짜 AI)을 적고 잠근다(proofBlocked) → [그대로 두기] → 풀림 ·
  *      새 초안 → [제안대로 고치기] → 본문에 바른 글 · 다시 검사 · 빨강 세 판 맞대기(lang_mismatch)
  *   ② 결정 R — 사설 대화 시작 → 메시지 두 번(우리 데이터 근거) → [초안 만들기] → 초안 1건(editorial · manual_planned) · 두 번째는 거절
  *   ③ 결정 S — 설정 읽기(원장 줄 🔒 · 처음 값) → 기사거리 끄기 · 숫자 바꾸기(이유 필수) → 기록
@@ -78,13 +78,19 @@ async function call<T>(name: string, data: unknown): Promise<{ ok: boolean; resu
   return { ok: r.ok && !j.error, ...j };
 }
 const news = (slug: string) => db().collection("news").doc(slug);
+/** 대회 하나를 열고 그 개막 초안의 주소를 돌려준다(가짜 AI 가 같은 글을 쓴다). */
+async function openDraft(tid: string): Promise<string> {
+  await seedVideoTournament(tid);
+  const find = async () => (await db().collection("news").where("tournamentId", "==", tid).get()).docs[0]?.id;
+  await expect.poll(find, { timeout: 60_000 }).toBeTruthy();
+  return (await find())!;
+}
 type ProofItem = { id: string; lang: string; original: string; suggestion: string; state: string; by?: string };
 
 test("① 노랑 — 잠김 → [그대로 두기] 풀림 · [제안대로 고치기] 본문 고침 · 다시 검사", async () => {
   test.setTimeout(180_000);
-  const g = await call<{ slug: string }>("generateNewsDraft", { template: "weekly", sourceLang: "ko" });
-  expect(g.ok, JSON.stringify(g.error)).toBe(true);
-  const slug = g.result!.slug;
+  // 옛 손 생성 콜러블(generateNewsDraft)은 NEWS-4 PR 4b 에서 없앴다 — 대회를 열어 생기는 개막 초안(자동 길)으로 시험한다.
+  const slug = await openDraft("n3b-p1");
   await expect.poll(async () => (await news(slug).get()).get("proofStatus"), { timeout: 30_000 }).toBe("done");
   const d1 = (await news(slug).get()).data()!;
   expect(d1.proofBlocked).toBe(true);
@@ -100,8 +106,7 @@ test("① 노랑 — 잠김 → [그대로 두기] 풀림 · [제안대로 고�
   expect((await call("resolveNewsProof", { slug, itemId: item.id, action: "keep" })).error?.details?.code).toBe("already-resolved");
 
   // 새 초안 → [제안대로 고치기] · all
-  const g2 = await call<{ slug: string }>("generateNewsDraft", { template: "weekly", sourceLang: "ko" });
-  const s2 = g2.result!.slug;
+  const s2 = await openDraft("n3b-p2");
   await expect.poll(async () => (await news(s2).get()).get("proofStatus"), { timeout: 30_000 }).toBe("done");
   const it2 = ((await news(s2).get()).get("proofItems") as ProofItem[]).find((i) => i.lang === "ko")!;
   const fix = await call("resolveNewsProof", { slug: s2, itemId: it2.id, action: "fix", all: true });

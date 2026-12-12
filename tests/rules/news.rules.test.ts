@@ -120,7 +120,8 @@ describe("news write — admin claim만", () => {
   });
 });
 
-describe("news_generation — 클라이언트 완전 차단", () => {
+// NEWS-4 PR 4b — 옛 하루 20건 카운터. 규칙 자리는 지웠다(쓰는 함수가 없다) — 남은 옛 문서는 기본 거절로 막힌다.
+describe("news_generation — 클라이언트 완전 차단(자리 없는 컬렉션 = 기본 거절)", () => {
   it("DENIES an admin-claim operator reading the rate counter (callable-only)", async () => {
     const db = testEnv.authenticatedContext("op-uid", { admin: true }).firestore();
     await assertFails(getDoc(doc(db, "news_generation/op_2026-07-22")));

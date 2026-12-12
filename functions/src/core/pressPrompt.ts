@@ -77,6 +77,9 @@ const PRESS_OUTPUT_SPEC = [
   '"sources" 에는 이번에 웹 검색 결과로 실제로 읽은 기사의 주소만 넣는다. 검색 결과에 없던 주소를 지어내지 않는다.',
 ].join("\n");
 
+/** 원장 D-153 — 초안 근거 칸에 남기는 주제 줄의 이름(승인 문구 "주제와 방향"). 다시 쓰기는 이 줄을 읽어 주제를 이어 간다. */
+export const PRESS_TOPIC_EVIDENCE_LABEL = "주제와 방향";
+
 export function buildPressPrompt(args: {
   category: ArticleCategory;
   /** "분야:" 글자 — 없으면 pressCategoryLabel(category). */
@@ -86,11 +89,24 @@ export function buildPressPrompt(args: {
   /** 4층 — config/newsPolicy 줄 전체(외신 · 전체 줄만 고르는 일은 buildTioPrompt 가 한다). */
   policyLines: readonly NewsPolicyLine[];
   rewrite?: PressRewriteInput;
+  /**
+   * 원장 D-153 — 발행인이 짚은 주제 한 줄(손 생성만). 비면 지시문은 지금과 한 글자도 다르지 않다(분야 전체).
+   * 검색 상한 · 한 달 한도 · 매치 · 승패 금지 · "모자라면 짧게"는 주제가 있어도 그대로다.
+   */
+  topic?: string;
 }): string {
   const keywords = pressKeywordsFor(args.category);
+  const topic = (args.topic ?? "").trim();
   const task = [
     "[할 일]",
     `분야: ${args.categoryLabel ?? pressCategoryLabel(args.category)}`,
+    ...(topic
+      ? [
+          `주제와 방향(발행인이 짚은 것): ${topic}`,
+          "이번 일은 이 주제 하나에 집중한다. 검색어도 이 주제에서 고르고, 기사도 이 주제로 쓴다.",
+          "이 주제로 찾은 사실이 모자라면 짧게 쓰고, 지어내지 않는다.",
+        ]
+      : []),
     `오늘 날짜(KST): ${args.todayKst} — 오늘 날짜 기준 최근 24시간 소식을 먼저 찾는다. 없으면 가장 최근의 큰 소식.`,
     '팬의 선택을 셀 때는 "선택"이라고 쓴다.',
   ];

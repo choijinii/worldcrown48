@@ -186,7 +186,7 @@ export async function runResultDraft(
 }
 
 /**
- * 주간 초안에 넣을 대회 — 자동(scheduleWeeklyNews) · 손(generateNewsDraft) 두 길이 이 함수 하나를 쓴다
+ * 주간 초안에 넣을 대회 — 자동(scheduleWeeklyNews) · 대기 줄(scheduleNewsAutoQueue)이 이 함수 하나를 쓴다(옛 손 생성 콜러블은 NEWS-4 PR 4b 에서 없앴다)
  * (NEWS-2 · 대표 2026-11-27). 시험 대회 · 문서가 없는 대회 · 숨김 대회(status hidden)는 뺀다.
  * activeCount("진행 중인 대회 수") = 공개된 진행 중 대회만(status active · 시험 아님 — 공개 목록 isPublicTournament 와 같은 기준).
  * 이름은 대회 문서의 제목(옛 코드는 순위 기록의 대회 id 를 이름으로 썼다).
