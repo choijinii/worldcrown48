@@ -74,6 +74,14 @@ const APPROVED: Record<string, [string, string, string]> = {
   "locker.photo.upload": ["사진 올리기", "Upload photo", "Subir foto"],
   "locker.photo.change": ["사진 바꾸기", "Change photo", "Cambiar foto"],
   "locker.photo.remove": ["사진 지우기", "Remove photo", "Quitar foto"],
+  // LOCKER-FIX-2 — 사진 실패 안내 세 줄(대표 승인 2026-12-09)
+  "locker.photo.tooBig": ["20MB 이하 사진만 올릴 수 있어요.", "Photos must be 20MB or smaller.", "Las fotos deben pesar 20MB o menos."],
+  "locker.photo.badType": ["jpg · png · webp 사진만 올릴 수 있어요.", "Only jpg, png, or webp photos can be uploaded.", "Solo se pueden subir fotos jpg, png o webp."],
+  "locker.photo.failed": [
+    "사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.",
+    "We couldn't upload your photo. Please try again in a moment.",
+    "No pudimos subir tu foto. Inténtalo de nuevo en un momento.",
+  ],
   "locker.name.rule": ["2~24자 · 한글, 영문, 숫자만 쓸 수 있어요.", "2–24 characters · letters and numbers only.", "2–24 caracteres · solo letras y números."],
   "locker.name.short": ["2자 이상 써 주세요.", "Please use at least 2 characters.", "Usa al menos 2 caracteres."],
   "locker.guest.signInTitle": ["로그인하고 내 라커룸을 열어 보세요", "Sign in to open your Locker Room", "Inicia sesión para abrir tu Locker Room"],

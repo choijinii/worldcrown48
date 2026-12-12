@@ -731,6 +731,10 @@ export const MESSAGES = {
   "locker.photo.upload": { ko: "사진 올리기", en: "Upload photo", es: "Subir foto" },
   "locker.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
   "locker.photo.remove": { ko: "사진 지우기", en: "Remove photo", es: "Quitar foto" },
+  // LOCKER-FIX-2 — 사진 실패 안내(대표 승인 2026-12-09)
+  "locker.photo.tooBig": { ko: "20MB 이하 사진만 올릴 수 있어요.", en: "Photos must be 20MB or smaller.", es: "Las fotos deben pesar 20MB o menos." },
+  "locker.photo.badType": { ko: "jpg · png · webp 사진만 올릴 수 있어요.", en: "Only jpg, png, or webp photos can be uploaded.", es: "Solo se pueden subir fotos jpg, png o webp." },
+  "locker.photo.failed": { ko: "사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.", en: "We couldn't upload your photo. Please try again in a moment.", es: "No pudimos subir tu foto. Inténtalo de nuevo en un momento." },
   "locker.name.rule": { ko: "2~24자 · 한글, 영문, 숫자만 쓸 수 있어요.", en: "2–24 characters · letters and numbers only.", es: "2–24 caracteres · solo letras y números." },
   "locker.name.short": { ko: "2자 이상 써 주세요.", en: "Please use at least 2 characters.", es: "Usa al menos 2 caracteres." },
   "locker.guest.signInTitle": { ko: "로그인하고 내 라커룸을 열어 보세요", en: "Sign in to open your Locker Room", es: "Inicia sesión para abrir tu Locker Room" },

@@ -465,7 +465,9 @@ service cloud.firestore {
 
     // ── users (LOCKER-1 PR A — 라커룸 팬 프로필) ─────────────────────
     // 본인(구글 로그인 · 익명 아님)만 읽고 쓴다. 지우기는 계정 삭제 함수(onUserDelete · admin SDK)만.
-    //   displayName        — 2~24자 · 한글 · 로마자 · 숫자(lib/locker/profile.ts 와 같은 글자 집합)
+    //   displayName        — 2~24자(공백 포함) · 한글 · 로마자 · 숫자 낱말을 빈칸 한 칸으로 이은 것
+    //                        (LOCKER-FIX-2 · lib/locker/profile.ts 와 같은 기준 · 예시 표 lib/locker/displayNameCases.ts).
+    //                        앞뒤 공백 · 두 칸 공백은 받지 않는다 — 화면이 정리해서 보낸다.
     //   favoriteCategories — 목록 · 20개 이하
     //   newsEmail          — 불리언 · 바꿀 때 newsEmailAt == request.time
     //   profileCompletedAt — 이름 + 카테고리가 갖춰진 저장에서 request.time 으로 한 번 · 그 뒤 고정
@@ -485,7 +487,8 @@ service cloud.firestore {
                              'badges', 'completedRuns', 'badgeSeen'])
         && d.updatedAt == request.time
         && (!('displayName' in d) || (d.displayName is string
-              && d.displayName.matches('^[\\p{Hangul}\\p{Latin}0-9]{2,24}$')))
+              && d.displayName.size() >= 2 && d.displayName.size() <= 24
+              && d.displayName.matches('^[\\p{Hangul}\\p{Latin}0-9]+( [\\p{Hangul}\\p{Latin}0-9]+)*$')))
         && (!('favoriteCategories' in d) || (d.favoriteCategories is list
               && d.favoriteCategories.size() <= 20))
         && (!('newsEmail' in d) || d.newsEmail is bool)
