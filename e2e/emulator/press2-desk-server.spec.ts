@@ -188,3 +188,39 @@ test("④ ⑤ 다시 쓰기 2번까지 · 옛 초안 보관 · 이번 달 금액
   expect(u.limitUsd).toBe(15);
   expect(u.limited).toBe(false);
 });
+
+// ── 원장 D-153(대표 2026-12-12 18:45) — 외신 손 생성 = 분야 + 주제 한 줄 ─────────────────
+test("⑥ 주제 한 줄 — 콜러블 → 지시문 · 초안 근거 칸 · 다시 쓰기도 이어 감 · 비우면 분야 전체 · 200자 넘으면 거절(AI 0)", async () => {
+  test.setTimeout(180_000);
+  const TOPIC = "블랙핑크 월드투어 서울 공연";
+
+  const made = await callFn("generatePressNow", { categoryId: "KPOP", topic: `  ${TOPIC}\n` });
+  expect(made.ok, JSON.stringify(made.error)).toBe(true);
+  const slug = (made.result as { slug: string }).slug;
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).toContain(`주제와 방향(발행인이 짚은 것): ${TOPIC}`);
+  expect(prompts[0]).toContain("이 주제로 찾은 사실이 모자라면 짧게 쓰고, 지어내지 않는다.");
+  type Ev = { evidence: { stats: { label: string; value: string }[] } };
+  const doc = (await db().collection("news").doc(slug).get()).data() as Ev;
+  expect(doc.evidence.stats).toContainEqual({ label: "주제와 방향", value: TOPIC });
+
+  // 다시 쓰기 — 옛 초안의 주제를 이어 간다
+  const re = await callFn("rewritePressDraft", { slug, note: "첫 문장을 짧게" });
+  expect(re.ok, JSON.stringify(re.error)).toBe(true);
+  expect(prompts[1]).toContain(`주제와 방향(발행인이 짚은 것): ${TOPIC}`);
+  const reDoc = (await db().collection("news").doc((re.result as { slug: string }).slug).get()).data() as Ev;
+  expect(reDoc.evidence.stats).toContainEqual({ label: "주제와 방향", value: TOPIC });
+
+  // 비우면 분야 전체(지시문에 주제 줄 없음 · 근거 칸에도 없음)
+  const plain = await callFn("generatePressNow", { categoryId: "KPOP", topic: "   " });
+  expect(plain.ok, JSON.stringify(plain.error)).toBe(true);
+  expect(prompts[2]).not.toContain("주제와 방향");
+  const plainDoc = (await db().collection("news").doc((plain.result as { slug: string }).slug).get()).data() as Ev;
+  expect(plainDoc.evidence.stats.map((s) => s.label)).toEqual(["웹 검색", "비용(USD)"]);
+
+  // 200자 넘음 → 거절 · AI 호출 없음
+  const long = await callFn("generatePressNow", { categoryId: "KPOP", topic: "가".repeat(201) });
+  expect(long.ok).toBe(false);
+  expect(long.error?.details?.code).toBe("bad-topic");
+  expect(prompts).toHaveLength(3);
+});

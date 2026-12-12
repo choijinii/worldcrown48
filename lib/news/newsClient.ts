@@ -131,13 +131,17 @@ export interface PressResult {
   slug?: string;
 }
 
-/** "외신 종합" 손 생성 — 분야 하나(categories 문서 id). */
-export async function generatePressNow(categoryId: string): Promise<PressResult> {
-  const c = httpsCallable<{ categoryId: string }, PressResult>(getFunctionsInstance(), "generatePressNow");
-  return (await c({ categoryId })).data;
+/** [다시 쓰기] — 새 초안이 생기면 서버가 옛 초안을 archived 로 돌린다. */
+/**
+ * [외신 종합] 손 생성 — 분야 하나(categories 문서 id) + 주제와 방향 한 줄(원장 D-153 · 비우면 분야 전체).
+ * 주제가 비면 분야만 보낸다(서버는 지금처럼 분야 전체를 찾는다).
+ */
+export async function generatePressNow(categoryId: string, topic = ""): Promise<PressResult> {
+  const c = httpsCallable<{ categoryId: string; topic?: string }, PressResult>(getFunctionsInstance(), "generatePressNow");
+  const t = topic.trim();
+  return (await c(t ? { categoryId, topic: t } : { categoryId })).data;
 }
 
-/** [다시 쓰기] — 새 초안이 생기면 서버가 옛 초안을 archived 로 돌린다. */
 export async function rewritePressDraft(slug: string, note: string): Promise<PressResult> {
   const c = httpsCallable<{ slug: string; note: string }, PressResult>(getFunctionsInstance(), "rewritePressDraft");
   return (await c({ slug, note })).data;
@@ -256,46 +260,22 @@ export function callableCode(err: unknown): string | undefined {
   return typeof d?.code === "string" ? d.code : undefined;
 }
 
-export interface GenerateDraftInput {
-  template: ArticleTemplate;
-  sourceLang?: Lang;
-  topic?: string;
-  tournamentId?: string;
+// ── NEWS-4 PR 4b — 문서 편집기가 부르는 것(판단과 저장은 서버 · 원장 D-137) ───────────────────────
+
+/** 오늘 자동 초안 n / 한도(getNewsSettings 의 auto 칸). */
+export interface AutoDraftStatus {
+  max: number;
+  day: string;
+  count: number;
+  waiting: number;
+}
+export async function getAutoDraftStatus(): Promise<AutoDraftStatus> {
+  const c = httpsCallable<Record<string, never>, { auto: AutoDraftStatus }>(getFunctionsInstance(), "getNewsSettings");
+  return (await c({})).data.auto;
 }
 
-/** Call the admin generateNewsDraft callable. Returns the new draft slug. */
-export async function generateNewsDraft(
-  input: GenerateDraftInput,
-): Promise<string> {
-  const callable = httpsCallable<GenerateDraftInput, { slug: string }>(
-    getFunctionsInstance(),
-    "generateNewsDraft",
-  );
-  const res = await callable(input);
-  return res.data.slug;
-}
-
-/**
- * 백지 작성 — write an empty draft directly (manual_blank, no AI). The admin then
- * fills the editor. Uses a client-minted slug; a random token keeps it unguessable.
- */
-export async function createBlankDraft(dateYYYYMMDD: string): Promise<string> {
-  const token = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
-  const slug = buildSlug({ dateYYYYMMDD, token });
-  const body = emptyLocalizedBlocks();
-  body.ko = [{ type: "lead", text: "…" }];
-  await setDoc(doc(getDb(), "news", slug), {
-    slug,
-    template: "column" as ArticleTemplate,
-    status: "draft" as ArticleStatus,
-    title: { ...emptyLocalizedText(), ko: "제목 없음" },
-    subhead: emptyLocalizedText(),
-    body,
-    evidence: { asOf: "", stats: [] },
-    origin: "manual_blank",
-    tournamentId: null,
-    publishedAt: null,
-    createdAt: serverTimestamp(),
-  });
-  return slug;
+/** [템플릿 다시 적용] — 초안 한 건에 3번. 거절 details.code: not-found · not-draft · reapply-limit. */
+export async function reapplyNewsTemplate(slug: string): Promise<{ slug: string; count: number }> {
+  const c = httpsCallable<{ slug: string }, { slug: string; count: number }>(getFunctionsInstance(), "reapplyNewsTemplate");
+  return (await c({ slug })).data;
 }

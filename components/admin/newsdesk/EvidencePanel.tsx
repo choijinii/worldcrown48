@@ -12,7 +12,7 @@ import styles from "./newsdesk.module.css";
 export function EvidencePanel({ evidence }: { evidence: Evidence }): JSX.Element {
   const { t } = useT();
   return (
-    <div className={styles.panel}>
+    <div data-testid="evidence-panel">
       <div className={styles.panelLabel}>근거 스냅샷 · Evidence</div>
       <p className={styles.hint}>{t("newsdesk.evidence.hint")}</p>
       {evidence.stats.length === 0 ? (

@@ -18,7 +18,6 @@ on:
       - 'components/media/**'
       - 'lib/news/**'
       - 'lib/media/**'
-      - 'functions/src/generateNewsDraft.ts'
       - 'functions/src/onTournamentOpened.ts'
       - 'functions/src/scheduleNewsAfterChart.ts'
       - 'functions/src/scheduleWeeklyNews.ts'

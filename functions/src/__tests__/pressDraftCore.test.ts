@@ -393,3 +393,30 @@ describe("TIO 답 — 다시 쓰기에서 무엇을 어떻게 고쳤는지 한�
     expect("rewriteReply" in f.saved[0]).toBe(false);
   });
 });
+
+// ── 원장 D-153 — 손 생성에 주제 한 줄 ─────────────────────────────────────────────
+describe("generatePressDraft — 주제와 방향(D-153)", () => {
+  it("주제가 지시문에 들어가고 초안 근거 칸에 남는다", async () => {
+    const f = fake();
+    const r = await generatePressDraft("kpop", f.deps, { topic: "블랙핑크 서울 공연" });
+    expect(r.outcome).toBe("created");
+    expect(f.prompts[0]).toContain("주제와 방향(발행인이 짚은 것): 블랙핑크 서울 공연");
+    expect(f.saved[0].evidence.stats).toContainEqual({ label: "주제와 방향", value: "블랙핑크 서울 공연" });
+  });
+  it("주제가 없으면 근거 칸은 지금 그대로(웹 검색 · 비용)", async () => {
+    const f = fake();
+    await generatePressDraft("kpop", f.deps);
+    expect(f.saved[0].evidence.stats.map((s) => s.label)).toEqual(["웹 검색", "비용(USD)"]);
+    expect(f.prompts[0]).not.toContain("주제와 방향");
+  });
+  it("주제가 있어도 검색 상한 · 한 달 한도는 같다", async () => {
+    const f = fake({ spent: 15 });
+    expect(await generatePressDraft("kpop", f.deps, { topic: "x" })).toEqual({ outcome: "limit" });
+    expect(f.prompts).toHaveLength(0);
+    const g = fake();
+    await generatePressDraft("kpop", g.deps, { topic: "x" });
+    const h = fake();
+    await generatePressDraft("kpop", h.deps);
+    expect(g.maxUses).toEqual(h.maxUses);
+  });
+});

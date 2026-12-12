@@ -2,9 +2,11 @@
  * PressPhotoBox — 기사의 작은 사진 칸 (PRESS-1 PR 3 · 설계 5-4 · 대표 2026-12-07 · 12-09).
  * 처음엔 외신 기사에만 있었고, 지금은 모든 기사에 있다(대표 2026-12-10) — 외신이 아닌 기사는 서버가 미리 고르지 않는다.
  *
- *   [썸네일]  사진: {작가} · {라이선스}
- *             [사진 고르기] [사진 바꾸기] [사진 직접 넣기] ([다시 발행] — 발행된 기사)
- *             사진 출처 (작가 · 사이트) [________]
+ *   첫 그림        [사진 — 지면 크기]
+ *   AI가 고름      (안내 글 ·) 사진: {작가} · {라이선스}
+ *                 [사진 고르기] [사진 바꾸기] [사진 직접 넣기] ([다시 발행] — 발행된 기사)
+ *                 사진 출처 (작가 · 사이트) [________]
+ *   (NEWS-4 PR 4b — 문서 편집기 지면 안의 첫 그림 자리 · 캔버스 ④)
  *
  * 이 부품은 **부르기만** 한다 — 고르고 · 바꾸고 · 직접 넣고 · 채우는 판단과 저장은 모두 서버 콜러블
  * (setPressPhoto · listPressPhotos · getArticleRevision · republishArticle)에 있다. 뉴스데스크 개편(NEWS-4)의
@@ -135,78 +137,88 @@ export function PressPhotoBox({
     });
 
   const photo = view?.photo ?? null;
+  const caption = photo ? photoCaption(photo) : null;
   return (
-    <div className={styles.panel} data-testid="press-photo-box" data-pending={view?.pending ? "1" : "0"}>
-      <div className={styles.photoRow}>
-        {photo ? (
-          <img className={styles.photoThumb} src={photo.thumbUrl ?? photo.url} alt="" data-testid="press-photo-thumb" data-photo-id={photo.photoId ?? photo.kind ?? ""} />
-        ) : (
-          <div className={styles.photoThumb} aria-hidden="true" />
-        )}
-        <div className={styles.photoSide}>
-          {photo ? (
-            <div className={styles.hint} data-testid="press-photo-credit">
-              {creditText(view, t("news.article.photoLabel"))}
-            </div>
-          ) : null}
-          <div className={styles.actions}>
-            <button type="button" className={`${styles.btn} ${styles.small}`} onClick={openPicker} disabled={busy || !view} data-testid="press-photo-choose">
-              {t("newsdesk.photo.choose")}
-            </button>
-            <button type="button" className={`${styles.btn} ${styles.small}`} onClick={change} disabled={busy || !view?.canChange} data-testid="press-photo-change">
-              {t("newsdesk.photo.change")}
-            </button>
-            <button type="button" className={`${styles.btn} ${styles.small}`} onClick={startUpload} disabled={busy || !view} data-testid="press-photo-upload">
-              {t("newsdesk.photo.upload")}
-            </button>
-            {published ? (
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
-                onClick={republish}
-                disabled={busy || rep.disabled}
-                data-testid="republish-article"
-              >
-                {t("newsdesk.republish")}
-              </button>
-            ) : null}
-          </div>
-          {published && rep.showReason ? (
-            <div className={styles.warnLine} role="alert" data-testid="republish-blocked">
-              {t("newsdesk.republish.blocked")}
-            </div>
-          ) : null}
-          <label className={styles.photoCreditRow}>
-            <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
-            <input
-              className={styles.input}
-              value={credit}
-              maxLength={200}
-              onChange={(e) => {
-                setCredit(e.target.value);
-                setCreditError(false);
-              }}
-              data-testid="press-photo-credit-input"
-            />
-          </label>
-          {creditError ? (
-            <div className={styles.warnLine} role="alert" data-testid="press-photo-credit-error">
-              {t("newsdesk.photo.creditRequired")}
-            </div>
-          ) : null}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            hidden
-            data-testid="press-photo-file"
-            onChange={(e) => {
-              onFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </div>
+    <div className={`${styles.row} ${styles.photoBox}`} data-testid="press-photo-box" data-pending={view?.pending ? "1" : "0"}>
+      {/* 지면의 첫 그림 자리(캔버스 ④) — 폴더 사진은 서버가 골랐다는 꼬리표, 직접 넣은 사진에는 없다. */}
+      <div className={styles.tag}>
+        {t("newsdesk.figure.first")}
+        {photo && photo.kind !== "upload" ? (
+          <>
+            <br />{" "}
+            <span data-testid="press-photo-by-ai">{t("newsdesk.photo.byAi")}</span>
+          </>
+        ) : null}
       </div>
+      <figure className={styles.photoFig}>
+        {photo ? (
+          <img className={styles.photoBig} src={photo.url} alt="" data-testid="press-photo-thumb" data-photo-id={photo.photoId ?? photo.kind ?? ""} />
+        ) : (
+          <div className={styles.photoNone} aria-hidden="true" />
+        )}
+        {photo ? (
+          <figcaption className={styles.photoCap}>
+            {caption?.note ? `${t("news.article.photoNote")} · ` : ""}
+            <span data-testid="press-photo-credit">{creditText(view, t("news.article.photoLabel"))}</span>
+          </figcaption>
+        ) : null}
+      </figure>
+      <div className={styles.photoBtns}>
+        <button type="button" className={styles.btn} onClick={openPicker} disabled={busy || !view} data-testid="press-photo-choose">
+          {t("newsdesk.photo.choose")}
+        </button>
+        <button type="button" className={styles.btn} onClick={change} disabled={busy || !view?.canChange} data-testid="press-photo-change">
+          {t("newsdesk.photo.change")}
+        </button>
+        <button type="button" className={styles.btn} onClick={startUpload} disabled={busy || !view} data-testid="press-photo-upload">
+          {t("newsdesk.photo.upload")}
+        </button>
+        {published ? (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            onClick={republish}
+            disabled={busy || rep.disabled}
+            data-testid="republish-article"
+          >
+            {t("newsdesk.republish")}
+          </button>
+        ) : null}
+      </div>
+      {published && rep.showReason ? (
+        <div className={styles.warnLine} role="alert" data-testid="republish-blocked">
+          {t("newsdesk.republish.blocked")}
+        </div>
+      ) : null}
+      <label className={styles.photoCreditRow}>
+        <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
+        <input
+          className={styles.input}
+          value={credit}
+          maxLength={200}
+          onChange={(e) => {
+            setCredit(e.target.value);
+            setCreditError(false);
+          }}
+          data-testid="press-photo-credit-input"
+        />
+      </label>
+      {creditError ? (
+        <div className={styles.warnLine} role="alert" data-testid="press-photo-credit-error">
+          {t("newsdesk.photo.creditRequired")}
+        </div>
+      ) : null}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        data-testid="press-photo-file"
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
 
       {picker ? (
         <PressPhotoPicker

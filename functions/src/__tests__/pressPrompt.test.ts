@@ -206,3 +206,27 @@ describe("buildPressPrompt — TIO 기본 지식 층(PR 2-1)", () => {
     expect(buildPressPrompt({ category: "kdrama", todayKst: "2026-12-01", policyLines: [] })).toContain("분야: KDRAMA");
   });
 });
+
+// ── 원장 D-153(대표 2026-12-12 18:45) — 외신 손 생성 = 분야 + 주제 한 줄 ─────────────
+describe("주제와 방향 한 줄(D-153)", () => {
+  const base = { category: "kpop" as const, todayKst: "2026-12-12", policyLines: [] };
+  it("주제가 있으면 — 그 글자 그대로 · 검색과 기사를 그 주제에 집중 · 모자라면 짧게, 지어내지 않는다", () => {
+    const p = buildPressPrompt({ ...base, topic: "블랙핑크 월드투어 서울 공연" });
+    expect(p).toContain("주제와 방향(발행인이 짚은 것): 블랙핑크 월드투어 서울 공연");
+    expect(p).toContain("이번 일은 이 주제 하나에 집중한다. 검색어도 이 주제에서 고르고, 기사도 이 주제로 쓴다.");
+    expect(p).toContain("이 주제로 찾은 사실이 모자라면 짧게 쓰고, 지어내지 않는다.");
+  });
+  it("주제가 비면(없음 · 빈 글자) 지시문은 지금과 한 글자도 다르지 않다 — 분야 전체", () => {
+    const plain = buildPressPrompt(base);
+    expect(buildPressPrompt({ ...base, topic: "" })).toBe(plain);
+    expect(buildPressPrompt({ ...base, topic: "   " })).toBe(plain);
+    expect(plain).not.toContain("주제와 방향");
+  });
+  it("주제가 있어도 매치 · 승패 금지 줄은 그대로 실린다", () => {
+    const p = buildPressPrompt({ ...base, topic: "결승전 승부" });
+    const plain = buildPressPrompt(base);
+    const ban = plain.split("\n").filter((l) => /승패/.test(l));
+    expect(ban.length).toBeGreaterThan(0);
+    for (const line of ban) expect(p).toContain(line);
+  });
+});

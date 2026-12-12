@@ -1,37 +1,10 @@
 /**
- * ND-1 §3 #4 — generateNewsDraft cores: rate limit 20/KST일 + draft assembly
- * (origin 기록 · draft-only). AC 7 · AC 1.
- *
- * The callable itself is a thin Firestore/Anthropic adapter (emulator-integration
- * tested in Phase 7); its DECISIONS live in these injected-dep cores:
- *   - newsRateLimit: pure "count < 20 today?" + docId + error-code contract
- *   - assembleLocalizedDraft: Haiku reply → parse → translate → 3-lang DRAFT
+ * 초안 조립 — assembleLocalizedDraft(초안으로만 · origin 기록 · 처음 재료 남기기) · parseNewsDraftReply(템플릿 그물).
+ * 옛 손 생성 콜러블(generateNewsDraft)과 하루 20건 한도는 NEWS-4 PR 4b 에서 없앴다(원장 D-137) — 그 시험도 함께 뺐다.
  */
 import { describe, expect, it, vi } from "vitest";
-import {
-  NEWS_DAILY_LIMIT,
-  NEWS_ERROR_CODES,
-  decideNewsGeneration,
-  newsRateDocId,
-} from "../core/newsRateLimit";
 import { assembleLocalizedDraft } from "../core/newsDraftPipeline";
 import { NewsDraftParseError, parseNewsDraftReply } from "../core/newsDraftAssembly";
-
-describe("newsRateLimit — 20/KST일 (AC 7)", () => {
-  it("allows below the limit, rejects at/above it", () => {
-    expect(decideNewsGeneration(0).status).toBe("allowed");
-    expect(decideNewsGeneration(19).status).toBe("allowed");
-    expect(decideNewsGeneration(20).status).toBe("limit_reached");
-    expect(decideNewsGeneration(21).status).toBe("limit_reached");
-  });
-  it("exposes the limit as 20 and a stable error code", () => {
-    expect(NEWS_DAILY_LIMIT).toBe(20);
-    expect(NEWS_ERROR_CODES.DAILY_LIMIT).toBe("news_daily_limit");
-  });
-  it("keys the counter per uid + KST day", () => {
-    expect(newsRateDocId("admin1", "2026-07-22")).toBe("admin1_2026-07-22");
-  });
-});
 
 // A fake createMessage that answers BOTH the draft prompt and the per-language
 // translation prompts (translation prompts carry a "(en)"/"(es)" + 번역 marker).

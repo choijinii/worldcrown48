@@ -572,7 +572,7 @@ service cloud.firestore {
     // operator holding the `admin` custom claim reads ANY status (초안 대기함).
     //
     // Write requires the admin claim — the console publishes/edits/내리기 directly
-    // (client), and the generateNewsDraft callable + triggers + cron write via the
+    // (client), and the news callables + triggers + cron write via the
     // admin SDK (bypasses rules). A Voter must NEVER create or publish an article.
     // NEWS-2 결정 J(대표 2026-11-27) — 경고가 남은 초안은 발행하지 못한다.
     // 서버만 쓰는 칸 넷(checkWarnings · checkedText · checkBlocked · clearedWarnings)은 관리자도 브라우저로 못 바꾼다
@@ -662,13 +662,6 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /news_auto_queue/{id} {
-      allow read, write: if false;
-    }
-
-    // ── news_generation (ND-1 rate-limit counter) ──────────────────
-    // Per-uid, per-KST-day draft counter. Written ONLY by the callable (admin SDK,
-    // bypasses rules). No client ever touches it — deny every client access.
-    match /news_generation/{docId} {
       allow read, write: if false;
     }
 
