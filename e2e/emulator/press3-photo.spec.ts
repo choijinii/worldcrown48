@@ -139,6 +139,15 @@ async function openDesk(page: Page, slug: string, lang: "ko" | "en" | "es" = "ko
 }
 const thumbId = (page: Page) => page.getByTestId("press-photo-thumb").getAttribute("data-photo-id");
 
+/**
+ * 사진 칸이 하던 일([다시 발행] 뒤 고친 판 다시 읽기)을 다 끝낼 때까지 기다린다 — [사진 고르기]는 처리 중에만 꺼진다.
+ * 새 사진은 [다시 발행] 도중에 이미 기사에 적혀서, 그것만 보고 페이지를 옮기면 아직 날아오는 다시 읽기 요청이 끊겨
+ * 브라우저가 `[PressPhotoBox] FirebaseError: internal` 을 찍는다(서버 오류 0 · CI 2026-12-12 run 48956733832 — FLAKY 원인).
+ */
+async function waitPhotoBoxIdle(page: Page): Promise<void> {
+  await expect(page.getByTestId("press-photo-choose")).toBeEnabled({ timeout: 30_000 });
+}
+
 test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(KO · EN · ES) · 고친 판 · 다시 발행 · 직접 넣기", async ({ page }) => {
   test.setTimeout(420_000);
   const errors = collectConsoleErrors(page);
@@ -261,6 +270,7 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   // [다시 발행] → 지면에 새 사진 + 고친 시각
   await page.getByTestId("republish-article").click();
   await expect.poll(async () => (await photoOf(slug))?.photoId, { timeout: 20_000 }).toBe(chartB.id);
+  await waitPhotoBoxIdle(page);
   await expect(page.getByTestId("republish-article")).toBeDisabled();
   expect((await db().collection("news_revisions").doc(slug).get()).exists).toBe(false);
   expect((await news(slug).get()).get("status")).toBe("published");
@@ -296,6 +306,7 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   // ⑥ [다시 발행] → 직접 넣은 사진 지면은 "사진: {출처}" 만(안내 글 없음)
   await page.getByTestId("republish-article").click();
   await expect.poll(async () => (await photoOf(slug))?.kind, { timeout: 20_000 }).toBe("upload");
+  await waitPhotoBoxIdle(page);
   const up = (await photoOf(slug))!;
   for (const lang of LANGS) {
     await page.goto(`/news/${slug}?lang=${lang}`);
