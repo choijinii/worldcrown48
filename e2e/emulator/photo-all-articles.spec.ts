@@ -15,7 +15,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Page } from "@playwright/test";
-import { adminApp, collectConsoleErrors, db, dismissConsent, fixture, resetEmulators, seedImageTournament, signInAsAdmin, storageUrl, stubYouTubeImages } from "./helpers";
+import { adminApp, collectConsoleErrors, db, dismissConsent, fixture, resetEmulators, seedImageTournament, signInAsAdmin, storageUrl, stubYouTubeImages, clickRepublish } from "./helpers";
 
 const SHOTS = "test-results-emulator/photo-all-articles";
 mkdirSync(SHOTS, { recursive: true });
@@ -237,7 +237,7 @@ test("B 대회가 없는 발행된 주간 차트 기사 — kpop/default · 고�
   await reader.close();
 
   // ④ [다시 발행] → 지면에 사진 + 안내 글 + 표기 + 고친 시각
-  await page.getByTestId("republish-article").click();
+  await clickRepublish(page);
   await expect.poll(async () => (await photoOf(slug))?.photoId, { timeout: 20_000 }).toBe(P.kDefault.id);
   await expect(page.getByTestId("republish-article")).toBeDisabled();
   expect((await news(slug).get()).get("status")).toBe("published");
