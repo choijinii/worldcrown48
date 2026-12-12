@@ -18,7 +18,7 @@ export type NewsSection = (typeof NEWS_SECTIONS)[number];
 /**
  * 분류 목록 페이지(`/news/section/{key}`)가 있는가. 페이지가 NEWS-4 PR 3에서 생겨 true —
  * 발행 기사가 있는 분류의 주소가 사이트맵에 실린다.
- * 서랍의 분류 줄 링크는 이 스위치와 상관없다(lib/layout/navMap.ts 의 NEWSROOM_SUB_LINKS_LIVE).
+ * 서랍의 분류 줄 링크는 이 스위치와 상관없다 — 발행 기사가 있는 분류만 켜진다(lib/news/liveSections · DRAWER-FIX-1).
  */
 export const NEWS_SECTION_PAGES_LIVE = true;
 
