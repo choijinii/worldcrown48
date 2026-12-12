@@ -42,6 +42,29 @@ export async function seedCategories(): Promise<void> {
   });
 }
 
+/** [다시 발행] 뒤 사진 칸이 부르는 "고친 판 읽기"를 늦추는 시간 — 끝나기 전에 페이지를 떠나면 반드시 드러나게. */
+export const REVISION_READ_DELAY_MS = 2000;
+
+/**
+ * 뉴스데스크 [다시 발행]을 누른다.
+ *
+ * 사진 칸은 [다시 발행] 때 서버를 두 번 부른다(republishArticle → getArticleRevision · PressPhotoBox run()).
+ * 기사 문서는 첫 번째 부르기 안에서 바뀌므로, DB 만 보고 곧바로 page.goto 하면 떠나는 페이지의 요청이 끊겨
+ * Firebase 가 "internal" · "Response is not valid JSON object" 를 콘솔 오류로 찍는다(press3-photo A ·
+ * photo-all-articles B 가 가끔 깨진 원인 · 2026-12-13 확정). 그 틈을 늘 드러나게 "고친 판 읽기"를 일부러 늦추고,
+ * 그 답이 올 때까지(사진 칸이 할 일을 다 마칠 때까지) 기다렸다가 돌아간다 — 그 뒤에는 페이지를 떠나도 끊길 요청이 없다.
+ */
+export async function clickRepublish(page: Page): Promise<void> {
+  const isRevisionRead = (url: string) => /\/getArticleRevision$/.test(new URL(url).pathname);
+  await page.route((url) => isRevisionRead(url.href), async (route) => {
+    await new Promise((r) => setTimeout(r, REVISION_READ_DELAY_MS));
+    await route.continue();
+  });
+  const settled = page.waitForResponse((r) => isRevisionRead(r.url()) && r.request().method() === "POST", { timeout: 30_000 });
+  await page.getByTestId("republish-article").click();
+  await settled;
+}
+
 /** 콘솔 오류를 모은다 — 끝에 `expect(errors).toHaveLength(0)`. */
 export function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
