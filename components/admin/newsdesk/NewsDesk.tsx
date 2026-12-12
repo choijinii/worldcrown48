@@ -1,18 +1,25 @@
 /**
- * NewsDesk — the /admin/newsdesk 발행인 콘솔 shell (ND-1 §3 #8).
+ * NewsDesk — /admin/newsdesk 뉴스데스크 문서 편집기의 틀 (NEWS-4 PR 4b · 원장 D-137 · 캔버스 ④).
  *
- * Live-subscribes to ALL articles (any status), lets the operator generate a
- * draft, pick one from the 초안 대기함, edit it in 3 languages beside its evidence
- * snapshot, and 발행/내리기. Firestore glue only — decisions live in the tested
- * lib/news cores.
+ *   머리: News Desk · 이번 달 금액 · 오늘 자동 초안 n / 한도 · [TIOZ 편집 방침] · [/news 보기 ↗]
+ *   왼쪽: 초안 대기함(DraftQueue)      오른쪽: 문서 편집기(ArticleEditor)
+ *
+ * 옛 "초안 생성" 칸은 없다 — 초안은 서버가 템플릿을 입혀 만들고(하루 한도 · 넘치면 대기 줄), 사람은 대기함에서 골라
+ * 지면 모양 그대로 마무리한다. 이 부품은 구독과 고르기만 한다 — 판단은 lib/news 의 시험된 함수에 있다.
  */
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getPressUsage, subscribeAllArticles, type ArticleRecord, type PressUsage } from "@/lib/news/newsClient";
+import {
+  getAutoDraftStatus,
+  getPressUsage,
+  subscribeAllArticles,
+  type ArticleRecord,
+  type AutoDraftStatus,
+  type PressUsage,
+} from "@/lib/news/newsClient";
 import { useT } from "@/lib/i18n/useT";
 import { DraftQueue } from "./DraftQueue";
-import { GeneratePanel } from "./GeneratePanel";
 import { ArticleEditor } from "./ArticleEditor";
 import styles from "./newsdesk.module.css";
 
@@ -21,15 +28,19 @@ export function NewsDesk(): JSX.Element {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<PressUsage | null>(null);
+  const [auto, setAuto] = useState<AutoDraftStatus | null>(null);
   const { t } = useT();
 
-  // PRESS-1 PR 2-2 — 이번 달 외신 금액(숫자만) · 한도면 알림. 기사 목록이 바뀔 때(새 초안 · 다시 쓰기) 다시 읽는다.
+  // 이번 달 외신 금액 · 오늘 자동 초안 수 — 기사 목록이 바뀔 때(새 초안 · 다시 쓰기) 다시 읽는다.
   const articleCount = articles.length;
   useEffect(() => {
     let alive = true;
     void getPressUsage()
       .then((u) => alive && setUsage(u))
       .catch((e) => console.error("[NewsDesk] getPressUsage", e));
+    void getAutoDraftStatus()
+      .then((a) => alive && setAuto(a))
+      .catch((e) => console.error("[NewsDesk] getAutoDraftStatus", e));
     return () => {
       alive = false;
     };
@@ -50,56 +61,57 @@ export function NewsDesk(): JSX.Element {
     );
   }, []);
 
-  const selected = useMemo(
-    () => articles.find((a) => a.slug === selectedSlug) ?? null,
-    [articles, selectedSlug],
-  );
+  const selected = useMemo(() => articles.find((a) => a.slug === selectedSlug) ?? null, [articles, selectedSlug]);
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.desk}>
       <header className={styles.head}>
-        <div>
-          <div className={styles.title}>
-            News <em>Desk</em>
+        <div className={styles.headIn}>
+          <div className={styles.headName}>
+            <span className={styles.title}>News Desk</span>
+            <span className={styles.sub}>승인제 뉴스 · 자동 발행 없음</span>
           </div>
-          <div className={styles.sub}>승인제 뉴스 팩토리 · 자동 발행 없음</div>
           {usage ? (
-            <div className={styles.usage} data-testid="press-usage">
-              ${usage.usd.toFixed(2)} / ${usage.limitUsd.toFixed(2)}
-            </div>
+            <span className={styles.pill}>
+              이번 달{" "}
+              <span className={styles.usage} data-testid="press-usage">
+                ${usage.usd.toFixed(2)} / ${usage.limitUsd.toFixed(2)}
+              </span>
+            </span>
           ) : null}
+          {auto ? (
+            <span className={styles.pill} data-testid="auto-today" data-count={auto.count} data-max={auto.max}>
+              {t("newsdesk.auto.today", { n: auto.count, max: auto.max })}
+            </span>
+          ) : null}
+          <div className={styles.headLinks}>
+            <a className={styles.headLink} href="/admin/newsdesk/policy" data-testid="desk-policy-link">
+              {t("newsdesk.policy.title")}
+            </a>
+            <a className={styles.headLink} href="/news" target="_blank" rel="noreferrer">
+              /news 보기 ↗
+            </a>
+          </div>
           {limited ? (
             <div className={styles.limitNote} role="status" data-testid="press-limit">
               {t("newsdesk.limitReached")}
             </div>
           ) : null}
         </div>
-        <a className={`${styles.btn} ${styles.small}`} href="/news" target="_blank" rel="noreferrer">
-          /news 보기 ↗
-        </a>
       </header>
 
       <div className={styles.layout}>
-        <div className={styles.col}>
-          <GeneratePanel onCreated={setSelectedSlug} limited={limited} />
-          <DraftQueue
-            articles={articles}
-            selectedSlug={selectedSlug}
-            onSelect={setSelectedSlug}
-          />
+        <DraftQueue articles={articles} selectedSlug={selectedSlug} onSelect={setSelectedSlug} />
+        <main className={styles.main}>
           {error ? <div className={styles.empty}>{error}</div> : null}
-        </div>
-        <div className={styles.col}>
           {selected ? (
             <ArticleEditor article={selected} limited={limited} onSelect={setSelectedSlug} />
           ) : (
             <div className={styles.panel}>
-              <div className={styles.empty}>
-                왼쪽에서 초안을 생성하거나 대기함에서 기사를 선택하세요.
-              </div>
+              <div className={styles.empty}>대기함에서 기사를 선택하세요.</div>
             </div>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );

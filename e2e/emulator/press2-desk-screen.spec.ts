@@ -146,18 +146,16 @@ const AI_REPORT = {
   es: "✦ AI-Report · revisado por la mesa de noticias de WorldCrown48",
 } as const;
 
-test("① 외신 종합 손 생성 · 출처 · 금액 · 저장 → 검사 중 … → [발행] 켜짐(KO · EN · ES) · AI-Report 꼬리", async ({ page }) => {
+test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … → [발행] 켜짐(KO · EN · ES) · AI-Report 꼬리", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectConsoleErrors(page);
   await openDesk(page, "ko");
   await expect(page.getByTestId("press-usage")).toHaveText(/^\$\d+\.\d\d \/ \$\d+\.\d\d$/);
 
-  // "외신 종합" + 분야 → 새 초안이 바로 열린다
-  await page.locator("#nd-template").selectOption("press");
-  await expect(page.getByTestId("press-category")).toHaveValue("KPOP");
-  await page.getByTestId("generate-draft").click();
-  await expect(page.getByText(/편집기 · .+ · draft/)).toBeVisible({ timeout: 60_000 });
-  const slug = ((await page.getByText(/편집기 · .+ · draft/).textContent()) ?? "").split(" · ")[1];
+  // 외신 종합 초안(서버 콜러블 — 옛 "초안 생성" 칸은 NEWS-4 PR 4b 에서 없앴다) → 대기함에서 연다
+  const slug = await pressDraft();
+  await openDesk(page, "ko");
+  await selectBySlug(page, slug);
   expect(await statusOf(slug)).toBe("draft");
   await expect(page.getByTestId("sources-panel")).toContainText("TIO가 읽은 출처");
   await expect(page.getByTestId("sources-panel").locator(`a[href="${SOURCE_URL}"]`)).toHaveAttribute("target", "_blank");
