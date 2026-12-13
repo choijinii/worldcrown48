@@ -1,6 +1,6 @@
 /**
  * 1번 "떠오르는 매치" 무대의 자리 값 (LANDING-1 §4-5) — 클로드 디자인 확정 시안 `Main.dc.html` 의 숫자.
- * 단위 px, 무대(1440×800) 기준. 키프레임 · 겹 순서는 components/landing/RisingMatch.module.css.
+ * 단위 px, 무대(1440×800) 기준. 키프레임(한 매치 8초 기준) · 겹 순서는 components/landing/RisingMatch.module.css.
  */
 import type { LandingGeo } from "@/lib/landing/matches";
 
@@ -14,9 +14,16 @@ export const STAGE = {
   rightHalfLeft: 560,
   /** 엔트리 창(틀 기준). 틀 위로 올라오도록 top 이 음수다. */
   entry: { w: 800, h: 690, top: -260, leftA: -80, leftB: 560 },
+  /** 한 매치 8초(들어오기 약 2초 · 멈춤 · 사라지기 약 0.8초). 한 바퀴는 cycleS(매치 수). */
   perMatchS: 8,
-  cycleS: 32,
+  /** 작은 그림 150×84 · 간격 10 · 줄의 오른쪽 끝 1312(추가 지시 1 B-4). */
+  thumb: { w: 150, gap: 10, right: 1312 },
 } as const;
+
+/** 한 바퀴 길이(초) = 매치 수 × 8 (LANDING-PERF-1 — 4개 32초 · 5개 40초). */
+export function cycleS(matchCount: number): number {
+  return matchCount * STAGE.perMatchS;
+}
 
 export interface ImagePos {
   left: number;
@@ -38,12 +45,9 @@ export function entryImagePos(geo: LandingGeo, side: "A" | "B"): ImagePos {
   };
 }
 
-/** n번째(1부터) 매치가 등장하는 시각(초). */
-export function matchDelayS(order: number): number {
-  return (order - 1) * STAGE.perMatchS;
-}
-
-/** 작은 그림 4장의 left — 150 폭, 10 간격. */
-export function thumbLeft(index: number): number {
-  return 682 + index * 160;
+/** 작은 그림 index번째(0부터 · 모두 count장)의 left — 크기 · 간격은 그대로, 오른쪽 끝 1312 를 지키고
+ *  장수가 늘면 줄이 왼쪽으로 길어진다(4장 682 부터 · 5장 522 부터 · 대표 2026-12-13). */
+export function thumbLeft(index: number, count: number): number {
+  const { w, gap, right } = STAGE.thumb;
+  return right - (count * w + (count - 1) * gap) + index * (w + gap);
 }

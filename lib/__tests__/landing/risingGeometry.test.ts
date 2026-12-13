@@ -2,7 +2,7 @@
  * LANDING-1 §4-5 — 1번 "떠오르는 매치" 무대의 자리 값. 확정 시안(Main.dc.html)의 숫자와 같아야 한다.
  */
 import { describe, expect, it } from "vitest";
-import { STAGE, backdropImagePos, entryImagePos, matchDelayS, thumbLeft } from "@/lib/landing/risingGeometry";
+import { STAGE, backdropImagePos, cycleS, entryImagePos, thumbLeft } from "@/lib/landing/risingGeometry";
 import { LANDING_MATCHES } from "@/lib/landing/matches";
 
 describe("무대 값", () => {
@@ -11,10 +11,11 @@ describe("무대 값", () => {
     expect(STAGE.half * 2 - STAGE.panel.w).toBe(160);
   });
 
-  it("한 매치 8초 · 네 매치 한 바퀴 32초 · 매치마다 8초씩 늦게", () => {
+  it("한 매치 8초 · 한 바퀴 = 매치 수 × 8초(4개 32초 · 5개 40초) — LANDING-PERF-1", () => {
     expect(STAGE.perMatchS).toBe(8);
-    expect(STAGE.cycleS).toBe(32);
-    expect([1, 2, 3, 4].map(matchDelayS)).toEqual([0, 8, 16, 24]);
+    expect(cycleS(4)).toBe(32);
+    expect(cycleS(5)).toBe(40);
+    expect(cycleS(LANDING_MATCHES.length)).toBe(LANDING_MATCHES.length * 8);
   });
 
   it("엔트리 창은 틀 위로 올라온다 — 창 800×690 · top -260", () => {
@@ -37,7 +38,12 @@ describe("그림 자리 — geo(l · t · w)에서", () => {
     expect(entryImagePos(m2.geo.B, "B")).toEqual({ left: 0, top: 150, width: 720 });
   });
 
-  it("작은 그림 4장 — 150 폭 · 160 간격 · 682 부터", () => {
-    expect([0, 1, 2, 3].map(thumbLeft)).toEqual([682, 842, 1002, 1162]);
+  it("작은 그림 4장 — 150 폭 · 160 간격 · 682 부터(지금과 같음)", () => {
+    expect([0, 1, 2, 3].map((i) => thumbLeft(i, 4))).toEqual([682, 842, 1002, 1162]);
+  });
+
+  it("작은 그림 5장 — 크기 · 간격 그대로, 오른쪽 끝 1312 를 지키고 왼쪽으로 한 장만큼 길어진다(추가 지시 1 B-4)", () => {
+    expect([0, 1, 2, 3, 4].map((i) => thumbLeft(i, 5))).toEqual([522, 682, 842, 1002, 1162]);
+    for (const n of [4, 5]) expect(thumbLeft(n - 1, n) + 150).toBe(1312);
   });
 });
