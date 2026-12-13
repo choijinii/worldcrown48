@@ -148,7 +148,7 @@ for (const vp of [
   test(`① 넣기 · 빼기 · 고치기 · 상한 · 저장 뒤 세 언어 같은 자리 (${vp.name})`, async ({ page }) => {
     test.setTimeout(240_000);
     const errors = collectConsoleErrors(page);
-    const slug = `20261214-n5a${vp.name.padStart(4, "0")}`;
+    const slug = `20261214-n5a${vp.name.slice(0, 3)}`;
     await seed(slug);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);
@@ -205,10 +205,10 @@ for (const vp of [
     await expect(edit.getByTestId("figure-title")).toHaveValue("점수");
     await expect(edit.getByTestId("figure-item").nth(0).getByTestId("figure-item-value")).toHaveValue("812");
     await expect(edit.getByTestId("figure-item").nth(0).getByTestId("figure-item-highlight")).toBeChecked();
-    await edit.getByTestId("figure-title").fill("Crown Score 1 · 2위");
+    await edit.getByTestId("figure-title").fill("두 엔트리 점수");
     await edit.getByTestId("insert-do").click();
     await expect(page.getByTestId("figure-form")).toHaveCount(0);
-    await expect(blockAt(page, 2).getByTestId("article-infographic")).toContainText("Crown Score 1 · 2위");
+    await expect(blockAt(page, 2).getByTestId("article-infographic")).toContainText("두 엔트리 점수");
 
     // 검토 지적 — 위쪽에서 Enter 로 조각 자리가 밀리면 열린 고치기 칸은 닫힌다(엉뚱한 그림을 덮지 않게)
     await blockAt(page, 2).getByTestId("edit-figure").click();
@@ -268,6 +268,8 @@ for (const vp of [
     expect(b.en[5]).toMatchObject({ title: "Split of picks", items: [{ label: "가수 A" }, { label: "가수 B" }, { label: "Others" }] });
     expect(b.ko[5]).toMatchObject({ title: "나뉜 선택", items: [{ label: "가수 A" }, { label: "가수 B" }, { label: "그 밖" }] });
     expect(b.ko[1]).toEqual({ type: "hero", kicker: "CHART", title: "가수 A, 812점으로 1위", subtitle: "" });
+    // 세 언어 판 숫자 · 이름 맞대기(lang_mismatch)도 지난다 — 그림 글자는 각 판 글자 그대로
+    expect(d.checkWarnings).toEqual([]);
     expect(d.checkBlocked).toBe(false);
     // [발행] 켜짐 — 누르지 않는다
     await expect(page.getByTestId("publish-article")).toBeEnabled({ timeout: 30_000 });
@@ -280,7 +282,7 @@ for (const vp of [
   test(`④ 발행된 기사 — 넣은 띠 · 그림이 지면에서 편집기와 같은 자리 (${vp.name})`, async ({ page }) => {
     test.setTimeout(240_000);
     const errors = collectConsoleErrors(page);
-    const slug = `20261214-n5d${vp.name.padStart(4, "0")}`;
+    const slug = `20261214-n5d${vp.name.slice(0, 3)}`;
     await seed(slug, { status: "published", publishedAt: Timestamp.fromMillis(Date.now() - 3_600_000) });
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);
@@ -320,7 +322,7 @@ for (const vp of [
 
 test("② 글에 없는 숫자를 그림에 넣으면 빨강 · [발행] 잠김", async ({ page }) => {
   test.setTimeout(240_000);
-  const slug = "20261214-n5bred1";
+  const slug = "20261214-n5bred";
   await seed(slug);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openDesk(page, slug);
@@ -339,7 +341,7 @@ test("② 글에 없는 숫자를 그림에 넣으면 빨강 · [발행] 잠김"
 
 test("③ [템플릿 다시 적용] 뒤에도 대표가 넣은 그림 · 요약 띠가 같은 자리에 남는다", async ({ page }) => {
   test.setTimeout(240_000);
-  const slug = "20261214-n5creap";
+  const slug = "20261214-n5crea";
   const band = { type: "hero", kicker: "CHART", title: "가수 A, 812점으로 1위", subtitle: "" };
   const body: Body = { ko: [band, ...seq("ko")], en: [{ ...band, title: "Singer A tops with 812" }, ...seq("en")], es: [band, ...seq("es")] };
   await seed(slug, { body, templateApplyCount: 0 });

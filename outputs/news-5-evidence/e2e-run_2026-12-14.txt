@@ -1,0 +1,7 @@
+  ✓  1 [chromium] › e2e/emulator/news5-insert-editor.spec.ts:148:7 › ① 넣기 · 빼기 · 고치기 · 상한 · 저장 뒤 세 언어 같은 자리 (1440) (6.4s)
+  ✓  2 [chromium] › e2e/emulator/news5-insert-editor.spec.ts:282:7 › ④ 발행된 기사 — 넣은 띠 · 그림이 지면에서 편집기와 같은 자리 (1440) (4.8s)
+  ✓  3 [chromium] › e2e/emulator/news5-insert-editor.spec.ts:148:7 › ① 넣기 · 빼기 · 고치기 · 상한 · 저장 뒤 세 언어 같은 자리 (390) (5.6s)
+  ✓  4 [chromium] › e2e/emulator/news5-insert-editor.spec.ts:282:7 › ④ 발행된 기사 — 넣은 띠 · 그림이 지면에서 편집기와 같은 자리 (390) (4.5s)
+  ✓  5 [chromium] › e2e/emulator/news5-insert-editor.spec.ts:323:5 › ② 글에 없는 숫자를 그림에 넣으면 빨강 · [발행] 잠김 (4.5s)
+  ✓  6 [chromium] › e2e/emulator/news5-insert-editor.spec.ts:342:5 › ③ [템플릿 다시 적용] 뒤에도 대표가 넣은 그림 · 요약 띠가 같은 자리에 남는다 (5.0s)
+  6 passed (32.4s)
