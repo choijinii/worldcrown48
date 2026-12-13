@@ -210,6 +210,18 @@ for (const vp of [
     await expect(page.getByTestId("figure-form")).toHaveCount(0);
     await expect(blockAt(page, 2).getByTestId("article-infographic")).toContainText("Crown Score 1 · 2위");
 
+    // 검토 지적 — 위쪽에서 Enter 로 조각 자리가 밀리면 열린 고치기 칸은 닫힌다(엉뚱한 그림을 덮지 않게)
+    await blockAt(page, 2).getByTestId("edit-figure").click();
+    await expect(page.getByTestId("figure-form")).toBeVisible();
+    await blockAt(page, 0).getByTestId("edit-block-text").evaluate((el: HTMLTextAreaElement) => {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("figure-form")).toHaveCount(0);
+    await blockAt(page, 1).getByTestId("para-remove").click();
+    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
+
     // 요약 띠 — 리드 위가 아니라 고른 조각(리드) 바로 아래 · 2개째는 꺼짐
     await openMenu(page, 0);
     await page.getByTestId("insert-band").click();

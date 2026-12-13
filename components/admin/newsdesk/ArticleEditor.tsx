@@ -171,6 +171,8 @@ export function ArticleEditor({
       setSubhead(x.subhead);
       setBody(x.body);
       seeded.current = x;
+      // 조각 자리가 바뀔 수 있다 — 열린 고르기 창 · 입력 칸은 닫는다(엉뚱한 자리에 넣거나 덮지 않게 · 검토 지적 2026-12-14).
+      setOpen(null);
     };
     if (slugRef.current !== article.slug) {
       slugRef.current = article.slug;
@@ -242,6 +244,7 @@ export function ArticleEditor({
       if (acceptSaveResult({ sentSlug, currentSlug: slugRef.current, sentBody, currentBody: bodyRef.current })) {
         setBody(saved);
         seeded.current = { title, subhead, body: saved };
+        setOpen(null);
       }
       showToast("저장되었습니다.");
     }, () => "저장에 실패했어요.");
@@ -291,6 +294,7 @@ export function ArticleEditor({
 
   function addAfter(i: number): void {
     setBody((b) => applyAcrossLangs(b, lang, (bs) => insertParagraphAfter(bs, i)).body);
+    setOpen(null);
   }
   function removeAt(i: number): void {
     setBody((b) => removeBlockAcrossLangs(b, lang, i));
@@ -310,8 +314,8 @@ export function ArticleEditor({
     setBody((b) => insertBlockAcrossLangs(b, lang, i, block));
     setOpen(null);
   }
-  function replaceAt(i: number, block: ArticleBlock): void {
-    setBody((b) => replaceBlockAcrossLangs(b, lang, i, block));
+  function replaceAt(i: number, block: ArticleBlock, origins?: (number | null)[]): void {
+    setBody((b) => replaceBlockAcrossLangs(b, lang, i, block, origins));
     setOpen(null);
   }
   const toggleEdit = (i: number) => setOpen((o) => (o?.kind === "edit" && o.at === i ? null : { kind: "edit", at: i }));
@@ -320,6 +324,7 @@ export function ArticleEditor({
     const next = splitAcrossLangs(body, lang, i, offset);
     if (next === body) return;
     setBody(next);
+    setOpen(null);
     setFocusAt((f) => ({ i: i + 1, n: (f?.n ?? 0) + 1 }));
   }
 
@@ -470,7 +475,7 @@ export function ArticleEditor({
             ) : null}
           </span>
         </div>
-        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} /> : null}
+        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} onInsert={(b, origins) => replaceAt(i, b, origins)} /> : null}
         {editing && block.type === "hero" ? <BandForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} /> : null}
         {proofRows(proofAt(article.proofItems, lang, `body.${i}`))}
         {open?.at === i && open.kind === "menu" ? <InsertMenu kinds={kinds} onPick={(k) => pick(i, k)} /> : null}

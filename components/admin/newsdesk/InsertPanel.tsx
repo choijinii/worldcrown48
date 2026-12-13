@@ -19,6 +19,7 @@ import {
   formFromBand,
   formFromInfographic,
   infographicFromForm,
+  itemOrigins,
   type BandForm as BandFormState,
   type FigureForm as FigureFormState,
 } from "@/lib/news/deskInsert";
@@ -76,7 +77,14 @@ function previewOf(form: FigureFormState): InfographicBlock | null {
   return { type: "infographic", chart: form.chart, title: form.title.trim(), ...(form.desc.trim() ? { desc: form.desc.trim() } : {}), items };
 }
 
-export function FigureForm({ keep, onInsert }: { keep?: InfographicBlock; onInsert: (b: InfographicBlock) => void }): JSX.Element {
+export function FigureForm({
+  keep,
+  onInsert,
+}: {
+  keep?: InfographicBlock;
+  /** origins = 그림 항목마다 고치던 그림의 몇 번 줄에서 왔는지(다른 언어 판 이름 맞추기 · 새 줄은 null). */
+  onInsert: (b: InfographicBlock, origins: (number | null)[]) => void;
+}): JSX.Element {
   const { t } = useT();
   const [form, setForm] = useState<FigureFormState>(() => (keep ? formFromInfographic(keep) : emptyFigureForm()));
   const ready = infographicFromForm(form, keep);
@@ -149,7 +157,7 @@ export function FigureForm({ keep, onInsert }: { keep?: InfographicBlock; onInse
         <button
           type="button"
           className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
-          onClick={() => ready && onInsert(ready)}
+          onClick={() => ready && onInsert(ready, itemOrigins(form))}
           disabled={!ready}
           data-testid="insert-do"
         >

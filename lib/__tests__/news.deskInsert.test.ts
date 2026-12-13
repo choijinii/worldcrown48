@@ -81,7 +81,7 @@ describe("입력 칸 → 인포그래픽 조각", () => {
   it("AI 가 만든 그림을 열어 고쳐도 그림 아래 설명(note) · 기준값(max)은 남는다", () => {
     const ai: InfographicBlock = { ...FIG, note: "발표 기준", max: 1000 };
     const f = formFromInfographic(ai);
-    expect(f.items[0]).toEqual({ label: "A", value: "812", highlight: true });
+    expect(f.items[0]).toEqual({ label: "A", value: "812", highlight: true, src: 0 });
     expect(infographicFromForm({ ...f, title: "고친 제목" }, ai)).toEqual({ ...ai, title: "고친 제목" });
   });
   it("빈 입력 칸은 막대 · 빈 줄 2개로 시작한다", () => {
@@ -170,5 +170,37 @@ describe("저장 전 검사", () => {
     expect(deskBodyProblem({ ...body3(), ko: [...seq("ko"), FIG, FIG, FIG] })).toBe("infographic-limit");
     expect(deskBodyProblem({ ...body3(), ko: [BAND, BAND, ...seq("ko")] })).toBe("band-limit");
     expect(deskBodyProblem({ ...body3(), ko: [...seq("ko"), { ...FIG, items: [] }] })).toBe("invalid");
+  });
+});
+
+// ── 독립 검토 지적(2026-12-14) ──
+import { itemOrigins } from "../news/deskInsert";
+describe("검토 지적 — 고치기 때 다른 언어 판 이름이 밀리지 않는다", () => {
+  const ko3: InfographicBlock = { type: "infographic", chart: "bar", title: "t", items: [{ label: "A", value: 10 }, { label: "B", value: 20 }, { label: "C", value: 30 }] };
+  const en3: InfographicBlock = { ...ko3, items: [{ label: "A-en", value: 10 }, { label: "B-en", value: 20 }, { label: "C-en", value: 30 }] };
+  it("가운데 줄을 비우고 넣으면 영어 판도 그 줄만 빠진다(C-en 은 30 그대로)", () => {
+    const f = formFromInfographic(ko3);
+    f.items[1] = { ...f.items[1], label: "", value: "" };
+    const next = infographicFromForm(f, ko3)!;
+    expect(itemOrigins(f)).toEqual([0, 2]);
+    const body: LocalizedBlocks = { ko: [ko3], en: [en3], es: [] };
+    const out = replaceBlockAcrossLangs(body, "ko", 0, next, itemOrigins(f));
+    expect((out.en[0] as InfographicBlock).items).toEqual([{ label: "A-en", value: 10 }, { label: "C-en", value: 30 }]);
+  });
+  it("새로 더한 줄은 보는 판 글자로", () => {
+    const f = formFromInfographic(ko3);
+    f.items.push({ label: "D", value: "40", highlight: false });
+    expect(itemOrigins(f)).toEqual([0, 1, 2, null]);
+  });
+  it("세 언어 순서가 다르면 다른 판은 맞추지 않는다(엉뚱한 그림을 덮지 않는다)", () => {
+    const figB: InfographicBlock = { ...ko3, title: "B" };
+    const body: LocalizedBlocks = {
+      ko: [{ type: "lead", text: "l" }, { type: "paragraph", text: "p" }, { type: "paragraph", text: "q" }, ko3, figB, { type: "closer", text: "c" }],
+      en: [{ type: "lead", text: "l" }, { type: "paragraph", text: "p" }, en3, figB, { type: "closer", text: "c" }],
+      es: [],
+    };
+    const out = replaceBlockAcrossLangs(body, "ko", 3, { ...ko3, chart: "pie" });
+    expect(out.en).toBe(body.en);
+    expect((out.ko[3] as InfographicBlock).chart).toBe("pie");
   });
 });
