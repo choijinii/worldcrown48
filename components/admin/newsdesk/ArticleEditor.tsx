@@ -31,13 +31,14 @@ import type { ArticleProofItem } from "@/lib/news/articleRecord";
 import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
+import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, removeBlockAcrossLangs, replaceBlockAcrossLangs } from "@/lib/news/deskInsert";
 import {
   blockEditableText,
   updateBlockText,
   cloneBlocksForTranslation,
   insertParagraphAfter,
-  removeParagraph,
   canRemoveBlock,
+  dropEmptyParagraphs,
   applyAcrossLangs,
   splitAcrossLangs,
 } from "@/lib/news/blockEdit";
@@ -57,7 +58,9 @@ import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import { Infographic } from "@/components/news/Infographic";
 import { AiReport } from "@/components/news/AiReport";
 import newsTokens from "@/components/news/news.module.css";
+import { SummaryBand } from "@/components/news/SummaryBand";
 import { EvidencePanel } from "./EvidencePanel";
+import { BandForm, FigureForm, InsertMenu, type InsertKind } from "./InsertPanel";
 import { PressPhotoBox } from "./PressPhotoBox";
 import styles from "./newsdesk.module.css";
 
@@ -146,6 +149,11 @@ export function ArticleEditor({
   /** [템플릿 다시 적용]이 도는 중 — 지면을 잠근다. */
   const [reapplying, setReapplying] = useState(false);
   const [note, setNote] = useState("");
+  /**
+   * NEWS-5 — 열린 ＋ 고르기 창 · 입력 칸(한 번에 하나). at = 그 조각 자리.
+   * menu = 고르기 창 · new-figure / new-band = 그 조각 바로 아래에 새로 넣는 칸 · edit = 그 자리의 그림 · 띠를 고치는 칸.
+   */
+  const [open, setOpen] = useState<{ kind: "menu" | "new-figure" | "new-band" | "edit"; at: number } | null>(null);
   /** Enter 로 방금 생긴 문단의 번호(그 칸에 커서를 둔다). */
   const [focusAt, setFocusAt] = useState<{ i: number; n: number } | null>(null);
   /** 마지막으로 서버에서 채운 글 — 이것과 같으면 "고침 없음"이라 서버 변경을 받아들인다. */
@@ -170,6 +178,7 @@ export function ArticleEditor({
       setLang(firstFilledLang(article.title) ?? "ko");
       setNote("");
       setFocusAt(null);
+      setOpen(null);
       return;
     }
     // 고침이 없으면(마지막으로 채운 글 그대로) 서버 글을 받는다. 서버가 내 저장과 같아졌으면 기준만 옮긴다.
@@ -225,6 +234,8 @@ export function ArticleEditor({
     run(async () => {
       const sentSlug = article.slug;
       const sentBody = body;
+      // NEWS-5 — 그림 2개 · 띠 1개 · 조각 모양(넣기 칸이 막지만 한 번 더 — 어긋난 본문은 저장하지 않는다).
+      if (deskBodyProblem(dropEmptyParagraphs(body))) throw new Error("desk body problem");
       const saved = await saveArticleFields(sentSlug, { title, subhead, body });
       // 버린 빈 단락까지 맞추고 기준도 저장한 글로 옮긴다 — 그 뒤 다른 곳의 고침을 받아들일 수 있게.
       // 저장을 기다리는 사이 다른 기사를 골랐거나 본문을 더 고쳤으면 넣지 않는다.
@@ -282,8 +293,29 @@ export function ArticleEditor({
     setBody((b) => applyAcrossLangs(b, lang, (bs) => insertParagraphAfter(bs, i)).body);
   }
   function removeAt(i: number): void {
-    setBody((b) => applyAcrossLangs(b, lang, (bs) => removeParagraph(bs, i)).body);
+    setBody((b) => removeBlockAcrossLangs(b, lang, i));
+    setOpen(null);
   }
+  /** ＋ — 고르기 창을 열고 닫는다(새로 넣는 칸이 열려 있으면 그것도 닫힌다). */
+  function toggleMenu(i: number): void {
+    setOpen((o) => (o && o.at === i && o.kind !== "edit" ? null : { kind: "menu", at: i }));
+  }
+  function pick(i: number, k: InsertKind): void {
+    if (k === "paragraph") {
+      addAfter(i);
+      setOpen(null);
+    } else setOpen({ kind: k === "infographic" ? "new-figure" : "new-band", at: i });
+  }
+  function insertAt(i: number, block: ArticleBlock): void {
+    setBody((b) => insertBlockAcrossLangs(b, lang, i, block));
+    setOpen(null);
+  }
+  function replaceAt(i: number, block: ArticleBlock): void {
+    setBody((b) => replaceBlockAcrossLangs(b, lang, i, block));
+    setOpen(null);
+  }
+  const toggleEdit = (i: number) => setOpen((o) => (o?.kind === "edit" && o.at === i ? null : { kind: "edit", at: i }));
+  const kinds = insertKinds(blocks);
   function splitAt(i: number, offset: number): void {
     const next = splitAcrossLangs(body, lang, i, offset);
     if (next === body) return;
@@ -348,6 +380,7 @@ export function ArticleEditor({
     const label = labels[i];
     const slot = figs.slots[i];
     const fields = blockEditableText(block);
+    const editing = open?.kind === "edit" && open.at === i;
     return (
       <div key={i}>
         {i === closerAt ? thirdNote : null}
@@ -365,8 +398,35 @@ export function ArticleEditor({
           ) : null}
           {isInfographicBlock(block) ? (
             <div className={`${newsTokens.tokens} ${styles.figWrap}`}>
-              <Infographic block={block} />
+              {/* NEWS-5 — 누르면 같은 입력 칸으로 고친다(AI 가 만든 그림도). */}
+              <div
+                className={styles.pickable}
+                role="button"
+                tabIndex={0}
+                aria-label={t("newsdesk.figure.infographic")}
+                aria-expanded={editing}
+                onClick={() => toggleEdit(i)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggleEdit(i))}
+                data-testid="edit-figure"
+              >
+                <Infographic block={block} />
+              </div>
               <div className={styles.figNote}>{t("newsdesk.figure.note")}</div>
+            </div>
+          ) : block.type === "hero" ? (
+            <div className={`${newsTokens.tokens} ${styles.figWrap}`}>
+              <div
+                className={styles.pickable}
+                role="button"
+                tabIndex={0}
+                aria-label={t("newsdesk.insert.band")}
+                aria-expanded={editing}
+                onClick={() => toggleEdit(i)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggleEdit(i))}
+                data-testid="edit-band"
+              >
+                <SummaryBand block={block} />
+              </div>
             </div>
           ) : block.type === "lead" || block.type === "paragraph" || block.type === "closer" ? (
             <EditText
@@ -392,7 +452,15 @@ export function ArticleEditor({
             </div>
           )}
           <span className={styles.tools}>
-            <button type="button" className={styles.iconBtn} aria-label={t("newsdesk.para.add")} title={t("newsdesk.para.add")} onClick={() => addAfter(i)} data-testid="para-add">
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label={t("newsdesk.para.add")}
+              title={t("newsdesk.para.add")}
+              aria-expanded={open?.at === i && open.kind !== "edit"}
+              onClick={() => toggleMenu(i)}
+              data-testid="para-add"
+            >
               ＋
             </button>
             {canRemoveBlock(block) ? (
@@ -402,7 +470,12 @@ export function ArticleEditor({
             ) : null}
           </span>
         </div>
+        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} /> : null}
+        {editing && block.type === "hero" ? <BandForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} /> : null}
         {proofRows(proofAt(article.proofItems, lang, `body.${i}`))}
+        {open?.at === i && open.kind === "menu" ? <InsertMenu kinds={kinds} onPick={(k) => pick(i, k)} /> : null}
+        {open?.at === i && open.kind === "new-figure" ? <FigureForm onInsert={(b) => insertAt(i, b)} /> : null}
+        {open?.at === i && open.kind === "new-band" ? <BandForm onInsert={(b) => insertAt(i, b)} /> : null}
       </div>
     );
   }
@@ -423,6 +496,7 @@ export function ArticleEditor({
               onClick={() => {
                 setLang(l);
                 setFocusAt(null);
+                setOpen(null);
               }}
               data-testid={`lang-tab-${l}`}
             >
