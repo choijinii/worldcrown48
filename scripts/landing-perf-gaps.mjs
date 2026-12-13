@@ -33,6 +33,7 @@ const ONLY = args.only ? args.only.split(",") : ["rising", "cinema"];
 const PER = 8000;
 /** 사라지기는 7.23초(작은 그림 · 제목이 먼저 내려감)에 시작해 8.0초에 끝난다. */
 const EXIT = [7232, 8000];
+const ENTRY_MS = 2350;
 
 const SCREENS = {
   builtin: { ctx: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, pos: "0,0" },
@@ -64,11 +65,22 @@ async function traced(browser, fn) {
   return { events };
 }
 
-const swapTimes = (events) =>
+/** 그림이 나가는 세 자리 — 합성(viz) 이 그림을 내보냄 · GPU 가 바꿔 끼움 · 맥 화면 층(CoreAnimation)에 올림.
+ *  마지막 것이 눈에 보이는 화면에 가장 가깝다. 구간 자르기는 첫 것으로 한다. */
+const SOURCES = { viz: "Display::DrawAndSwap", gpu: "SkiaOutputSurfaceImplOnGpu::SwapBuffers", ca: "CommitPresentedFrameToCA" };
+const timesOf = (events, name) =>
   events
-    .filter((e) => e.ph === "X" && e.name === "Display::DrawAndSwap")
+    .filter((e) => e.ph === "X" && e.name === name)
     .map((e) => e.ts / 1000)
     .sort((a, b) => a - b);
+const swapTimes = (events) => timesOf(events, SOURCES.viz);
+/** [from, to] 안 그림 사이 간격(구간 안 그림끼리만). */
+function statBetween(ts, from, to) {
+  const inside = ts.filter((t) => t >= from && t <= to);
+  const g = [];
+  for (let i = 1; i < inside.length; i++) g.push(inside[i] - inside[i - 1]);
+  return { max: g.length ? Math.max(...g) : NaN, over33: g.filter((x) => x > 33).length, n: g.length };
+}
 
 /** [from, to](추적 시계 ms) 안의 그림 사이 간격들. 구간 시작 → 첫 그림도 간격으로 치고, 구간 끝을 넘겨 다음 그림이 오면 그 빈 시간도 친다. */
 function gapsIn(swaps, from, to) {
@@ -129,23 +141,26 @@ async function risingRun(browser) {
     for (let i = 1; i < ts.length; i++) g.push(ts[i] - ts[i - 1]);
     return { max: g.length ? Math.max(...g) : NaN, over33: g.filter((x) => x > 33).length, n: g.length };
   };
+  const ca = timesOf(events, SOURCES.ca);
+  const gpu = timesOf(events, SOURCES.gpu);
   const rows = [];
   for (let j = 0; j < Math.min(real.length, 2 * MATCHES); j++) {
     const seg = real[j];
-    const cut = j === 0 ? seg[0] : seg[0] + EXIT_MS;
-    const exitPart = j === 0 ? [] : seg.filter((t) => t <= cut);
-    const entryPart = seg.filter((t) => t >= (exitPart.at(-1) ?? seg[0]));
-    // j 번째 덩어리의 들어오기 = (j % MATCHES)+1 번 매치, 사라지기 = 그 앞 매치.
+    const a = seg[0];
+    const z = seg[seg.length - 1];
+    const cut = j === 0 ? a : a + EXIT_MS;
+    const part = (from, to) => ({ viz: statBetween(seg, from, to), gpu: statBetween(gpu, from, to + 20), ca: statBetween(ca, from, to + 40) });
     rows.push({
       cycle: Math.floor(j / MATCHES) + 1,
       match: (j % MATCHES) + 1,
-      entry: stat(entryPart),
-      exitOfPrev: j === 0 ? null : stat(exitPart),
-      firstOpenMs: j === 0 ? seg[0] : undefined,
+      // 들어오기는 매치 시작부터 2.35초(마지막 작은 그림이 2.27초에 멈춘다)까지만 — 그 뒤 그림(다음 매치 준비 등)은 세지 않는다.
+      entry: part(cut, Math.min(z, cut + ENTRY_MS)),
+      exitOfPrev: j === 0 ? null : part(a, cut),
     });
   }
   // 사라지기를 그 매치 줄로 옮긴다: k 번 매치의 사라지기 = 덩어리 k+1 의 앞부분.
-  for (let i = 0; i < rows.length; i++) rows[i].exit = rows[i + 1]?.exitOfPrev ?? { max: NaN, over33: NaN, n: 0 };
+  const none = { max: NaN, over33: NaN, n: 0 };
+  for (let i = 0; i < rows.length; i++) rows[i].exit = rows[i + 1]?.exitOfPrev ?? { viz: none, gpu: none, ca: none };
   return rows;
 }
 
@@ -193,10 +208,12 @@ async function cinemaRun(browser) {
   const idle = gapsIn(swaps, from + 300, from + 8000);
   const c0 = events.find((e) => e.name === "wc48-c0").ts / 1000;
   const c1 = events.find((e) => e.name === "wc48-c1").ts / 1000;
-  const p1 = gapsIn(swaps, from + 300, c0);
-  const p2 = gapsIn(swaps, c1 + 100, b.ts / 1000 - 1500);
-  const all = { max: Math.max(p1.max, p2.max), over33: p1.over33 + p2.over33, n: p1.n + p2.n };
-  return { idle, all };
+  const both = (ts) => {
+    const p1 = gapsIn(ts, from + 300, c0);
+    const p2 = gapsIn(ts, c1 + 100, b.ts / 1000 - 1500);
+    return { max: Math.max(p1.max, p2.max), over33: p1.over33 + p2.over33, n: p1.n + p2.n };
+  };
+  return { idle, all: both(swaps), ca: both(timesOf(events, SOURCES.ca)), gpu: both(timesOf(events, SOURCES.gpu)) };
 }
 
 const median = (xs) => {
@@ -226,18 +243,18 @@ if (args.out) {
 }
 const f = (x) => (Number.isFinite(x) ? x.toFixed(0) : "-");
 if (out.rising.length) {
-  console.log(`\n[1번 · ${SCREEN} · ${BASE}] 가운데 값(${RUNS}번) — 가장 긴 간격 ms / 33ms 넘는 간격 수`);
+  console.log(`\n[1번 · ${SCREEN} · ${BASE}] 가운데 값(${out.rising.length}번) — 가장 긴 간격 ms / 33ms 넘는 간격 수 · 맥 화면 층에 올린 그림 기준(괄호 = 합성이 내보낸 그림)`);
   console.log("| 바퀴 | 매치 | 들어올 때 최장 | 들어올 때 33ms+ | 사라질 때 최장 | 사라질 때 33ms+ |");
   for (let i = 0; i < out.rising[0].length; i++) {
     const rs = out.rising.map((r) => r[i]);
     const r0 = rs[0];
+    const c = (k, src, key) => f(median(rs.map((r) => r[k][src][key])));
     console.log(
-      `| ${r0.cycle === 1 ? "첫 바퀴(처음 열기)" : "둘째 바퀴"} | ${r0.match} | ${f(median(rs.map((r) => r.entry.max)))} | ${f(median(rs.map((r) => r.entry.over33)))} | ${f(median(rs.map((r) => r.exit.max)))} | ${f(median(rs.map((r) => r.exit.over33)))} |`,
+      `| ${r0.cycle === 1 ? "첫 바퀴(처음 열기)" : "둘째 바퀴"} | ${r0.match} | ${c("entry", "ca", "max")} (${c("entry", "viz", "max")}) | ${c("entry", "ca", "over33")} (${c("entry", "viz", "over33")}) | ${c("exit", "ca", "max")} (${c("exit", "viz", "max")}) | ${c("exit", "ca", "over33")} (${c("exit", "viz", "over33")}) |`,
     );
   }
-  console.log("각 번 최장(들어올·사라질):", out.rising.map((run) => run.map((r) => `${f(r.entry.max)}/${f(r.exit.max)}`).join(" ")).join("  ||  "));
 }
 if (out.cinema.length) {
-  console.log(`\n[2번 · ${SCREEN} · ${BASE}]`);
-  console.log(`가만히 흐름 최장 ${f(median(out.cinema.map((c) => c.idle.max)))}ms · 33ms+ ${f(median(out.cinema.map((c) => c.idle.over33)))} | 전체 최장 ${f(median(out.cinema.map((c) => c.all.max)))}ms · 33ms+ ${f(median(out.cinema.map((c) => c.all.over33)))}`);
+  const c = (src, key) => f(median(out.cinema.map((x) => x[src][key])));
+  console.log(`\n[2번 · ${SCREEN} · ${BASE}] 흐르는 동안 — 맥 화면 층 최장 ${c("ca", "max")}ms · 33ms+ ${c("ca", "over33")} | 합성 최장 ${c("all", "max")}ms · 33ms+ ${c("all", "over33")} | 가만히 흐름(합성) 최장 ${c("idle", "max")}ms`);
 }
