@@ -189,10 +189,19 @@ for (const p of pairs) {
       const dc = diff.getContext("2d");
       const out = dc.createImageData(w, h);
       let bad = 0;
+      // 달라진 픽셀이 모인 네모(그림 픽셀) — 제목 부분만 달라졌는지 보는 데 쓴다.
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
       for (let i = 0; i < da.length; i += 4) {
         const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
         const on = d > 8;
-        if (on) bad++;
+        if (on) {
+          bad++;
+          const px = (i / 4) % w, py = Math.floor(i / 4 / w);
+          if (px < x0) x0 = px;
+          if (px > x1) x1 = px;
+          if (py < y0) y0 = py;
+          if (py > y1) y1 = py;
+        }
         out.data[i] = on ? 255 : da[i] / 4;
         out.data[i + 1] = on ? 0 : da[i + 1] / 4;
         out.data[i + 2] = on ? 0 : da[i + 2] / 4;
@@ -205,14 +214,14 @@ for (const p of pairs) {
       sc.fillRect(0, 0, side.width, h);
       sc.drawImage(A, 0, 0);
       sc.drawImage(B, w + 20, 0);
-      return { pct: (100 * bad) / (w * h), side: side.toDataURL("image/png"), diff: diff.toDataURL("image/png") };
+      return { pct: (100 * bad) / (w * h), box: x1 < 0 ? null : { x0, y0, x1, y1, w, h }, side: side.toDataURL("image/png"), diff: diff.toDataURL("image/png") };
     },
     { a, b },
   );
   writeFileSync(path.join(OUT, `side-${p.name}.png`), Buffer.from(r.side.split(",")[1], "base64"));
   if (r.pct > 0.5) writeFileSync(path.join(OUT, `diff-${p.name}.png`), Buffer.from(r.diff.split(",")[1], "base64"));
-  rows.push({ name: p.name, diffPct: Number(r.pct.toFixed(3)), meta: p.meta });
-  console.log(`${p.name}\t${r.pct.toFixed(3)}%\t${JSON.stringify(p.meta)}`);
+  rows.push({ name: p.name, diffPct: Number(r.pct.toFixed(3)), diffBox: r.box, meta: p.meta });
+  console.log(`${p.name}\t${r.pct.toFixed(3)}%\t${JSON.stringify(r.box)}\t${JSON.stringify(p.meta)}`);
 }
 await browser.close();
 writeFileSync(path.join(OUT, "compare.json"), JSON.stringify(rows, null, 2));

@@ -197,16 +197,12 @@
 .title {
   display: block;
   margin-top: 8px;
-  font-size: 32px;
+  /* 넓은 화면 제목 24px — 세 언어 모두(원장 D-158 · 대표 2026-12-14). 휴대폰 배치는 아래 좁은 화면 규칙(21px). */
+  font-size: 24px;
   font-weight: 800;
   line-height: 1.3;
   word-break: keep-all;
   text-shadow: 0 2px 18px color-mix(in srgb, var(--color-bg-void) 90%, transparent);
-}
-/* 영어 · 스페인어 제목은 넓은 화면에서 28px — 세 줄이어도 [참가하기] 위에서 끝난다(원장 D-158).
-   한국어는 32px 그대로. 휴대폰 배치는 아래 좁은 화면 규칙(21px)이 뒤에 와서 이긴다. */
-.titleEnEs {
-  font-size: 28px;
 }
 .pick {
   animation-name: tt;

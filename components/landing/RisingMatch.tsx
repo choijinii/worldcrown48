@@ -17,7 +17,7 @@
  * 지금 매치가 사라지기 1초쯤 전(6.2초 · 빈 신호 애니메이션 `.cue` 의 끝)부터 다음 매치를 `data-state="next"` 로
  * 미리 그려 둔다 — 들어오기 0% 자세에서 멈춘 채(겹 모두 opacity 0) · 눌리지 않고 · 키보드로 가지 않는다.
  * 차례가 오면 on 으로 바뀌며 움직임만 시작한다(들어오는 순간 겹을 새로 만들지 않는다 · 코티오 검사 ① 2026-12-14).
- * 제목 글자: 한국어 32px · 영어 · 스페인어는 넓은 화면에서 28px(원장 D-158) · 휴대폰 21px.
+ * 제목 글자: 넓은 화면 24px(세 언어 모두 · 원장 D-158) · 휴대폰 21px.
  * 움직임 줄이기면 1번 매치 그대로(애니메이션이 없으니 넘어가지도 않는다).
  *
  * [참가하기](D-23 — 참가하기 / Pick Now / Elige ahora):
@@ -198,7 +198,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
               <span className={s.tag}>
                 {no(m.order)} / {total}
               </span>
-              <span className={lang === "ko" ? s.title : `${s.title} ${s.titleEnEs}`}>{m.title[lang]}</span>
+              <span className={s.title}>{m.title[lang]}</span>
             </p>
             <a
               className={`${s.an} ${s.pick}`}
