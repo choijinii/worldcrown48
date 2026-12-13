@@ -50,6 +50,15 @@ const CATS = [
   "gpu",
 ].join(",");
 
+/** --net 4g : 실서비스처럼 그림을 받는 데 시간이 걸리게 한다(왕복 40ms · 내려받기 20Mbps · 올리기 5Mbps). 없으면 로컬 그대로. */
+const NET = { "4g": { latency: 40, downloadThroughput: (20e6 / 8), uploadThroughput: (5e6 / 8) } }[args.net];
+async function slowNet(page) {
+  if (!NET) return;
+  const c = await page.context().newCDPSession(page);
+  await c.send("Network.enable");
+  await c.send("Network.emulateNetworkConditions", { offline: false, ...NET });
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function traced(browser, fn) {
@@ -105,6 +114,7 @@ function gapsIn(swaps, from, to) {
 async function risingRun(browser) {
   const ctx = await browser.newContext({ ...S.ctx, reducedMotion: "no-preference" });
   const page = await ctx.newPage();
+  await slowNet(page);
   await page.mouse.move(2, S.ctx.viewport.height - 2);
   const { events } = await traced(browser, async () => {
     await page.goto(`${BASE}/launch?landing=1`, { waitUntil: "commit" });
@@ -127,6 +137,14 @@ async function risingRun(browser) {
     cur.push(t);
   }
   if (cur.length) segs.push(cur);
+  // 다음 매치를 미리 그리는 판(사라지기 1초쯤 전에 그림 몇 장이 먼저 나간다): 덩어리 앞머리에 0.2초 넘는 빈틈이 있으면
+  // 그 앞(미리 그리기)은 떼어 낸다 — 사라지기 · 들어오기 움직임 안에는 0.2초 빈틈이 없다(가장 긴 것도 70ms 아래). 첫 덩어리(처음 열기)는 그대로.
+  for (let j = 1; j < segs.length; j++) {
+    const g = segs[j];
+    let cut = 0;
+    for (let i = 1; i < g.length && g[i] - g[0] < 1500; i++) if (g[i] - g[i - 1] > 200) cut = i;
+    if (cut) segs[j] = g.slice(cut);
+  }
   const real = segs.filter((g) => g.length >= 10);
   const segInfo = segs.map((g) => `${g.length}개 ${Math.round(g[0] - swaps[0])}~${Math.round(g.at(-1) - swaps[0])}`).join(" · ");
   console.log("  덩어리:", segInfo);
@@ -167,6 +185,7 @@ async function risingRun(browser) {
 async function cinemaRun(browser) {
   const ctx = await browser.newContext({ ...S.ctx, reducedMotion: "no-preference" });
   const page = await ctx.newPage();
+  await slowNet(page);
   await page.goto(`${BASE}/launch?landing=2`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await sleep(1500);

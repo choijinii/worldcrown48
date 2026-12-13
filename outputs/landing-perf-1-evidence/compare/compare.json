@@ -6,22 +6,22 @@
   },
   {
     "name": "rising-1440-m1-1000ms",
-    "diffPct": 0.007,
+    "diffPct": 0,
     "meta": {}
   },
   {
     "name": "rising-1440-m1-3000ms",
-    "diffPct": 0.033,
+    "diffPct": 0,
     "meta": {}
   },
   {
     "name": "rising-1440-m1-7600ms",
-    "diffPct": 0.047,
+    "diffPct": 0,
     "meta": {}
   },
   {
     "name": "rising-1440-m1-7900ms",
-    "diffPct": 0.028,
+    "diffPct": 0,
     "meta": {}
   },
   {
@@ -31,7 +31,7 @@
   },
   {
     "name": "rising-1440-m2-1000ms",
-    "diffPct": 0.001,
+    "diffPct": 0,
     "meta": {}
   },
   {
@@ -56,7 +56,7 @@
   },
   {
     "name": "rising-1440-m3-1000ms",
-    "diffPct": 0.001,
+    "diffPct": 0,
     "meta": {}
   },
   {
@@ -106,17 +106,17 @@
   },
   {
     "name": "rising-390-m2-3000ms",
-    "diffPct": 0.104,
+    "diffPct": 0,
     "meta": {}
   },
   {
     "name": "rising-390-m3-3000ms",
-    "diffPct": 0.089,
+    "diffPct": 0,
     "meta": {}
   },
   {
     "name": "rising-390-m4-3000ms",
-    "diffPct": 0.092,
+    "diffPct": 0,
     "meta": {}
   },
   {
