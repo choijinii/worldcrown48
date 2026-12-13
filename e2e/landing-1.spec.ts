@@ -19,6 +19,7 @@ import { LANDING_MATCHES } from "../lib/landing/matches";
 const PRE = `http://localhost:${LANDING_PORTS.pre}`;
 const POST = `http://localhost:${LANDING_PORTS.post}`;
 const CLOSED = `http://localhost:${LANDING_PORTS.closed}`;
+const FIVE = `http://localhost:${LANDING_PORTS.five}`;
 const SHOTS = path.join(__dirname, "..", "test-results-landing", "precheck");
 const RUN = `${Date.now()}`;
 const FIRST = LANDING_MATCHES[0];
@@ -40,7 +41,7 @@ const sha256 = async (s: string) => (await import("node:crypto")).createHash("sh
 
 test.beforeEach(async ({ page }) => {
   await resetEmulators();
-  for (const base of [PRE, POST, CLOSED]) await hideConsentBar(page, base);
+  for (const base of [PRE, POST, CLOSED, FIVE]) await hideConsentBar(page, base);
 });
 
 test.describe("런칭 전", () => {
@@ -633,5 +634,160 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
     const saved = path.join(dir, "cinema-left-right-center.webm");
     await video!.saveAs(saved);
     await test.info().attach("cinema-left-right-center", { path: saved, contentType: "video/webm" });
+  });
+});
+
+/** 1번 장면 — 지금 매치 겹의 8초 애니메이션이 어디까지 왔나(ms). */
+async function risingClock(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const el = document.querySelector('[data-testid^="landing-match-"][data-state="on"]');
+    const a = el?.getAnimations().find((x) => x.effect && (x.effect as KeyframeEffect).target === el);
+    return Number(a?.currentTime ?? NaN);
+  });
+}
+
+test.describe("LANDING-PERF-1 — 가볍게 · 매치 5개 자리", () => {
+  test("㉔ 1번 — 지금 매치 하나만 움직인다(쉬는 매치의 겹은 애니메이션 0개) · 마우스를 올리면 멈추고 떼면 멈춘 자리에서 잇는다", async ({ page }) => {
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    await page.mouse.move(5, 880);
+    await expect(page.getByTestId("landing-pick-1")).toBeVisible();
+    const perMatch = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-testid^="landing-match-"]')).map((el) => [
+        el.getAttribute("data-state"),
+        el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+      ]),
+    );
+    expect(perMatch[0][0]).toBe("on");
+    expect(Number(perMatch[0][1])).toBeGreaterThan(0);
+    for (const [state, running] of perMatch.slice(1)) {
+      expect(state).toBe("off");
+      expect(running).toBe(0);
+    }
+    await page.getByTestId("landing-stage").hover({ position: { x: 700, y: 120 } });
+    const held = await risingClock(page);
+    await page.waitForTimeout(2_000);
+    expect(Math.abs((await risingClock(page)) - held)).toBeLessThan(50);
+    await page.mouse.move(5, 880);
+    await page.waitForTimeout(1_000);
+    const resumed = await risingClock(page);
+    expect(resumed).toBeGreaterThan(held + 500);
+    expect(resumed).toBeLessThan(held + 2_000); // 처음으로 돌아가지 않았다
+    await expect(page.getByTestId("landing-rising")).toHaveAttribute("data-seq", "0");
+  });
+
+  test("㉕ 장면을 화면 밖으로 내리면 1번 · 2번 모두 멈추고, 돌아오면 멈춘 자리에서 잇는다", async ({ page }) => {
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    await page.mouse.move(5, 880);
+    await expect(page.getByTestId("landing-pick-1")).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByTestId("landing-rising")).toHaveAttribute("data-paused", "true");
+    const away = await risingClock(page);
+    await page.waitForTimeout(2_000);
+    expect(Math.abs((await risingClock(page)) - away)).toBeLessThan(50);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.getByTestId("landing-rising")).not.toHaveAttribute("data-paused", "true");
+    await page.mouse.move(5, 880);
+    await page.waitForTimeout(1_000);
+    expect(await risingClock(page)).toBeGreaterThan(away + 500);
+    await expect(page.getByTestId("landing-rising")).toHaveAttribute("data-seq", "0");
+
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    const cine = page.getByTestId("landing-cinema");
+    await expect(cine).toHaveAttribute("data-ready", "true");
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(cine).toHaveAttribute("data-looping", "false");
+    const o1 = Number(await cine.getAttribute("data-offset"));
+    await page.waitForTimeout(2_000);
+    expect(Number(await cine.getAttribute("data-offset"))).toBe(o1);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(cine).toHaveAttribute("data-looping", "true");
+    await page.waitForTimeout(2_000);
+    expect(Number(await cine.getAttribute("data-offset")) - o1).toBeGreaterThan(0.08);
+  });
+
+  test("㉖ 2번 — 커서를 가운데에 두면 빠르기가 0 이 된 뒤 프레임 반복이 멈추고, 바깥으로 옮기면 다시 돈다 · 천천히 흐름은 살아 있다", async ({ page }) => {
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
+    const cine = page.getByTestId("landing-cinema");
+    await expect(cine).toHaveAttribute("data-ready", "true");
+    await page.mouse.move(2, 2);
+    await expect(cine).toHaveAttribute("data-looping", "true");
+    const box = (await cine.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.9, { steps: 4 });
+    await expect(cine).toHaveAttribute("data-looping", "false", { timeout: 5_000 });
+    await page.mouse.move(box.x + box.width * 0.95, box.y + box.height * 0.9, { steps: 4 });
+    await expect(cine).toHaveAttribute("data-looping", "true");
+    await page.mouse.move(2, 2);
+    const o0 = Number(await cine.getAttribute("data-offset"));
+    await page.waitForTimeout(3_000);
+    expect(Number(await cine.getAttribute("data-offset"))).not.toBe(o0);
+    await expect(cine).toHaveAttribute("data-looping", "true");
+  });
+
+  for (const lang of ["ko", "en", "es"] as const) {
+    test(`㉗ 가짜 5개 · 1440 · ${lang} — 번호 01 / 05 · 작은 그림 5장 한 줄(오른쪽 끝 1312) · 제목이 작은 그림 · [참가하기]와 겹치지 않는다`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(`${FIVE}/launch?lang=${lang}&landing=1`);
+      await expect(page.getByTestId("landing-title-1")).toContainText("01 / 05");
+      const frame = (await page.getByTestId("landing-frame").boundingBox())!;
+      const title = (await page.getByTestId("landing-title-1").boundingBox())!;
+      const pick = (await page.getByTestId("landing-pick-1").boundingBox())!;
+      const thumbs = await page.getByTestId("landing-thumbs-1").locator("> span").evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        }),
+      );
+      expect(thumbs).toHaveLength(5);
+      expect(thumbs[0].x - frame.x).toBeCloseTo(522, 0);
+      expect(thumbs[4].x + thumbs[4].w - frame.x).toBeCloseTo(1312, 0);
+      for (const t of thumbs) {
+        expect(t.y).toBeCloseTo(thumbs[0].y, 0);
+        expect([Math.round(t.w), Math.round(t.h)]).toEqual([150, 84]);
+      }
+      const hit = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; w: number; h: number }) =>
+        a.x < b.x + b.w && b.x < a.x + a.width && a.y < b.y + b.h && b.y < a.y + a.height;
+      for (const t of thumbs) expect(hit(title, t), `제목 ↔ 작은 그림 ${lang}`).toBe(false);
+      for (const t of thumbs) expect(hit(pick, t), `[참가하기] ↔ 작은 그림 ${lang}`).toBe(false);
+      expect(pick.y, `제목 ↔ [참가하기] ${lang}`).toBeGreaterThanOrEqual(title.y + title.height - 1);
+      await shot(page, `five-rising-1440-${lang}`);
+    });
+  }
+
+  test("㉘ 가짜 5개 · 390 — 작은 그림 5장이 한 줄 · 가로 스크롤 없음 · 세 언어 제목이 [참가하기]와 겹치지 않는다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const lang of ["ko", "en", "es"]) {
+      await page.goto(`${FIVE}/launch?lang=${lang}&landing=1`);
+      const thumbs = await page.getByTestId("landing-thumbs-1").locator("> span").evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, r: r.right };
+        }),
+      );
+      expect(thumbs).toHaveLength(5);
+      for (const t of thumbs) expect(t.y).toBeCloseTo(thumbs[0].y, 0);
+      expect(thumbs[4].r).toBeLessThanOrEqual(390 - 20 + 0.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const title = (await page.getByTestId("landing-title-1").boundingBox())!;
+      const pick = (await page.getByTestId("landing-pick-1").boundingBox())!;
+      expect(pick.y, lang).toBeGreaterThanOrEqual(title.y + title.height);
+      await shot(page, `five-rising-390-${lang}`);
+    }
+  });
+
+  test("㉙ 가짜 5개 — 8초마다 다음 매치 · 5번째 뒤에는 1번으로 · 스크린 10장(매치마다 두 번)", async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.goto(`${FIVE}/launch?lang=ko&landing=1`);
+    await page.mouse.move(5, 880);
+    for (const k of [1, 2, 3, 4, 5, 1]) {
+      await expect(page.getByTestId(`landing-pick-${k}`)).toBeVisible({ timeout: 15_000 });
+    }
+    await expect(page.getByTestId("landing-rising")).toHaveAttribute("data-seq", "5");
+    await page.goto(`${FIVE}/launch?lang=ko&landing=2`);
+    const orders = await page.locator('a[data-testid^="landing-screen-"]').evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-order"))));
+    expect(orders).toEqual([1, 2, 3, 4, 5, 1, 2, 3, 4, 5]);
   });
 });

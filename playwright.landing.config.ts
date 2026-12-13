@@ -4,12 +4,13 @@
  * 2차 베타 신청 · 사전 등록이 등록 함수를 거쳐 저장되는지 봐야 해서 에뮬레이터 판처럼 `firebase emulators:exec`
  * 안에서 돈다(scripts/e2e-emulator.sh 를 PW_CONFIG=playwright.landing.config.ts 로). 실서비스에 닿지 않는다.
  * 같은 빌드를 셋 띄운다:
- *   런칭 전(3400 · 커튼 켜짐 · LAUNCH_AT 먼 미래) · 런칭 뒤(3401 · LAUNCH_AT 지남) · 런칭 뒤 + 2차 베타 닫힘(3402).
+ *   런칭 전(3400 · 커튼 켜짐 · LAUNCH_AT 먼 미래) · 런칭 뒤(3401 · LAUNCH_AT 지남) · 런칭 뒤 + 2차 베타 닫힘(3402) ·
+ *   런칭 전 + 가짜 5번째 매치(3403 · LANDING_TEST_FIFTH=1 — LANDING-PERF-1 · 5개 자리 시험).
  * 2차 베타 마감(BETA2_CLOSE_AT)은 시험이 도는 날짜에 흔들리지 않게 먼 미래/과거로 못 박는다.
  */
 import { defineConfig, devices } from "@playwright/test";
 
-export const LANDING_PORTS = { pre: 3400, post: 3401, closed: 3402 } as const;
+export const LANDING_PORTS = { pre: 3400, post: 3401, closed: 3402, five: 3403 } as const;
 export const E2E_BETA_SECRET = "e2e-beta-pass-secret";
 
 const FAR = "2099-01-01T00:00:00Z";
@@ -43,6 +44,7 @@ export default defineConfig({
     server(LANDING_PORTS.pre, { LAUNCH_CURTAIN: "on", LAUNCH_AT: FAR, BETA2_CLOSE_AT: FAR }),
     server(LANDING_PORTS.post, { LAUNCH_CURTAIN: "on", LAUNCH_AT: PAST, BETA2_CLOSE_AT: FAR }),
     server(LANDING_PORTS.closed, { LAUNCH_CURTAIN: "on", LAUNCH_AT: PAST, BETA2_CLOSE_AT: PAST }),
+    server(LANDING_PORTS.five, { LAUNCH_CURTAIN: "on", LAUNCH_AT: FAR, BETA2_CLOSE_AT: FAR, LANDING_TEST_FIFTH: "1" }),
   ],
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
 });
