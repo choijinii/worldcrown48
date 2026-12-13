@@ -29,7 +29,14 @@
  * "읽은 누적이 그대로일 때만"이다 — 도우미가 그 사이 다시 세기를 끝냈으면 그 값 위에 다시 더한다.
  */
 import { randomUUID } from "node:crypto";
-import { FieldValue, type DocumentData, type Firestore, type WriteBatch } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  type DocumentData,
+  type Firestore,
+  type Query,
+  type QueryDocumentSnapshot,
+  type WriteBatch,
+} from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import {
   RUN_VOTES,
@@ -118,26 +125,45 @@ export async function readAccum(db: Firestore, tid: string): Promise<AccumDoc | 
   return snap.data() as AccumDoc;
 }
 
+/** 증분이 구간 기록을 나눠 읽는 크기(LOAD-1 고침) — 다시 세기 페이지(`RECOUNT_PAGE`)와 같은 5,000건. */
+export const INCREMENT_PAGE = 5_000;
+
 /**
- * 구간 `[startMs, endMs)` 에 `field` 시각이 든 이 대회 기록.
+ * 구간 `[startMs, endMs)` 에 `field` 시각이 든 이 대회 기록을 `pageSize` 건씩 나눠 `onPage` 에 넘긴다
+ * (LOAD-1 고침 · 2026-12-14). 한 번에 다 읽으면 기록 한 건에 약 2KB씩 메모리에 올라 12시간 사이
+ * 기록이 많으면 함수 한도(512MiB)를 넘는다. 페이지는 `field` 순 + 문서 이름 순(같은 시각도 빠짐없이
+ * 이어진다) — 색인은 나눠 읽기 전과 같은 (tournamentId, field) 하나다.
  * 경계는 `Date`(정수 ms)로 넘긴다 — Firestore 가 같은 ms 의 Timestamp 로 바꾸므로
  * `Timestamp.fromMillis` 와 같은 값이고, 넘겨받은 db 와 다른 패키지의 Timestamp 클래스를
  * 섞어 쓰는 오류("doesn't match the expected instance")를 피한다.
  */
-async function readWindow(
+async function forEachWindowPage(
   db: Firestore,
   tid: string,
   field: "createdAt" | "relinkedAt",
   startMs: number,
   endMs: number,
-): Promise<AccumVote[]> {
-  const snap = await db
+  pageSize: number,
+  onPage: (votes: AccumVote[]) => void,
+): Promise<number> {
+  const base = db
     .collection("votes")
     .where("tournamentId", "==", tid)
     .where(field, ">=", new Date(startMs))
     .where(field, "<", new Date(endMs))
-    .get();
-  return snap.docs.map((d) => voteFromDoc(d.id, d.data()));
+    .orderBy(field);
+  let read = 0;
+  let last: QueryDocumentSnapshot | null = null;
+  for (;;) {
+    const q: Query = last ? base.startAfter(last) : base;
+    const snap = await q.limit(pageSize).get();
+    read += snap.size;
+    if (snap.empty) break;
+    onPage(snap.docs.map((d) => voteFromDoc(d.id, d.data())));
+    if (snap.size < pageSize) break;
+    last = snap.docs[snap.docs.length - 1];
+  }
+  return read;
 }
 
 /**
@@ -212,6 +238,7 @@ async function writeAccumIfUnchanged(
  * 최대 `ACCUM_WRITE_ATTEMPTS` 번, 그래도 부딪치면 `AccumConflictError`.
  *
  * `opts.nowMs` — 누적 문서의 `updatedAtMs`(기본 `Date.now()`). 시험이 시각을 고정한다.
+ * `opts.pageSize` — 구간 기록을 나눠 읽는 크기(기본 `INCREMENT_PAGE`). 시험이 작게 줘 나눠 읽기를 지난다.
  */
 export async function applyIncrement(
   db: Firestore,
@@ -219,12 +246,12 @@ export async function applyIncrement(
   base: AccumDoc,
   endMs: number,
   reads: ReadCounts,
-  opts: { nowMs?: number } = {},
+  opts: { nowMs?: number; pageSize?: number } = {},
 ): Promise<AccumDoc> {
   let read = base;
   for (let attempt = 0; attempt < ACCUM_WRITE_ATTEMPTS; attempt++) {
     if (endMs <= read.cursorMs) return read;
-    const next = await computeIncrement(db, tid, read, endMs, reads, opts.nowMs ?? Date.now());
+    const next = await computeIncrement(db, tid, read, endMs, reads, opts.nowMs ?? Date.now(), opts.pageSize ?? INCREMENT_PAGE);
     const res = await writeAccumIfUnchanged(db, tid, read, next);
     if (res.ok) return next;
     read = res.current;
@@ -240,41 +267,14 @@ async function computeIncrement(
   endMs: number,
   reads: ReadCounts,
   nowMs: number,
+  pageSize: number,
 ): Promise<AccumDoc> {
-  const startMs = base.cursorMs;
-
-  // ①② 구간 읽기 두 번 ③ id 로 합침(옮겨진 기록은 두 쿼리에 다 나올 수 있다)
-  const created = await readWindow(db, tid, "createdAt", startMs, endMs);
-  reads.created += created.length;
-  const relinked = await readWindow(db, tid, "relinkedAt", startMs, endMs);
-  reads.relinked += relinked.length;
-  const byId = new Map<string, AccumVote>();
-  for (const v of created.concat(relinked)) byId.set(v.id, v);
-  const win = Array.from(byId.values());
-
-  // ④ 이 구간에서 끝났을 수 있는 판 ⑤ 구간 안에 판 전부(46건)가 없으면 판을 따로 읽는다
-  const inWin = new Map<string, AccumVote[]>();
-  for (const v of win) {
-    const k = runKeyOf(v);
-    const b = inWin.get(k);
-    if (b) b.push(v);
-    else inWin.set(k, [v]);
-  }
-  const runs = new Map<string, AccumVote[]>();
-  for (const key of candidateRunKeys(win, startMs, endMs)) {
-    const have = inWin.get(key) ?? [];
-    if (have.length >= RUN_VOTES) {
-      runs.set(key, have);
-      continue;
-    }
-    const sample = have[0];
-    // 구간 안 조각에 회차 칸 없는 기록이 있으면 옛 판 — 회차 쿼리로는 그 기록이 안 잡힌다
-    const legacy = have.some((v) => v.runIndex === undefined);
-    runs.set(key, await fetchRun(db, tid, sample.userId, legacy ? undefined : sample.runIndex, reads));
-  }
-
-  // ⑥ 누적 + cursor 를 문서 하나로 — 쓰기는 부르는 쪽(applyIncrement)이 조건부로 한 번
-  const delta: RankingAccum = { ...runDelta(runs, startMs, endMs), voteCounts: voteCountDelta(win, startMs, endMs) };
+  // 판 키 하나에 구간 기록이 46건을 넘으면(회차 칸 없는 옛 판 + 1회차 판) 일찍 센 판이 틀릴 수 있다 —
+  // 그때만 판을 끝까지 모아 두고 한 번 더 센다(옛 방식과 같은 규칙 · 읽기는 두 배).
+  const delta =
+    (await tallyWindow(db, tid, base.cursorMs, endMs, reads, pageSize, true)) ??
+    (await tallyWindow(db, tid, base.cursorMs, endMs, reads, pageSize, false))!;
+  // 누적 + cursor 를 문서 하나로 — 쓰기는 부르는 쪽(applyIncrement)이 조건부로 한 번
   return {
     ...finalMarkerOf(base), // 최종 차트 표지는 증분이 지우지 않는다 — 캐시를 쓴 쪽만 지운다
     tournamentId: tid,
@@ -282,6 +282,83 @@ async function computeIncrement(
     accum: addAccum(base.accum, delta),
     updatedAtMs: nowMs,
   };
+}
+
+/** `tallyWindow` 의 일찍 세기가 46건 넘는 판 키를 만났다 — 끝까지 모으는 방식으로 다시 센다. */
+class RunKeyOverflow extends Error {}
+
+/**
+ * 구간 `[startMs, endMs)` 의 증분(누적에 더할 값). 기록을 `pageSize` 건씩 받아 그 자리에서 센다 —
+ * 메모리에는 아직 끝나지 않은 판 조각만 남는다(LOAD-1 고침 · 2026-12-14).
+ *
+ * 결과는 구간 기록을 한 번에 다 읽던 때와 같다 — 같은 규칙을 판 단위로 나눠 적용할 뿐이다:
+ *   ① createdAt 구간 → relinkedAt 구간 차례로 읽는다. 두 쿼리에 다 나오는 기록(구간 안에 만들어지고
+ *      구간 안에 옮겨짐)은 id 로 한 번만 — relinkedAt 칸이 있는 기록의 id 만 기억한다(옮김은 드물다).
+ *   ② 선택 수: 셀 수 있게 된 시각이 구간 안인 기록(`voteCountDelta`) — 기록마다 따로라 페이지별로 더해도 같다.
+ *   ③ 판: 판 키별로 구간 안 조각을 모은다. 46건이 다 모이면(`flushFull`) 그 판은 구간 안 기록이 전부이므로
+ *      바로 센다(이 구간에서 끝났을 수 있는 판일 때만 · `candidateRunKeys` → `runDelta`). 끝까지 46건이
+ *      안 된 판은 옛 방식대로 판 전체를 따로 읽어 센다(`fetchRun`). `tallyRuns` 는 판마다 따로 세고
+ *      더하므로 판을 나눠 세어도 합이 같다.
+ *   같은 판 키에 46건이 넘게 오면(회차 칸 없는 옛 판과 1회차 판) 일찍 센 값이 틀릴 수 있어 `null` 을
+ *   돌려준다 — 부르는 쪽이 `flushFull=false`(판을 끝까지 모음 · 옛 방식과 같은 메모리)로 다시 센다.
+ */
+async function tallyWindow(
+  db: Firestore,
+  tid: string,
+  startMs: number,
+  endMs: number,
+  reads: ReadCounts,
+  pageSize: number,
+  flushFull: boolean,
+): Promise<RankingAccum | null> {
+  let delta = emptyAccum();
+  const open = new Map<string, AccumVote[]>();
+  const settled = new Set<string>();
+  const relinkedIds = new Set<string>();
+  const settle = (key: string, runVotes: AccumVote[]) => {
+    if (candidateRunKeys(runVotes, startMs, endMs).length === 0) return;
+    delta = addAccum(delta, runDelta(new Map([[key, runVotes]]), startMs, endMs));
+  };
+  const onPage = (fromRelinked: boolean) => (page: AccumVote[]) => {
+    const fresh: AccumVote[] = [];
+    for (const v of page) {
+      if (fromRelinked && relinkedIds.has(v.id)) continue; // createdAt 쪽에서 이미 받았다
+      if (!fromRelinked && v.relinkedAtMs != null) relinkedIds.add(v.id);
+      fresh.push(v);
+      const key = runKeyOf(v);
+      if (settled.has(key)) throw new RunKeyOverflow();
+      const bucket = open.get(key);
+      if (bucket) bucket.push(v);
+      else open.set(key, [v]);
+      const run = bucket ?? open.get(key)!;
+      if (flushFull && run.length === RUN_VOTES) {
+        open.delete(key);
+        settled.add(key);
+        settle(key, run);
+      }
+    }
+    delta = addAccum(delta, { ...emptyAccum(), voteCounts: voteCountDelta(fresh, startMs, endMs) });
+  };
+  try {
+    reads.created += await forEachWindowPage(db, tid, "createdAt", startMs, endMs, pageSize, onPage(false));
+    reads.relinked += await forEachWindowPage(db, tid, "relinkedAt", startMs, endMs, pageSize, onPage(true));
+  } catch (err) {
+    if (err instanceof RunKeyOverflow) return null;
+    throw err;
+  }
+
+  // 구간 안에 판 전부(46건)가 없는 판 — 이 구간에서 끝났을 수 있으면 판을 따로 읽는다
+  for (const [key, have] of Array.from(open.entries())) {
+    if (candidateRunKeys(have, startMs, endMs).length === 0) continue;
+    if (have.length >= RUN_VOTES) {
+      settle(key, have);
+      continue;
+    }
+    // 구간 안 조각에 회차 칸 없는 기록이 있으면 옛 판 — 회차 쿼리로는 그 기록이 안 잡힌다
+    const legacy = have.some((v) => v.runIndex === undefined);
+    settle(key, await fetchRun(db, tid, have[0].userId, legacy ? undefined : have[0].runIndex, reads));
+  }
+  return delta;
 }
 
 function finalMarkerOf(d: AccumDoc): Pick<AccumDoc, "finalCachePendingMs" | "finalEndMs"> {
@@ -329,7 +406,8 @@ export async function clearFinalMarker(
  * 쓰기가 예산을 넘겨도 다른 실행이 끼어들지 않게).
  */
 export const RECOUNT_PAGE = 5_000,
-  RECOUNT_BUDGET_MS = 400_000,
+  // 400초 → 240초(LOAD-1 고침 · 2026-12-14 · 대표 결정): 마지막 발표의 첫 조각이 여유선 270초 안에 끝나게.
+  RECOUNT_BUDGET_MS = 240_000,
   HELPER_BUDGET_MS = 240_000,
   LEASE_SLACK_MS = 60_000;
 
@@ -730,8 +808,8 @@ export interface PublishOptions {
   /** 다시 세기 페이지 크기 — 시험이 예산 초과를 작은 기록으로 흉내 낸다. */
   recountPageSize?: number;
   /**
-   * 다시 세기 예산이 끝나는 시각 — **크론 실행 전체에 하나**(크론이 넘긴다). 대회마다 400초를 따로
-   * 주면 큰 다시 세기 둘이 540초 시간 초과를 넘겨 함수가 죽고, 뒤 대회들은 발표되지 않는다(try/catch
+   * 다시 세기 예산이 끝나는 시각 — **크론 실행 전체에 하나**(크론이 넘긴다). 대회마다 240초를 따로
+   * 주면 큰 다시 세기 셋이 540초 시간 초과를 넘겨 함수가 죽고, 뒤 대회들은 발표되지 않는다(try/catch
    * 는 시간 초과를 못 잡는다). 없으면 이 대회 시작 + `RECOUNT_BUDGET_MS`.
    *
    * 예산이 이미 지난 대회는 다시 세기를 **한 페이지만** 하고(job 을 남겨 도우미가 잇게 — 새 다시

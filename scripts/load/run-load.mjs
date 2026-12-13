@@ -32,7 +32,7 @@ const outDir = resolve(ROOT, String(a.out ?? "outputs/load-1"));
 const date = String(a.date ?? new Date(Date.now() + 9 * HOUR).toISOString().slice(0, 10));
 const deleteAt = Number(a["delete-at"] ?? 1);
 const takedownAt = Number(a["takedown-at"] ?? 2);
-// 예산은 발표와 도우미가 따로다(실서비스: 발표 400초 · 도우미 240초). 시험이 다시 세기를 조각내려고 발표 예산을
+// 예산은 발표와 도우미가 따로다(실서비스: 발표 240초 · 도우미 240초 — LOAD-1 고침 전에는 발표 400초). 시험이 다시 세기를 조각내려고 발표 예산을
 // 아주 작게 주어도, 도우미 예산은 일을 시작할 만큼은 있어야 한다(도우미는 job 목록을 읽은 뒤 예산이 지났으면 손대지 않는다).
 const extra = [];
 if (a.page) extra.push("--page", String(a.page));
