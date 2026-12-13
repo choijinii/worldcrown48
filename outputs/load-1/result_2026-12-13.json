@@ -1,0 +1,667 @@
+{
+  "meta": {
+    "seed": 48,
+    "tid": "load1T",
+    "stages": [
+      1000,
+      5000,
+      10000,
+      20000
+    ],
+    "date": "2026-12-13",
+    "page": null,
+    "budgetMs": null,
+    "helperBudgetMs": null,
+    "node": "v25.9.0",
+    "emulator": "127.0.0.1:8080"
+  },
+  "publishes": [
+    {
+      "stage": 1000,
+      "label": "A",
+      "runsCum": 1000,
+      "votesInDb": 42329,
+      "mode": "recount",
+      "ms": 2493,
+      "peakRssMb": 254.578125,
+      "baseRssMb": 124.078125,
+      "peakHeapMb": 103.63310241699219,
+      "reads": {
+        "created": 0,
+        "relinked": 0,
+        "runFetch": 0,
+        "recount": 43174,
+        "shadow": 0,
+        "count": 0
+      },
+      "readsTotal": 43230,
+      "writes": 5,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 1,
+        "expected": 1,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 814,
+        "cacheRunsTotal": 814,
+        "loginCompleted": 814,
+        "guestCompleted": 84,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:356",
+          "load1Tc1:337",
+          "load1Tc2:300",
+          "load1Tc3:291",
+          "load1Tc4:259"
+        ],
+        "verifyMs": 1146
+      }
+    },
+    {
+      "stage": 1000,
+      "label": "B",
+      "runsCum": 1000,
+      "votesInDb": 45315,
+      "mode": "increment",
+      "ms": 2418,
+      "peakRssMb": 320.53125,
+      "baseRssMb": 122.5625,
+      "peakHeapMb": 132.23047637939453,
+      "reads": {
+        "created": 2986,
+        "relinked": 524,
+        "runFetch": 322,
+        "recount": 0,
+        "shadow": 45315,
+        "count": 46
+      },
+      "readsTotal": 49248,
+      "writes": 4,
+      "shadow": "match",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 2,
+        "expected": 2,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 887,
+        "cacheRunsTotal": 887,
+        "loginCompleted": 887,
+        "guestCompleted": 78,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:353",
+          "load1Tc1:337",
+          "load1Tc2:302",
+          "load1Tc3:290",
+          "load1Tc4:260"
+        ],
+        "verifyMs": 1013
+      }
+    },
+    {
+      "stage": 5000,
+      "label": "A",
+      "runsCum": 5000,
+      "votesInDb": 215015,
+      "mode": "increment",
+      "ms": 4966,
+      "peakRssMb": 510.328125,
+      "baseRssMb": 121.984375,
+      "peakHeapMb": 337.49976348876953,
+      "reads": {
+        "created": 169700,
+        "relinked": 0,
+        "runFetch": 0,
+        "recount": 0,
+        "shadow": 0,
+        "count": 216
+      },
+      "readsTotal": 169973,
+      "writes": 5,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 3,
+        "expected": 3,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 4086,
+        "cacheRunsTotal": 4086,
+        "loginCompleted": 4086,
+        "guestCompleted": 486,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:353",
+          "load1Tc1:330",
+          "load1Tc2:302",
+          "load1Tc3:284",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 17951
+      }
+    },
+    {
+      "stage": 5000,
+      "label": "B",
+      "event": "계정 삭제(기록 92건)",
+      "runsCum": 5000,
+      "votesInDb": 226653,
+      "mode": "recount",
+      "ms": 66240,
+      "peakRssMb": 243.1875,
+      "baseRssMb": 124.5,
+      "peakHeapMb": 109.32937622070312,
+      "reads": {
+        "created": 0,
+        "relinked": 0,
+        "runFetch": 0,
+        "recount": 230782,
+        "shadow": 0,
+        "count": 0
+      },
+      "readsTotal": 230840,
+      "writes": 8,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 4,
+        "expected": 4,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 4367,
+        "cacheRunsTotal": 4367,
+        "loginCompleted": 4367,
+        "guestCompleted": 476,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:353",
+          "load1Tc1:329",
+          "load1Tc2:303",
+          "load1Tc3:283",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 18278
+      }
+    },
+    {
+      "stage": 10000,
+      "label": "A",
+      "runsCum": 10000,
+      "votesInDb": 441035,
+      "mode": "increment",
+      "ms": 6105,
+      "peakRssMb": 578.921875,
+      "baseRssMb": 122.453125,
+      "peakHeapMb": 422.4710693359375,
+      "reads": {
+        "created": 214382,
+        "relinked": 0,
+        "runFetch": 0,
+        "recount": 0,
+        "shadow": 0,
+        "count": 442
+      },
+      "readsTotal": 214882,
+      "writes": 5,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 5,
+        "expected": 5,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 8366,
+        "cacheRunsTotal": 8366,
+        "loginCompleted": 8366,
+        "guestCompleted": 1025,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:353",
+          "load1Tc1:328",
+          "load1Tc2:300",
+          "load1Tc3:285",
+          "load1Tc4:271"
+        ],
+        "verifyMs": 53840
+      }
+    },
+    {
+      "stage": 10000,
+      "label": "B",
+      "event": "엔트리 내리기",
+      "runsCum": 10000,
+      "votesInDb": 453603,
+      "mode": "increment",
+      "ms": 135550,
+      "peakRssMb": 222.828125,
+      "baseRssMb": 122.828125,
+      "peakHeapMb": 105.951416015625,
+      "reads": {
+        "created": 12568,
+        "relinked": 2541,
+        "runFetch": 2622,
+        "recount": 0,
+        "shadow": 0,
+        "count": 454
+      },
+      "readsTotal": 18242,
+      "writes": 5,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 6,
+        "expected": 6,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 8676,
+        "cacheRunsTotal": 8676,
+        "loginCompleted": 8676,
+        "guestCompleted": 1012,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:353",
+          "load1Tc1:328",
+          "load1Tc2:300",
+          "load1Tc3:285",
+          "load1Tc4:270"
+        ],
+        "verifyMs": 61034
+      }
+    },
+    {
+      "stage": 20000,
+      "label": "A",
+      "runsCum": 20000,
+      "votesInDb": 878702,
+      "mode": "increment",
+      "ms": 13775,
+      "peakRssMb": 921.34375,
+      "baseRssMb": 125.203125,
+      "peakHeapMb": 726.6270751953125,
+      "reads": {
+        "created": 425099,
+        "relinked": 0,
+        "runFetch": 0,
+        "recount": 0,
+        "shadow": 0,
+        "count": 879
+      },
+      "readsTotal": 426036,
+      "writes": 5,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 7,
+        "expected": 7,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 16677,
+        "cacheRunsTotal": 16677,
+        "loginCompleted": 16677,
+        "guestCompleted": 2029,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:355",
+          "load1Tc1:325",
+          "load1Tc2:299",
+          "load1Tc3:286",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 227865
+      }
+    },
+    {
+      "stage": 20000,
+      "label": "B",
+      "runsCum": 20000,
+      "votesInDb": 906809,
+      "mode": "increment",
+      "ms": 568157,
+      "peakRssMb": 271.5625,
+      "baseRssMb": 121.296875,
+      "peakHeapMb": 116.93202209472656,
+      "reads": {
+        "created": 28107,
+        "relinked": 6253,
+        "runFetch": 5658,
+        "recount": 0,
+        "shadow": 0,
+        "count": 0
+      },
+      "readsTotal": 40075,
+      "writes": 5,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 8,
+        "expected": 8,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 17378,
+        "cacheRunsTotal": 17378,
+        "loginCompleted": 17378,
+        "guestCompleted": 1989,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:356",
+          "load1Tc1:326",
+          "load1Tc2:299",
+          "load1Tc3:285",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 245139
+      }
+    },
+    {
+      "stage": 20000,
+      "label": "final",
+      "runsCum": 20000,
+      "votesInDb": 906809,
+      "mode": "recount-pending",
+      "ms": 404703,
+      "peakRssMb": 233.6875,
+      "baseRssMb": 122.484375,
+      "peakHeapMb": 100.89569091796875,
+      "reads": {
+        "created": 0,
+        "relinked": 0,
+        "runFetch": 0,
+        "recount": 390000,
+        "shadow": 0,
+        "count": 0
+      },
+      "readsTotal": 390061,
+      "writes": 6,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 9,
+        "expected": 9,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 17378,
+        "cacheRunsTotal": 17378,
+        "loginCompleted": 17378,
+        "guestCompleted": 1989,
+        "requestLeft": false,
+        "jobLeft": true,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:356",
+          "load1Tc1:326",
+          "load1Tc2:299",
+          "load1Tc3:285",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 246715
+      }
+    },
+    {
+      "stage": 20000,
+      "label": "helper-1",
+      "runsCum": 20000,
+      "votesInDb": 906809,
+      "mode": "recount-pending",
+      "ms": 241334,
+      "peakRssMb": 230.390625,
+      "baseRssMb": 122.484375,
+      "peakHeapMb": 94.45463562011719,
+      "reads": null,
+      "readsTotal": 250006,
+      "writes": 2,
+      "shadow": "skipped",
+      "cacheWritten": false,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 9,
+        "expected": 9,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 17378,
+        "cacheRunsTotal": 17378,
+        "loginCompleted": 17378,
+        "guestCompleted": 1989,
+        "requestLeft": false,
+        "jobLeft": true,
+        "checkCache": false,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:356",
+          "load1Tc1:326",
+          "load1Tc2:299",
+          "load1Tc3:285",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 242071
+      },
+      "helper": {
+        "finalCaches": 0,
+        "jobsDone": 0,
+        "jobBefore": true,
+        "jobAfter": true
+      }
+    },
+    {
+      "stage": 20000,
+      "label": "helper-2",
+      "runsCum": 20000,
+      "votesInDb": 906809,
+      "mode": "recount-pending",
+      "ms": 242014,
+      "peakRssMb": 235.59375,
+      "baseRssMb": 120,
+      "peakHeapMb": 92.63438415527344,
+      "reads": null,
+      "readsTotal": 260006,
+      "writes": 2,
+      "shadow": "skipped",
+      "cacheWritten": false,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 9,
+        "expected": 9,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 17378,
+        "cacheRunsTotal": 17378,
+        "loginCompleted": 17378,
+        "guestCompleted": 1989,
+        "requestLeft": false,
+        "jobLeft": true,
+        "checkCache": false,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:356",
+          "load1Tc1:326",
+          "load1Tc2:299",
+          "load1Tc3:285",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 239991
+      },
+      "helper": {
+        "finalCaches": 0,
+        "jobsDone": 0,
+        "jobBefore": true,
+        "jobAfter": true
+      }
+    },
+    {
+      "stage": 20000,
+      "label": "helper-3",
+      "runsCum": 20000,
+      "votesInDb": 906809,
+      "mode": "final-recount",
+      "ms": 23179,
+      "peakRssMb": 225.609375,
+      "baseRssMb": 122.46875,
+      "peakHeapMb": 97.40373229980469,
+      "reads": null,
+      "readsTotal": 23281,
+      "writes": 8,
+      "shadow": "skipped",
+      "cacheWritten": true,
+      "mismatch": {
+        "voteCounts": 0,
+        "runAccum": 0,
+        "rows": 0,
+        "runsTotal": 0,
+        "total": 0
+      },
+      "guestRunsCounted": 0,
+      "archive": {
+        "count": 10,
+        "expected": 10,
+        "badKeys": 0
+      },
+      "check": {
+        "legacyRunsTotal": 17378,
+        "cacheRunsTotal": 17378,
+        "loginCompleted": 17378,
+        "guestCompleted": 1989,
+        "requestLeft": false,
+        "jobLeft": false,
+        "checkCache": true,
+        "cacheRowsDiff": 0,
+        "topOrder": [
+          "load1Tc0:356",
+          "load1Tc1:326",
+          "load1Tc2:299",
+          "load1Tc3:285",
+          "load1Tc4:268"
+        ],
+        "verifyMs": 240185
+      },
+      "helper": {
+        "finalCaches": 1,
+        "jobsDone": 1,
+        "jobBefore": true,
+        "jobAfter": false
+      }
+    }
+  ]
+}
