@@ -13,13 +13,21 @@ export const LIMITS = { msMax: 270_000, rssMbMax: 360 };
 const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
 const sec = (ms) => (ms / 1000).toFixed(1);
 
+const isPending = (p) => p.mode === "recount-pending";
+/** 판정에 쓰는 불일치 수(다시 세기 진행 중이면 0). */
+export const mismatchOf = (p) => (isPending(p) ? 0 : p.mismatch?.total ?? 0);
+
 /** 발표 한 번 판정. */
 export function judgePublish(p) {
   const reasons = [];
   if (p.ms > LIMITS.msMax) reasons.push("시간 270초 넘음");
   if (p.peakRssMb > LIMITS.rssMbMax) reasons.push("메모리 360MiB 넘음");
-  if ((p.mismatch?.total ?? 0) > 0) reasons.push(`불일치 ${p.mismatch.total}`);
-  if ((p.guestRunsCounted ?? 0) > 0) reasons.push("게스트 판이 차트에 들어감");
+  // 다시 세기가 예산 안에 안 끝난 발표는 옛 누적으로 캐시를 쓴다(계정 삭제 뒤면 잠시 다른 것이 정상) —
+  // 불일치는 도우미가 마친 뒤의 검산이 판정한다.
+  if (!isPending(p)) {
+    if (mismatchOf(p) > 0) reasons.push(`불일치 ${p.mismatch.total}`);
+    if ((p.guestRunsCounted ?? 0) > 0) reasons.push("게스트 판이 차트에 들어감");
+  }
   if (p.archive && p.archive.count !== p.archive.expected) reasons.push("차트 기록 수가 발표 수와 다름");
   if (p.archive && p.archive.badKeys > 0) reasons.push("차트 기록에 들어가면 안 되는 칸");
   return { pass: reasons.length === 0, reasons };
@@ -32,15 +40,18 @@ const MODE_KO = {
   "recount-pending": "다시 세기 이어서(예산 끝)",
 };
 const SHADOW_KO = { match: "검산 일치", mismatch: "검산 다름", skipped: "검산 꺼짐" };
+/** 그림자 비교(발표 안의 검산) 상태 — 처음부터 다 센 발표는 같은 일을 다시 하지 않아 건너뛴다. */
+const shadowKo = (p) =>
+  p.shadow === "skipped" && p.mode !== "increment" ? "검산 생략(전부 셈)" : p.shadow === "skipped" ? "검산 꺼짐(5만 건 이상)" : SHADOW_KO[p.shadow] ?? p.shadow;
 
 function isFinalGroup(p) {
   return p.label === "final" || String(p.label).startsWith("helper");
 }
 
 function describe(p) {
-  const what = p.label === "final" ? "마지막 발표" : String(p.label).startsWith("helper") ? "이어 세기 도우미" : `발표 ${p.label}`;
+  const what = p.label === "final" ? "마지막 발표" : String(p.label).includes("helper") ? "이어 세기 도우미" : `발표 ${p.label}`;
   const ev = p.event ? `${p.event} 뒤 ` : "";
-  return `${ev}${what} ${MODE_KO[p.mode] ?? p.mode}(읽은 문서 ${fmtInt(p.readsTotal)}건 · ${SHADOW_KO[p.shadow] ?? p.shadow})`;
+  return `${ev}${what} ${MODE_KO[p.mode] ?? p.mode}(읽은 문서 ${fmtInt(p.readsTotal)}건 · ${shadowKo(p)})`;
 }
 
 /** 단계마다 한 줄 + 마지막 다시 세기 한 줄. */
@@ -59,7 +70,7 @@ export function summarizeStages(publishes) {
       title: key.startsWith("final") ? `마지막 다시 세기(${fmtInt(stage)}판)` : `${fmtInt(stage)}판`,
       maxMs: Math.max(...ps.map((p) => p.ms)),
       maxRssMb: Math.max(...ps.map((p) => p.peakRssMb)),
-      mismatch: ps.reduce((s, p) => s + (p.mismatch?.total ?? 0), 0),
+      mismatch: ps.reduce((s, p) => s + mismatchOf(p), 0),
       pass: reasons.length === 0,
       reasons,
       comment: ps.map(describe).join(" → "),
@@ -93,7 +104,7 @@ export function renderReport(result) {
   out.push("|---:|---|---:|---:|---|---:|---:|---:|---:|---:|---|---:|---|");
   for (const p of publishes) {
     out.push(
-      `| ${fmtInt(p.stage)} | ${p.label}${p.event ? ` (${p.event})` : ""} | ${fmtInt(p.runsCum)} | ${fmtInt(p.votesInDb)} | ${MODE_KO[p.mode] ?? p.mode} | ${sec(p.ms)} | ${Math.round(p.peakRssMb)} | ${Math.round(p.baseRssMb)} | ${fmtInt(p.readsTotal)} | ${fmtInt(p.writes)} | ${SHADOW_KO[p.shadow] ?? p.shadow} | ${p.mismatch?.total ?? 0} | ${p.archive ? `${p.archive.count}/${p.archive.expected}` : "-"} |`,
+      `| ${fmtInt(p.stage)} | ${p.label}${p.event ? ` (${p.event})` : ""} | ${fmtInt(p.runsCum)} | ${fmtInt(p.votesInDb)} | ${MODE_KO[p.mode] ?? p.mode} | ${sec(p.ms)} | ${Math.round(p.peakRssMb)} | ${Math.round(p.baseRssMb)} | ${fmtInt(p.readsTotal)} | ${fmtInt(p.writes)} | ${shadowKo(p)} | ${isPending(p) ? `(진행 중 ${p.mismatch?.total ?? 0})` : mismatchOf(p)} | ${p.archive ? `${p.archive.count}/${p.archive.expected}` : "-"} |`,
     );
   }
   out.push("");

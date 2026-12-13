@@ -35,6 +35,13 @@ describe("합격선", () => {
     expect(judgePublish(ok)).toEqual({ pass: true, reasons: [] });
   });
 
+  it("다시 세기가 예산 안에 안 끝난 발표(recount-pending)의 불일치는 그 자리에서 판정하지 않는다 — 도우미가 마친 뒤 검산이 판정", () => {
+    const pending = { ...ok, mode: "recount-pending", mismatch: { rows: 3, voteCounts: 1, runsTotal: 1, total: 5 } };
+    expect(judgePublish(pending)).toEqual({ pass: true, reasons: [] });
+    // 시간 · 메모리는 그대로 판정
+    expect(judgePublish({ ...pending, ms: 300_000 }).reasons).toEqual(["시간 270초 넘음"]);
+  });
+
   it("경계값은 합격 · 넘으면 불합격(이유를 쉬운 말로)", () => {
     expect(judgePublish({ ...ok, ms: 270_000, peakRssMb: 360 }).pass).toBe(true);
     const bad = judgePublish({

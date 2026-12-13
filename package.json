@@ -13,6 +13,7 @@
     "test:unit": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts --passWithNoTests",
     "test:rules": "firebase emulators:exec --only firestore,storage \"vitest run --config vitest.rules.config.ts\"",
+    "test:load": "npm --prefix functions run build && firebase emulators:exec --project demo-wc48 --only firestore \"vitest run --config vitest.load.config.ts\"",
     "test:e2e": "playwright test",
     "typecheck:e2e": "tsc -p tsconfig.e2e.json --noEmit"
   },
