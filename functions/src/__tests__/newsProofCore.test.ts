@@ -140,6 +140,21 @@ describe("노랑 — 합치기 · 처리 · 잠금", () => {
     const gone = { ...d, ...m1, body: { ...d.body, ko: [{ type: "lead", text: "새 글" }] } };
     expect(planProofResolve(gone, { itemId: proofItemId(item), action: "fix" }, "op", 1)).toEqual({ ok: false, code: "text-changed" });
   });
+  it("NEWS-5 — 노랑 지시에 그림 · 요약 띠 글자가 들어간다(번역 안 된 그림 글자를 잡는다) · 숫자는 넣지 않는다", () => {
+    const fig = { type: "infographic", chart: "bar", title: "점수", desc: "12월", items: [{ label: "가수 A", value: 812 }, { label: "가수 B", value: 640 }] } as ArticleBlock;
+    const d = { title: L("제목", "Title", "Título"), subhead: L("", "", ""), body: { ko: [fig], en: [fig], es: [fig] } };
+    const p = buildProofPrompt(d, ["en"]);
+    expect(p).toContain("body.0: 점수 / 12월 / 가수 A / 가수 B");
+  });
+  it("NEWS-5 — [제안대로 고치기]가 그림의 제목 · 항목 이름도 고친다(숫자 · 종류 · 강조는 그대로)", () => {
+    const fig = { type: "infographic", chart: "pie", title: "점수", items: [{ label: "가수 A", value: 812, highlight: true }, { label: "가수 B", value: 640 }] } as ArticleBlock;
+    const d = { title: L("제목", "Title", "Título"), subhead: L("", "", ""), body: { ko: [fig], en: [fig], es: [fig] } };
+    const en = { lang: "en" as const, field: "body.0", original: "가수 A", suggestion: "Singer A", reason: "번역" };
+    const m1 = mergeProof(d, ["en"], [en], 1);
+    const r = planProofResolve({ ...d, ...m1 }, { itemId: proofItemId(en), action: "fix" }, "op", 5);
+    expect(r.ok && r.patch.body!.en[0]).toEqual({ ...fig, items: [{ label: "Singer A", value: 812, highlight: true }, { label: "가수 B", value: 640 }] });
+    expect(r.ok && r.patch.body!.ko[0]).toEqual(fig);
+  });
   it("하루 상한 200번", () => {
     expect(PROOF_DAILY_LIMIT).toBe(200);
   });

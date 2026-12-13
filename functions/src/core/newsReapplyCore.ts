@@ -6,6 +6,7 @@
  *   외신만 예외로 처음 읽은 출처 목록을 재료에 넣는다(주소는 바꾸지 않는다 · 그림 조각 없음).
  *   초안 한 건에 3번(TEMPLATE_REAPPLY_MAX) — 4번째는 AI 를 부르기 전에 거절.
  *   바꾸는 칸: title · subhead · body · templateApplyCount · 발행 전 검사 칸(checkWarnings · checkedText · checkBlocked).
+ *   NEWS-5 — 지금 판의 그림 · 요약 띠는 남긴다(lib/news/deskKeep · 같은 글 조각 뒤 자리 · AI 의 새 그림은 버림).
  *   건드리지 않는 칸: 상태 · 사진 · 출처 · 근거 스냅샷 · 처음 재료 · 다시 쓰기 칸. 노랑(맞춤법 · 번역 감사)은 글이 바뀌면
  *   onNewsCheck 트리거가 다시 돌린다.
  * 하루 자동 초안 10건에는 세지 않는다(대표가 직접 누른 것). 콜러블 어댑터 = functions/src/reapplyNewsTemplate.ts.
@@ -15,6 +16,7 @@ import { checkPatchFor } from "./newsCheckState";
 import { parseNewsDraftReply } from "./newsDraftAssembly";
 import { TIO_KIND_SKILLS, buildTioPrompt, type NewsKind, type NewsPolicyLine } from "./tioKnowledge";
 import { translateArticleCore } from "./translateArticleCore";
+import { keepDeskFigures } from "../_news/deskKeep";
 
 export type ReapplyErrorCode = "not-found" | "not-draft" | "reapply-limit";
 
@@ -115,7 +117,10 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
     deps.logError("reapplyNewsTemplate: news policy read failed — without policy lines", e);
   }
   const parsed = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article: article!, policyLines })));
-  const body = kind === "press" ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body;
+  // NEWS-5 — 지금 판에 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 번역 전에 버린다.
+  const oldBody = (article!.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
+  const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero");
+  const body = kind === "press" || keeps ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body;
   const failed: string[] = [];
   const t = await translateArticleCore(
     { title: parsed.title, subhead: parsed.subhead, body, sourceLang: "ko", names: seedOf(article!)?.names },
@@ -123,7 +128,11 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
   );
   // 번역이 실패한 언어는 원문(한국어)으로 채워져 온다 — 그대로 저장하면 멀쩡하던 판을 덮는다. 저장하지 않고 횟수도 쓰지 않는다.
   if (failed.length > 0) throw new Error(`reapply: translation failed (${failed.join(",")})`);
-  const text: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks } = { title: t.title, subhead: t.subhead, body: t.body as LocalizedBlocks };
+  const text: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks } = {
+    title: t.title,
+    subhead: t.subhead,
+    body: keepDeskFigures(oldBody, t.body as LocalizedBlocks),
+  };
   await deps.update(slug, { ...text, templateApplyCount: count, ...checkPatchFor({ ...article!, ...text }) }, { prevCount: count - 1 });
   return { slug, count };
 }

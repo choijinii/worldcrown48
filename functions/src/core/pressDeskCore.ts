@@ -7,7 +7,8 @@
  *   금액(3-9)       : 이번 달 쓴 금액(달러 · 소수 둘째 자리) · 한도 · 닿았는지
  * 콜러블 어댑터 = functions/src/pressDesk.ts. 오류 code 는 화면이 기존 오류 표시로 보인다(새 문구 없음).
  */
-import { PRESS_REWRITE_MAX, PRESS_TOPIC_MAX, isValidArticleCategory, type ArticleCategory, type ArticleSource } from "../_news/articleDoc";
+import { PRESS_REWRITE_MAX, PRESS_TOPIC_MAX, isValidArticleCategory, type ArticleCategory, type ArticleSource, type LocalizedBlocks } from "../_news/articleDoc";
+import { keepDeskFigures } from "../_news/deskKeep";
 import { generatePressDraft, type PressDeps, type PressResult, type PressRewrite } from "./pressDraftCore";
 import { PRESS_TOPIC_EVIDENCE_LABEL, pressCategoryLabel } from "./pressPrompt";
 
@@ -105,7 +106,12 @@ export interface RewriteDeps extends PressDeps {
 export async function rewritePressDraftCore(slug: string, note: unknown, deps: RewriteDeps): Promise<PressResult> {
   const article = await deps.getArticle(slug);
   const { category, rewrite, topic } = planRewrite(article ? { slug, ...article } : null, note);
-  const r = await generatePressDraft(category, deps, { rewrite, ...(topic ? { topic } : {}) });
+  // NEWS-5 — 옛 초안의 그림 · 요약 띠를 새 초안의 같은 자리로(저장 직전에 · lib/news/deskKeep).
+  const oldBody = (article?.body ?? null) as LocalizedBlocks | null;
+  const saveDraft: typeof deps.saveDraft = oldBody
+    ? (d) => deps.saveDraft({ ...d, body: keepDeskFigures(oldBody, d.body as LocalizedBlocks) } as typeof d)
+    : deps.saveDraft;
+  const r = await generatePressDraft(category, { ...deps, saveDraft }, { rewrite, ...(topic ? { topic } : {}) });
   if (r.outcome === "created") {
     if (r.slug) await deps.copyPhoto(slug, r.slug);
     await deps.archive(slug);

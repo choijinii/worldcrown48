@@ -12,6 +12,11 @@
 
 export const INFOGRAPHIC_MAX_ITEMS = 8;
 
+/** 한 기사의 그림 조각 상한(원장 D-137 · 둘째 · 셋째 그림). AI 지시문(functions tioKnowledge)과 편집기가 이 값 하나를 쓴다. */
+export const INFOGRAPHIC_MAX_PER_ARTICLE = 2;
+/** 한 기사의 요약 띠(hero 조각) 상한 — NEWS-5 · 대표가 편집기에서만 넣는다(AI 는 만들지 않는다). */
+export const SUMMARY_BAND_MAX_PER_ARTICLE = 1;
+
 export type InfographicChart = "bar" | "pie";
 
 export interface InfographicItem {

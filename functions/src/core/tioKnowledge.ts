@@ -8,6 +8,7 @@
  * 층마다 상한(TIO_LAYER_LIMITS)은 시험(tioKnowledge.test.ts)이 막는다 — 길면 AI 가 뒤쪽 규칙을 덜 지킨다.
  * 외신(press) 장 = pressChapter.ts(PRESS-1 PR 2-1 · A줄 newsdesk 탭이 옮김).
  */
+import { INFOGRAPHIC_MAX_PER_ARTICLE } from "../_news/infographic";
 import { PRESS_KIND_SKILL } from "./pressChapter";
 import { WIN_LOSS_WORDS } from "./winLossWords";
 import { CHART_RATE_TERMS, NON_CANONICAL_RATE_NAMES_KO, UNTRANSLATABLE_PROPER_NOUNS } from "./displayTerms";
@@ -202,7 +203,8 @@ export const TIO_KIND_SKILLS: Record<NewsKind, string> = {
  * 뒷받침 자료(infographic — 지면이 숫자로 막대 · 원을 그린다) → 킥(마지막 paragraph) → 클로저(closer).
  * 외신 종합은 자기 출력 모양(pressPrompt.ts)을 쓴다 — 이 글을 쓰지 않는다.
  */
-export const INFOGRAPHIC_MAX_PER_ARTICLE = 2;
+/** 값의 단일 진실 = lib/news/infographic.ts(편집기 상한과 같은 값 · NEWS-5). 지시문 글자는 그대로. */
+export { INFOGRAPHIC_MAX_PER_ARTICLE };
 export const OUTPUT_SPEC = [
   "출력은 JSON 객체 하나로만:",
   '{ "title": string, "subhead": string, "blocks": Block[] }',

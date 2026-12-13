@@ -177,6 +177,17 @@ describe("rewritePressDraftCore — 옛 초안은 새 초안이 생겼을 때만
     await rewritePressDraftCore("20261201-aaaaaa", "짧게", a.deps);
     expect(a.copied).toEqual([]);
   });
+  it("NEWS-5 — 옛 초안에 대표가 넣은 요약 띠 · 그림은 새 초안의 같은 자리로 옮겨 저장한다", async () => {
+    const band = { type: "hero", kicker: "WORLD", title: "띠", subtitle: "s" };
+    const fig = { type: "infographic", chart: "bar", title: "숫자", items: [{ label: "a", value: 3 }, { label: "b", value: 4 }] };
+    const old = pressDraft();
+    const ko = [band, { type: "lead", text: "옛 훅" }, fig, { type: "closer", text: "옛 끝" }];
+    const f = rewriteDeps({ article: { ...old, body: { ko, en: ko, es: [] } } });
+    await rewritePressDraftCore("20261201-aaaaaa", "짧게", f.deps);
+    const body = f.saved[0].body as Record<string, { type: string }[]>;
+    expect(body.ko.map((b) => b.type)).toEqual(["hero", "lead", "infographic", "paragraph", "closer"]);
+    expect(body.es.map((b) => b.type)).toEqual(["hero", "lead", "infographic", "paragraph", "closer"]);
+  });
   it("AI 실패 · 한도 → 옛 초안 그대로(보관 0)", async () => {
     const a = rewriteDeps({ aiFails: true });
     expect((await rewritePressDraftCore("20261201-aaaaaa", "짧게", a.deps)).outcome).toBe("error");
