@@ -14,7 +14,7 @@ import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { pressMonthDocId, resolvePressMonthlyLimit } from "./core/pressBudget";
 import { generatePressDraft, pressDraftsEnabled, type PressResult } from "./core/pressDraftCore";
-import { PressDeskError, pressUsageView, resolveManualCategory, rewritePressDraftCore } from "./core/pressDeskCore";
+import { PressDeskError, normalizePressTopic, pressUsageView, resolveManualCategory, rewritePressDraftCore } from "./core/pressDeskCore";
 import { PRESS_USAGE_COLLECTION, makePressDeps } from "./pressShared";
 import { copyArticlePhoto } from "./core/pressPhotoStore";
 
@@ -37,15 +37,18 @@ function depsOrThrow() {
 
 export const generatePressNow = onCall(AI_OPTS, async (req): Promise<PressResult> => {
   requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
-  const categoryId = String((req.data as { categoryId?: unknown } | null)?.categoryId ?? "").trim();
+  const data = (req.data ?? {}) as { categoryId?: unknown; topic?: unknown };
+  const categoryId = String(data.categoryId ?? "").trim();
   let resolved: ReturnType<typeof resolveManualCategory>;
+  let topic: string;
   try {
+    topic = normalizePressTopic(data.topic); // 원장 D-153 — 비워도 됨
     const snap = categoryId && !categoryId.includes("/") ? await adminDb.doc(`categories/${categoryId}`).get() : null;
     resolved = resolveManualCategory(categoryId, snap?.exists ? (snap.data() as Record<string, never>) : null);
   } catch (e) {
     toHttps(e);
   }
-  return generatePressDraft(resolved.category, depsOrThrow(), { label: resolved.label });
+  return generatePressDraft(resolved.category, depsOrThrow(), { label: resolved.label, ...(topic ? { topic } : {}) });
 });
 
 export const rewritePressDraft = onCall(AI_OPTS, async (req): Promise<PressResult> => {

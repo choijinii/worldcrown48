@@ -12,17 +12,9 @@
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import { runOpenDraft } from "./core/newsDraftRunners";
-import {
-  makeNewsCreateMessage,
-  newNewsSlug,
-  kstStamp,
-  existingDraftKeys,
-  writeNewsDraft,
-  loadNewsPolicyLines,
-  loadNewsTopics,
-} from "./newsShared";
-import { kstDate } from "./core/voteRecord";
+import { openDeps } from "./newsRunnerDeps";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
+import { autoDraftGate } from "./newsAutoStore";
 
 export const onTournamentOpened = onDocumentCreated(
   { document: "tournaments/{tournamentId}", secrets: ["ANTHROPIC_API_KEY"] },
@@ -41,19 +33,9 @@ export const onTournamentOpened = onDocumentCreated(
 
     try {
       // 시험 대회(NEWS-0a · isTestTournament) 는 몸통이 AI 를 부르기 전에 거른다. 멱등도 몸통에서.
-      const outcome = await runOpenDraft(tournamentId, data, {
-        existingDraftKeys,
-        createMessage: makeNewsCreateMessage(apiKey),
-        writeNewsDraft,
-        newSlug: newNewsSlug,
-        kstDay: kstDate,
-        stamp: kstStamp,
-        nowMs: Date.now,
-        logError: (m, e) => logger.error(m, e),
-        logInfo: (m) => logger.info(m),
-        loadPolicyLines: loadNewsPolicyLines,
-        loadTopics: loadNewsTopics,
-      });
+      // NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도: 자리가 없으면 만들지 않고 대기 줄에 적는다(autoDraftGate).
+      const outcome = await runOpenDraft(tournamentId, data, openDeps(apiKey, autoDraftGate));
+      if (outcome === "deferred") logger.info(`onTournamentOpened: daily auto-draft limit — ${tournamentId} queued`);
       if (outcome === "test-tournament") logger.info(`onTournamentOpened: test tournament ${tournamentId} — no draft`);
     } catch (err) {
       // Never throw — a permanent failure must not retry-storm the trigger.

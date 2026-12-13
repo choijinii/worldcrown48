@@ -194,7 +194,16 @@ describe("출력 모양 — 새 초안은 stats · matchups 를 쓸 수 없다(�
   it("OUTPUT_SPEC 에 stats · matchups 가 없다", async () => {
     const { OUTPUT_SPEC } = await import("../core/tioKnowledge");
     expect(OUTPUT_SPEC).not.toMatch(/stats|matchups/);
-    expect(OUTPUT_SPEC).toContain("hero");
     expect(OUTPUT_SPEC).toContain("closer");
+  });
+  // NEWS-4 PR 4a(원장 D-137) — 자동 초안이 처음부터 템플릿대로: lead → paragraph → 그림 조각 → 킥 → closer.
+  it("OUTPUT_SPEC — 조각 네 가지(lead · paragraph · infographic · closer) · hero 없음 · 옛 '다섯 종류' 줄 없음", async () => {
+    const { OUTPUT_SPEC } = await import("../core/tioKnowledge");
+    for (const t of ['"type":"lead"', '"type":"paragraph"', '"type":"infographic"', '"type":"closer"']) expect(OUTPUT_SPEC).toContain(t);
+    expect(OUTPUT_SPEC).not.toContain("hero");
+    expect(OUTPUT_SPEC).not.toContain("다섯 종류");
+    expect(OUTPUT_SPEC).toContain("맨 앞 lead 1개");
+    expect(OUTPUT_SPEC).toContain("그림 조각의 숫자는 이 기사 글(문단)에 쓴 숫자만");
+    expect(OUTPUT_SPEC).toContain("0~2개");
   });
 });

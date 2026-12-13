@@ -1,23 +1,19 @@
 /**
- * ArticleEditor — 3언어 탭 편집기 + 저장 · 발행 · 내리기 (ND-1 §3 #8 · PRESS-1 PR 2-2).
+ * ArticleEditor — 뉴스데스크 문서 편집기 (NEWS-4 PR 4b · 원장 D-137 · 캔버스 ④).
  *
- * Edits title/subhead/body per language (ko/en/es). Only TEXT is editable
- * (blockEditableText) — stats numbers and matchup proper nouns are shown read-only.
+ *   도구줄: [KO][EN][ES] · [템플릿 다시 적용 n/3] · 템플릿: {이름} · [저장] [발행 / 발행 — 노랑 n 남음] [버리기]
+ *   지면  : 머리 줄 → 헤드라인 → 부제 → 첫 그림(PressPhotoBox) → 리드 · 훅 / 데이터 / 킥 / 클로저 문단
+ *           (그 자리에서 고침 · Enter = 새 문단 · ＋/−) → 둘째 그림(인포그래픽 — 코드가 그린다 · 글 칸 없음)
+ *           → 셋째 그림 안내 → 배너 자리 표시 → 꼬리. 노랑은 걸린 자리 바로 아래 · 빨강은 지면 맨 위.
+ *   아래  : 다시 쓰기 n/2 → TIO 답 → 안내 한 줄 → 고칠 점 입력 칸 → [다시 쓰기] / TIO가 읽은 출처 → 근거 스냅샷
  *
- * PR 2-2(NEWS-2 발행 막기 규칙 · 결정 J):
- * - 저장과 발행을 나눴다. [발행]은 publishGate 가 "ready"일 때만 켜진다 — 저장한 글을 서버가 다시 검사(onNewsCheck)해
- *   checkedText 가 같아지고 경고가 없을 때. 그 사이에는 "검사 중 …"(12-02 승인)이 보이고, 켜지면 사라진다.
- * - 발행은 글을 바꾸지 않는다(상태만). 빈 단락은 저장 때 버린다(saveArticleFields).
- * - 경고는 위쪽에 "확인 필요: {걸린 말}" 줄마다 + [경고 풀기](clearNewsCheckWarnings).
- * - 노랑(D-126 · PROOF-FIX-1)은 그 아래 노랑 칸에 줄마다 — 언어 · 원문 → 제안 · 이유 · [제안대로 고치기] · [그대로 두기]
- *   (resolveNewsProof). 초안이든 발행된 기사든 남은 노랑이 있으면 보인다. 고치기는 서버가 글을 바꾸므로 저장 안 한 고침이 있으면 끈다.
- * - 단락 ＋/− — 세 언어 단락 순서가 같으면 세 언어 같은 자리에 함께, 다르면 보는 언어만(대표 2026-12-06).
- * - 외신 초안: 출처 목록 · [다시 쓰기](2번까지 · 이번 달 한도면 끔) · [버리기](초안만 · 묻지 않음).
- * - 서버에서 기사가 바뀌면(재검사 · 다른 탭 저장) 저장 안 한 고침이 없을 때만 다시 채운다.
+ * [발행] 문(PR 196 규칙 · D-109 · D-126)은 그대로다 — 저장한 글 == 서버가 검사한 글 · 빨강 0 · 노랑 0 일 때만 켜진다.
+ * [템플릿 다시 적용]이 도는 동안에는 지면을 잠근다(그 사이 손으로 고친 글이 덮이지 않게 · 4a 검토의 약속).
+ * 이 부품은 부르기만 한다 — 판단은 lib/news/deskState · deskDoc · blockEdit, 저장 · 검사는 서버.
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { showToast } from "@/lib/toast";
 import { useT } from "@/lib/i18n/useT";
 import {
@@ -26,13 +22,15 @@ import {
   saveArticleFields,
   discardDraft,
   rewritePressDraft,
+  reapplyNewsTemplate,
   clearNewsCheckWarnings,
   resolveNewsProof,
   type ArticleRecord,
 } from "@/lib/news/newsClient";
-import { newsErrorMessageKey } from "@/lib/news/newsErrorCodes";
-import { LANGS, type Lang, type LocalizedText, type LocalizedBlocks } from "@/lib/news/articleDoc";
+import type { ArticleProofItem } from "@/lib/news/articleRecord";
+import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
+import { isInfographicBlock } from "@/lib/news/infographic";
 import {
   blockEditableText,
   updateBlockText,
@@ -41,17 +39,24 @@ import {
   removeParagraph,
   canRemoveBlock,
   applyAcrossLangs,
+  splitAcrossLangs,
 } from "@/lib/news/blockEdit";
 import {
   acceptSaveResult,
   errorToastText,
-  openProofItems,
+  formatQueueStamp,
   openWarnings,
   publishGate,
   rewriteState,
   sameValue,
   type DeskText,
 } from "@/lib/news/deskState";
+import { blockLabels, figureSlots, proofAt, proofElsewhere, publishLabel, reapplyState, templateNameKey, type BlockLabel } from "@/lib/news/deskDoc";
+import { articleCrumb } from "@/lib/news/articleCrumb";
+import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
+import { Infographic } from "@/components/news/Infographic";
+import { AiReport } from "@/components/news/AiReport";
+import newsTokens from "@/components/news/news.module.css";
 import { EvidencePanel } from "./EvidencePanel";
 import { PressPhotoBox } from "./PressPhotoBox";
 import styles from "./newsdesk.module.css";
@@ -61,6 +66,64 @@ const textOf = (a: { title: LocalizedText; subhead: LocalizedText; body: Localiz
   subhead: a.subhead,
   body: a.body,
 });
+
+const TAG_KEY: Record<BlockLabel, "newsdesk.tag.lead" | "newsdesk.tag.data" | "newsdesk.tag.kick" | "newsdesk.tag.closer"> = {
+  lead: "newsdesk.tag.lead",
+  data: "newsdesk.tag.data",
+  kick: "newsdesk.tag.kick",
+  closer: "newsdesk.tag.closer",
+};
+const TEXT_CLASS: Record<string, string> = { lead: styles.lead, paragraph: styles.para, closer: styles.closer };
+
+/** 지면 글자 그대로 그 자리에서 고치는 칸 — 글 길이만큼 자란다. Enter 는 줄바꿈이 아니라 onEnter(글자 자리). */
+function EditText({
+  value,
+  onChange,
+  onEnter,
+  className,
+  testId,
+  label,
+  focus,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onEnter?: (offset: number) => void;
+  className: string;
+  testId: string;
+  label: string;
+  /** 0 이 아닌 새 값이 오면 이 칸 맨 앞에 커서를 둔다(Enter 로 생긴 새 문단 · 누를 때마다 값이 바뀐다). */
+  focus?: number;
+}): JSX.Element {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  useEffect(() => {
+    if (!focus) return;
+    ref.current?.focus();
+    ref.current?.setSelectionRange(0, 0);
+  }, [focus]);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      className={`${styles.edit} ${className}`}
+      value={value}
+      aria-label={label}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        // 한글 조합 중의 Enter 는 글자를 끝내는 Enter 다 — 문단을 나누지 않는다.
+        if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        onEnter?.(e.currentTarget.selectionStart);
+      }}
+      data-testid={testId}
+    />
+  );
+}
 
 export function ArticleEditor({
   article,
@@ -80,7 +143,11 @@ export function ArticleEditor({
   const [subhead, setSubhead] = useState<LocalizedText>(article.subhead);
   const [body, setBody] = useState<LocalizedBlocks>(article.body);
   const [busy, setBusy] = useState(false);
+  /** [템플릿 다시 적용]이 도는 중 — 지면을 잠근다. */
+  const [reapplying, setReapplying] = useState(false);
   const [note, setNote] = useState("");
+  /** Enter 로 방금 생긴 문단의 번호(그 칸에 커서를 둔다). */
+  const [focusAt, setFocusAt] = useState<{ i: number; n: number } | null>(null);
   /** 마지막으로 서버에서 채운 글 — 이것과 같으면 "고침 없음"이라 서버 변경을 받아들인다. */
   const seeded = useRef<DeskText>(server);
   const slugRef = useRef(article.slug);
@@ -102,6 +169,7 @@ export function ArticleEditor({
       seed(server);
       setLang(firstFilledLang(article.title) ?? "ko");
       setNote("");
+      setFocusAt(null);
       return;
     }
     // 고침이 없으면(마지막으로 채운 글 그대로) 서버 글을 받는다. 서버가 내 저장과 같아졌으면 기준만 옮긴다.
@@ -118,11 +186,19 @@ export function ArticleEditor({
     dirty,
   });
   const warnings = openWarnings(article);
-  const proofOpen = openProofItems(article);
-  const isPressDraft = article.origin === "cron_press" && article.status === "draft";
+  const isDraft = article.status === "draft";
+  const isPressDraft = article.origin === "cron_press" && isDraft;
   const rw = rewriteState({ rewriteCount: article.rewriteCount, limited });
+  const ra = reapplyState(article, dirty);
+  const pub = publishLabel(article);
+  const tplKey = templateNameKey(article);
+  const categories = useCrumbCategories();
 
   const blocks = body[lang] ?? [];
+  const labels = blockLabels(blocks);
+  const figs = figureSlots(blocks);
+  const closerAt = blocks.findIndex((b) => b.type === "closer");
+  const otherProof = proofElsewhere(article.proofItems, lang, blocks.length);
   const langEmpty = (title[lang] ?? "").trim() === "" && blocks.length === 0;
 
   function copyFromSource(): void {
@@ -189,7 +265,18 @@ export function ArticleEditor({
       if (r.outcome === "created" && r.slug) onSelect(r.slug);
       else if (r.outcome === "limit") showToast(t("newsdesk.limitReached"));
       else showToast(t("newsdesk.error.generateFailed"));
-    }, (e) => t(newsErrorMessageKey(e)));
+    }, () => t("newsdesk.error.generateFailed"));
+
+  // 서버가 같은 초안의 글을 새로 쓴다 — 끝나면 구독으로 새 글이 온다(고침이 없으니 그대로 받는다).
+  const handleReapply = () =>
+    run(async () => {
+      setReapplying(true);
+      try {
+        await reapplyNewsTemplate(article.slug);
+      } finally {
+        setReapplying(false);
+      }
+    }, errorToastText);
 
   function addAfter(i: number): void {
     setBody((b) => applyAcrossLangs(b, lang, (bs) => insertParagraphAfter(bs, i)).body);
@@ -197,177 +284,175 @@ export function ArticleEditor({
   function removeAt(i: number): void {
     setBody((b) => applyAcrossLangs(b, lang, (bs) => removeParagraph(bs, i)).body);
   }
+  function splitAt(i: number, offset: number): void {
+    const next = splitAcrossLangs(body, lang, i, offset);
+    if (next === body) return;
+    setBody(next);
+    setFocusAt((f) => ({ i: i + 1, n: (f?.n ?? 0) + 1 }));
+  }
+
+  const proofRows = (items: ArticleProofItem[], other = false) =>
+    items.length > 0 ? (
+      <div className={`${styles.proofBox} ${other ? styles.proofOther : ""}`} data-testid={other ? "editor-proof-other" : "editor-proof"}>
+        {items.map((it) => (
+          <div key={it.id} className={styles.proofRow} data-testid="proof-item" data-proof-id={it.id} data-proof-field={it.field}>
+            <div className={styles.proofLine}>
+              <span className={styles.proofLang} data-testid="proof-lang">
+                {it.lang.toUpperCase()}
+              </span>
+              <span className={styles.proofText} data-testid="proof-original">
+                {it.original}
+              </span>
+              <span aria-hidden="true">→</span>
+              <span className={styles.proofText} data-testid="proof-suggestion">
+                {it.suggestion}
+              </span>
+            </div>
+            {it.reason ? (
+              <div className={styles.proofReason} data-testid="proof-reason">
+                {it.reason}
+              </div>
+            ) : null}
+            <div className={styles.proofActions}>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
+                onClick={() => handleProof(it.id, "fix")}
+                disabled={busy || dirty}
+                data-testid="proof-fix"
+              >
+                {t("newsdesk.proof.fix")}
+              </button>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.small}`}
+                onClick={() => handleProof(it.id, "keep")}
+                disabled={busy || dirty}
+                data-testid="proof-keep"
+              >
+                {t("newsdesk.proof.keep")}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    ) : null;
+
+  const thirdNote = figs.thirdNotice ? (
+    <div className={styles.thirdNote} data-testid="figure-third-none">
+      {t("newsdesk.figure.thirdNone")}
+    </div>
+  ) : null;
+
+  function renderBlock(block: ArticleBlock, i: number): JSX.Element {
+    const label = labels[i];
+    const slot = figs.slots[i];
+    const fields = blockEditableText(block);
+    return (
+      <div key={i}>
+        {i === closerAt ? thirdNote : null}
+        <div className={styles.row} data-testid="edit-block" data-block-type={block.type}>
+          {label ? (
+            <div className={`${styles.tag} ${label === "lead" || label === "kick" ? styles.tagStrong : ""}`} data-testid="block-tag" data-tag={label}>
+              {t(TAG_KEY[label])}
+            </div>
+          ) : null}
+          {slot === "second" ? (
+            <div className={styles.tag} data-testid="block-tag" data-tag="second">
+              {t("newsdesk.figure.second")}
+              <br /> {t("newsdesk.figure.infographic")}
+            </div>
+          ) : null}
+          {isInfographicBlock(block) ? (
+            <div className={`${newsTokens.tokens} ${styles.figWrap}`}>
+              <Infographic block={block} />
+              <div className={styles.figNote}>{t("newsdesk.figure.note")}</div>
+            </div>
+          ) : block.type === "lead" || block.type === "paragraph" || block.type === "closer" ? (
+            <EditText
+              className={TEXT_CLASS[block.type]}
+              value={block.text}
+              label={label ? t(TAG_KEY[label]) : block.type}
+              onChange={(v) => setBody((b) => ({ ...b, [lang]: updateBlockText(b[lang] ?? [], i, "text", v) }))}
+              onEnter={(offset) => splitAt(i, offset)}
+              focus={focusAt?.i === i ? focusAt.n : 0}
+              testId="edit-block-text"
+            />
+          ) : (
+            // 옛 기사의 숫자 칸 · 대진 칸(D-124 뒤로는 새로 생기지 않는다) — 글 칸만 그대로 고친다.
+            <div className={styles.oldBlock}>
+              {fields.map((f) => (
+                <input
+                  key={f.path}
+                  className={styles.input}
+                  value={f.value}
+                  onChange={(e) => setBody((b) => ({ ...b, [lang]: updateBlockText(b[lang] ?? [], i, f.path, e.target.value) }))}
+                />
+              ))}
+            </div>
+          )}
+          <span className={styles.tools}>
+            <button type="button" className={styles.iconBtn} aria-label={t("newsdesk.para.add")} title={t("newsdesk.para.add")} onClick={() => addAfter(i)} data-testid="para-add">
+              ＋
+            </button>
+            {canRemoveBlock(block) ? (
+              <button type="button" className={styles.iconBtn} aria-label={t("newsdesk.para.remove")} title={t("newsdesk.para.remove")} onClick={() => removeAt(i)} data-testid="para-remove">
+                −
+              </button>
+            ) : null}
+          </span>
+        </div>
+        {proofRows(proofAt(article.proofItems, lang, `body.${i}`))}
+      </div>
+    );
+  }
+
+  // 지면 머리 줄 = 기사 페이지와 같은 계산(외신 "K-POP · WORLD PRESS" · 그 밖은 분류 글자) + 시각.
+  const kicker = [articleCrumb(article, categories, lang), formatQueueStamp(article.publishedAtMs ?? article.createdAtMs)].filter(Boolean).join(" · ");
 
   return (
-    <div>
-      <div className={styles.panel}>
-        <div className={styles.panelLabel}>
-          편집기 · {article.slug} · {article.status}
-        </div>
-
-        {warnings.length > 0 ? (
-          <div className={styles.warnBox} data-testid="editor-warnings">
-            {warnings.map((w, i) => (
-              <div key={`${w.rule}|${w.lang}|${w.field}|${w.match}|${i}`} className={styles.warnLine}>
-                {t("newsdesk.warning", { term: w.match })}
-              </div>
-            ))}
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.small}`}
-              onClick={handleClear}
-              disabled={busy || dirty || gate === "checking"}
-              data-testid="clear-warnings"
-            >
-              {t("newsdesk.clearWarning")}
-            </button>
-          </div>
-        ) : null}
-
-        {proofOpen.length > 0 ? (
-          <div className={styles.proofBox} data-testid="editor-proof">
-            {proofOpen.map((it) => (
-              <div key={it.id} className={styles.proofRow} data-testid="proof-item" data-proof-id={it.id}>
-                <div className={styles.proofLine}>
-                  <span className={styles.proofLang} data-testid="proof-lang">
-                    {it.lang.toUpperCase()}
-                  </span>
-                  <span className={styles.proofText} data-testid="proof-original">
-                    {it.original}
-                  </span>
-                  <span aria-hidden="true">→</span>
-                  <span className={styles.proofText} data-testid="proof-suggestion">
-                    {it.suggestion}
-                  </span>
-                </div>
-                {it.reason ? (
-                  <div className={styles.proofReason} data-testid="proof-reason">
-                    {it.reason}
-                  </div>
-                ) : null}
-                <div className={styles.proofActions}>
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.small}`}
-                    onClick={() => handleProof(it.id, "fix")}
-                    disabled={busy || dirty}
-                    data-testid="proof-fix"
-                  >
-                    {t("newsdesk.proof.fix")}
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.small}`}
-                    onClick={() => handleProof(it.id, "keep")}
-                    disabled={busy || dirty}
-                    data-testid="proof-keep"
-                  >
-                    {t("newsdesk.proof.keep")}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        <div className={styles.tabs}>
+    <>
+      <div className={styles.toolbar} data-testid="editor-toolbar">
+        <div className={styles.tabs} role="group">
           {LANGS.map((l) => (
             <button
               key={l}
               type="button"
-              className={`${styles.tab} ${l === lang ? styles.tabActive : ""} ${
-                (title[l] ?? "").trim() === "" ? styles.tabEmpty : ""
-              }`}
-              onClick={() => setLang(l)}
+              className={`${styles.tab} ${l === lang ? styles.tabActive : ""} ${(title[l] ?? "").trim() === "" ? styles.tabEmpty : ""}`}
+              aria-pressed={l === lang}
+              onClick={() => {
+                setLang(l);
+                setFocusAt(null);
+              }}
               data-testid={`lang-tab-${l}`}
             >
               {l.toUpperCase()}
             </button>
           ))}
         </div>
-
-        {langEmpty ? (
-          <div className={styles.field}>
-            <button type="button" className={`${styles.btn} ${styles.small}`} onClick={copyFromSource}>
-              원문 복사 (이 언어가 비어 있음)
-            </button>
-          </div>
+        {isDraft ? (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.btnRoyal}`}
+            onClick={handleReapply}
+            disabled={busy || ra.disabled}
+            data-testid="reapply-template"
+            data-count={ra.n}
+          >
+            {t("newsdesk.reapply", { n: ra.n })}
+          </button>
         ) : null}
-
-        <div className={styles.field}>
-          <label className={styles.fieldLabel}>제목</label>
-          <input
-            className={styles.input}
-            value={title[lang] ?? ""}
-            onChange={(e) => setTitle((x) => ({ ...x, [lang]: e.target.value }))}
-            data-testid="edit-title"
-          />
-        </div>
-        <div className={styles.field}>
-          <label className={styles.fieldLabel}>부제</label>
-          <textarea
-            className={styles.textarea}
-            value={subhead[lang] ?? ""}
-            onChange={(e) => setSubhead((s) => ({ ...s, [lang]: e.target.value }))}
-            data-testid="edit-subhead"
-          />
-        </div>
-
-        {blocks.map((block, i) => (
-          <div key={i} className={styles.block} data-testid="edit-block">
-            <div className={styles.blockType}>
-              <span>{block.type}</span>
-              <span className={styles.blockTools}>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  aria-label={t("newsdesk.para.add")}
-                  title={t("newsdesk.para.add")}
-                  onClick={() => addAfter(i)}
-                  data-testid="para-add"
-                >
-                  ＋
-                </button>
-                {canRemoveBlock(block) ? (
-                  <button
-                    type="button"
-                    className={styles.iconBtn}
-                    aria-label={t("newsdesk.para.remove")}
-                    title={t("newsdesk.para.remove")}
-                    onClick={() => removeAt(i)}
-                    data-testid="para-remove"
-                  >
-                    −
-                  </button>
-                ) : null}
-              </span>
-            </div>
-            {blockEditableText(block).map((f) =>
-              f.multiline ? (
-                <textarea
-                  key={f.path}
-                  className={styles.textarea}
-                  value={f.value}
-                  onChange={(e) =>
-                    setBody((b) => ({ ...b, [lang]: updateBlockText(b[lang] ?? [], i, f.path, e.target.value) }))
-                  }
-                  data-testid="edit-block-text"
-                />
-              ) : (
-                <input
-                  key={f.path}
-                  className={styles.input}
-                  value={f.value}
-                  onChange={(e) =>
-                    setBody((b) => ({ ...b, [lang]: updateBlockText(b[lang] ?? [], i, f.path, e.target.value) }))
-                  }
-                />
-              ),
-            )}
-          </div>
-        ))}
-
-        <div className={styles.actions}>
+        {tplKey ? (
+          <span className={styles.hint} data-testid="template-name">
+            {t("newsdesk.template.name", { name: t(tplKey) })}
+          </span>
+        ) : null}
+        <div className={styles.toolRight}>
+          {gate === "checking" ? (
+            <span className={styles.checking} role="status" data-testid="publish-checking">
+              {t("newsdesk.checking")}
+            </span>
+          ) : null}
           <button type="button" className={styles.btn} onClick={handleSave} disabled={busy} data-testid="save-article">
             저장
           </button>
@@ -379,89 +464,148 @@ export function ArticleEditor({
               disabled={busy || gate !== "ready"}
               data-testid="publish-article"
             >
-              발행
+              {pub.n > 0 ? t("newsdesk.publish.yellowLeft", { n: pub.n }) : "발행"}
             </button>
           ) : (
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnDanger}`}
-              onClick={handleUnpublish}
-              disabled={busy}
-              data-testid="unpublish-article"
-            >
-              내리기
-            </button>
-          )}
-          {gate === "checking" ? (
-            <span className={styles.checking} role="status" data-testid="publish-checking">
-              {t("newsdesk.checking")}
-            </span>
-          ) : null}
-          {article.status === "draft" ? (
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.small}`}
-              onClick={handleDiscard}
-              disabled={busy}
-              data-testid="discard-draft"
-            >
-              {t("newsdesk.discard")}
-            </button>
-          ) : null}
-          {article.status === "published" ? (
-            <a className={`${styles.btn} ${styles.small}`} href={`/news/${article.slug}`} target="_blank" rel="noreferrer">
+            <a className={styles.btn} href={`/news/${article.slug}`} target="_blank" rel="noreferrer">
               발행 페이지 열기 ↗
             </a>
+          )}
+          {isDraft ? (
+            <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={handleDiscard} disabled={busy} data-testid="discard-draft">
+              {t("newsdesk.discard")}
+            </button>
           ) : null}
         </div>
       </div>
 
-      {/* 작은 사진 칸 — 모든 기사(대표 2026-12-10 · 처음엔 외신만 PRESS-1 PR 3). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]. */}
-      <PressPhotoBox slug={article.slug} status={article.status} record={article} />
+      <fieldset className={styles.lock} disabled={reapplying} data-testid="editor-lock" data-locked={reapplying ? "1" : "0"}>
+        <article className={styles.paper} data-testid="editor-paper">
+          <div className={styles.paperTop}>
+            <span className={styles.mono} data-testid="editor-slug">
+              편집기 · {article.slug} · {article.status}
+            </span>
+            <span data-testid="edit-hint">{t("newsdesk.editHint")}</span>
+          </div>
+
+          {warnings.length > 0 ? (
+            <div className={styles.warnBox} data-testid="editor-warnings">
+              {warnings.map((w, i) => (
+                <div key={`${w.rule}|${w.lang}|${w.field}|${w.match}|${i}`} className={styles.warnLine}>
+                  {t("newsdesk.warning", { term: w.match })}
+                </div>
+              ))}
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.small}`}
+                onClick={handleClear}
+                disabled={busy || dirty || gate === "checking"}
+                data-testid="clear-warnings"
+              >
+                {t("newsdesk.clearWarning")}
+              </button>
+            </div>
+          ) : null}
+          {proofRows(otherProof, true)}
+
+          {kicker ? <div className={styles.kicker} data-testid="article-kicker">{kicker}</div> : null}
+          {langEmpty ? (
+            <div className={styles.field}>
+              <button type="button" className={`${styles.btn} ${styles.small}`} onClick={copyFromSource}>
+                원문 복사 (이 언어가 비어 있음)
+              </button>
+            </div>
+          ) : null}
+
+          <EditText className={styles.h1} value={title[lang] ?? ""} label="제목" onChange={(v) => setTitle((x) => ({ ...x, [lang]: v }))} testId="edit-title" />
+          {proofRows(proofAt(article.proofItems, lang, "title"))}
+          <EditText className={styles.subhead} value={subhead[lang] ?? ""} label="부제" onChange={(v) => setSubhead((x) => ({ ...x, [lang]: v }))} testId="edit-subhead" />
+          {proofRows(proofAt(article.proofItems, lang, "subhead"))}
+
+          {/* 첫 그림 — 모든 기사(대표 2026-12-10). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]. */}
+          <PressPhotoBox slug={article.slug} status={article.status} record={article} />
+
+          {blocks.map(renderBlock)}
+          {closerAt < 0 ? thirdNote : null}
+
+          <div className={styles.bannerMark} aria-hidden="true" data-testid="banner-mark">
+            728×90
+          </div>
+
+          <footer className={styles.tail}>
+            {article.sources.length > 0 ? (
+              <div data-testid="paper-sources">
+                {t("news.article.sources")}: {article.sources.map((s) => s.outlet).filter((o, i, all) => o && all.indexOf(o) === i).join(" · ")}
+              </div>
+            ) : null}
+            <div>{t("news.article.byline")}</div>
+            <div className={newsTokens.tokens}>
+              <AiReport asOf={article.evidence.asOf} />
+            </div>
+          </footer>
+
+          {/* 내리기는 편집기 맨 아래(대표 2026-11-02 — 옮기지 않는다). */}
+          {article.status === "published" ? (
+            <div className={`${styles.actions} ${styles.paperActions}`}>
+              <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={handleUnpublish} disabled={busy} data-testid="unpublish-article">
+                내리기
+              </button>
+            </div>
+          ) : null}
+        </article>
+      </fieldset>
 
       {isPressDraft ? (
-        <div className={styles.panel} data-testid="rewrite-panel">
-          <textarea
-            className={styles.textarea}
-            value={note}
-            placeholder={t("newsdesk.rewrite.hint")}
-            aria-label={t("newsdesk.rewrite.hint")}
-            onChange={(e) => setNote(e.target.value)}
-            data-testid="rewrite-note"
-          />
+        <section className={styles.panel} data-testid="rewrite-panel">
+          <div className={styles.panelTitle} data-testid="rewrite-count">
+            {t("newsdesk.rewrite.count", { n: rw.n })}
+          </div>
+          {article.rewriteReply ? (
+            <div className={styles.reply} data-testid="rewrite-reply">
+              <div className={styles.replyHead}>{t("newsdesk.rewrite.reply", { time: formatQueueStamp(article.createdAtMs) })}</div>
+              <div className={styles.replyText} data-testid="rewrite-reply-text">
+                {article.rewriteReply}
+              </div>
+            </div>
+          ) : null}
+          <div className={styles.hint} data-testid="rewrite-text-only">
+            {t("newsdesk.rewrite.textOnly")}
+          </div>
+          <label className={styles.fieldLabel} htmlFor="rewrite-note" style={{ marginTop: 10 }}>
+            {t("newsdesk.rewrite.hint")}
+          </label>
+          <textarea id="rewrite-note" className={styles.textarea} value={note} onChange={(e) => setNote(e.target.value)} data-testid="rewrite-note" />
           <div className={styles.actions}>
             <button
               type="button"
-              className={styles.btn}
+              className={`${styles.btn} ${styles.btnRoyal}`}
               onClick={handleRewrite}
               disabled={busy || rw.disabled || !note.trim()}
               data-testid="rewrite-draft"
             >
               {t("newsdesk.rewrite")}
             </button>
-            <span className={styles.hint} data-testid="rewrite-count">
-              {t("newsdesk.rewrite.count", { n: rw.n })}
-            </span>
           </div>
-        </div>
+        </section>
       ) : null}
 
-      {article.sources.length > 0 ? (
-        <div className={styles.panel} data-testid="sources-panel">
-          <div className={styles.panelLabel}>{t("newsdesk.sources.title")}</div>
-          <ul className={styles.sources}>
-            {article.sources.map((s, i) => (
-              <li key={`${s.url}|${i}`}>
-                <a href={s.url} target="_blank" rel="noreferrer noopener">
-                  {s.outlet} · {s.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <EvidencePanel evidence={article.evidence} />
-    </div>
+      <section className={styles.panel} data-testid="evidence-section">
+        {article.sources.length > 0 ? (
+          <div data-testid="sources-panel">
+            <div className={styles.panelLabel}>{t("newsdesk.sources.title")}</div>
+            <ul className={styles.sources}>
+              {article.sources.map((s, i) => (
+                <li key={`${s.url}|${i}`}>
+                  <a href={s.url} target="_blank" rel="noreferrer noopener">
+                    {s.outlet} · {s.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <EvidencePanel evidence={article.evidence} />
+      </section>
+    </>
   );
 }

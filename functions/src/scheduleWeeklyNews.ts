@@ -12,10 +12,9 @@
  */
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
-import { adminDb } from "./admin";
 import { runWeeklyDraft } from "./core/newsDraftRunners";
-import { makeNewsCreateMessage, newNewsSlug, kstStamp, writeNewsDraft, loadNewsPolicyLines, loadNewsTopics } from "./newsShared";
-import { kstDate } from "./core/voteRecord";
+import { weeklyDeps } from "./newsRunnerDeps";
+import { autoDraftGate } from "./newsAutoStore";
 
 export const scheduleWeeklyNews = onSchedule(
   {
@@ -32,37 +31,9 @@ export const scheduleWeeklyNews = onSchedule(
       return;
     }
     try {
-      const r = await runWeeklyDraft({
-        // Idempotency — skip if a weekly draft already exists for today (KST).
-        weeklyDraftExistsToday: async (date) => {
-          const dupe = await adminDb
-            .collection("news")
-            .where("origin", "==", "cron_weekly")
-            .where("slug", ">=", date.replace(/-/g, ""))
-            .where("slug", "<", date.replace(/-/g, "") + "z")
-            .limit(1)
-            .get();
-          return !dupe.empty;
-        },
-        loadRankingCaches: async () => (await adminDb.collection("ranking_cache").get()).docs.map((d) => ({ id: d.id, data: d.data() })),
-        loadTournaments: async (ids) => {
-          const map = new Map<string, Record<string, unknown> | undefined>();
-          if (ids.length === 0) return map;
-          const snaps = await adminDb.getAll(...ids.map((id) => adminDb.collection("tournaments").doc(id)));
-          for (const s of snaps) map.set(s.id, s.exists ? s.data() : undefined);
-          return map;
-        },
-        createMessage: makeNewsCreateMessage(apiKey),
-        writeNewsDraft,
-        newSlug: newNewsSlug,
-        kstDay: kstDate,
-        stamp: kstStamp,
-        nowMs: Date.now,
-        logError: (m, e) => logger.error(m, e),
-        logInfo: (m) => logger.info(m),
-        loadPolicyLines: loadNewsPolicyLines,
-        loadTopics: loadNewsTopics,
-      });
+      // NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도: 자리가 없으면 만들지 않고 대기 줄에 적는다(autoDraftGate).
+      const r = await runWeeklyDraft(weeklyDeps(apiKey, autoDraftGate));
+      if (r.outcome === "deferred") logger.info("scheduleWeeklyNews: daily auto-draft limit — weekly draft queued");
       if (r.outcome === "exists") logger.info("scheduleWeeklyNews: weekly draft already exists today — skip");
     } catch (err) {
       logger.error("scheduleWeeklyNews: failed", err);

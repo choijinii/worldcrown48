@@ -53,6 +53,8 @@ interface SplitStageProps {
   onVote: (contestantId: string) => void;
   /** 선택이 실패했을 때 고른 버튼 아래 뜨는 한 줄 (기존 오류 키 문구). */
   errorNote?: string | null;
+  /** STAGE-FIX-1 — 이 판을 가리키는 이름(소리: 팬이 끄면 이 판 동안 무음). */
+  soundKey?: string | null;
   /** 배너 기본 공지(비로그인)의 로그인 화면. */
   onSignIn?: () => void;
 }
@@ -97,6 +99,7 @@ export function SplitStage({
   onVote,
   onSignIn,
   errorNote,
+  soundKey = null,
 }: SplitStageProps): JSX.Element {
   const { t } = useT();
   const [status, dispatch] = useReducer(reduceStage, initialStage);
@@ -196,6 +199,7 @@ export function SplitStage({
     onEnter,
     onLeave,
     onTap,
+    soundKey,
   });
   const nameProps = (side: StageSideKey) => ({
     side,

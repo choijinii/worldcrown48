@@ -45,6 +45,8 @@ test.beforeAll(async () => {
         es: lang("es"),
         sources: [{ outlet: "Example News", title: "K-pop story", url: SOURCE_URL }],
         photoKeyword: "chart",
+        // NEWS-4 PR 4a — 다시 쓰기에만 TIO 답(첫 생성의 답에 있어도 저장하지 않는다).
+        rewriteReply: "첫 문단을 고쳤습니다.",
       });
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
@@ -103,9 +105,9 @@ async function callFn(name: string, data: unknown): Promise<{ ok: boolean; resul
   return { ok: r.ok && !j.error, ...j };
 }
 
-async function pressDocs(): Promise<{ slug: string; status: string; category?: string; rewriteCount?: number; rewriteOf?: string }[]> {
+async function pressDocs(): Promise<{ slug: string; status: string; category?: string; rewriteCount?: number; rewriteOf?: string; rewriteReply?: string }[]> {
   const snap = await db().collection("news").where("origin", "==", "cron_press").get();
-  return snap.docs.map((d) => ({ slug: d.id, ...(d.data() as { status: string; category?: string; rewriteCount?: number; rewriteOf?: string }) }));
+  return snap.docs.map((d) => ({ slug: d.id, ...(d.data() as { status: string; category?: string; rewriteCount?: number; rewriteOf?: string; rewriteReply?: string }) }));
 }
 
 test("① ② ③ 외신 종합 손 생성 — 편집 방침 · 단락 길이 · 같은 날 또 · 공개 아닌 분야 거절", async () => {
@@ -163,6 +165,9 @@ test("④ ⑤ 다시 쓰기 2번까지 · 옛 초안 보관 · 이번 달 금액
     const docs = await pressDocs();
     expect(docs.find((d) => d.slug === slug)?.status).toBe("archived");
     expect(docs.find((d) => d.slug === next)).toMatchObject({ status: "draft", rewriteCount: n, rewriteOf: slug });
+    // NEWS-4 PR 4a — TIO 답은 다시 쓴 초안에만 남는다(처음 만든 초안에는 없다).
+    expect(docs.find((d) => d.slug === next)?.rewriteReply).toBe("첫 문단을 고쳤습니다.");
+    if (n === 1) expect(docs.find((d) => d.slug === slug)?.rewriteReply).toBeUndefined();
     expect(prompts[prompts.length - 1]).toContain(`발행인의 고칠 점: E2E 고칠 점 ${n}`);
     slug = next;
   }
@@ -182,4 +187,40 @@ test("④ ⑤ 다시 쓰기 2번까지 · 옛 초안 보관 · 이번 달 금액
   expect(u.usd).toBeGreaterThan(0);
   expect(u.limitUsd).toBe(15);
   expect(u.limited).toBe(false);
+});
+
+// ── 원장 D-153(대표 2026-12-12 18:45) — 외신 손 생성 = 분야 + 주제 한 줄 ─────────────────
+test("⑥ 주제 한 줄 — 콜러블 → 지시문 · 초안 근거 칸 · 다시 쓰기도 이어 감 · 비우면 분야 전체 · 200자 넘으면 거절(AI 0)", async () => {
+  test.setTimeout(180_000);
+  const TOPIC = "블랙핑크 월드투어 서울 공연";
+
+  const made = await callFn("generatePressNow", { categoryId: "KPOP", topic: `  ${TOPIC}\n` });
+  expect(made.ok, JSON.stringify(made.error)).toBe(true);
+  const slug = (made.result as { slug: string }).slug;
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).toContain(`주제와 방향(발행인이 짚은 것): ${TOPIC}`);
+  expect(prompts[0]).toContain("이 주제로 찾은 사실이 모자라면 짧게 쓰고, 지어내지 않는다.");
+  type Ev = { evidence: { stats: { label: string; value: string }[] } };
+  const doc = (await db().collection("news").doc(slug).get()).data() as Ev;
+  expect(doc.evidence.stats).toContainEqual({ label: "주제와 방향", value: TOPIC });
+
+  // 다시 쓰기 — 옛 초안의 주제를 이어 간다
+  const re = await callFn("rewritePressDraft", { slug, note: "첫 문장을 짧게" });
+  expect(re.ok, JSON.stringify(re.error)).toBe(true);
+  expect(prompts[1]).toContain(`주제와 방향(발행인이 짚은 것): ${TOPIC}`);
+  const reDoc = (await db().collection("news").doc((re.result as { slug: string }).slug).get()).data() as Ev;
+  expect(reDoc.evidence.stats).toContainEqual({ label: "주제와 방향", value: TOPIC });
+
+  // 비우면 분야 전체(지시문에 주제 줄 없음 · 근거 칸에도 없음)
+  const plain = await callFn("generatePressNow", { categoryId: "KPOP", topic: "   " });
+  expect(plain.ok, JSON.stringify(plain.error)).toBe(true);
+  expect(prompts[2]).not.toContain("주제와 방향");
+  const plainDoc = (await db().collection("news").doc((plain.result as { slug: string }).slug).get()).data() as Ev;
+  expect(plainDoc.evidence.stats.map((s) => s.label)).toEqual(["웹 검색", "비용(USD)"]);
+
+  // 200자 넘음 → 거절 · AI 호출 없음
+  const long = await callFn("generatePressNow", { categoryId: "KPOP", topic: "가".repeat(201) });
+  expect(long.ok).toBe(false);
+  expect(long.error?.details?.code).toBe("bad-topic");
+  expect(prompts).toHaveLength(3);
 });

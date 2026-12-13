@@ -9,8 +9,12 @@
  *
  *   · 하위가 있는 대분류(The Arena · Record Room · Newsroom · Policy Hub) = 줄 전체가 펼치기
  *     버튼(`aria-expanded`). 이름이든 ▸ 든 누르면 펼침/접기만 — 페이지 이동 없음(정본 v4).
- *   · 하위 줄 · 하위 없는 대분류(The Pitch · Locker Room) · 관리자 줄 = 이동한다. **서랍은 열린 채**.
- *   · 닫힘은 바깥(어두운 막) 누르기 · ✕ · Esc 세 가지뿐.
+ *   · 하위 줄 · 하위 없는 대분류(The Pitch · Locker Room) · 관리자 줄 · 로그아웃 = 동작하고 **서랍이 닫힌다**
+ *     (DRAWER-FIX-1 · 대표 2026-12-12 — 원장 D-152 · D-47 일부 바뀜 · 휴대폰에서 서랍이 열린 채면 아래 화면이 안 보이고
+ *     누를 자리가 좁다). 지금 페이지와 같은 줄을 눌러도 닫는다. 판정 = navMap 의 closesDrawer.
+ *   · 그 밖의 닫힘은 바깥(어두운 막) 누르기 · ✕ · Esc. 펼치기 줄 · 흐린 줄 · 언어 칩은 닫지 않는다.
+ *   · Newsroom 분류 7줄 = 발행 기사가 있는 분류만 링크, 없는 분류는 흐린 줄(원장 D-151). 서랍이 열릴 때마다 작은 목록을
+ *     받는다(lib/news/useLiveSections) — 못 받으면 7줄 모두 흐림.
  *   · 흐린 줄 = 링크 아님 · `aria-disabled` · 초점은 받되 Enter 로 이동 없음 · 화면 낭독기에만
  *     안내(R3). 통계 없음.
  *   · 관리자 묶음은 구분선 아래(정본 5) — 관리자에게만.
@@ -34,12 +38,15 @@ import { SignInButton } from "@/components/auth/SignInButton";
 import {
   activeNavKey,
   activeSubKey,
+  closesDrawer,
   drawerAdminItems,
   drawerItems,
   isDimmed,
+  type DrawerPress,
   type NavKey,
   type NavSub,
 } from "@/lib/layout/navMap";
+import { useLiveSections } from "@/lib/news/useLiveSections";
 import { NavBrand } from "./NavBrand";
 import { NavIcon } from "./NavIcon";
 
@@ -67,6 +74,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
   const signOut = useAuthStore((s) => s.signOut);
   const current = activeNavKey(pathname);
   const currentSub = activeSubKey(pathname);
+  const liveSections = useLiveSections(isOpen);
   const [expanded, setExpanded] = useState<Partial<Record<NavKey, boolean>>>({});
   // mounted = DOM 에 있음(닫히는 움직임 동안에도) · shown = 열린 모양(움직임의 목표).
   const [mounted, setMounted] = useState(isOpen);
@@ -74,7 +82,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
   const currentRef = useRef(current);
   currentRef.current = current;
 
-  // 열 때만 지금 페이지가 속한 묶음을 펼쳐 둔다 — 서랍 안에서 이동해도 펼친 묶음은 그대로.
+  // 열 때만 지금 페이지가 속한 묶음을 펼쳐 둔다.
   useEffect(() => {
     if (isOpen) setExpanded(currentRef.current ? { [currentRef.current]: true } : {});
   }, [isOpen]);
@@ -93,10 +101,14 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
 
   if (!mounted || typeof document === "undefined") return null;
 
-  const items = drawerItems({ labPublic });
+  const items = drawerItems({ labPublic, liveSections });
   const adminItems = drawerAdminItems({ admin, labPublic });
   const signedIn = Boolean(user && !user.isAnonymous);
   const toggle = (key: NavKey) => setExpanded((e) => ({ ...e, [key]: !e[key] }));
+  /** 누른 줄이 다른 곳으로 가는 줄이면 서랍을 닫는다. 이동은 Link 가 그대로 한다. */
+  const pressed = (press: DrawerPress) => {
+    if (closesDrawer(press)) onClose();
+  };
 
   const subRow = (sub: NavSub) => {
     const label = <span className="wc-drawer-label">{t(sub.labelKey)}</span>;
@@ -124,6 +136,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
           href={sub.href as string}
           className="wc-drawer-sub"
           aria-current={isCurrent ? "page" : undefined}
+          onClick={() => pressed("sub")}
           data-testid={`drawer-sub-${sub.key}`}
         >
           {label}
@@ -199,6 +212,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
                         className="wc-drawer-row wc-drawer-row-main"
                         data-current={isCurrent}
                         aria-current={isCurrent ? "page" : undefined}
+                        onClick={() => pressed("leaf")}
                         data-testid={`drawer-item-${n.key}`}
                       >
                         <NavIcon name={n.key} />
@@ -228,6 +242,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
                           className="wc-drawer-row wc-drawer-row-main"
                           data-current={isCurrent}
                           aria-current={isCurrent ? "page" : undefined}
+                          onClick={() => pressed("admin")}
                           data-testid={`drawer-admin-${a.key}`}
                         >
                           <NavIcon name={a.key} />
@@ -260,7 +275,14 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
               </div>
             </div>
             {signedIn ? (
-              <button type="button" className="wc-drawer-signout" onClick={() => void signOut()}>
+              <button
+                type="button"
+                className="wc-drawer-signout"
+                onClick={() => {
+                  void signOut();
+                  pressed("signOut");
+                }}
+              >
                 {t("nav.drawer.signOut")}
               </button>
             ) : (

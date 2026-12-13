@@ -3,7 +3,7 @@
  *
  *   ① 뉴스데스크 초안 대기함: 거름 단추 = 전체 + 7개(대기함 이름 · ko 긴 이름) · 단추마다 그 분류만 남는다 ·
  *      이슈 = 장기 1위 + 1위 독주 · 카드의 종류 글자 = 대기함 이름 · 옛 자유 칼럼은 전체에만 보인다 (1440 · 390 · KO · EN · ES)
- *   ② 서랍(☰) Newsroom 하위 = 전체 기사 + 7개(지면 이름) · 분류 7줄은 흐린 글자(링크 없음 — 링크 켜기는 서랍 고침 세션)
+ *   ② 서랍(☰) Newsroom 하위 = 전체 기사 + 7개(지면 이름) · 발행 기사가 없으면 분류 7줄은 흐린 글자(링크 켜짐은 drawer-fix-1.spec.ts)
  */
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
@@ -154,7 +154,8 @@ for (const vp of [
       await expect(page.getByTestId(`drawer-sub-${old}`)).toHaveCount(0);
     }
 
-    // NEWS-4 에서는 서랍 분류 줄에 링크를 켜지 않는다(대표 2026-12-09 — 서랍 고침 세션의 몫). 흐린 글자 · 주소 없음.
+    // 이 시험이 심은 기사는 모두 초안 — 발행 기사가 없는 분류는 흐린 글자 · 주소 없음(DRAWER-FIX-1 · 대표 2026-12-12).
+    // 발행 기사가 있는 분류가 링크가 되는 것은 drawer-fix-1.spec.ts 가 본다.
     for (const key of ["newsOpen", "newsChart", "newsWeekly", "newsIssue", "newsEditorial", "newsFeature", "newsWorld"]) {
       const row = page.getByTestId(`drawer-sub-${key}`);
       await expect(row).toHaveAttribute("aria-disabled", "true");

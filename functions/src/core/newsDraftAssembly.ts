@@ -6,6 +6,8 @@
  *   - newsDraftExists: origin+tournamentId 멱등 판정 (at-least-once 전달 대비)
  */
 import { validateBlocks, type ArticleBlock } from "../_news/articleDoc";
+import { isInfographicBlock } from "../_news/infographic";
+import { INFOGRAPHIC_MAX_PER_ARTICLE } from "./tioKnowledge";
 import { CHART_RATE_TERMS } from "./displayTerms";
 
 export class NewsDraftParseError extends Error {
@@ -80,6 +82,32 @@ function netStatsBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
 }
 
 /**
+ * 템플릿 그물 — NEWS-4 PR 4a(원장 D-137). 답이 흐름을 조금 어겨도 초안을 버리지 않고 바로잡는다:
+ *   hero 는 뺀다(제목 · 부제 · 첫 그림은 지면이 맡는다) · 모양이 틀린 그림 조각은 뺀다 · 그림 조각은 앞의 2개까지 ·
+ *   lead 가 없으면 첫 문단을 lead 로. 글 조각(lead · paragraph · closer)이 하나도 없으면 빈 목록(→ 거절).
+ */
+export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
+  const out: ArticleBlock[] = [];
+  let figures = 0;
+  for (const b of blocks) {
+    if (!b || typeof b !== "object") continue;
+    if (b.type === "hero") continue;
+    if ((b as { type?: unknown }).type === "infographic") {
+      if (!isInfographicBlock(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) continue;
+      figures += 1;
+    }
+    out.push(b);
+  }
+  const isText = (b: ArticleBlock) => b.type === "lead" || b.type === "paragraph" || b.type === "closer";
+  if (!out.some(isText)) return [];
+  if (!out.some((b) => b.type === "lead")) {
+    const i = out.findIndex((b) => b.type === "paragraph");
+    if (i >= 0) out[i] = { type: "lead", text: (out[i] as { text: string }).text };
+  }
+  return out;
+}
+
+/**
  * Parse a Haiku draft reply into a validated {title, subhead, body}. The prompt
  * OUTPUT_SPEC asks for `{ title, subhead, blocks: Block[] }`; we accept `blocks`
  * (and tolerate `body`) and validate the block model before it can become a doc.
@@ -100,7 +128,7 @@ export function parseNewsDraftReply(text: string): ParsedNewsDraft {
     : Array.isArray(obj.body)
       ? obj.body
       : [];
-  const body = netStatsBlocks(rawBlocks as ArticleBlock[]);
+  const body = netTemplateBlocks(netStatsBlocks(rawBlocks as ArticleBlock[]));
   const check = validateBlocks(body);
   if (!check.ok) {
     throw new NewsDraftParseError(`draft reply blocks invalid: ${check.error}`);

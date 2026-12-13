@@ -5,6 +5,8 @@
  * 주지 않으므로, 클릭을 가로채지 않는 "영상 눌러 선택"은 불가능하다(정책 III.I.4 · III.I.21).
  *
  *   · StageBox — 16:9 상자. 플레이어를 자르지 않고, 위에 아무것도 겹치지 않고, 버튼 안에 넣지 않는다.
+ *     STAGE-FIX-1(대표 2026-12-11): 무대 플레이어는 소리를 켠다 — 팬이 페이지를 한 번이라도 누른 뒤에만.
+ *     재생 칸 하나만 플레이어라 소리 나는 플레이어도 하나뿐이고, 포커스가 옮겨 가면 앞 플레이어는 사라진다.
  *     포스터는 재생이 시작되면 0.25초 동안 사라진 뒤 DOM 에서 걷어 낸다. 플레이어에는 opacity ·
  *     filter · transform 을 걸지 않는다.
  *   · StageNameButton — 칸 아래 이름 · 국적 · 소속. 한 번 누르면 확정. "확인 중"·실패 한 줄은 버튼 아래.
@@ -20,6 +22,7 @@ import { displayRegion } from "@/lib/i18n/regionName";
 import { useT } from "@/lib/i18n/useT";
 import { localizedName } from "@/lib/contestantName";
 import { posterSources, resolveStageImage, resolveStageMedia } from "@/lib/media/stageCrop";
+import { isFanMuted, setFanMuted } from "@/lib/arena/stageSound";
 import type { StageBox as StageBoxSize } from "@/lib/arena/stageLayout";
 import type { StagePointer, StageSideKey } from "@/lib/arena/stageState";
 import { LoopPlayer } from "@/components/embed/LoopPlayer";
@@ -70,6 +73,8 @@ interface StageBoxProps {
   onEnter: (side: StageSideKey, pointer: StagePointer) => void;
   onLeave: (side: StageSideKey, pointer: StagePointer) => void;
   onTap: (side: StageSideKey) => void;
+  /** STAGE-FIX-1 — 이 판을 가리키는 이름. 팬이 소리를 끄면 이 판 동안 무음을 지킨다. */
+  soundKey?: string | null;
 }
 
 export function StageBox({
@@ -81,6 +86,7 @@ export function StageBox({
   onEnter,
   onLeave,
   onTap,
+  soundKey = null,
 }: StageBoxProps): JSX.Element {
   const { lang } = useT();
   const media = resolveStageMedia(contestant.media);
@@ -135,6 +141,9 @@ export function StageBox({
         <div className={styles.video} data-testid="stage-player">
           <LoopPlayer
             fill
+            sound
+            fanMuted={isFanMuted(soundKey)}
+            onFanMuteChange={(muted) => setFanMuted(soundKey, muted)}
             showSourceChip={false}
             videoId={media.videoId}
             startSec={media.startSec}

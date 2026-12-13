@@ -125,6 +125,49 @@ describe("정책 하한 — 재생 200×200 · 포스터 120×70 (III.C.1)", () 
   });
 });
 
+// ── STAGE-FIX-1 — 배너는 첫 화면 밖으로 내려가도 된다 (대표 2026-12-11) ──
+describe("STAGE-FIX-1 — 높이 계산에서 배너 몫을 뺀다", () => {
+  const TOP = 211;
+  const at = (width: number, height: number) => ({ width, height, top: TOP });
+
+  it.each([
+    [1710, 860],
+    [1440, 790],
+    [1920, 950],
+  ])("%i×%i — 평소 칸이 가장 큰 크기 640×360", (w, h) => {
+    expect(wh(computeStageLayout(at(w, h)).base)).toBe("640×360");
+  });
+
+  it("1536×730 · 1366×630 — 옛 값(388 · 297)보다 커진다", () => {
+    expect(wh(computeStageLayout(at(1536, 730)).base)).toBe("554×312");
+    expect(wh(computeStageLayout(at(1366, 630)).base)).toBe("406×228");
+  });
+
+  it.each([
+    [1710, 860],
+    [1440, 790],
+    [1536, 730],
+    [1366, 630],
+    [1920, 950],
+  ])("%i×%i — 이름 버튼까지 첫 화면 안(매치 · 결승)", (w, h) => {
+    for (const compute of [computeStageLayout, computeFinalLayout]) {
+      const l = compute(at(w, h));
+      expect(TOP + l.slotH).toBeLessThanOrEqual(h);
+    }
+  });
+
+  it("결승 1536×730 — 426×240 · 무대 자리 높이는 같은 화면의 매치와 같거나 크다", () => {
+    const f = computeFinalLayout(at(1536, 730));
+    expect(wh(f.base)).toBe("426×240");
+    expect(f.slotH).toBeGreaterThanOrEqual(computeStageLayout(at(1536, 730)).slotH);
+  });
+
+  it("무대 자리 높이에 배너 몫이 없다 — 프레임 + 이름 버튼뿐", () => {
+    const l = computeStageLayout(at(1710, 860));
+    expect(l.slotH).toBe(42 + l.rowH + 16 + 72);
+  });
+});
+
 describe("stageBoxSize", () => {
   const l = computeStageLayout(DESK);
   it("아무도 없으면 base · 포커스 칸 big · 옆 칸 small", () => {

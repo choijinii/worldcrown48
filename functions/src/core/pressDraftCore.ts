@@ -11,8 +11,9 @@
  * 한 분야의 실패는 다른 분야를 멈추지 않는다.
  */
 import { buildLocalizedArticleDraft, type ArticleCategory, type ArticleDoc, type ArticleSource } from "../_news/articleDoc";
+import type { AutoGate } from "./newsAutoQuota";
 import { PRESS_MAX_SEARCHES, decidePressCall, pressMonthDocId, pressRequestCost } from "./pressBudget";
-import { buildPressPrompt } from "./pressPrompt";
+import { buildPressPrompt, PRESS_TOPIC_EVIDENCE_LABEL } from "./pressPrompt";
 import type { NewsPolicyLine } from "./tioKnowledge";
 import { PressReplyError, type ParsedPressReply, collectSearchResults, filterSources, parsePressReply, replyText, usageOf } from "./pressReply";
 
@@ -62,7 +63,8 @@ export interface PressDeps {
   logError: (m: string, e?: unknown) => void;
 }
 
-export type PressOutcome = "created" | "skipped_exists" | "limit" | "error";
+/** deferred = 하루 자동 초안 한도의 문이 닫혀 만들지 않음(대기 줄에 적힘 · NEWS-4 PR 4a). */
+export type PressOutcome = "created" | "skipped_exists" | "limit" | "error" | "deferred";
 
 /** 초안 1건 결과 — 만들었으면 slug(뉴스데스크가 바로 그 초안을 연다). */
 export interface PressResult {
@@ -110,7 +112,8 @@ export function pressDraftsEnabled(env: Readonly<Record<string, string | undefin
 export async function generatePressDraft(
   category: ArticleCategory,
   deps: PressDeps,
-  opts: { claim?: boolean; rewrite?: PressRewrite; label?: string } = {},
+  /** topic = 원장 D-153 주제 한 줄(손 생성 · 그 초안의 다시 쓰기) — 지시문과 초안 근거 칸에. */
+  opts: { claim?: boolean; rewrite?: PressRewrite; label?: string; gate?: AutoGate; topic?: string } = {},
 ): Promise<PressResult> {
   const now = deps.now();
   const day = kstDayFmt.format(new Date(now));
@@ -128,10 +131,17 @@ export async function generatePressDraft(
     return { outcome: "skipped_exists" };
   }
 
+  // ②-1 하루 자동 초안 한도의 문(크론 · 대기 줄만 넘긴다 — 손 생성 · 다시 쓰기는 세지 않는다).
+  if (opts.gate && !(await opts.gate({ kind: "press", category }))) {
+    deps.logInfo(`press: ${category} — daily auto-draft limit, deferred`, { day });
+    return { outcome: "deferred" };
+  }
+
   const prompt = buildPressPrompt({
     category,
     categoryLabel: opts.label,
     todayKst: day,
+    topic: opts.topic,
     policyLines: await deps.loadPolicyLines(),
     rewrite: opts.rewrite
       ? { oldTitle: opts.rewrite.oldTitle, oldText: opts.rewrite.oldText, oldSources: opts.rewrite.oldSources, note: opts.rewrite.note }
@@ -221,6 +231,7 @@ export async function generatePressDraft(
         stats: [
           { label: "웹 검색", value: String(searches) },
           { label: "비용(USD)", value: usd.toFixed(4) },
+          ...(opts.topic?.trim() ? [{ label: PRESS_TOPIC_EVIDENCE_LABEL, value: opts.topic.trim() }] : []),
         ],
       },
       press: {
@@ -229,6 +240,7 @@ export async function generatePressDraft(
         photoKeyword: parsed.photoKeyword,
         rewriteCount: opts.rewrite?.count ?? 0,
         ...(opts.rewrite ? { rewriteOf: opts.rewrite.of, rewriteNote: opts.rewrite.note } : {}),
+        ...(opts.rewrite && parsed.rewriteReply ? { rewriteReply: parsed.rewriteReply } : {}),
       },
     });
     await deps.saveDraft(draft);
@@ -241,11 +253,11 @@ export async function generatePressDraft(
 }
 
 /** 06:40 크론 한 번 — 분야마다 1건. */
-export async function runDailyPress(deps: PressDeps): Promise<Record<ArticleCategory, PressOutcome>> {
+export async function runDailyPress(deps: PressDeps, gate?: AutoGate): Promise<Record<ArticleCategory, PressOutcome>> {
   const out = {} as Record<ArticleCategory, PressOutcome>;
   for (const c of PRESS_CATEGORIES) {
     try {
-      out[c] = (await generatePressDraft(c, deps, { claim: true })).outcome;
+      out[c] = (await generatePressDraft(c, deps, { claim: true, gate })).outcome;
     } catch (e) {
       deps.logError(`press: ${c} — unexpected failure`, e);
       out[c] = "error";

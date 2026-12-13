@@ -64,6 +64,16 @@ export interface ParsedPressReply {
   /** 아직 거르기 전(filterSources 가 거른다). */
   sources: unknown[];
   photoKeyword: unknown;
+  /** NEWS-4 PR 4a — TIO 답(다시 쓰기일 때만 온다 · 300자에서 자름). 없으면 undefined. */
+  rewriteReply?: string;
+}
+
+/** TIO 답 상한 — "한국어 한두 줄". */
+export const REWRITE_REPLY_MAX = 300;
+
+function rewriteReplyOf(v: unknown): string | undefined {
+  const t = typeof v === "string" ? v.trim().slice(0, REWRITE_REPLY_MAX) : "";
+  return t ? t : undefined;
 }
 
 const LANG_KEYS = ["ko", "en", "es"] as const;
@@ -111,6 +121,7 @@ export function parsePressReply(text: string): ParsedPressReply {
     body,
     sources: Array.isArray(obj.sources) ? obj.sources : [],
     photoKeyword: obj.photoKeyword,
+    ...(rewriteReplyOf(obj.rewriteReply) ? { rewriteReply: rewriteReplyOf(obj.rewriteReply) } : {}),
   };
 }
 

@@ -13,7 +13,7 @@ import { createServer, type Server } from "node:http";
 import { mkdirSync, readFileSync } from "node:fs";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN_UID, PROJECT_ID, adminApp, collectConsoleErrors, db, dismissConsent, fixture, resetEmulators, signInAsAdmin, storageUrl } from "./helpers";
+import { ADMIN_UID, PROJECT_ID, adminApp, collectConsoleErrors, db, dismissConsent, fixture, resetEmulators, signInAsAdmin, storageUrl, clickRepublish } from "./helpers";
 
 const AI_PORT = 9313;
 const SOURCE_URL = "https://www.example-news.com/kpop/photo";
@@ -259,7 +259,7 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   await reader.close();
 
   // [다시 발행] → 지면에 새 사진 + 고친 시각
-  await page.getByTestId("republish-article").click();
+  await clickRepublish(page);
   await expect.poll(async () => (await photoOf(slug))?.photoId, { timeout: 20_000 }).toBe(chartB.id);
   await expect(page.getByTestId("republish-article")).toBeDisabled();
   expect((await db().collection("news_revisions").doc(slug).get()).exists).toBe(false);
@@ -294,7 +294,7 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   expect(copies).toHaveLength(2);
 
   // ⑥ [다시 발행] → 직접 넣은 사진 지면은 "사진: {출처}" 만(안내 글 없음)
-  await page.getByTestId("republish-article").click();
+  await clickRepublish(page);
   await expect.poll(async () => (await photoOf(slug))?.kind, { timeout: 20_000 }).toBe("upload");
   const up = (await photoOf(slug))!;
   for (const lang of LANGS) {

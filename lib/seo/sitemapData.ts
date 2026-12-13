@@ -45,24 +45,24 @@ export async function loadSitemapTournaments(): Promise<SitemapTournament[]> {
   );
 }
 
-export async function loadSitemapArticles(): Promise<SitemapArticle[]> {
-  return withTimeout(
-    (async () => {
-      const snap = await getDocs(
-        query(collection(getDb(), "news"), where("status", "==", "published")),
-      );
-      return snap.docs.map((d) => {
-        const data = d.data() as Record<string, unknown>;
-        return {
-          slug: String(data.slug ?? d.id),
-          status: data.status,
-          publishedAtMs: toMs(data.publishedAt),
-          title: (data.title as SitemapArticle["title"]) ?? null,
-          template: typeof data.template === "string" ? data.template : null,
-          origin: typeof data.origin === "string" ? data.origin : null,
-        };
-      });
-    })(),
-    [],
+/** 발행 기사 전부 — 실패하면 던진다. 서랍 분류 목록 경로(app/api/news/sections)도 이 읽기를 쓴다(DRAWER-FIX-1). */
+export async function readPublishedArticles(): Promise<SitemapArticle[]> {
+  const snap = await getDocs(
+    query(collection(getDb(), "news"), where("status", "==", "published")),
   );
+  return snap.docs.map((d) => {
+    const data = d.data() as Record<string, unknown>;
+    return {
+      slug: String(data.slug ?? d.id),
+      status: data.status,
+      publishedAtMs: toMs(data.publishedAt),
+      title: (data.title as SitemapArticle["title"]) ?? null,
+      template: typeof data.template === "string" ? data.template : null,
+      origin: typeof data.origin === "string" ? data.origin : null,
+    };
+  });
+}
+
+export async function loadSitemapArticles(): Promise<SitemapArticle[]> {
+  return withTimeout(readPublishedArticles(), []);
 }

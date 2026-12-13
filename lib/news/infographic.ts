@@ -6,9 +6,8 @@
  * 글자(제목 · 설명 · 항목 이름)는 언어마다 그 언어 본문 블록에 따로 담기고, 숫자는 세 언어가 같다.
  * 막대 길이 · 원 조각 크기는 숫자에서 여기가 계산한다 — 기사에 길이 · 각도를 적지 않는다.
  *
- * 이 블록은 아직 `ArticleBlock` 묶음(lib/news/articleDoc.ts — 서버 쪽으로 복사되는 파일)에 넣지 않았다.
- * AI가 이 블록을 채우는 일 · 저장 검사(validateBlocks) · 번역 · 발행 전 숫자 검사에 잇는 일은 PR 4 —
- * 그때 묶음에 더한다. 지금은 지면이 `isInfographicBlock` 으로 알아보고 그리기만 한다.
+ * NEWS-4 PR 4a 에서 `ArticleBlock` 묶음(lib/news/articleDoc.ts)에 들어갔다 — 저장 검사 · 번역(숫자는 그대로) ·
+ * 발행 전 검사(그림 숫자 = 글 숫자)가 이 모양을 읽는다. 이 파일은 서버 쪽으로 함께 복사된다(import 없이 둔다).
  */
 
 export const INFOGRAPHIC_MAX_ITEMS = 8;

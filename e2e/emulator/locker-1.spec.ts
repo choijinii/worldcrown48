@@ -111,7 +111,7 @@ test("③ 표시 이름 — 짧음 · 기호 오류 · 저장하면 문서와 �
   await input.fill("가");
   await page.getByTestId("locker-name-save").click();
   await expect(page.getByTestId("locker-name-error")).toHaveText("2자 이상 써 주세요.");
-  await input.fill("새 벽");
+  await input.fill("hi!"); // LOCKER-FIX-2 — 낱말 사이 띄어쓰기는 이제 된다(locker-fix-2.spec) · 기호는 그대로 막힌다
   await page.getByTestId("locker-name-save").click();
   await expect(page.getByTestId("locker-name-error")).toHaveText("2~24자 · 한글, 영문, 숫자만 쓸 수 있어요.");
   await input.fill("새벽별");

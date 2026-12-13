@@ -60,13 +60,24 @@ export interface CloserBlock {
   type: "closer";
   text: string;
 }
+/** NEWS-4 PR 4a — 그림 조각(lib/news/infographic.ts 와 같은 모양). 글자만 옮기고 숫자 · 종류 · 강조 · 기준값은 데이터. */
+export interface InfographicBlock {
+  type: "infographic";
+  chart: "bar" | "pie";
+  title: string;
+  desc?: string;
+  items: { label: string; value: number; highlight?: boolean }[];
+  note?: string;
+  max?: number;
+}
 export type ArticleBlock =
   | HeroBlock
   | LeadBlock
   | ParagraphBlock
   | StatsBlock
   | MatchupsBlock
-  | CloserBlock;
+  | CloserBlock
+  | InfographicBlock;
 
 export interface LocalizedText {
   ko: string;
@@ -94,6 +105,8 @@ export interface TranslateArticleInput {
 export interface TranslateArticleDeps {
   createMessage: (prompt: string) => Promise<string>;
   logError?: (message: string, err: unknown) => void;
+  /** 그 언어 번역이 실패해 원문으로 채웠다는 신호(NEWS-4 PR 4a — [템플릿 다시 적용]은 이때 저장하지 않는다). */
+  onFallback?: (lang: Lang) => void;
 }
 
 export interface TranslateArticleResult {
@@ -144,6 +157,7 @@ export function buildArticleTranslatePrompt(
     `다음 뉴스 기사를 ${LANG_NAME[target]}(${target})로 자연스럽게 번역해줘.`,
     "블록 구조(type·순서·개수)를 그대로 유지하고, 텍스트 필드만 번역한다.",
     "수치(stats.n)와 고유명사(matchups group/title)는 원문 데이터 그대로 둔다.",
+    "그림 조각(infographic)은 title · desc · note · items[].label 글자만 번역하고, chart · items[].value · highlight · max 는 원문 그대로 둔다.",
     "",
     // 표시 용어는 소스 언어에서만 정해지지 않는다 — 번역문에서도 고정해야 한다.
     // 이 블록이 없으면 ko "팬"이 es 에서 "aficionados"로 흐른다 (2026-08-08 실측).
@@ -207,6 +221,16 @@ function mergeBlock(src: ArticleBlock, reply: unknown): ArticleBlock | null {
         type: "matchups",
         pairs: src.pairs, // proper nouns — kept verbatim
         note: toStr(r.note).trim() || src.note,
+      };
+    }
+    case "infographic": {
+      const rItems = Array.isArray(r.items) ? (r.items as Record<string, unknown>[]) : [];
+      return {
+        ...src, // chart · max — data, kept verbatim
+        title: toStr(r.title).trim() || src.title,
+        ...(src.desc !== undefined ? { desc: toStr(r.desc).trim() || src.desc } : {}),
+        ...(src.note !== undefined ? { note: toStr(r.note).trim() || src.note } : {}),
+        items: src.items.map((it, i) => ({ ...it, label: toStr(rItems[i]?.label).trim() || it.label })),
       };
     }
     default:
@@ -294,6 +318,7 @@ export async function translateArticleCore(
   targets.forEach((l, i) => {
     const got = results[i];
     // Whole-language fallback to source on any failure — never a partial slot.
+    if (!got) deps.onFallback?.(l);
     titleI18n[l] = got ? got.title : title;
     subheadI18n[l] = got ? got.subhead : subhead;
     bodyI18n[l] = got ? got.body : input.body;

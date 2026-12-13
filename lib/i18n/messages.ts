@@ -731,6 +731,10 @@ export const MESSAGES = {
   "locker.photo.upload": { ko: "사진 올리기", en: "Upload photo", es: "Subir foto" },
   "locker.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
   "locker.photo.remove": { ko: "사진 지우기", en: "Remove photo", es: "Quitar foto" },
+  // LOCKER-FIX-2 — 사진 실패 안내(대표 승인 2026-12-09)
+  "locker.photo.tooBig": { ko: "20MB 이하 사진만 올릴 수 있어요.", en: "Photos must be 20MB or smaller.", es: "Las fotos deben pesar 20MB o menos." },
+  "locker.photo.badType": { ko: "jpg · png · webp 사진만 올릴 수 있어요.", en: "Only jpg, png, or webp photos can be uploaded.", es: "Solo se pueden subir fotos jpg, png o webp." },
+  "locker.photo.failed": { ko: "사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.", en: "We couldn't upload your photo. Please try again in a moment.", es: "No pudimos subir tu foto. Inténtalo de nuevo en un momento." },
   "locker.name.rule": { ko: "2~24자 · 한글, 영문, 숫자만 쓸 수 있어요.", en: "2–24 characters · letters and numbers only.", es: "2–24 caracteres · solo letras y números." },
   "locker.name.short": { ko: "2자 이상 써 주세요.", en: "Please use at least 2 characters.", es: "Usa al menos 2 caracteres." },
   "locker.guest.signInTitle": { ko: "로그인하고 내 라커룸을 열어 보세요", en: "Sign in to open your Locker Room", es: "Inicia sesión para abrir tu Locker Room" },
@@ -2032,11 +2036,45 @@ export const MESSAGES = {
   },
 
   // ── ND-1 News Desk (Domain: /news + /admin/newsdesk) ───────────────────
-  "newsdesk.error.dailyLimit": {
-    ko: "오늘 생성 한도(20건)를 모두 사용했어요. 내일 다시 시도해주세요.",
-    en: "You've hit today's draft limit (20). Try again tomorrow.",
-    es: "Has alcanzado el límite de hoy (20 borradores). Inténtalo mañana.",
+  // NEWS-4 PR 4b — 뉴스데스크 문서 편집기(원장 D-137 · 대표 승인 2026-12-09 · 12-12). 옛 "하루 20건" 문구는 초안 생성 칸과 함께 지웠다.
+  "newsdesk.auto.today": { ko: "오늘 자동 초안 {n} / {max}", en: "Auto drafts today {n} / {max}", es: "Borradores automáticos de hoy {n} / {max}" },
+  "newsdesk.auto.queued": {
+    ko: "오늘 자동 초안이 다 찼습니다. 대기 줄에 넣었고, 내일 새벽부터 차례대로 만들어집니다.",
+    en: "Today's automatic drafts are full. It's in the queue and will be made in turn from early tomorrow.",
+    es: "Los borradores automáticos de hoy están completos. Está en la cola y se creará por turno desde mañana temprano.",
   },
+  "newsdesk.rewrite.reply": { ko: "TIO 답 · {time}", en: "TIO's reply · {time}", es: "Respuesta de TIO · {time}" },
+  "newsdesk.rewrite.textOnly": {
+    ko: "글이 아닌 요청(사진 자리 · 지면 배치)은 다시 쓰기로 할 수 없습니다 — 위 사진 · 그림 칸에서 바꿔 주세요.",
+    en: "Requests that aren't about the text (photo placement · page layout) can't be done with Rewrite — change them in the photo and figure boxes above.",
+    es: "Las solicitudes que no son de texto (posición de la foto · maquetación) no se pueden hacer con Reescribir: cámbialas en los recuadros de foto y gráfico de arriba.",
+  },
+  "newsdesk.reapply": { ko: "템플릿 다시 적용 {n}/3", en: "Reapply template {n}/3", es: "Reaplicar plantilla {n}/3" },
+  "newsdesk.template.name": { ko: "템플릿: {name}", en: "Template: {name}", es: "Plantilla: {name}" },
+  "newsdesk.publish.yellowLeft": { ko: "발행 — 노랑 {n} 남음", en: "Publish — {n} yellow left", es: "Publicar — quedan {n} amarillos" },
+  "newsdesk.queue.red": { ko: "빨강 {n}", en: "Red {n}", es: "Rojo {n}" },
+  "newsdesk.queue.yellow": { ko: "노랑 {n}", en: "Yellow {n}", es: "Amarillo {n}" },
+  "newsdesk.archive.note": { ko: "버린 초안은 여기로", en: "Discarded drafts go here", es: "Los borradores descartados van aquí" },
+  "newsdesk.archive.open": { ko: "보관함 {n}", en: "Archive {n}", es: "Archivo {n}" },
+  "newsdesk.photo.byAi": { ko: "AI가 고름", en: "Picked by AI", es: "Elegida por IA" },
+  "newsdesk.figure.first": { ko: "첫 그림", en: "First visual", es: "Primera imagen" },
+  "newsdesk.figure.second": { ko: "둘째 그림", en: "Second visual", es: "Segunda imagen" },
+  "newsdesk.figure.infographic": { ko: "인포그래픽", en: "Infographic", es: "Infografía" },
+  "newsdesk.figure.note": {
+    ko: "그림 속 숫자도 발행 전 검사를 거칩니다 · 글자는 3언어 자동",
+    en: "Numbers in the visual are checked before publishing · Text is translated into 3 languages",
+    es: "Los números de la imagen se revisan antes de publicar · El texto se traduce a 3 idiomas",
+  },
+  "newsdesk.figure.thirdNone": {
+    ko: "셋째 그림(인포그래픽 2)은 데이터가 많을 때만 생깁니다 — 이 기사는 없음",
+    en: "A third figure (infographic 2) appears only when there is a lot of data — none for this article",
+    es: "El tercer gráfico (infografía 2) solo aparece cuando hay muchos datos: este artículo no tiene",
+  },
+  "newsdesk.tag.lead": { ko: "리드 · 훅", en: "Lead · Hook", es: "Entrada · Gancho" },
+  "newsdesk.tag.data": { ko: "데이터", en: "Data", es: "Datos" },
+  "newsdesk.tag.kick": { ko: "킥", en: "Kicker", es: "Remate" },
+  "newsdesk.tag.closer": { ko: "클로저", en: "Closer", es: "Cierre" },
+  "newsdesk.editHint": { ko: "글은 그 자리에서 고칩니다 · Enter = 새 문단", en: "Edit the text right here · Enter = new paragraph", es: "Edita el texto aquí mismo · Enter = párrafo nuevo" },
   "newsdesk.error.generateFailed": {
     ko: "초안 생성에 실패했어요. 잠시 후 다시 시도해주세요.",
     en: "Draft generation failed. Please try again shortly.",
@@ -2141,6 +2179,9 @@ export const MESSAGES = {
   "newsdesk.filter.weekly": { ko: "주간", en: "Weekly", es: "Semanal" },
   // 본 지시서 §5(11-27)
   "newsdesk.template.press": { ko: "외신 종합", en: "World press roundup", es: "Resumen de prensa internacional" },
+  // 원장 D-153 — 외신 손 생성 칸(PRESS-1 추가지시 2 승인 문구 · 2026-11-30)
+  "newsdesk.press.topic": { ko: "주제와 방향", en: "Topic and direction", es: "Tema y enfoque" },
+  "newsdesk.press.create": { ko: "초안 만들기", en: "Create draft", es: "Crear borrador" },
   "newsdesk.para.add": { ko: "아래에 단락 더하기", en: "Add paragraph below", es: "Añadir párrafo debajo" },
   "newsdesk.para.remove": { ko: "이 단락 빼기", en: "Remove this paragraph", es: "Quitar este párrafo" },
   // 원 지시서 §5(11-26)

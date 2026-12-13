@@ -42,15 +42,53 @@ export async function seedCategories(): Promise<void> {
   });
 }
 
+/** [다시 발행] 뒤 사진 칸이 부르는 "고친 판 읽기"를 늦추는 시간 — 끝나기 전에 페이지를 떠나면 반드시 드러나게. */
+export const REVISION_READ_DELAY_MS = 2000;
+
+/**
+ * 뉴스데스크 [다시 발행]을 누른다.
+ *
+ * 사진 칸은 [다시 발행] 때 서버를 두 번 부른다(republishArticle → getArticleRevision · PressPhotoBox run()).
+ * 기사 문서는 첫 번째 부르기 안에서 바뀌므로, DB 만 보고 곧바로 page.goto 하면 떠나는 페이지의 요청이 끊겨
+ * Firebase 가 "internal" · "Response is not valid JSON object" 를 콘솔 오류로 찍는다(press3-photo A ·
+ * photo-all-articles B 가 가끔 깨진 원인 · 2026-12-13 확정). 그 틈을 늘 드러나게 "고친 판 읽기"를 일부러 늦추고,
+ * 그 답이 올 때까지(사진 칸이 할 일을 다 마칠 때까지) 기다렸다가 돌아간다 — 그 뒤에는 페이지를 떠나도 끊길 요청이 없다.
+ */
+export async function clickRepublish(page: Page): Promise<void> {
+  const isRevisionRead = (url: string) => /\/getArticleRevision$/.test(new URL(url).pathname);
+  await page.route((url) => isRevisionRead(url.href), async (route) => {
+    await new Promise((r) => setTimeout(r, REVISION_READ_DELAY_MS));
+    await route.continue();
+  });
+  const settled = page.waitForResponse((r) => isRevisionRead(r.url()) && r.request().method() === "POST", { timeout: 30_000 });
+  await page.getByTestId("republish-article").click();
+  await settled;
+}
+
 /** 콘솔 오류를 모은다 — 끝에 `expect(errors).toHaveLength(0)`. */
 export function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
+  // FLAKY-FIX(2026-12-12) — 시험이 시작한 페이지 이동(주소 이동 요청 → 새 페이지가 들어설 때까지)이 진행 중인가.
+  let leaving = false;
+  page.on("request", (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) leaving = true;
+  });
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) leaving = false;
+  });
   page.on("console", (m) => {
+    if (m.type() !== "error") return;
     // Next.js 링크 미리 받기(prefetch)가 시험의 page.goto 로 끊기면 "Failed to fetch RSC payload … Falling back to browser
     // navigation" 이 콘솔 오류로 찍힌다 — 화면은 그냥 주소로 이동해 사용자에게 보이는 결함이 없다. 실서비스 판 시험
     // (pitch · arena2-home · thumb1-pitch · nd1 · a1-i18n · hf3)과 같은 예외이고 이 문구에만 좁힌다
     // (PITCH-2 ⑭ 가 3번 중 2번 이 한 줄로 실패 — 2026-11-19 반복 실행으로 확인).
-    if (m.type() === "error" && !/Failed to fetch RSC payload/i.test(m.text())) errors.push(m.text());
+    if (/Failed to fetch RSC payload/i.test(m.text())) return;
+    // 시험이 다른 주소로 넘어가면 브라우저가 떠나는 페이지의 Firestore 연결을 끊는다(ERR_ABORTED). 컴퓨터가 바쁘면
+    // 페이지가 사라지기 전 1~5ms 사이에 Firestore 가 "Could not reach Cloud Firestore backend" 를 찍는다 — 떠난
+    // 페이지의 흔적이라 팬이 보는 결함이 아니다(beta-gate-2 ⑦ 가 가끔 깨진 원인 · 2026-12-12 기록으로 확인 ·
+    // e2e/emulator/console-errors-helper.spec.ts). 이동 중일 때 그 문구만 뺀다 — 머무는 페이지에서 찍히면 그대로 잡는다.
+    if (leaving && /Could not reach Cloud Firestore backend/.test(m.text())) return;
+    errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(String(e)));
   return errors;

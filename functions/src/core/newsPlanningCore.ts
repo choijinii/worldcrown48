@@ -5,7 +5,7 @@
  *                          status: "open" | "drafted", draftSlug?, createdBy, createdAt }
  *   대화 = 대표 ↔ TIO 여러 번(우리 데이터만 · 바깥 검색 없음) · [초안 만들기] = 대화 기록 + 폼 → 1~4층 + 사설 · 기획 장 → 초안 1건.
  *   상한: 대화 한 건에 대표 메시지 20개 · 하루(KST) 대화 5건 · 초안은 대화 한 건에 1번.
- * 사설 · 기획 자동 초안 길은 없다(주간 칼럼 자동도 없음 — generateNewsDraft column 은 손으로만).
+ * 사설 · 기획 자동 초안 길은 없다(주간 칼럼 자동도 없음 · 옛 손 생성 콜러블은 NEWS-4 PR 4b 에서 없앴다).
  */
 import type { ArticleDoc } from "../_news/articleDoc";
 import { assembleLocalizedDraft } from "./newsDraftPipeline";
@@ -31,7 +31,8 @@ export interface PlanningDoc {
   tournamentIds: string[];
   brief: string;
   messages: PlanningMessage[];
-  status: "open" | "drafted";
+  /** queued = [초안 만들기]를 눌렀지만 하루 자동 초안 한도가 차 대기 줄에 섬(NEWS-4 PR 4a · 원장 D-137). */
+  status: "open" | "drafted" | "queued";
   draftSlug?: string;
   createdBy: string;
   createdAt: number;

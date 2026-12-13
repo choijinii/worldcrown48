@@ -1,13 +1,14 @@
 /**
  * NEWS-1 — TIO 기본 지식 다섯 층 · 생성 뒤 검사 · 점유율 이름 (에뮬레이터 · AI 가짜 · 지시서 §11 E2E).
  *
- *   ① 관리자가 편집 방침 줄을 저장(saveNewsPolicy 콜러블) → 다음 주간 초안 생성(generateNewsDraft)의 지시문에 그 줄이 들어간다
+ *   ① 관리자가 편집 방침 줄을 저장(saveNewsPolicy 콜러블) → 다음 개막 초안(대회를 열면 생김)의 지시문에 그 줄이 들어간다
  *      · 지시문은 사실표로 시작한다 · 31줄 · 이유 없는 줄은 서버가 거절한다
  *   ② 틀린 가짜 응답(「16경기」 · 「애정 전쟁」 · 「투표」)으로 만든 초안 문서에 checkWarnings 가 있다 · 상태는 draft
  *   ③ 차트 화면 "?" 설명창의 한국어 세 줄 = 세 비율 정본 이름(원장 D-108 · 2026-11-28 — 옛 "점유율")
  *
  * 가짜 AI 는 127.0.0.1:9313(scripts/e2e-emulator.sh 의 ANTHROPIC_BASE_URL). 바깥 사이트 · 진짜 AI 를 부르지 않는다.
- * generateNewsDraft 는 관리자 콜러블이라 뉴스 AI 스위치(NEWS_DRAFT_AI)와 상관없이 돈다.
+ * 옛 손 생성 콜러블(generateNewsDraft)은 NEWS-4 PR 4b 에서 없앴다 — 자동 길(개막 초안)은 뉴스 AI 스위치를 켜야 돈다:
+ * `NEWS_DRAFT_AI=on bash scripts/e2e-emulator.sh e2e/emulator/news1-tio-knowledge.spec.ts`.
  */
 import { createServer, type Server } from "node:http";
 import * as admin from "firebase-admin";
@@ -23,10 +24,12 @@ import {
   resetEmulators,
   seedCategories,
   seedImageTournament,
+  seedVideoTournament,
 } from "./helpers";
 
 const AI_PORT = 9313;
-const POLICY_TEXT = "[E2E 편집 방침] 주간 기사는 이번 주에 새로 열린 대회부터 소개한다.";
+const POLICY_TEXT = "[E2E 편집 방침] 개막 기사는 대회의 첫 무대부터 소개한다.";
+const AI_ON = (process.env.NEWS_DRAFT_AI ?? "").trim().toLowerCase() === "on";
 const FACT_FIRST = "[1층 · WorldCrown48 기본 사실표";
 
 let ai: Server;
@@ -37,8 +40,14 @@ test.beforeAll(async () => {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
-      const prompt = (JSON.parse(body || "{}") as { messages?: { content: string }[] }).messages?.[0]?.content ?? "";
+      const j = JSON.parse(body || "{}") as { messages?: { content: string }[]; system?: string };
+      const prompt = j.messages?.[0]?.content ?? "";
       prompts.push(prompt);
+      if (prompt.includes("교정 기자") || (typeof j.system === "string" && j.system.includes("교정 기자"))) {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", content: [{ type: "text", text: JSON.stringify({ items: [] }) }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+        return;
+      }
       const isTranslate = /번역/.test(prompt) && /\((en|es)\)/.test(prompt);
       const l = prompt.includes("(en)") ? "en" : "es";
       // 틀린 응답(번역도 블록 수를 원문과 같게 — 다르면 원문으로 대신 채운다) — 초안 단계에 「16경기」 · 「애정 전쟁」 · 「투표」, 번역 단계에도 war · guerra.
@@ -100,7 +109,8 @@ async function callFn(name: string, data: unknown): Promise<{ ok: boolean; resul
   return { ok: r.ok && !j.error, ...j };
 }
 
-test("① 편집 방침 저장 → 주간 초안 지시문에 그 줄 · ② 틀린 응답 → checkWarnings", async () => {
+test("① 편집 방침 저장 → 개막 초안 지시문에 그 줄 · ② 틀린 응답 → checkWarnings", async () => {
+  test.skip(!AI_ON, "개막 초안이 AI 를 부른다 — NEWS_DRAFT_AI=on 으로만 돈다");
   test.setTimeout(180_000);
 
   // 서버가 거절하는 줄 — 31줄 · 이유 없음
@@ -111,18 +121,20 @@ test("① 편집 방침 저장 → 주간 초안 지시문에 그 줄 · ② 틀
   expect(noReason.error?.details?.code).toBe("reason-required");
 
   // ① 저장 → 읽기
-  const saved = await callFn("saveNewsPolicy", { lines: [{ text: POLICY_TEXT, reason: "E2E 시험", kinds: ["weekly"] }] });
+  const saved = await callFn("saveNewsPolicy", { lines: [{ text: POLICY_TEXT, reason: "E2E 시험", kinds: ["open"] }] });
   expect(saved.ok).toBe(true);
   const read = (await callFn("getNewsPolicy", {})).result as { lines: { text: string; reason: string; addedAt: string; kinds?: string[] }[] };
-  expect(read.lines).toEqual([{ text: POLICY_TEXT, reason: "E2E 시험", addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), kinds: ["weekly"] }]);
+  expect(read.lines).toEqual([{ text: POLICY_TEXT, reason: "E2E 시험", addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), kinds: ["open"] }]);
 
-  // 다음 주간 초안 생성
-  const gen = await callFn("generateNewsDraft", { template: "weekly", sourceLang: "ko" });
-  expect(gen.ok, JSON.stringify(gen.error)).toBe(true);
-  const slug = (gen.result as { slug: string }).slug;
+  // 다음 개막 초안 — 대회를 열면 생긴다
+  await seedVideoTournament("n1-open");
+  const find = async () => (await db().collection("news").where("origin", "==", "event_open").get()).docs[0]?.id;
+  await expect.poll(find, { timeout: 60_000 }).toBeTruthy();
+  const slug = (await find())!;
+  await expect.poll(async () => ((await db().collection("news").doc(slug).get()).get("checkWarnings") as unknown[] | undefined)?.length ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
 
-  const draftPrompt = prompts.find((p) => p.includes("[3층 · 주간 랭킹 동향]"));
-  expect(draftPrompt, "주간 초안 지시문").toBeTruthy();
+  const draftPrompt = prompts.find((p) => p.includes("[3층 · 개막 기사]"));
+  expect(draftPrompt, "개막 초안 지시문").toBeTruthy();
   expect(draftPrompt!.startsWith(FACT_FIRST)).toBe(true);
   expect(draftPrompt).toContain("35. 시험 대회(이름에 E2E 등)는 기사로 쓰지 않는다.");
   expect(draftPrompt).toContain(`- ${POLICY_TEXT}`);

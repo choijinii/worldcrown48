@@ -15,6 +15,10 @@ export interface YTPlayer {
   playVideo(): void;
   pauseVideo(): void;
   mute(): void;
+  /** STAGE-FIX-1 — 무대만 쓴다(소리 켜기). */
+  unMute(): void;
+  isMuted(): boolean;
+  getPlayerState(): number;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   destroy(): void;

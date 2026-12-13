@@ -1,7 +1,8 @@
 /**
  * 라커룸 프로필 순수 규칙 (LOCKER-1 PR A · 지시서 §4-1 · §4-3).
  *
- * 표시 이름 = 앞뒤 공백을 자른 뒤 2~24자 · 한글 · 로마자(스페인어 악센트 · ñ 포함) · 숫자만.
+ * 표시 이름 = 정리(앞뒤 공백 지움 · 이어진 공백 → 한 칸)한 뒤 2~24자(공백 포함) · 한글 · 로마자(스페인어 악센트 · ñ 포함) ·
+ * 숫자 낱말을 빈칸 한 칸으로 이은 것(LOCKER-FIX-2 — 낱말 사이 띄어쓰기 한 칸 허용 · 대표 눈검사 2026-12-07).
  * 금지어 검사는 런칭 후(지시서 §4-1) — 여기서 하지 않는다.
  * 개인 설정 마친 시각(`profileCompletedAt`) = 이름과 관심 카테고리(1개 이상)가 **처음** 갖춰진 저장에서
  * 한 번만 찍는다. 규칙(firestore.rules users)도 같은 조건으로 한 번만 받는다.
@@ -11,13 +12,19 @@ export const DISPLAY_NAME_MIN = 2;
 export const DISPLAY_NAME_MAX = 24;
 export const FAVORITE_CATEGORIES_MAX = 20;
 
-/** 한글(음절 · 자모) · 로마자 · 숫자. 규칙 쪽 정규식과 같은 글자 집합. */
-const NAME_CHARS = new RegExp("^[\\p{Script=Hangul}\\p{Script=Latin}0-9]+$", "u");
+/** 한글(음절 · 자모) · 로마자 · 숫자 낱말 + (빈칸 한 칸 + 낱말)*. 규칙 쪽 정규식과 같은 꼴(예시 표 displayNameCases.ts). */
+const NAME_WORD = "[\\p{Script=Hangul}\\p{Script=Latin}0-9]+";
+const NAME_CHARS = new RegExp(`^${NAME_WORD}(?: ${NAME_WORD})*$`, "u");
 
 export type DisplayNameCheck = "ok" | "short" | "long" | "chars";
 
+/** 저장 전 정리 — 앞뒤 공백을 지우고, 이어진 공백(탭 · 줄바꿈 포함)은 한 칸으로 줄인다. */
+export function normalizeDisplayName(raw: string): string {
+  return raw.trim().replace(/\s+/g, " ");
+}
+
 export function validateDisplayName(raw: string): DisplayNameCheck {
-  const s = raw.trim();
+  const s = normalizeDisplayName(raw);
   const len = Array.from(s).length;
   if (len < DISPLAY_NAME_MIN) return "short";
   if (len > DISPLAY_NAME_MAX) return "long";

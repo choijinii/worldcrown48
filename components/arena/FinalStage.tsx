@@ -46,6 +46,8 @@ interface FinalStageProps {
   onPick: (contestantId: string) => void;
   /** 선택이 실패했을 때 고른 버튼 아래 뜨는 한 줄 (기존 오류 키 문구). */
   errorNote?: string | null;
+  /** STAGE-FIX-1 — 이 판을 가리키는 이름(소리: 팬이 끄면 이 판 동안 무음). */
+  soundKey?: string | null;
   onSignIn?: () => void;
 }
 
@@ -79,6 +81,7 @@ export function FinalStage({
   onPick,
   onSignIn,
   errorNote,
+  soundKey = null,
 }: FinalStageProps): JSX.Element {
   const { t } = useT();
   const [status, dispatch] = useReducer(reduceStage, initialStage);
@@ -180,6 +183,7 @@ export function FinalStage({
       onEnter={onEnter}
       onLeave={onLeave}
       onTap={onTap}
+      soundKey={soundKey}
     />
   );
   const nameOf = (c: Contestant, side: StageSideKey) => (

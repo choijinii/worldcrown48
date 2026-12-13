@@ -22,7 +22,8 @@ import { ProfilePill } from "@/components/locker/ProfilePill";
 import { useEscapeClose } from "@/lib/ui/dismiss";
 import { loadCategories } from "@/lib/taxonomy/loadCategories";
 import { selectCategories, type CategoryDoc } from "@/lib/taxonomy/category";
-import { DISPLAY_NAME_MAX, pillView, validateDisplayName, type UserProfileDoc } from "@/lib/locker/profile";
+import { DISPLAY_NAME_MAX, normalizeDisplayName, pillView, validateDisplayName, type UserProfileDoc } from "@/lib/locker/profile";
+import { avatarErrorKey, type AvatarFailure } from "@/lib/locker/avatarResize";
 import {
   removeAvatar,
   saveDisplayName,
@@ -159,14 +160,18 @@ function PhotoControls({ uid, hasPhoto }: { uid: string; hasPhoto: boolean }): J
   const { t } = useT();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // LOCKER-FIX-2 — 실패하면 이유를 안내한다(이전 사진은 그대로 남는다).
+  const [failure, setFailure] = useState<AvatarFailure | null>(null);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
+    setFailure(null);
     setBusy(true);
     try {
-      await uploadAvatar(uid, file);
+      const result = await uploadAvatar(uid, file);
+      if (!result.ok) setFailure(result.reason);
     } catch {
-      // 실패하면 이전 사진이 그대로 남는다(서버 규칙 · 함수가 거른다).
+      setFailure("failed");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -174,31 +179,41 @@ function PhotoControls({ uid, hasPhoto }: { uid: string; hasPhoto: boolean }): J
   };
 
   return (
-    <div className={styles.photoRow}>
-      <input
-        ref={input}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        hidden
-        data-testid="locker-photo-input"
-        onChange={(e) => void onFile(e.target.files?.[0])}
-      />
-      <button type="button" className={styles.linkBtn} disabled={busy} onClick={() => input.current?.click()} data-testid="locker-photo-pick">
-        {hasPhoto ? t("locker.photo.change") : t("locker.photo.upload")}
-      </button>
-      {hasPhoto ? (
-        <button
-          type="button"
-          className={styles.linkBtn}
-          disabled={busy}
-          data-testid="locker-photo-remove"
-          onClick={() => {
-            setBusy(true);
-            void removeAvatar().finally(() => setBusy(false));
-          }}
-        >
-          {t("locker.photo.remove")}
+    <div>
+      <div className={styles.photoRow}>
+        <input
+          ref={input}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          data-testid="locker-photo-input"
+          onChange={(e) => void onFile(e.target.files?.[0])}
+        />
+        <button type="button" className={styles.linkBtn} disabled={busy} onClick={() => input.current?.click()} data-testid="locker-photo-pick">
+          {hasPhoto ? t("locker.photo.change") : t("locker.photo.upload")}
         </button>
+        {hasPhoto ? (
+          <button
+            type="button"
+            className={styles.linkBtn}
+            disabled={busy}
+            data-testid="locker-photo-remove"
+            onClick={() => {
+              setFailure(null);
+              setBusy(true);
+              void removeAvatar()
+                .catch(() => setFailure("failed"))
+                .finally(() => setBusy(false));
+            }}
+          >
+            {t("locker.photo.remove")}
+          </button>
+        ) : null}
+      </div>
+      {failure ? (
+        <p className={styles.error} role="alert" data-testid="locker-photo-error">
+          {t(avatarErrorKey(failure))}
+        </p>
       ) : null}
     </div>
   );
@@ -223,6 +238,7 @@ function NameField({ uid, profile, fallback }: { uid: string; profile: UserProfi
     setBusy(true);
     try {
       await saveDisplayName(uid, profile, value);
+      setValue(normalizeDisplayName(value)); // 저장된 꼴(앞뒤 공백 지움 · 여러 칸 → 한 칸)을 칸에도 보인다
     } finally {
       setBusy(false);
     }

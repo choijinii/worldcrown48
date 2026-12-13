@@ -282,3 +282,40 @@ describe("검사 4 승패 낱말(win_loss · 결정 N)", () => {
     expect(w).toEqual([{ rule: "win_loss", lang: "ko", field: "title", match: "꺾었다" }]);
   });
 });
+
+/** NEWS-4 PR 4a — 그림 숫자 = 글 숫자(원장 D-137). 그림 조각의 숫자가 그 언어 기사 글에 없으면 빨강(틀린 숫자). */
+describe("그림 숫자 = 글 숫자", () => {
+  const doc = (ko: ArticleBlock[]) => ({
+    title: { ko: "제목", en: "", es: "" },
+    subhead: { ko: "", en: "", es: "" },
+    body: { ko, en: [], es: [] },
+  });
+  const fig = (values: number[]): ArticleBlock => ({
+    type: "infographic",
+    chart: "bar",
+    title: "선두의 Crown Score",
+    items: values.map((value, i) => ({ label: `엔트리 ${i + 1}`, value })),
+  });
+  const figureWarnings = (ko: ArticleBlock[]) => checkDraftText(doc(ko)).filter((w) => w.rule === "wrong_number" && w.field === "body.1");
+
+  it("글에 있는 숫자만 담은 그림은 걸리지 않는다", () => {
+    expect(figureWarnings([{ type: "lead", text: "1위는 Crown Score 812, 2위는 640.5를 기록했다." }, fig([812, 640.5])])).toEqual([]);
+  });
+  it("글에 없는 숫자가 그림에 있으면 그 숫자를 적어 경고한다", () => {
+    expect(figureWarnings([{ type: "lead", text: "1위는 Crown Score 812를 기록했다." }, fig([812, 640])])).toEqual([
+      { rule: "wrong_number", lang: "ko", field: "body.1", match: "640" },
+    ]);
+  });
+  it("글의 1,204 와 그림의 1204 는 같은 수다", () => {
+    expect(figureWarnings([{ type: "lead", text: "참여 1,204번이 모였다." }, fig([1204, 1204])])).toEqual([]);
+  });
+  it("그림 자기 글자(제목 · 항목 이름)에 든 숫자는 글 숫자로 치지 않는다", () => {
+    const f: ArticleBlock = { type: "infographic", chart: "bar", title: "640점의 벽", items: [{ label: "A", value: 640 }] };
+    expect(figureWarnings([{ type: "lead", text: "숫자 없는 글" }, f])).toHaveLength(1);
+  });
+  it("그림 글자의 금지 낱말도 본다", () => {
+    const f: ArticleBlock = { type: "infographic", chart: "bar", title: "투표 현황", items: [{ label: "A", value: 1 }] };
+    const w = checkDraftText(doc([{ type: "lead", text: "1" }, f]));
+    expect(w).toContainEqual({ rule: "forbidden_word", lang: "ko", field: "body.1", match: "투표" });
+  });
+});

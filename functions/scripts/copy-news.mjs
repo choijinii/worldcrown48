@@ -21,7 +21,8 @@ const dest = join(here, "..", "src", "_news");
 mkdirSync(dest, { recursive: true });
 
 // PRESS-1 PR 3 — articlePhoto · articleRevision 은 "./articleDoc" 만 import 한다(같이 복사).
-for (const file of ["articleDoc.ts", "articleViews.ts", "articlePhoto.ts", "articleRevision.ts"]) {
+// NEWS-4 PR 4a — articleDoc 이 "./infographic"(그림 조각 모양 · import 없는 순수 TS)을 import 한다.
+for (const file of ["articleDoc.ts", "articleViews.ts", "articlePhoto.ts", "articleRevision.ts", "infographic.ts"]) {
   copyFileSync(join(libNews, file), join(dest, file));
 }
 

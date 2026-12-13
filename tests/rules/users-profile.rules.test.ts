@@ -2,7 +2,7 @@
  * LOCKER-1 PR A — 팬 프로필 `users/{uid}` · 소식 메일 기록 `users/{uid}/newsEmailLog/{id}` 규칙.
  *
  *   본인(구글 로그인 · 익명 아님)만 읽고 쓴다 · 남의 문서 ✕
- *   표시 이름 2~24자 · 한글 · 로마자 · 숫자 · 관심 카테고리 목록 20개 이하
+ *   표시 이름 2~24자(공백 포함) · 한글 · 로마자 · 숫자 낱말 + 사이 띄어쓰기 한 칸(LOCKER-FIX-2) · 관심 카테고리 목록 20개 이하
  *   서버 전용 칸(avatarPath · avatarUpdatedAt · badges · completedRuns)은 브라우저가 만들거나 바꾸지 못한다
  *   profileCompletedAt = 이름 + 카테고리가 갖춰진 저장에서 request.time 으로 한 번 · 그 뒤 바꾸거나 지우지 못한다
  *   소식 메일을 바꾸면 newsEmailAt == request.time · 기록은 만들기만(고치기 · 지우기 ✕)
@@ -17,6 +17,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
+import { DISPLAY_NAME_BAD, DISPLAY_NAME_OK, DISPLAY_NAME_RAW_ONLY_BAD } from "../../lib/locker/displayNameCases";
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 
 let testEnv: RulesTestEnvironment;
@@ -72,13 +73,14 @@ describe("users — 본인만", () => {
 });
 
 describe("users — 표시 이름 · 관심 카테고리 모양", () => {
-  for (const ok of ["가나", "Haneul7", "a".repeat(24), "ÁNGELa"]) {
+  // LOCKER-FIX-2 — 화면 검사(lib/locker/profile.ts)와 같은 예시 표. 낱말 사이 띄어쓰기 한 칸 허용.
+  for (const ok of DISPLAY_NAME_OK) {
     it(`표시 이름 '${ok}' 허용`, async () => {
       await assertSucceeds(setDoc(doc(fan(), "users/fan-1"), base("fan-1", { displayName: ok })));
     });
   }
-  for (const bad of ["가", "a".repeat(25), "새 벽", "hi!", "별⭐", ""]) {
-    it(`표시 이름 '${bad}' 거부`, async () => {
+  for (const bad of [...DISPLAY_NAME_BAD, ...DISPLAY_NAME_RAW_ONLY_BAD]) {
+    it(`표시 이름 ${JSON.stringify(bad)} 거부`, async () => {
       await assertFails(setDoc(doc(fan(), "users/fan-1"), base("fan-1", { displayName: bad })));
     });
   }

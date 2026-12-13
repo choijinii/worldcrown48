@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Page } from "@playwright/test";
-import { adminApp, collectConsoleErrors, db, dismissConsent, fixture, resetEmulators, signInAsAdmin, storageUrl } from "./helpers";
+import { adminApp, collectConsoleErrors, db, dismissConsent, fixture, resetEmulators, signInAsAdmin, storageUrl, clickRepublish } from "./helpers";
 
 const SHOTS = "test-results-emulator/proof-fix-editor";
 mkdirSync(SHOTS, { recursive: true });
@@ -176,7 +176,7 @@ test("A 발행된 기사 — 노랑 칸 · 막힌 이유(KO · EN · ES) · 고�
   await page.screenshot({ path: `${SHOTS}/A4-all-resolved.png`, fullPage: true });
 
   // ⑤ [다시 발행] → 지면에 사진 + 고친 시각
-  await page.getByTestId("republish-article").click();
+  await clickRepublish(page);
   await expect.poll(async () => (await news(slug).get()).get("photo.photoId") ?? null, { timeout: 20_000 }).toBe(photo.id);
   expect((await db().collection("news_revisions").doc(slug).get()).exists).toBe(false);
   await expect(page.getByTestId("republish-blocked")).toHaveCount(0);

@@ -36,6 +36,7 @@ import {
   roundParam,
 } from "@/lib/analytics/funnelEvents";
 import { matchSessionId } from "@/lib/analytics/matchSessionId";
+import { stageSoundKey } from "@/lib/arena/stageSound";
 import { voteErrorDetailCode, voteErrorMessageKey, VOTE_ERROR_CODES } from "@/lib/voteErrorCodes";
 import { GUEST_DAILY_RUN_LIMIT } from "@/lib/run/guestRun";
 import { localizedTitle } from "@/lib/tournamentTitle";
@@ -567,6 +568,7 @@ export default function ArenaPage(): JSX.Element {
           onPick={vote}
           onSignIn={() => setModal("vote")}
           errorNote={voteError}
+          soundKey={stageSoundKey(tournamentId, runIndex)}
         />
         {loginModal}
       </div>
@@ -593,6 +595,7 @@ export default function ArenaPage(): JSX.Element {
           onVote={vote}
           onSignIn={() => setModal("vote")}
           errorNote={voteError}
+          soundKey={stageSoundKey(tournamentId, runIndex)}
         />
         {loginModal}
       </div>
