@@ -55,6 +55,29 @@
 .fit[data-paused] .match {
   animation-play-state: paused;
 }
+/* 다음 매치 미리 그리기 — 지금 매치가 사라지기 1초쯤 전부터 겹을 만들어 그려 둔다.
+   들어오기 0% 자세에서 멈춘 채(opacity 0 이라 보이지 않는다) · 눌리지 않는다. 차례가 오면 on 으로 바뀌며 움직임만 시작한다. */
+.match[data-state="next"] {
+  visibility: visible;
+  animation: none;
+  pointer-events: none;
+}
+.match[data-state="next"] .an {
+  animation-play-state: paused;
+  will-change: transform, opacity;
+}
+.match[data-state="next"] .pick {
+  pointer-events: none;
+}
+/* 미리 그리기 신호 — 6.2초에 끝나는 빈 애니메이션(멈춤 · 화면 밖 멈춤을 그대로 따른다). */
+.cue {
+  animation-name: cue;
+  animation-duration: 6.2s;
+}
+@keyframes cue {
+  from { opacity: 0; }
+  to { opacity: 0; }
+}
 /* 움직이는 동안만 따로 겹을 만든다 — 다 움직이면(끝) 매치가 쉬는 상태로 바뀌며 함께 떨어진다. */
 .match[data-state="on"] .an {
   will-change: transform, opacity;
@@ -179,6 +202,11 @@
   line-height: 1.3;
   word-break: keep-all;
   text-shadow: 0 2px 18px color-mix(in srgb, var(--color-bg-void) 90%, transparent);
+}
+/* 영어 · 스페인어 제목은 넓은 화면에서 28px — 세 줄이어도 [참가하기] 위에서 끝난다(원장 D-158).
+   한국어는 32px 그대로. 휴대폰 배치는 아래 좁은 화면 규칙(21px)이 뒤에 와서 이긴다. */
+.titleEnEs {
+  font-size: 28px;
 }
 .pick {
   animation-name: tt;

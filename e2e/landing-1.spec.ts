@@ -790,4 +790,78 @@ test.describe("LANDING-PERF-1 — 가볍게 · 매치 5개 자리", () => {
     const orders = await page.locator('a[data-testid^="landing-screen-"]').evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-order"))));
     expect(orders).toEqual([1, 2, 3, 4, 5, 1, 2, 3, 4, 5]);
   });
+
+  for (const [w, lang, px] of [
+    [1440, "ko", 32], [1440, "en", 28], [1440, "es", 28],
+    [1024, "en", 28], [1024, "es", 28], [390, "en", 21], [390, "es", 21], [390, "ko", 21],
+  ] as const) {
+    test(`㉚ 제목 크기 — ${w} · ${lang} = ${px}px · 매치 4개 모두 (넓은 화면은 세 줄 이하) · [참가하기] 위에서 끝난다(원장 D-158)`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: w, height: 1000 });
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
+      await expect(page.getByTestId("landing-title-1")).toContainText("01 / 04");
+      for (const k of [1, 2, 3, 4]) {
+        const m = await page.evaluate((k) => {
+          const cap = document.querySelector(`[data-testid="landing-title-${k}"]`)!;
+          const title = cap.querySelector("span:last-child") as HTMLElement;
+          const cs = getComputedStyle(title);
+          const r = title.getBoundingClientRect();
+          const q = document.querySelector(`[data-testid="landing-pick-${k}"]`)!.getBoundingClientRect();
+          // 화면에 그려진 줄 수 = 상자 높이 ÷ (줄 높이 × 장면 배율). 휴대폰 배치는 배율 1.
+          const scale = r.height / title.offsetHeight;
+          return { px: parseFloat(cs.fontSize), lines: Math.round(title.offsetHeight / parseFloat(cs.lineHeight)), bottom: r.bottom, pickTop: q.top, scale };
+        }, k);
+        expect(m.px, `매치 ${k} 글자 크기`).toBe(px);
+        // 줄 수 기준은 넓은 화면만(원장 D-158) — 휴대폰은 제목 아래로 [참가하기]가 밀려 내려가는 배치라 줄 수와 상관없이 겹치지 않는다.
+        if (w !== 390) expect(m.lines, `매치 ${k} 줄 수`).toBeLessThanOrEqual(3);
+        expect(m.bottom, `매치 ${k} 제목 ↔ [참가하기]`).toBeLessThanOrEqual(m.pickTop + 1);
+      }
+      if (w === 1440) await shot(page, `title-${lang}-${w}`);
+    });
+  }
+
+  test("㉛ 1번 — 사라지기 1초쯤 전부터 다음 매치를 미리 그려 둔다: 안 보이고(겹 모두 opacity 0 · 멈춤) · 눌리지 않고 · 키보드로 가지 않는다 · 차례가 오면 움직임만 시작한다", async ({ page }) => {
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
+    await page.mouse.move(5, 880);
+    const next = page.getByTestId("landing-match-2");
+    await expect(page.getByTestId("landing-match-2")).toHaveAttribute("data-state", "off");
+    await expect(next).toHaveAttribute("data-state", "next", { timeout: 8_000 });
+    await expect(page.getByTestId("landing-info-2")).toHaveAttribute("data-state", "next");
+    const clock = await risingClock(page);
+    expect(clock).toBeGreaterThan(6_000);
+    expect(clock).toBeLessThan(7_300);
+    const look = await page.evaluate(() =>
+      ["landing-match-2", "landing-info-2"].map((id) => {
+        const root = document.querySelector(`[data-testid="${id}"]`)!;
+        const anims = root.getAnimations({ subtree: true });
+        return {
+          display: getComputedStyle(root).display,
+          running: anims.filter((a) => a.playState === "running").length,
+          paused: anims.filter((a) => a.playState === "paused").length,
+          // 움직이는 겹(애니메이션이 걸린 요소) 가운데 보이는 것 — 0 이어야 한다.
+          shown: anims.filter((a) => Number(getComputedStyle((a.effect as KeyframeEffect).target as Element).opacity) > 0).length,
+        };
+      }),
+    );
+    for (const l of look) {
+      expect(l.display).not.toBe("none");
+      expect(l.running).toBe(0);
+      expect(l.paused).toBeGreaterThan(0);
+      expect(l.shown).toBe(0);
+    }
+    const pick2 = page.getByTestId("landing-pick-2");
+    await expect(pick2).toHaveAttribute("tabindex", "-1");
+    const hit = await pick2.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return top === el || el.contains(top);
+    });
+    expect(hit).toBe(false);
+    await expect(page.getByTestId("landing-rising")).toHaveAttribute("data-seq", "1", { timeout: 3_000 });
+    await expect(next).toHaveAttribute("data-state", "on");
+    await expect(page.getByTestId("landing-match-1")).toHaveAttribute("data-state", "off");
+    const running = await next.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+    expect(running).toBeGreaterThan(0);
+    await expect(pick2).not.toHaveAttribute("tabindex", "-1");
+  });
 });

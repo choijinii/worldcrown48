@@ -14,6 +14,10 @@
  * 빛은 두 장을 번갈아 쓴다 — 꺼지는 0.2초가 다음 매치와 겹치므로. 새 매치가 오면 그 장만 새로 그려 처음부터.
  * 장면이 화면 밖이거나 탭이 숨겨지면 멈추고(`data-paused`), 돌아오면 멈춘 자리에서 잇는다.
  * 다음 매치 그림은 미리 풀어 둔다(`img.decode()`) — 처음 들어오는 순간 그림 푸느라 끊기지 않게.
+ * 지금 매치가 사라지기 1초쯤 전(6.2초 · 빈 신호 애니메이션 `.cue` 의 끝)부터 다음 매치를 `data-state="next"` 로
+ * 미리 그려 둔다 — 들어오기 0% 자세에서 멈춘 채(겹 모두 opacity 0) · 눌리지 않고 · 키보드로 가지 않는다.
+ * 차례가 오면 on 으로 바뀌며 움직임만 시작한다(들어오는 순간 겹을 새로 만들지 않는다 · 코티오 검사 ① 2026-12-14).
+ * 제목 글자: 한국어 32px · 영어 · 스페인어는 넓은 화면에서 28px(원장 D-158) · 휴대폰 21px.
  * 움직임 줄이기면 1번 매치 그대로(애니메이션이 없으니 넘어가지도 않는다).
  *
  * [참가하기](D-23 — 참가하기 / Pick Now / Elige ahora):
@@ -55,8 +59,13 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
   const fitRef = useRef<HTMLDivElement>(null);
   /** 몇 번째로 나온 매치인가(0 부터 계속 늘어난다). 지금 매치 = seq % 매치 수. */
   const [seq, setSeq] = useState(0);
+  /** 지금 매치가 사라지기 1초쯤 전(6.2초)부터 true — 다음 매치를 안 보이는 채로 미리 그려 둔다. */
+  const [prep, setPrep] = useState(false);
   const n = matches.length;
   const cur = seq % n;
+  const next = (cur + 1) % n;
+  /** 매치 i 의 상태 — on = 지금 · next = 미리 그려 둠(들어오기 0% 자세 · 안 보임 · 눌리지 않음) · off = 쉼. */
+  const stateOf = (i: number) => (i === cur ? "on" : prep && i === next ? "next" : "off");
   const total = no(n);
 
   const target = { variant, pickMode, anchor };
@@ -91,8 +100,14 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
   }, [cur, n, matches]);
 
   function onMatchEnd(e: AnimationEvent<HTMLDivElement>) {
+    // 미리 그리기 신호(6.2초) — 다음 매치를 준비 상태로.
+    if ((e.target as HTMLElement).dataset?.cue !== undefined) {
+      setPrep(true);
+      return;
+    }
     // 겹들의 애니메이션 끝도 올라온다 — 매치 겹 자신의 8초 애니메이션이 끝날 때만 넘어간다.
     if (e.target !== e.currentTarget) return;
+    setPrep(false);
     setSeq((v) => v + 1);
   }
 
@@ -126,11 +141,12 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
               <div
                 key={m.order}
                 className={`${s.match}${i === 0 ? ` ${s.first}` : ""}${m.art.baked ? ` ${s.baked}` : ""}`}
-                data-state={on ? "on" : "off"}
+                data-state={stateOf(i)}
                 onAnimationEnd={on ? onMatchEnd : undefined}
                 data-testid={`landing-match-${m.order}`}
                 aria-hidden="true"
               >
+                {on && <i className={`${s.an} ${s.cue}`} data-cue="" />}
                 {/* 겹 1 — 배경(엔트리를 지우고 메운 그림) */}
                 <div className={`${s.an} ${s.panel} ${s.bg}`}>
                   <div className={`${s.half} ${s.halfA}`}>
@@ -175,18 +191,19 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
           <div
             key={m.order}
             className={`${s.match} ${s.infoMatch}${i === 0 ? ` ${s.first}` : ""}`}
-            data-state={i === cur ? "on" : "off"}
+            data-state={stateOf(i)}
             data-testid={`landing-info-${m.order}`}
           >
             <p className={`${s.an} ${s.caption}`} data-testid={`landing-title-${m.order}`}>
               <span className={s.tag}>
                 {no(m.order)} / {total}
               </span>
-              <span className={s.title}>{m.title[lang]}</span>
+              <span className={lang === "ko" ? s.title : `${s.title} ${s.titleEnEs}`}>{m.title[lang]}</span>
             </p>
             <a
               className={`${s.an} ${s.pick}`}
               href={pickHref(target, m)}
+              tabIndex={i === cur ? undefined : -1}
               onClick={(e) => onPick(e, target, m)}
               data-testid={`landing-pick-${m.order}`}
             >

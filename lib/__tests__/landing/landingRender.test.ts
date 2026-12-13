@@ -38,6 +38,13 @@ describe.each([
     }
   });
 
+  it("첫 화면에는 미리 그리는(next) 매치가 없다 · 1번만 미리 그리기 신호(6.2초)를 갖는다 · 쉬는 [참가하기]는 키보드로 가지 않는다", () => {
+    expect(html).not.toContain('data-state="next"');
+    expect(html.match(/data-cue=""/g)?.length).toBe(1);
+    expect(tag(html, "landing-pick-1")).not.toContain("tabindex");
+    for (let k = 2; k <= n; k++) expect(tag(html, `landing-pick-${k}`)).toContain('tabindex="-1"');
+  });
+
   it("쉬는 매치의 [참가하기]는 off 묶음 안에 있다", () => {
     for (let k = 2; k <= n; k++) {
       const start = html.indexOf(tag(html, `landing-info-${k}`));
