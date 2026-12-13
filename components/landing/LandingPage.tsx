@@ -18,6 +18,7 @@ import { BETA_COOKIE, verifyBetaPass } from "@/lib/launch/betaPass";
 import { PREVIEW_COOKIE, hideNavOnLaunch, isCurtainOn } from "@/lib/launch/curtain";
 import { REVIEW_COOKIE, verifyReviewKey } from "@/lib/launch/reviewPass";
 import { afterApplyEntry, isBeta2Open, landingPhase, pickMode, signupAnchor, type LandingEnv } from "@/lib/landing/phase";
+import { landingMatchesFor } from "@/lib/landing/matches";
 import { landingVariant } from "@/lib/landing/variant";
 import { CinemaScreens } from "./CinemaScreens";
 import { LandingHeader, LandingViewTracker } from "./LandingClientBits";
@@ -61,6 +62,9 @@ export default async function LandingPage({ searchParams, onLaunchPath = false }
   const mode = pickMode({ env, nowMs, previewCookie, betaPassValid, reviewPassValid });
   const anchor = signupAnchor(phase, beta2Open);
 
+  // 대표 매치(5개 고정 · LANDING-PERF-1). 시험 빌드에서만 LANDING_TEST_FIFTH=1 로 가짜 5번째가 붙는다.
+  const matches = landingMatchesFor({ LANDING_TEST_FIFTH: process.env.LANDING_TEST_FIFTH });
+
   const navHidden = onLaunchPath && hideNavOnLaunch({ env, nowMs, previewCookie });
 
   return (
@@ -76,9 +80,9 @@ export default async function LandingPage({ searchParams, onLaunchPath = false }
       <div className={variant === 2 ? s.sceneWide : s.inner}>
         {navHidden && <LandingHeader />}
         {variant === 2 ? (
-          <CinemaScreens variant={variant} pickMode={mode} anchor={anchor} />
+          <CinemaScreens variant={variant} pickMode={mode} anchor={anchor} matches={matches} />
         ) : (
-          <RisingMatch variant={variant} pickMode={mode} anchor={anchor} />
+          <RisingMatch variant={variant} pickMode={mode} anchor={anchor} matches={matches} />
         )}
       </div>
       <div className={s.inner}>

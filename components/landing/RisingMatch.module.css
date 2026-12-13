@@ -26,29 +26,49 @@
   transform: translateX(-50%) scale(min(1, tan(atan2(100cqw, 1440px))));
 }
 
-/* ── 움직이는 조각 공통 ── 한 바퀴 32초, 매치마다 8초씩 늦게(인라인 --d). */
+/* ── 움직이는 조각 공통 ── 지금 매치(data-state="on") 하나만 움직인다. 한 매치 8초(LANDING-PERF-1).
+   쉬는 매치: 장면 겹은 display:none(그리지도 돌리지도 않는다) · 글 묶음은 visibility:hidden + 애니메이션 없음
+   (휴대폰에서 글 묶음 높이를 가장 긴 제목에 맞춰 두려고 자리만 남긴다). 다시 on 이 되면 애니메이션이 처음부터 돈다. */
 .an {
   position: absolute;
   opacity: 0;
-  animation: 32s linear infinite both;
-  animation-delay: var(--d, 0s);
+  animation: 8s linear 1 both;
 }
-/* 매치 한 벌. 보이지 않는 동안은 눌리지 않게 통째로 숨긴다 — 네 매치의 [참가하기]가 같은 자리에 겹쳐 있다. */
+/* 매치 한 벌. 매치 겹 자신의 8초 애니메이션(on)이 끝나면 다음 매치로 넘어간다(RisingMatch.tsx).
+   보이지 않는 동안은 눌리지 않게 통째로 숨긴다 — 매치마다 [참가하기]가 같은 자리에 겹쳐 있다. */
 .match {
   position: absolute;
   inset: 0;
   visibility: hidden;
-  animation: on 32s linear infinite both;
-  animation-delay: var(--d, 0s);
+  animation: on 8s linear 1 both;
+}
+.stage > .match[data-state="off"] {
+  display: none;
+}
+.match[data-state="off"],
+.match[data-state="off"] .an {
+  animation: none;
 }
 .fit:hover .an,
-.fit:hover .match {
+.fit:hover .match,
+.fit[data-paused] .an,
+.fit[data-paused] .match {
   animation-play-state: paused;
 }
+/* 움직이는 동안만 따로 겹을 만든다 — 다 움직이면(끝) 매치가 쉬는 상태로 바뀌며 함께 떨어진다. */
+.match[data-state="on"] .an {
+  will-change: transform, opacity;
+}
 
+/* 빛 — 두 장을 번갈아 쓴다. 한 장 8.192초(꺼지는 0.192초가 다음 매치 앞부분과 겹친다 — 32초 키프레임 25.6% 그대로). */
 .glow {
+  position: absolute;
   inset: 0;
+  opacity: 0;
+}
+.glow.an {
   animation-name: tn;
+  animation-duration: 8.192s;
   background: radial-gradient(ellipse 80% 70% at 50% 48%, var(--glow) 0, var(--color-bg-void) 78%);
 }
 
@@ -109,6 +129,13 @@
   left: 560px;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--color-bg-void) 12%);
   mask-image: linear-gradient(90deg, transparent 0, var(--color-bg-void) 12%);
+}
+/* 가장자리 흐림을 그림에 미리 넣은 매치(matches.ts art.baked) — 가림막을 쓰지 않는다. */
+.baked .halfB,
+.baked .entryA,
+.baked .entryB {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .img {
   position: absolute;
@@ -215,6 +242,7 @@
 .t1 { animation-name: t1; }
 .t2 { animation-name: t2; }
 .t3 { animation-name: t3; }
+.t4 { animation-name: t4; }
 
 /* VS — 맨 위. 매치 무대와 같은 글꼴. */
 .vs {
@@ -251,72 +279,82 @@
   );
 }
 
-/* ── 키프레임 (시안 값 그대로) ── */
+/* ── 키프레임 (시안 값 그대로 · 한 매치 8초 기준) ──
+   시안은 네 매치 한 바퀴 32초 키프레임이었다. 한 매치 몫(0~25%)만 떼어 % 를 4배로 적었다 — 시각(초)은 같다.
+   예: 들어오기 bg 4.4% × 32초 = 1.408초 → 17.6% × 8초 = 1.408초. 빛(tn)만 8.192초(25.6% × 32초) 길이로 적었다. */
 @keyframes on {
   0% { visibility: hidden; }
-  0.05%, 24.95% { visibility: visible; }
-  25%, 100% { visibility: hidden; }
+  0.2%, 99.8% { visibility: visible; }
+  100% { visibility: hidden; }
 }
 @keyframes tn {
   0% { opacity: 0; }
-  2.2%, 23.4% { opacity: 1; }
-  25.6%, 100% { opacity: 0; }
+  8.59375%, 91.40625% { opacity: 1; }
+  100% { opacity: 0; }
 }
 @keyframes bg {
   0% { opacity: 0; transform: perspective(1100px) translateZ(-900px) translateY(-20px) rotateX(84deg); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  4.4% { opacity: 1; transform: none; }
-  23.5% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  24.9% { opacity: 0; transform: perspective(1100px) translateY(62%) scale(2.3); }
-  25%, 100% { opacity: 0; transform: perspective(1100px) translateZ(-900px) translateY(-20px) rotateX(84deg); }
+  17.6% { opacity: 1; transform: none; }
+  94% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  99.6% { opacity: 0; transform: perspective(1100px) translateY(62%) scale(2.3); }
+  100% { opacity: 0; transform: perspective(1100px) translateZ(-900px) translateY(-20px) rotateX(84deg); }
 }
 @keyframes fg {
-  0%, 1% { opacity: 0; transform: perspective(1100px) translateZ(-800px) translateY(150px) scale(.8); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  5.6% { opacity: 1; transform: none; }
-  23.1% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  24.3% { opacity: 0; transform: perspective(1100px) translateY(75%) scale(2.9); }
-  24.4%, 100% { opacity: 0; transform: perspective(1100px) translateZ(-800px) translateY(150px) scale(.8); }
+  0%, 4% { opacity: 0; transform: perspective(1100px) translateZ(-800px) translateY(150px) scale(.8); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  22.4% { opacity: 1; transform: none; }
+  92.4% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  97.2% { opacity: 0; transform: perspective(1100px) translateY(75%) scale(2.9); }
+  97.6%, 100% { opacity: 0; transform: perspective(1100px) translateZ(-800px) translateY(150px) scale(.8); }
 }
 @keyframes tt {
-  0%, 2.8% { opacity: 0; transform: translateY(70px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  6% { opacity: 1; transform: none; }
-  22.7% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  23.6% { opacity: 0; transform: translateY(40px); }
-  23.7%, 100% { opacity: 0; transform: translateY(70px); }
+  0%, 11.2% { opacity: 0; transform: translateY(70px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  24% { opacity: 1; transform: none; }
+  90.8% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  94.4% { opacity: 0; transform: translateY(40px); }
+  94.8%, 100% { opacity: 0; transform: translateY(70px); }
 }
 @keyframes vz {
-  0%, 3.6% { opacity: 0; transform: translateY(110px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  7% { opacity: 1; transform: none; }
-  22.9% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  23.8% { opacity: 0; transform: translateY(60px) scale(1.6); }
-  23.9%, 100% { opacity: 0; transform: translateY(110px); }
+  0%, 14.4% { opacity: 0; transform: translateY(110px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  28% { opacity: 1; transform: none; }
+  91.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  95.2% { opacity: 0; transform: translateY(60px) scale(1.6); }
+  95.6%, 100% { opacity: 0; transform: translateY(110px); }
 }
+/* 작은 그림 — 왼쪽부터 하나씩 0.16초(시안 0.5%)씩 늦게 들어온다. 5번째(t4)도 같은 간격. 나가는 때는 다 같다. */
 @keyframes t0 {
-  0%, 4% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  5.6% { opacity: 1; transform: none; }
-  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  23.4% { opacity: 0; transform: translateY(30px); }
-  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+  0%, 16% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  22.4% { opacity: 1; transform: none; }
+  90.4% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  93.6% { opacity: 0; transform: translateY(30px); }
+  94%, 100% { opacity: 0; transform: translateY(46px); }
 }
 @keyframes t1 {
-  0%, 4.5% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  6.1% { opacity: 1; transform: none; }
-  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  23.4% { opacity: 0; transform: translateY(30px); }
-  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+  0%, 18% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  24.4% { opacity: 1; transform: none; }
+  90.4% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  93.6% { opacity: 0; transform: translateY(30px); }
+  94%, 100% { opacity: 0; transform: translateY(46px); }
 }
 @keyframes t2 {
-  0%, 5% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  6.6% { opacity: 1; transform: none; }
-  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  23.4% { opacity: 0; transform: translateY(30px); }
-  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+  0%, 20% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  26.4% { opacity: 1; transform: none; }
+  90.4% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  93.6% { opacity: 0; transform: translateY(30px); }
+  94%, 100% { opacity: 0; transform: translateY(46px); }
 }
 @keyframes t3 {
-  0%, 5.5% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-  7.1% { opacity: 1; transform: none; }
-  22.6% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
-  23.4% { opacity: 0; transform: translateY(30px); }
-  23.5%, 100% { opacity: 0; transform: translateY(46px); }
+  0%, 22% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  28.4% { opacity: 1; transform: none; }
+  90.4% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  93.6% { opacity: 0; transform: translateY(30px); }
+  94%, 100% { opacity: 0; transform: translateY(46px); }
+}
+@keyframes t4 {
+  0%, 24% { opacity: 0; transform: translateY(46px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  30.4% { opacity: 1; transform: none; }
+  90.4% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .84, 0); }
+  93.6% { opacity: 0; transform: translateY(30px); }
+  94%, 100% { opacity: 0; transform: translateY(46px); }
 }
 
 /* ── 휴대폰(좁은 화면) — 클로드 디자인 시안 M-mobile.dc.html 값 그대로 ──
@@ -380,13 +418,16 @@
     gap: 10px;
     margin-top: 14px;
   }
+  /* 한 줄 · 가로 스크롤 없음. 4장은 80×45 그대로, 5장이면 폭에 맞춰 줄인다(같은 비율). */
   .thumb {
     position: relative;
     left: auto;
     top: auto;
-    flex: none;
-    width: 80px;
-    height: 45px;
+    flex: 0 1 80px;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: 80 / 45;
   }
   .thumbNo {
     display: none;
@@ -398,6 +439,7 @@
   .an,
   .match {
     animation: none;
+    will-change: auto;
   }
   .first {
     visibility: visible;

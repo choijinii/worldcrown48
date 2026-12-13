@@ -508,7 +508,7 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
     await page.goto(`${POST}/?lang=ko&landing=2`);
     await expect(landing(page)).toHaveAttribute("data-pick-mode", "arena");
     for (const i of [0, 1, 7]) {
-      const m = LANDING_MATCHES[i % 4];
+      const m = LANDING_MATCHES[i % LANDING_MATCHES.length];
       await expect(page.getByTestId(`landing-screen-${i}`)).toHaveAttribute("href", `/arena/${m.tournamentId}`);
     }
     await page.getByTestId("landing-screen-1").click();
