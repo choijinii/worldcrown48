@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { LANDING_MATCHES } from "@/lib/landing/matches";
+import { LANDING_MATCHES, LANDING_MATCH_MAX, landingMatchesFor } from "@/lib/landing/matches";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
@@ -38,7 +38,7 @@ describe("LANDING_MATCHES", () => {
 
   it("그림 5장이 모두 public/ 에 있다", () => {
     for (const m of LANDING_MATCHES) {
-      for (const src of Object.values(m.art)) {
+      for (const src of Object.values(m.art).filter((v): v is string => typeof v === "string")) {
         expect(src.startsWith(`/landing/m${m.order}/`), src).toBe(true);
         expect(existsSync(path.join(ROOT, "public", src)), src).toBe(true);
       }
@@ -66,5 +66,26 @@ describe("LANDING_MATCHES", () => {
       expect(name, m.glow).toBeTruthy();
       expect(css).toContain(`${name}:`);
     }
+  });
+});
+
+describe("대표 매치 5개 고정 자리(LANDING-PERF-1)", () => {
+  it("많아야 5개 · 지금 데이터는 4개 그대로(5번째는 그림이 오면 넣는다)", () => {
+    expect(LANDING_MATCH_MAX).toBe(5);
+    expect(LANDING_MATCHES.length).toBeLessThanOrEqual(LANDING_MATCH_MAX);
+    expect(LANDING_MATCHES.length).toBe(4);
+  });
+
+  it("지금 그림 4벌은 가림막을 쓰는 그림이다(가림막 없이 같은 모양이 되는 그림 표시 baked 는 꺼져 있다)", () => {
+    for (const m of LANDING_MATCHES) expect(m.art.baked ?? false).toBe(false);
+  });
+
+  it("시험용 가짜 5번째 — LANDING_TEST_FIFTH=1 일 때만 1번 매치를 복사해 5번째로 붙인다", () => {
+    expect(landingMatchesFor({})).toBe(LANDING_MATCHES);
+    expect(landingMatchesFor({ LANDING_TEST_FIFTH: "0" })).toBe(LANDING_MATCHES);
+    const five = landingMatchesFor({ LANDING_TEST_FIFTH: "1" });
+    expect(five.map((m) => m.order)).toEqual([1, 2, 3, 4, 5]);
+    expect(five[4].art).toEqual(LANDING_MATCHES[0].art);
+    expect(five[4].tournamentId).toBe(LANDING_MATCHES[0].tournamentId);
   });
 });
