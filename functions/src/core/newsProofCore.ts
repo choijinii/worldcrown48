@@ -12,6 +12,7 @@
  */
 import type { ArticleBlock, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
 import { sameValue } from "./newsCheckState";
+import { figureTexts, mapFigureText } from "../_news/infographic";
 
 export const PROOF_DAILY_LIMIT = 200;
 export const PROOF_USAGE_COLLECTION = "news_proof_usage";
@@ -54,9 +55,10 @@ export function proofLangsToRun(d: Doc): Lang[] {
   return LANGS.filter((l) => checked[l] === undefined || !sameValue(langText(d, l), checked[l]));
 }
 
-/** NEWS-5 — 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름). 숫자는 데이터라 넣지 않는다(빨강이 따로 본다). */
+/** NEWS-5 — 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름 · NEWS-6 가로 칸 · 선 이름 · 목록 글). 숫자는 데이터라 넣지 않는다(빨강이 따로 본다). */
 function figureText(b: Extract<ArticleBlock, { type: "infographic" }>): string {
-  return [b.title, b.desc ?? "", b.note ?? "", ...b.items.map((i) => i.label)].filter((x) => x.trim() !== "").join(" / ");
+  const { prose, labels } = figureTexts(b);
+  return [...prose, ...labels].filter((x) => x.trim() !== "").join(" / ");
 }
 
 function render(t: LangText): string {
@@ -169,16 +171,8 @@ export function planProofResolve(d: Doc, input: { itemId: string; action: string
   const fixBlock = (b: ArticleBlock): ArticleBlock => {
     if ("text" in b) return { ...b, text: fixText(b.text) };
     if (b.type === "hero") return { ...b, kicker: fixText(b.kicker), title: fixText(b.title), subtitle: fixText(b.subtitle) };
-    if (b.type === "infographic") {
-      // 글자만 고친다(숫자 · 종류 · 강조는 그대로 · NEWS-5).
-      return {
-        ...b,
-        title: fixText(b.title),
-        ...(b.desc !== undefined ? { desc: fixText(b.desc) } : {}),
-        ...(b.note !== undefined ? { note: fixText(b.note) } : {}),
-        items: b.items.map((i) => ({ ...i, label: fixText(i.label) })),
-      };
-    }
+    // 글자만 고친다(숫자 · 종류 · 강조는 그대로 · NEWS-5 · NEWS-6 새 모양 포함).
+    if (b.type === "infographic") return mapFigureText(b, fixText);
     return b;
   };
   const has = (s: string) => s.includes(it.original);

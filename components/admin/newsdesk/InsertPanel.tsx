@@ -4,7 +4,8 @@
  * InsertPanel — 뉴스데스크 편집기의 ＋ 고르기 창과 입력 칸 (NEWS-5 · 지시서 §3 ~ §5 · 문구 §6 글자 그대로).
  *
  *   InsertMenu  ＋ → 문단 · 인포그래픽 · 요약 띠. 그림이 2개면 인포그래픽이 꺼지고 8번 안내 · 띠가 있으면 요약 띠가 꺼진다.
- *   FigureForm  그림 종류(막대 · 원) · 제목 · 설명 한 줄 · 항목 줄(이름 · 숫자 · 강조) · [항목 더하기] · [넣기] + 실제 지면 부품 미리 보기.
+ *   FigureForm  그림 종류(막대 · 원 · NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록) · 제목 · 설명 한 줄 · 항목 줄(이름 · 숫자 · 강조) ·
+ *               꺾은선 = 가로 칸 이름 줄 + 선마다 이름 · 숫자 · 강조 · 번호 목록 = 항목 제목 · 덧붙이는 글 · 강조 · [넣기] + 실제 지면 부품 미리 보기.
  *   BandForm    머리 글자 · 제목 · 설명 한 줄 · [넣기] + 실제 지면 부품 미리 보기.
  *
  * 판단(넣을 수 있는지 · 상한 · 세 언어 자리)은 lib/news/deskInsert. 이 파일은 그리기와 입력만.
@@ -13,17 +14,27 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import {
+  addFigurePoint,
+  addFigureSeries,
   bandFromForm,
   emptyBandForm,
   emptyFigureForm,
+  figureOrigins,
   formFromBand,
   formFromInfographic,
   infographicFromForm,
-  itemOrigins,
   type BandForm as BandFormState,
   type FigureForm as FigureFormState,
+  type FigureOrigins,
 } from "@/lib/news/deskInsert";
-import { INFOGRAPHIC_MAX_ITEMS, type InfographicBlock } from "@/lib/news/infographic";
+import {
+  INFOGRAPHIC_CHARTS,
+  INFOGRAPHIC_LINE_MAX_SERIES,
+  itemLimit,
+  type InfographicBlock,
+  type InfographicChart,
+} from "@/lib/news/infographic";
+import type { MessageKey } from "@/lib/i18n/messages";
 import type { HeroBlock } from "@/lib/news/articleDoc";
 import { Infographic } from "@/components/news/Infographic";
 import { SummaryBand } from "@/components/news/SummaryBand";
@@ -67,23 +78,54 @@ export function InsertMenu({
   );
 }
 
+const num = (raw: string): number | null => {
+  const t = raw.trim().replace(/,/g, "");
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+};
+
 /** 미리 보기 — 넣을 수 있는 모양이 아니어도 다 채운 줄만으로 그려 본다(빈 그림이면 그리지 않는다). */
 function previewOf(form: FigureFormState): InfographicBlock | null {
+  const head = { type: "infographic" as const, title: form.title.trim(), ...(form.desc.trim() ? { desc: form.desc.trim() } : {}) };
+  if (form.chart === "line") {
+    const cols = form.points.map((p, j) => j).filter((j) => form.points[j].label.trim() !== "");
+    const series = form.series
+      .filter((s) => s.label.trim() !== "" && cols.every((j) => num(s.values[j] ?? "") !== null))
+      .map((s) => ({ label: s.label.trim(), values: cols.map((j) => num(s.values[j] ?? "") as number), highlight: s.highlight }));
+    if (cols.length < 2 || series.length === 0) return null;
+    return { ...head, chart: "line", points: cols.map((j) => form.points[j].label.trim()), series };
+  }
+  if (form.chart === "list") {
+    const items = form.items
+      .filter((it) => it.label.trim() !== "")
+      .slice(0, itemLimit("list").max)
+      .map((it) => ({ label: it.label.trim(), ...((it.text ?? "").trim() ? { text: (it.text ?? "").trim() } : {}), highlight: it.highlight }));
+    return items.length ? { ...head, chart: "list", items } : null;
+  }
   const items = form.items
-    .filter((it) => it.label.trim() !== "" && /^\d+(\.\d+)?$/.test(it.value.trim().replace(/,/g, "")))
-    .map((it) => ({ label: it.label.trim(), value: Number(it.value.trim().replace(/,/g, "")), highlight: it.highlight }));
+    .filter((it) => it.label.trim() !== "" && num(it.value) !== null)
+    .map((it) => ({ label: it.label.trim(), value: num(it.value) as number, highlight: it.highlight }));
   if (items.length === 0) return null;
-  if (form.chart === "pie" && items.reduce((s, it) => s + it.value, 0) <= 0) return null;
-  return { type: "infographic", chart: form.chart, title: form.title.trim(), ...(form.desc.trim() ? { desc: form.desc.trim() } : {}), items };
+  if ((form.chart === "pie" || form.chart === "donut") && items.reduce((s, it) => s + it.value, 0) <= 0) return null;
+  return { ...head, chart: form.chart, items } as InfographicBlock;
 }
+
+const CHART_LABEL: Record<InfographicChart, MessageKey> = {
+  bar: "newsdesk.fig.bar",
+  pie: "newsdesk.fig.pie",
+  ribbon: "newsdesk.fig.ribbon",
+  column: "newsdesk.fig.column",
+  line: "newsdesk.fig.line",
+  donut: "newsdesk.fig.donut",
+  list: "newsdesk.fig.list",
+};
 
 export function FigureForm({
   keep,
   onInsert,
 }: {
   keep?: InfographicBlock;
-  /** origins = 그림 항목마다 고치던 그림의 몇 번 줄에서 왔는지(다른 언어 판 이름 맞추기 · 새 줄은 null). */
-  onInsert: (b: InfographicBlock, origins: (number | null)[]) => void;
+  /** origins = 항목 · 가로 칸 · 선마다 고치던 그림의 몇 번에서 왔는지(다른 언어 판 이름 맞추기 · 새 것은 null). */
+  onInsert: (b: InfographicBlock, origins: FigureOrigins) => void;
 }): JSX.Element {
   const { t } = useT();
   const [form, setForm] = useState<FigureFormState>(() => (keep ? formFromInfographic(keep) : emptyFigureForm()));
@@ -91,11 +133,24 @@ export function FigureForm({
   const preview = previewOf(form);
   const setItem = (i: number, patch: Partial<FigureFormState["items"][number]>) =>
     setForm((f) => ({ ...f, items: f.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) }));
+  const setPoint = (j: number, label: string) => setForm((f) => ({ ...f, points: f.points.map((p, k) => (k === j ? { ...p, label } : p)) }));
+  const setSeries = (i: number, patch: Partial<FigureFormState["series"][number]>) =>
+    setForm((f) => ({ ...f, series: f.series.map((s, k) => (k === i ? { ...s, ...patch } : s)) }));
+  const setSeriesValue = (i: number, j: number, v: string) =>
+    setForm((f) => ({ ...f, series: f.series.map((s, k) => (k === i ? { ...s, values: s.values.map((x, m) => (m === j ? v : x)) } : s)) }));
+  const isList = form.chart === "list";
+  const isLine = form.chart === "line";
+  const highlightBox = (checked: boolean, onChange: (v: boolean) => void, testid: string) => (
+    <label className={styles.itemCheck}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testid} />
+      <span className={styles.itemCheckText}>{t("newsdesk.fig.highlight")}</span>
+    </label>
+  );
 
   return (
     <div className={styles.insertForm} data-testid="figure-form">
       <div className={styles.chartToggle} role="group">
-        {(["bar", "pie"] as const).map((c) => (
+        {INFOGRAPHIC_CHARTS.map((c) => (
           <button
             key={c}
             type="button"
@@ -104,7 +159,7 @@ export function FigureForm({
             onClick={() => setForm((f) => ({ ...f, chart: c }))}
             data-testid={`figure-chart-${c}`}
           >
-            {t(c === "bar" ? "newsdesk.fig.bar" : "newsdesk.fig.pie")}
+            {t(CHART_LABEL[c])}
           </button>
         ))}
       </div>
@@ -116,48 +171,127 @@ export function FigureForm({
         <span className={styles.fieldLabel}>{t("newsdesk.fig.desc")}</span>
         <input className={styles.input} value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} data-testid="figure-desc" />
       </label>
-      <div className={styles.itemHead} aria-hidden="true">
-        <span>{t("newsdesk.fig.label")}</span>
-        <span>{t("newsdesk.fig.number")}</span>
-        <span>{t("newsdesk.fig.highlight")}</span>
-      </div>
-      {form.items.map((it, i) => (
-        <div key={i} className={styles.itemRow} data-testid="figure-item">
-          <input
-            className={styles.input}
-            aria-label={t("newsdesk.fig.label")}
-            value={it.label}
-            onChange={(e) => setItem(i, { label: e.target.value })}
-            data-testid="figure-item-label"
-          />
-          <input
-            className={styles.input}
-            aria-label={t("newsdesk.fig.number")}
-            inputMode="decimal"
-            value={it.value}
-            onChange={(e) => setItem(i, { value: e.target.value })}
-            data-testid="figure-item-value"
-          />
-          <label className={styles.itemCheck}>
-            <input type="checkbox" checked={it.highlight} onChange={(e) => setItem(i, { highlight: e.target.checked })} data-testid="figure-item-highlight" />
-            <span className={styles.itemCheckText}>{t("newsdesk.fig.highlight")}</span>
-          </label>
-        </div>
-      ))}
+
+      {isLine ? (
+        <>
+          <span className={styles.fieldLabel}>{t("newsdesk.fig.pointLabel")}</span>
+          <div className={styles.pointRow}>
+            {form.points.map((p, j) => (
+              <input
+                key={j}
+                className={styles.input}
+                aria-label={t("newsdesk.fig.pointLabel")}
+                value={p.label}
+                onChange={(e) => setPoint(j, e.target.value)}
+                data-testid="figure-point"
+              />
+            ))}
+          </div>
+          {form.series.map((s, i) => (
+            <div key={i} className={styles.seriesBlock} data-testid="figure-series">
+              <div className={styles.seriesHead}>
+                <input
+                  className={styles.input}
+                  aria-label={t("newsdesk.fig.lineName")}
+                  placeholder={t("newsdesk.fig.lineName")}
+                  value={s.label}
+                  onChange={(e) => setSeries(i, { label: e.target.value })}
+                  data-testid="figure-series-label"
+                />
+                {highlightBox(s.highlight, (v) => setSeries(i, { highlight: v }), "figure-series-highlight")}
+              </div>
+              <div className={styles.pointRow}>
+                {s.values.map((v, j) => (
+                  <input
+                    key={j}
+                    className={styles.input}
+                    aria-label={`${t("newsdesk.fig.number")} ${form.points[j]?.label ?? ""}`.trim()}
+                    inputMode="decimal"
+                    value={v}
+                    onChange={(e) => setSeriesValue(i, j, e.target.value)}
+                    data-testid="figure-series-value"
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className={isList ? styles.itemHeadList : styles.itemHead} aria-hidden="true">
+            <span>{t(isList ? "newsdesk.fig.itemTitle" : "newsdesk.fig.label")}</span>
+            <span>{t(isList ? "newsdesk.fig.itemText" : "newsdesk.fig.number")}</span>
+            <span>{t("newsdesk.fig.highlight")}</span>
+          </div>
+          {form.items.map((it, i) => (
+            <div key={i} className={isList ? styles.itemRowList : styles.itemRow} data-testid="figure-item">
+              <input
+                className={styles.input}
+                aria-label={t(isList ? "newsdesk.fig.itemTitle" : "newsdesk.fig.label")}
+                value={it.label}
+                onChange={(e) => setItem(i, { label: e.target.value })}
+                data-testid="figure-item-label"
+              />
+              {isList ? (
+                <input
+                  className={styles.input}
+                  aria-label={t("newsdesk.fig.itemText")}
+                  value={it.text ?? ""}
+                  onChange={(e) => setItem(i, { text: e.target.value })}
+                  data-testid="figure-item-text"
+                />
+              ) : (
+                <input
+                  className={styles.input}
+                  aria-label={t("newsdesk.fig.number")}
+                  inputMode="decimal"
+                  value={it.value}
+                  onChange={(e) => setItem(i, { value: e.target.value })}
+                  data-testid="figure-item-value"
+                />
+              )}
+              {highlightBox(it.highlight, (v) => setItem(i, { highlight: v }), "figure-item-highlight")}
+            </div>
+          ))}
+        </>
+      )}
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={`${styles.btn} ${styles.small}`}
-          onClick={() => setForm((f) => ({ ...f, items: [...f.items, { label: "", value: "", highlight: false }] }))}
-          disabled={form.items.length >= INFOGRAPHIC_MAX_ITEMS}
-          data-testid="figure-add-item"
-        >
-          {t("newsdesk.fig.addItem")}
-        </button>
+        {isLine ? (
+          <>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.small}`}
+              onClick={() => setForm(addFigurePoint)}
+              disabled={form.points.length >= itemLimit("line").max}
+              data-testid="figure-add-point"
+            >
+              {t("newsdesk.fig.addPoint")}
+            </button>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.small}`}
+              onClick={() => setForm(addFigureSeries)}
+              disabled={form.series.length >= INFOGRAPHIC_LINE_MAX_SERIES}
+              data-testid="figure-add-line"
+            >
+              {t("newsdesk.fig.addLine")}
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.small}`}
+            onClick={() => setForm((f) => ({ ...f, items: [...f.items, { label: "", value: "", highlight: false }] }))}
+            disabled={form.items.length >= itemLimit(form.chart).max}
+            data-testid="figure-add-item"
+          >
+            {t("newsdesk.fig.addItem")}
+          </button>
+        )}
         <button
           type="button"
           className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
-          onClick={() => ready && onInsert(ready, itemOrigins(form))}
+          onClick={() => ready && onInsert(ready, figureOrigins(form))}
           disabled={!ready}
           data-testid="insert-do"
         >

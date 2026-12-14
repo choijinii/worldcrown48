@@ -31,7 +31,7 @@ import type { ArticleProofItem } from "@/lib/news/articleRecord";
 import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
-import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, removeBlockAcrossLangs, replaceBlockAcrossLangs } from "@/lib/news/deskInsert";
+import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, removeBlockAcrossLangs, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
 import {
   blockEditableText,
   updateBlockText,
@@ -314,7 +314,7 @@ export function ArticleEditor({
     setBody((b) => insertBlockAcrossLangs(b, lang, i, block));
     setOpen(null);
   }
-  function replaceAt(i: number, block: ArticleBlock, origins?: (number | null)[]): void {
+  function replaceAt(i: number, block: ArticleBlock, origins?: FigureOrigins): void {
     setBody((b) => replaceBlockAcrossLangs(b, lang, i, block, origins));
     setOpen(null);
   }

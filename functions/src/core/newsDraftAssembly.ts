@@ -6,7 +6,7 @@
  *   - newsDraftExists: origin+tournamentId 멱등 판정 (at-least-once 전달 대비)
  */
 import { validateBlocks, type ArticleBlock } from "../_news/articleDoc";
-import { isInfographicBlock } from "../_news/infographic";
+import { AI_INFOGRAPHIC_CHARTS, isInfographicBlock } from "../_news/infographic";
 import { INFOGRAPHIC_MAX_PER_ARTICLE } from "./tioKnowledge";
 import { CHART_RATE_TERMS } from "./displayTerms";
 
@@ -93,7 +93,8 @@ export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
     if (!b || typeof b !== "object") continue;
     if (b.type === "hero") continue;
     if ((b as { type?: unknown }).type === "infographic") {
-      if (!isInfographicBlock(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) continue;
+      // NEWS-6 — AI 는 막대 · 원만(새 모양은 대표가 편집기에서 넣은 것만).
+      if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) continue;
       figures += 1;
     }
     out.push(b);

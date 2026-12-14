@@ -191,3 +191,28 @@ describe("runProofCheck — 바뀐 판만 · 하루 상한 · AI 실패", () => 
     expect(await runProofCheck(doc("x"), { reserveCall: async () => true, createMessage: async () => { throw new Error("down"); }, nowMs: () => 2 })).toMatchObject({ proofStatus: "unavailable" });
   });
 });
+
+// ── NEWS-6 — 노랑이 새 모양의 글자(가로 칸 · 선 이름 · 목록 글)도 읽고 고친다 ──────────────
+describe("NEWS-6 — 노랑 · 새 모양", () => {
+  const L6 = (ko: string, en: string, es: string) => ({ ko, en, es });
+  const line = { type: "infographic", chart: "line", title: "흐름", points: ["1주", "2주"], series: [{ label: "가수 A", values: [500, 812], highlight: true }] } as ArticleBlock;
+  const list = { type: "infographic", chart: "list", title: "요약", items: [{ label: "가수 A 1위", text: "812점", highlight: true }, { label: "둘째" }] } as ArticleBlock;
+  it("지시에 가로 칸 · 선 이름 · 목록 제목 · 덧붙이는 글이 들어간다(숫자 자료는 넣지 않는다)", () => {
+    const d = { title: L6("제목", "Title", "Título"), subhead: L6("", "", ""), body: { ko: [line, list], en: [line, list], es: [line, list] } };
+    const p = buildProofPrompt(d, ["en"]);
+    expect(p).toContain("body.0: 흐름 / 1주 / 2주 / 가수 A");
+    expect(p).toContain("body.1: 요약 / 가수 A 1위 / 812점 / 둘째");
+    expect(p).not.toContain("500");
+  });
+  it("[제안대로 고치기]가 선 이름 · 목록 글을 고친다(숫자 · 강조 그대로)", () => {
+    const d = { title: L6("제목", "Title", "Título"), subhead: L6("", "", ""), body: { ko: [line, list], en: [line, list], es: [line, list] } };
+    const a = { lang: "en" as const, field: "body.0", original: "가수 A", suggestion: "Singer A", reason: "번역" };
+    const m = mergeProof(d, ["en"], [a], 1);
+    const r = planProofResolve({ ...d, ...m }, { itemId: proofItemId(a), action: "fix" }, "op", 5);
+    expect(r.ok && r.patch.body!.en[0]).toEqual({ ...line, series: [{ label: "Singer A", values: [500, 812], highlight: true }] });
+    const b = { lang: "en" as const, field: "body.1", original: "812점", suggestion: "812 points", reason: "번역" };
+    const m2 = mergeProof(d, ["en"], [b], 1);
+    const r2 = planProofResolve({ ...d, ...m2 }, { itemId: proofItemId(b), action: "fix" }, "op", 5);
+    expect(r2.ok && r2.patch.body!.en[1]).toEqual({ ...list, items: [{ label: "가수 A 1위", text: "812 points", highlight: true }, { label: "둘째" }] });
+  });
+});

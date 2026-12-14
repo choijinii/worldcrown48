@@ -954,6 +954,36 @@ button.headLink[aria-expanded="true"] {
   font-size: 12px;
   color: var(--color-text-sub-light);
 }
+/* NEWS-6 — 번호 목록 줄(항목 제목 · 덧붙이는 글 · 강조) · 꺾은선 가로 칸 · 선 */
+.itemHeadList,
+.itemRowList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px;
+  gap: 8px;
+  align-items: center;
+}
+.itemHeadList {
+  font-size: 12px;
+  color: var(--color-text-sub-light);
+}
+.pointRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+.seriesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-light);
+}
+.seriesHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 8px;
+  align-items: center;
+}
 .itemCheck {
   display: flex;
   align-items: center;
@@ -981,8 +1011,15 @@ button.headLink[aria-expanded="true"] {
   outline-color: var(--color-royal);
 }
 @media (max-width: 900px) {
-  .itemHead {
+  .itemHead,
+  .itemHeadList {
     display: none;
+  }
+  .itemRowList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pointRow {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   }
   .itemRow {
     grid-template-columns: minmax(0, 1fr) 84px;

@@ -62,7 +62,7 @@ describe("입력 칸 → 인포그래픽 조각", () => {
   });
   it("이름 · 숫자를 모두 비운 줄은 버린다 — 남은 2줄로 넣는다", () => {
     const b = infographicFromForm(form({ items: [{ label: "A", value: "3", highlight: false }, { label: "", value: "", highlight: false }, { label: "B", value: "4", highlight: false }] }));
-    expect(b?.items.map((i) => i.label)).toEqual(["A", "B"]);
+    expect((b as ValueInfographic | null)?.items.map((i) => i.label)).toEqual(["A", "B"]);
   });
   it("한쪽만 빈 줄 · 숫자가 아닌 값 · 음수 · 제목 없음은 넣지 못한다", () => {
     expect(infographicFromForm(form({ items: [{ label: "A", value: "3", highlight: false }, { label: "B", value: "", highlight: false }] }))).toBeNull();
@@ -85,7 +85,14 @@ describe("입력 칸 → 인포그래픽 조각", () => {
     expect(infographicFromForm({ ...f, title: "고친 제목" }, ai)).toEqual({ ...ai, title: "고친 제목" });
   });
   it("빈 입력 칸은 막대 · 빈 줄 2개로 시작한다", () => {
-    expect(emptyFigureForm()).toEqual({ chart: "bar", title: "", desc: "", items: [{ label: "", value: "", highlight: false }, { label: "", value: "", highlight: false }] });
+    expect(emptyFigureForm()).toEqual({
+      chart: "bar",
+      title: "",
+      desc: "",
+      items: [{ label: "", value: "", highlight: false }, { label: "", value: "", highlight: false }],
+      points: [{ label: "" }, { label: "" }],
+      series: [{ label: "", values: ["", ""], highlight: false }],
+    });
   });
 });
 
@@ -185,7 +192,7 @@ describe("검토 지적 — 고치기 때 다른 언어 판 이름이 밀리지 
     expect(itemOrigins(f)).toEqual([0, 2]);
     const body: LocalizedBlocks = { ko: [ko3], en: [en3], es: [] };
     const out = replaceBlockAcrossLangs(body, "ko", 0, next, itemOrigins(f));
-    expect((out.en[0] as InfographicBlock).items).toEqual([{ label: "A-en", value: 10 }, { label: "C-en", value: 30 }]);
+    expect((out.en[0] as ValueInfographic).items).toEqual([{ label: "A-en", value: 10 }, { label: "C-en", value: 30 }]);
   });
   it("새로 더한 줄은 보는 판 글자로", () => {
     const f = formFromInfographic(ko3);
@@ -202,5 +209,141 @@ describe("검토 지적 — 고치기 때 다른 언어 판 이름이 밀리지 
     const out = replaceBlockAcrossLangs(body, "ko", 3, { ...ko3, chart: "pie" });
     expect(out.en).toBe(body.en);
     expect((out.ko[3] as InfographicBlock).chart).toBe("pie");
+  });
+});
+
+// ── NEWS-6 — 새 모양 다섯 가지의 입력 칸 · 종류 바꾸기 · 세 언어 맞추기 ──────────────────
+import { addFigurePoint, addFigureSeries, figureOrigins } from "../news/deskInsert";
+import type { LineInfographic, ListInfographic, ValueInfographic } from "../news/infographic";
+describe("NEWS-6 — 값 그림 종류 바꾸기", () => {
+  const f = form({ items: [{ label: "A", value: "812", highlight: true }, { label: "B", value: "640", highlight: false }] });
+  it("막대 ↔ 순위 리본 ↔ 기둥 ↔ 도넛 ↔ 원 — 종류만 바뀌고 넣은 항목은 그대로", () => {
+    for (const chart of ["ribbon", "column", "donut", "pie", "bar"] as const) {
+      const b = infographicFromForm({ ...f, chart }) as ValueInfographic;
+      expect(b.chart).toBe(chart);
+      expect(b.items).toEqual([{ label: "A", value: 812, highlight: true }, { label: "B", value: 640 }]);
+    }
+  });
+  it("번호 목록으로 갔다 와도 항목 이름 · 숫자가 남는다", () => {
+    const toList = { ...f, chart: "list" as const };
+    const li = infographicFromForm(toList) as ListInfographic;
+    expect(li.items.map((i) => i.label)).toEqual(["A", "B"]);
+    expect(infographicFromForm({ ...toList, chart: "column" })).toEqual(infographicFromForm({ ...f, chart: "column" }));
+  });
+  it("도넛은 합이 0 이면 넣지 못한다", () => {
+    expect(infographicFromForm(form({ chart: "donut", items: [{ label: "A", value: "0", highlight: false }, { label: "B", value: "0", highlight: false }] }))).toBeNull();
+  });
+});
+
+describe("NEWS-6 — 번호 목록 입력", () => {
+  const li = (items: { label: string; text?: string; highlight?: boolean }[]) =>
+    form({ chart: "list", items: items.map((it) => ({ label: it.label, value: "", text: it.text ?? "", highlight: it.highlight ?? false })) });
+  it("항목 제목 · 덧붙이는 글 · 강조 → 조각(빈 덧붙이는 글은 넣지 않음 · 숫자 칸 없음)", () => {
+    expect(infographicFromForm(li([{ label: " 1위 ", text: " 812점 ", highlight: true }, { label: "둘째" }]))).toEqual({
+      type: "infographic",
+      chart: "list",
+      title: "점수",
+      items: [{ label: "1위", text: "812점", highlight: true }, { label: "둘째" }],
+    });
+  });
+  it("2~5개 — 1개 · 6개는 넣지 못한다 · 제목 없이 덧붙이는 글만 있는 줄도 못 넣는다", () => {
+    expect(infographicFromForm(li([{ label: "a" }]))).toBeNull();
+    expect(infographicFromForm(li(Array.from({ length: 6 }, (_, i) => ({ label: `${i}` }))))).toBeNull();
+    expect(infographicFromForm(li([{ label: "a" }, { label: "", text: "글만" }]))).toBeNull();
+    expect(infographicFromForm(li([{ label: "a" }, { label: "", text: "" }, { label: "b" }]))).not.toBeNull();
+  });
+  it("고치기 — 목록 조각 → 입력 칸 → 같은 조각", () => {
+    const b: ListInfographic = { type: "infographic", chart: "list", title: "요약", items: [{ label: "a", text: "x", highlight: true }, { label: "b" }] };
+    expect(infographicFromForm(formFromInfographic(b), b)).toEqual(b);
+  });
+});
+
+describe("NEWS-6 — 꺾은선 입력", () => {
+  const ln = (points: string[], series: { label: string; values: string[]; highlight?: boolean }[]) =>
+    form({ chart: "line", points: points.map((label) => ({ label })), series: series.map((s) => ({ ...s, highlight: s.highlight ?? false })) });
+  it("가로 칸 이름 · 선 이름 · 숫자(쉼표) · 강조 → 조각", () => {
+    expect(infographicFromForm(ln(["1주", "2주"], [{ label: "A", values: ["500", "1,204"], highlight: true }]))).toEqual({
+      type: "infographic",
+      chart: "line",
+      title: "점수",
+      points: ["1주", "2주"],
+      series: [{ label: "A", values: [500, 1204], highlight: true }],
+    });
+  });
+  it("[가로 칸 더하기] · [선 더하기] — 숫자 칸 수가 가로 칸 수를 따라간다 · 상한 8 · 3", () => {
+    let f = ln(["1주", "2주"], [{ label: "A", values: ["1", "2"] }]);
+    f = addFigurePoint(f);
+    expect(f.points).toHaveLength(3);
+    expect(f.series[0].values).toEqual(["1", "2", ""]);
+    f = addFigureSeries(f);
+    expect(f.series[1]).toEqual({ label: "", values: ["", "", ""], highlight: false });
+    for (let i = 0; i < 10; i += 1) f = addFigureSeries(addFigurePoint(f));
+    expect(f.points).toHaveLength(8);
+    expect(f.series).toHaveLength(3);
+  });
+  it("빼기 = 비우기 — 이름 · 숫자를 다 비운 가로 칸 · 선은 빠진다", () => {
+    const f = ln(["1주", "", "3주"], [{ label: "A", values: ["1", "", "3"] }, { label: "", values: ["", "", ""] }]);
+    expect(infographicFromForm(f)).toMatchObject({ points: ["1주", "3주"], series: [{ label: "A", values: [1, 3] }] });
+    expect(figureOrigins(f)).toEqual({ items: [], points: [null, null], series: [null] });
+  });
+  it("가로 칸 1개 · 선 이름 없음 · 숫자 빈칸 · 숫자 아님은 넣지 못한다", () => {
+    expect(infographicFromForm(ln(["1주"], [{ label: "A", values: ["1"] }]))).toBeNull();
+    expect(infographicFromForm(ln(["1주", "2주"], [{ label: "", values: ["1", "2"] }]))).toBeNull();
+    expect(infographicFromForm(ln(["1주", "2주"], [{ label: "A", values: ["1", ""] }]))).toBeNull();
+    expect(infographicFromForm(ln(["1주", "2주"], [{ label: "A", values: ["1", "x"] }]))).toBeNull();
+  });
+  it("고치기 — 꺾은선 조각 → 입력 칸 → 같은 조각 · 가로 칸 · 선의 원래 번호", () => {
+    const b: LineInfographic = { type: "infographic", chart: "line", title: "흐름", points: ["1주", "2주"], series: [{ label: "A", values: [1, 2], highlight: true }] };
+    const f = formFromInfographic(b);
+    expect(infographicFromForm(f, b)).toEqual(b);
+    expect(figureOrigins(f)).toEqual({ items: [], points: [0, 1], series: [0] });
+  });
+});
+
+describe("NEWS-6 — 고치기 때 다른 언어 판", () => {
+  const koL: LineInfographic = {
+    type: "infographic",
+    chart: "line",
+    title: "흐름",
+    points: ["1주", "2주", "3주"],
+    series: [{ label: "가수 A", values: [1, 2, 3] }, { label: "가수 B", values: [4, 5, 6] }],
+  };
+  const enL: LineInfographic = { ...koL, title: "Flow", points: ["W1", "W2", "W3"], series: [{ label: "Singer A", values: [1, 2, 3] }, { label: "Singer B", values: [4, 5, 6] }] };
+  it("꺾은선 — 가운데 가로 칸을 비우고 숫자를 고치면 영어 판은 제 이름을 지키고 숫자만 맞춘다", () => {
+    const f = formFromInfographic(koL);
+    f.points[1] = { ...f.points[1], label: "" };
+    f.series = f.series.map((s) => ({ ...s, values: [s.values[0], "", s.values[2]] }));
+    f.series[1] = { ...f.series[1], values: ["4", "", "60"], highlight: true };
+    const next = infographicFromForm(f, koL)!;
+    const out = replaceBlockAcrossLangs({ ko: [koL], en: [enL], es: [] }, "ko", 0, next, figureOrigins(f));
+    expect(out.en[0]).toEqual({
+      ...enL,
+      points: ["W1", "W3"],
+      series: [{ label: "Singer A", values: [1, 3] }, { label: "Singer B", values: [4, 60], highlight: true }],
+    });
+  });
+  it("번호 목록 — 다른 판은 제 제목 · 덧붙이는 글을 지키고 강조 · 줄 수만 맞춘다", () => {
+    const ko: ListInfographic = { type: "infographic", chart: "list", title: "요약", items: [{ label: "가", text: "ㄱ" }, { label: "나" }] };
+    const en: ListInfographic = { ...ko, title: "Sum", items: [{ label: "A", text: "a" }, { label: "B" }] };
+    const f = formFromInfographic(ko);
+    f.items[1] = { ...f.items[1], highlight: true };
+    const out = replaceBlockAcrossLangs({ ko: [ko], en: [en], es: [] }, "ko", 0, infographicFromForm(f, ko)!, figureOrigins(f));
+    expect(out.en[0]).toEqual({ ...en, items: [{ label: "A", text: "a" }, { label: "B", highlight: true }] });
+  });
+  it("종류를 막대 → 꺾은선으로 바꾸면 다른 판에 옛 항목 칸이 남지 않는다(보는 판 글자로)", () => {
+    const bar: InfographicBlock = { type: "infographic", chart: "bar", title: "점수", items: [{ label: "A", value: 1 }, { label: "B", value: 2 }] };
+    const enBar: InfographicBlock = { ...bar, title: "Score" };
+    const out = replaceBlockAcrossLangs({ ko: [bar], en: [enBar], es: [] }, "ko", 0, koL, figureOrigins(formFromInfographic(koL)));
+    expect(out.en[0]).toEqual({ ...koL, title: "Score" });
+    expect("items" in out.en[0]).toBe(false);
+  });
+  it("값 그림 종류 바꾸기(막대 → 순위 리본)도 다른 판 이름은 그대로", () => {
+    const out = replaceBlockAcrossLangs({ ko: [FIG], en: [{ ...FIG, items: [{ label: "A-en", value: 812, highlight: true }, { label: "B-en", value: 640 }] }], es: [] }, "ko", 0, { ...FIG, chart: "ribbon" } as InfographicBlock);
+    expect(out.en[0]).toMatchObject({ chart: "ribbon", items: [{ label: "A-en", value: 812, highlight: true }, { label: "B-en", value: 640 }] });
+  });
+  it("번호 목록도 인포그래픽 2개 상한에 센다", () => {
+    const li: ListInfographic = { type: "infographic", chart: "list", title: "요약", items: [{ label: "a" }, { label: "b" }] };
+    expect(insertKinds([FIG, li]).infographic).toBe(false);
+    expect(deskBodyProblem({ ko: [FIG, li, { ...koL }], en: [], es: [] })).toBe("infographic-limit");
   });
 });

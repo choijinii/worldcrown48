@@ -155,3 +155,27 @@ describe("NEWS-5 — AI 답의 hero 는 빠진다", () => {
     expect(r.body.map((b) => b.type)).toEqual(["lead", "infographic", "closer"]);
   });
 });
+
+// ── NEWS-6 — AI(TIO)는 새 모양을 만들지 않는다: 답에 새 종류가 오면 걸러 낸다 ─────────────
+describe("NEWS-6 — AI 답의 새 모양 그림은 빠진다", () => {
+  it("순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록은 빠지고 막대 · 원은 남는다", () => {
+    const items = [{ label: "A", value: 1 }, { label: "B", value: 2 }];
+    const r = parseNewsDraftReply(
+      JSON.stringify({
+        title: "제목",
+        subhead: "",
+        blocks: [
+          { type: "lead", text: "훅" },
+          { type: "infographic", chart: "ribbon", title: "r", items },
+          { type: "infographic", chart: "column", title: "c", items },
+          { type: "infographic", chart: "donut", title: "d", items },
+          { type: "infographic", chart: "line", title: "l", points: ["a", "b"], series: [{ label: "x", values: [1, 2] }] },
+          { type: "infographic", chart: "list", title: "li", items: [{ label: "a" }, { label: "b" }] },
+          { type: "infographic", chart: "pie", title: "p", items },
+          { type: "closer", text: "끝" },
+        ],
+      }),
+    );
+    expect(r.body.map((b) => (b.type === "infographic" ? b.chart : b.type))).toEqual(["lead", "pie", "closer"]);
+  });
+});

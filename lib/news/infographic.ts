@@ -1,5 +1,5 @@
 /**
- * infographic — 기사 본문 그림 블록(막대 · 원)의 자료 모양과 계산 (NEWS-4 PR 3 · 원장 D-136 캔버스 ② ·
+ * infographic — 기사 본문 그림 블록(막대 · 원 · NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록)의 자료 모양과 계산 (NEWS-4 PR 3 · 원장 D-136 캔버스 ② ·
  * 대표 결정 2026-12-10 "가"). 순수 모듈.
  *
  * 그림 하나 = 종류(막대 · 원) + 제목 + 설명 한 줄 + 항목(이름 · 숫자 · 강조) + 그림 아래 설명 한 줄.
@@ -17,43 +17,125 @@ export const INFOGRAPHIC_MAX_PER_ARTICLE = 2;
 /** 한 기사의 요약 띠(hero 조각) 상한 — NEWS-5 · 대표가 편집기에서만 넣는다(AI 는 만들지 않는다). */
 export const SUMMARY_BAND_MAX_PER_ARTICLE = 1;
 
-export type InfographicChart = "bar" | "pie";
+/** 값 그림 — 항목(이름 · 숫자 · 강조) 모양이 같은 종류. 종류를 바꿔도 항목이 남는다(NEWS-6 §4). */
+export type ValueChart = "bar" | "pie" | "ribbon" | "column" | "donut";
+/** NEWS-6 — 순위 리본(ribbon) · 기둥(column) · 꺾은선(line) · 도넛(donut) · 번호 목록(list)을 더함. */
+export type InfographicChart = ValueChart | "line" | "list";
+
+/** 편집기 종류 줄 차례(§6 문구 차례). */
+export const INFOGRAPHIC_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "line", "donut", "list"];
+const VALUE_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "donut"];
+/** AI(TIO)가 만드는 종류 — 새 모양은 대표가 편집기에서 넣은 것만(NEWS-6 §4). */
+export const AI_INFOGRAPHIC_CHARTS: readonly InfographicChart[] = ["bar", "pie"];
+
+export const INFOGRAPHIC_LIST_MAX_ITEMS = 5;
+/** 기둥 — 390 폭에서 8개면 "812.5" 같은 숫자가 칸을 넘는다(E2E ⑤ 실측) → 6(지시서 §3 · 자동 진행). */
+export const INFOGRAPHIC_COLUMN_MAX_ITEMS = 6;
+export const INFOGRAPHIC_LINE_MAX_POINTS = 8;
+export const INFOGRAPHIC_LINE_MAX_SERIES = 3;
+
+export function isValueChart(c: unknown): c is ValueChart {
+  return VALUE_CHARTS.includes(c as InfographicChart);
+}
+
+/** 편집기에서 넣을 수 있는 줄 수(값 그림 · 목록 = 항목 · 꺾은선 = 가로 칸). */
+export function itemLimit(chart: InfographicChart): { min: number; max: number } {
+  if (chart === "list") return { min: 2, max: INFOGRAPHIC_LIST_MAX_ITEMS };
+  if (chart === "line") return { min: 2, max: INFOGRAPHIC_LINE_MAX_POINTS };
+  if (chart === "column") return { min: 2, max: INFOGRAPHIC_COLUMN_MAX_ITEMS };
+  return { min: 2, max: INFOGRAPHIC_MAX_ITEMS };
+}
 
 export interface InfographicItem {
   /** 항목 이름 — 언어마다 옮긴다(고유 이름은 그대로). */
   label: string;
   /** 숫자 — 세 언어가 같은 값. 0 이상. */
   value: number;
-  /** 막대 그림에서 금색으로 칠할 항목. */
+  /** 금색으로 칠할 항목. */
   highlight?: boolean;
 }
 
-export interface InfographicBlock {
+interface FigureBase {
   type: "infographic";
-  chart: InfographicChart;
   title: string;
   /** 제목 아래 설명 한 줄(범위 · 발표 시각 등). */
   desc?: string;
-  items: InfographicItem[];
   /** 그림 아래 설명 한 줄. */
   note?: string;
-  /** 막대의 기준값(예: Crown Score 1000). 없으면 가장 큰 항목이 가득 찬 막대. */
+}
+
+/** 막대 · 원 · 순위 리본 · 기둥 · 도넛. */
+export interface ValueInfographic extends FigureBase {
+  chart: ValueChart;
+  items: InfographicItem[];
+  /** 막대 · 리본 · 기둥의 기준값(예: Crown Score 1000). 없으면 가장 큰 항목이 가득 참. */
   max?: number;
 }
+
+export interface LineSeries {
+  /** 선 이름 — 언어마다 옮긴다. */
+  label: string;
+  /** 가로 칸마다 숫자 — 세 언어가 같은 값. */
+  values: number[];
+  highlight?: boolean;
+}
+/** 꺾은선 — 가로 칸 이름(2~8) + 선 1~3개. */
+export interface LineInfographic extends FigureBase {
+  chart: "line";
+  points: string[];
+  series: LineSeries[];
+}
+
+export interface ListItem {
+  /** 항목 제목. */
+  label: string;
+  /** 덧붙이는 글. */
+  text?: string;
+  highlight?: boolean;
+}
+/** 번호 목록 — 항목 2~5개 · 숫자 칸 없음. */
+export interface ListInfographic extends FigureBase {
+  chart: "list";
+  items: ListItem[];
+}
+
+export type InfographicBlock = ValueInfographic | LineInfographic | ListInfographic;
 
 const filled = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const optionalText = (v: unknown): boolean => v === undefined || typeof v === "string";
 const amount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const optionalFlag = (v: unknown): boolean => v === undefined || typeof v === "boolean";
+const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
 
 export function isInfographicBlock(v: unknown): v is InfographicBlock {
-  if (!v || typeof v !== "object") return false;
-  const b = v as Partial<InfographicBlock>;
-  if (b.type !== "infographic" || (b.chart !== "bar" && b.chart !== "pie")) return false;
+  if (!obj(v)) return false;
+  const b = v as Record<string, unknown>;
+  if (b.type !== "infographic" || !INFOGRAPHIC_CHARTS.includes(b.chart as InfographicChart)) return false;
   if (!filled(b.title) || !optionalText(b.desc) || !optionalText(b.note)) return false;
-  if (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > INFOGRAPHIC_MAX_ITEMS) return false;
-  if (!b.items.every((it) => it && typeof it === "object" && filled(it.label) && amount(it.value))) return false;
+  if (b.chart === "line") {
+    const points = b.points;
+    const series = b.series;
+    if (!Array.isArray(points) || points.length < 2 || points.length > INFOGRAPHIC_LINE_MAX_POINTS || !points.every(filled)) return false;
+    if (!Array.isArray(series) || series.length === 0 || series.length > INFOGRAPHIC_LINE_MAX_SERIES) return false;
+    return series.every(
+      (s) =>
+        obj(s) &&
+        filled(s.label) &&
+        optionalFlag(s.highlight) &&
+        Array.isArray(s.values) &&
+        s.values.length === points.length &&
+        s.values.every(amount),
+    );
+  }
+  const items = b.items;
+  if (b.chart === "list") {
+    if (!Array.isArray(items) || items.length === 0 || items.length > INFOGRAPHIC_LIST_MAX_ITEMS) return false;
+    return items.every((it) => obj(it) && filled(it.label) && optionalText(it.text) && optionalFlag(it.highlight) && it.value === undefined);
+  }
+  if (!Array.isArray(items) || items.length === 0 || items.length > (b.chart === "column" ? INFOGRAPHIC_COLUMN_MAX_ITEMS : INFOGRAPHIC_MAX_ITEMS)) return false;
+  if (!items.every((it) => obj(it) && filled(it.label) && amount(it.value))) return false;
   if (b.max !== undefined && !(amount(b.max) && b.max > 0)) return false;
-  if (b.chart === "pie" && (b.items.length < 2 || b.items.reduce((s, it) => s + it.value, 0) <= 0)) return false;
+  if ((b.chart === "pie" || b.chart === "donut") && (items.length < 2 || items.reduce((s, it) => s + (it as InfographicItem).value, 0) <= 0)) return false;
   return true;
 }
 
@@ -71,7 +153,7 @@ export interface BarRow {
   highlight: boolean;
 }
 
-export function barRows(block: InfographicBlock): BarRow[] {
+export function barRows(block: ValueInfographic): BarRow[] {
   const base = block.max ?? Math.max(...block.items.map((it) => it.value));
   return block.items.map((it) => ({
     label: it.label,
@@ -93,7 +175,7 @@ export interface PieSlice {
 }
 
 /** 합에 대한 백분율. 반올림 나머지는 소수 부분이 큰 조각부터 1씩 준다(합 100 유지). */
-export function pieSlices(block: InfographicBlock): PieSlice[] {
+export function pieSlices(block: ValueInfographic): PieSlice[] {
   const total = block.items.reduce((s, it) => s + it.value, 0);
   const exact = block.items.map((it) => (total > 0 ? (it.value / total) * 100 : 0));
   const pct = exact.map(Math.floor);
@@ -115,4 +197,208 @@ export function pieSlices(block: InfographicBlock): PieSlice[] {
 /** 원 그림의 CSS 색 띠. 색은 토큰(`var(--color-…)`)만 넘긴다. */
 export function pieGradient(slices: readonly PieSlice[], colors: readonly string[]): string {
   return `conic-gradient(${slices.map((s) => `${colors[s.tone % colors.length]} ${s.from}% ${s.to}%`).join(", ")})`;
+}
+
+// ── NEWS-6 새 모양 계산 ───────────────────────────────────────────────────
+
+export interface RibbonRow extends BarRow {
+  /** 순위 번호 — 넣은 차례(01, 02 …). */
+  rank: string;
+}
+/** 순위 리본 — 띠 길이는 막대와 같은 계산 · 번호는 넣은 차례. */
+export function ribbonRows(block: ValueInfographic): RibbonRow[] {
+  return barRows(block).map((r, i) => ({ ...r, rank: String(i + 1).padStart(2, "0") }));
+}
+/** 기둥 — 높이(pct)는 막대 길이와 같은 계산. */
+export function columnRows(block: ValueInfographic): BarRow[] {
+  return barRows(block);
+}
+
+/** 원 조각 색 차례(지면 Infographic 과 같은 토큰). */
+export const PIE_TONE_VARS = [
+  "var(--color-royal)",
+  "var(--color-turquoise)",
+  "var(--color-gold-ink)",
+  "var(--color-crimson)",
+  "var(--color-ink-soft)",
+  "var(--color-border-light)",
+] as const;
+const GOLD = "var(--color-gold-ink)";
+/** 도넛의 강조 아닌 조각 색 차례 — 원 색 차례에서 금색을 빼되, 시안대로 셋째에 옅은 회색(그 외)을 먼저 둔다. */
+const DONUT_REST = ["var(--color-royal)", "var(--color-turquoise)", "var(--color-border-light)", "var(--color-ink-soft)", "var(--color-crimson)"] as const;
+
+export const DONUT_RADIUS = 70;
+export interface DonutSlice extends PieSlice {
+  color: string;
+  /** 고리 위 길이(stroke-dasharray 앞 값) · 시작 자리(stroke-dashoffset). */
+  dash: number;
+  offset: number;
+  highlight: boolean;
+}
+export interface DonutView {
+  slices: DonutSlice[];
+  circumference: number;
+  /** 가운데 — 강조 항목(없으면 가장 큰 항목)의 퍼센트와 이름. */
+  center: { label: string; pct: number };
+}
+
+export function donutView(block: ValueInfographic): DonutView {
+  const pie = pieSlices(block);
+  const circumference = 2 * Math.PI * DONUT_RADIUS;
+  let rest = 0;
+  const slices = pie.map((s, i) => {
+    const highlight = block.items[i]?.highlight === true;
+    const color = highlight ? GOLD : DONUT_REST[rest++ % DONUT_REST.length];
+    return {
+      ...s,
+      color,
+      highlight,
+      dash: Math.round((s.pct / 100) * circumference * 100) / 100,
+      offset: -Math.round((s.from / 100) * circumference * 100) / 100,
+    };
+  });
+  let at = block.items.findIndex((it) => it.highlight === true);
+  if (at < 0) {
+    at = 0;
+    block.items.forEach((it, i) => {
+      if (it.value > block.items[at].value) at = i;
+    });
+  }
+  return { slices, circumference, center: { label: slices[at].label, pct: slices[at].pct } };
+}
+
+/** 꺾은선 그림 칸 — 시안 viewBox 548 × 204 의 값. 폭만 바꿔 좁은 화면용을 따로 계산한다. */
+export const LINE_HEIGHT = 204;
+const LINE_LEFT = 40;
+const LINE_BOTTOM = 170;
+const LINE_TOP = 50;
+const LINE_X_LABEL_Y = 194;
+const LABEL_GAP = 15;
+
+export interface LineGeometry {
+  width: number;
+  height: number;
+  plotLeft: number;
+  plotRight: number;
+  ticks: { value: number; text: string; y: number }[];
+  xLabels: { text: string; x: number }[];
+  lines: {
+    label: string;
+    highlight: boolean;
+    color: string;
+    width: number;
+    points: { x: number; y: number }[];
+    end: { x: number; y: number; r: number; text: string; labelY: number };
+  }[];
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+function niceAtLeast(raw: number): number {
+  if (!(raw > 0)) return 1;
+  const k = Math.floor(Math.log10(raw));
+  for (let e = k - 1; e <= k + 1; e += 1) {
+    for (const m of [1, 2, 2.5, 5]) {
+      const v = m * 10 ** e;
+      if (v >= raw - 1e-9) return Number(v.toPrecision(6));
+    }
+  }
+  return 10 ** (k + 1);
+}
+/** 선 끝 글자 폭 어림(글자 크기 13 · 한중일 글자 13 · 그 밖 8). */
+function textWidth(s: string): number {
+  let w = 0;
+  for (const ch of s) w += /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(ch) ? 13 : 8;
+  return w;
+}
+
+/** 눈금 3개 — 아래 눈금은 가장 작은 값 아래 · 위 눈금은 가장 큰 값을 덮는다(간격의 10% 넘침까지는 그대로 · 시안 812 > 800). */
+function lineTicks(values: number[]): number[] {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  let step = niceAtLeast(hi > lo ? (hi - lo) / 2 : Math.max(Math.abs(hi) / 2, 1));
+  for (let guard = 0; guard < 40; guard += 1) {
+    const t0 = Math.floor(lo / step) * step;
+    if (t0 + 2 * step + 0.1 * step >= hi) return [t0, t0 + step, t0 + 2 * step].map((v) => Number(v.toPrecision(12)));
+    step = niceAtLeast(step * 1.0001);
+  }
+  return [lo, (lo + hi) / 2, hi];
+}
+
+export function lineGeometry(block: LineInfographic, width: number): LineGeometry {
+  const all = block.series.flatMap((s) => s.values);
+  const ticks = lineTicks(all.length ? all : [0]);
+  const span = ticks[2] - ticks[0] || 1;
+  const yOf = (v: number) => round1(LINE_BOTTOM - ((v - ticks[0]) / span) * (LINE_BOTTOM - LINE_TOP));
+  const endText = (s: LineSeries) => `${s.label} ${formatInfographicValue(s.values[s.values.length - 1] ?? 0)}`;
+  const labelW = Math.min(Math.max(Math.max(...block.series.map((s) => textWidth(endText(s)))) + 16, 78), Math.round(width * 0.45));
+  const plotRight = width - labelW;
+  const n = block.points.length;
+  const xOf = (i: number) => (n > 1 ? round1(LINE_LEFT + (i * (plotRight - LINE_LEFT)) / (n - 1)) : LINE_LEFT);
+  let rest = 0;
+  const lines = block.series.map((s) => {
+    const highlight = s.highlight === true;
+    const color = highlight ? GOLD : (["var(--color-royal)", "var(--color-turquoise)", "var(--color-ink-soft)"] as const)[rest++ % 3];
+    const points = s.values.map((v, i) => ({ x: xOf(i), y: yOf(v) }));
+    const last = points[points.length - 1] ?? { x: plotRight, y: LINE_BOTTOM };
+    return {
+      label: s.label,
+      highlight,
+      color,
+      width: highlight ? 4 : 2.5,
+      points,
+      end: { x: last.x, y: last.y, r: highlight ? 5 : 4, text: endText(s), labelY: last.y + 4 },
+    };
+  });
+  // 끝 이름이 겹치지 않게 — 위에서 아래로 15씩 띄우고, 아래 칸 이름(194)에 닿으면 위로 민다.
+  const order = lines.map((l, i) => i).sort((a, b) => lines[a].end.labelY - lines[b].end.labelY);
+  for (let k = 1; k < order.length; k += 1) {
+    const prev = lines[order[k - 1]].end.labelY;
+    if (lines[order[k]].end.labelY < prev + LABEL_GAP) lines[order[k]].end.labelY = prev + LABEL_GAP;
+  }
+  const floor = LINE_X_LABEL_Y - 12;
+  const over = order.length ? lines[order[order.length - 1]].end.labelY - floor : 0;
+  if (over > 0) for (const i of order) lines[i].end.labelY = Math.max(14, lines[i].end.labelY - over);
+  for (const l of lines) l.end.labelY = round1(l.end.labelY);
+  return {
+    width,
+    height: LINE_HEIGHT,
+    plotLeft: LINE_LEFT,
+    plotRight,
+    ticks: ticks.map((v, i) => ({ value: v, text: formatInfographicValue(v), y: [LINE_BOTTOM, (LINE_BOTTOM + LINE_TOP) / 2, LINE_TOP][i] })),
+    xLabels: block.points.map((text, i) => ({ text, x: xOf(i) })),
+    lines,
+  };
+}
+
+// ── 검사 · 번역 · 노랑이 읽는 숫자와 글자 ──────────────────────────────────
+
+/** 그림에 글자로 보이는 숫자 — 발행 전 검사(그 언어 글에 있어야 함). 꺾은선은 선 끝 마지막 값만 · 목록은 숫자 칸이 없다. */
+export function figureShownNumbers(b: InfographicBlock): number[] {
+  if (b.chart === "line") return b.series.map((s) => s.values[s.values.length - 1]).filter((v) => typeof v === "number");
+  if (b.chart === "list") return [];
+  return b.items.map((it) => it.value);
+}
+/** 그림의 모든 자료 숫자 — 세 언어 맞대기(꺾은선은 모든 점). */
+export function figureDataNumbers(b: InfographicBlock): number[] {
+  if (b.chart === "line") return b.series.flatMap((s) => s.values);
+  if (b.chart === "list") return [];
+  return b.items.map((it) => it.value);
+}
+/** 그림 글자 — prose(문장) · labels(이름). 번호 목록의 제목 · 덧붙이는 글은 본문 글과 같이 문장으로 본다. */
+export function figureTexts(b: InfographicBlock): { prose: string[]; labels: string[] } {
+  const head = [b.title, b.desc ?? "", b.note ?? ""];
+  if (b.chart === "line") return { prose: head, labels: [...b.points, ...b.series.map((s) => s.label)] };
+  if (b.chart === "list") return { prose: [...head, ...b.items.flatMap((it) => [it.label, it.text ?? ""])], labels: [] };
+  return { prose: head, labels: b.items.map((it) => it.label) };
+}
+/** 글자만 바꾼 새 조각(숫자 · 종류 · 강조 · 기준값은 그대로). */
+export function mapFigureText(b: InfographicBlock, fn: (s: string) => string): InfographicBlock {
+  const head = {
+    title: fn(b.title),
+    ...(b.desc !== undefined ? { desc: fn(b.desc) } : {}),
+    ...(b.note !== undefined ? { note: fn(b.note) } : {}),
+  };
+  if (b.chart === "line") return { ...b, ...head, points: b.points.map(fn), series: b.series.map((s) => ({ ...s, label: fn(s.label) })) };
+  if (b.chart === "list") return { ...b, ...head, items: b.items.map((it) => ({ ...it, label: fn(it.label), ...(it.text !== undefined ? { text: fn(it.text) } : {}) })) };
+  return { ...b, ...head, items: b.items.map((it) => ({ ...it, label: fn(it.label) })) };
 }
