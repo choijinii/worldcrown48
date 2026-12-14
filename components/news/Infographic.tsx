@@ -1,21 +1,171 @@
 "use client";
 
 /**
- * 기사 본문 그림 블록 — 막대 · 원 (NEWS-4 PR 3 · D-136 캔버스 ② · 자료 모양 lib/news/infographic).
- * 길이 · 조각은 숫자에서 계산한다. 색은 토큰만(강조 막대 = 밝은 지면용 금색).
+ * 기사 본문 그림 블록 — 막대 · 원 (NEWS-4 PR 3 · D-136 캔버스 ② · 자료 모양 lib/news/infographic)
+ * + NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록(시안 REF_NEWS-6 값 그대로).
+ * 길이 · 높이 · 조각 · 점 자리는 숫자에서 계산한다(lib/news/infographic). 색은 토큰만 · 강조는 금색 하나.
  */
-import { barRows, pieGradient, pieSlices, type InfographicBlock } from "@/lib/news/infographic";
+import {
+  PIE_TONE_VARS,
+  DONUT_RADIUS,
+  barRows,
+  columnRows,
+  donutView,
+  lineGeometry,
+  pieGradient,
+  pieSlices,
+  ribbonRows,
+  type InfographicBlock,
+  type LineInfographic,
+  type ListInfographic,
+  type ValueInfographic,
+} from "@/lib/news/infographic";
 import styles from "./articlePage.module.css";
 
-/** 원 조각 색 차례 — 토큰만(불변 원칙 2-1). */
-const PIE_TONES = [
-  "var(--color-royal)",
-  "var(--color-turquoise)",
-  "var(--color-gold-ink)",
-  "var(--color-crimson)",
-  "var(--color-ink-soft)",
-  "var(--color-border-light)",
-] as const;
+/** 꺾은선 그림 폭 — 시안 548 · 좁은 화면(≤599px)은 320 으로 따로 계산해 글자가 작아지지 않게. */
+const LINE_WIDE = 548;
+const LINE_NARROW = 320;
+
+function LineSvg({ block, width, className }: { block: LineInfographic; width: number; className: string }): JSX.Element {
+  const g = lineGeometry(block, width);
+  const label = block.series.map((s) => `${s.label} ${s.values[s.values.length - 1]}`).join(", ");
+  return (
+    <svg viewBox={`0 0 ${g.width} ${g.height}`} role="img" aria-label={`${block.title}: ${label}`} className={className} data-testid="infographic-line" data-width={width}>
+      <g className={styles.lineGrid}>
+        {g.ticks.map((t) => (
+          <line key={t.y} x1={g.plotLeft} y1={t.y} x2={g.plotRight} y2={t.y} />
+        ))}
+      </g>
+      <g className={styles.lineTick}>
+        {g.ticks.map((t) => (
+          <text key={t.y} x={g.plotLeft - 8} y={t.y + 4}>
+            {t.text}
+          </text>
+        ))}
+      </g>
+      {g.lines.map((l, i) => (
+        <polyline key={i} points={l.points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" style={{ stroke: l.color, strokeWidth: l.width }} />
+      ))}
+      {g.lines.map((l, i) => (
+        <circle key={i} cx={l.end.x} cy={l.end.y} r={l.end.r} style={{ fill: l.color }} />
+      ))}
+      <g className={styles.lineEnd}>
+        {g.lines.map((l, i) => (
+          <text key={i} x={l.end.x + 12} y={l.end.labelY} fontWeight={l.highlight ? 700 : undefined} data-testid="infographic-line-end" data-highlight={l.highlight ? "true" : undefined}>
+            {l.end.text}
+          </text>
+        ))}
+      </g>
+      <g className={styles.lineX}>
+        {g.xLabels.map((x, i) => (
+          <text key={i} x={x.x} y={194}>
+            {x.text}
+          </text>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function Ribbon({ block }: { block: ValueInfographic }): JSX.Element {
+  return (
+    <div className={styles.ribbons}>
+      {ribbonRows(block).map((r, i) => (
+        <div key={i} className={styles.ribbonRow} data-testid="infographic-ribbon-row" data-pct={r.pct} data-highlight={r.highlight ? "true" : undefined}>
+          <div className={styles.ribbon} style={{ width: `max(${r.pct}%, 120px)` }}>
+            <span className={styles.ribbonRank}>{r.rank}</span>
+            <span className={r.highlight ? styles.ribbonBandOn : styles.ribbonBand}>{r.label}</span>
+          </div>
+          <span className={styles.barValue}>{r.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Columns({ block }: { block: ValueInfographic }): JSX.Element {
+  const rows = columnRows(block);
+  const cols = { gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` };
+  return (
+    <>
+      <div className={styles.columns} style={cols}>
+        {rows.map((r, i) => (
+          <div key={i} className={styles.columnCell} data-testid="infographic-column" data-pct={r.pct} data-highlight={r.highlight ? "true" : undefined}>
+            <span className={styles.columnValue}>{r.text}</span>
+            <span className={r.highlight ? styles.columnBarOn : styles.columnBar} style={{ height: `calc(var(--column-full) * ${r.pct / 100})` }} />
+          </div>
+        ))}
+      </div>
+      <div className={styles.columnLabels} style={cols}>
+        {rows.map((r, i) => (
+          <span key={i} className={styles.columnLabel}>
+            {r.label}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Donut({ block }: { block: ValueInfographic }): JSX.Element {
+  const v = donutView(block);
+  return (
+    <div className={styles.donutGrid}>
+      <ul className={styles.donutLegend}>
+        {v.slices.map((s) => (
+          <li key={s.tone} className={styles.donutLegendRow} data-testid="infographic-slice" data-pct={s.pct}>
+            <span className={styles.donutSwatch} style={{ background: s.color }} />
+            <span className={styles.legendLabel}>{s.label}</span>
+            <b className={styles.donutPct}>{s.pct}%</b>
+          </li>
+        ))}
+      </ul>
+      <svg
+        viewBox="0 0 200 200"
+        role="img"
+        aria-label={v.slices.map((s) => `${s.label} ${s.pct}%`).join(" · ")}
+        className={styles.donut}
+        data-testid="infographic-donut"
+      >
+        <g transform="rotate(-90 100 100)" fill="none" strokeWidth={30}>
+          {v.slices.map((s) => (
+            <circle
+              key={s.tone}
+              cx={100}
+              cy={100}
+              r={DONUT_RADIUS}
+              style={{ stroke: s.color }}
+              strokeDasharray={`${s.dash} ${v.circumference.toFixed(2)}`}
+              strokeDashoffset={s.offset}
+            />
+          ))}
+        </g>
+        <text x={100} y={98} className={styles.donutCenterPct} data-testid="infographic-donut-center">
+          {v.center.pct}%
+        </text>
+        <text x={100} y={120} className={styles.donutCenterLabel}>
+          {v.center.label}
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+function NumberedList({ block }: { block: ListInfographic }): JSX.Element {
+  return (
+    <div className={styles.numList}>
+      {block.items.map((it, i) => (
+        <div key={i} className={styles.numRow} data-testid="infographic-list-item" data-highlight={it.highlight ? "true" : undefined}>
+          <span className={it.highlight ? styles.numBoxOn : styles.numBox}>{String(i + 1).padStart(2, "0")}</span>
+          <div>
+            <div className={styles.numTitle}>{it.label}</div>
+            {it.text ? <div className={styles.numText}>{it.text}</div> : null}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Infographic({ block }: { block: InfographicBlock }): JSX.Element {
   const head = (
@@ -25,52 +175,72 @@ export function Infographic({ block }: { block: InfographicBlock }): JSX.Element
     </>
   );
   const note = block.note ? <figcaption className={styles.figNote}>{block.note}</figcaption> : null;
-
-  if (block.chart === "pie") {
-    const slices = pieSlices(block);
-    return (
-      <figure className={styles.fig} data-testid="article-infographic" data-chart="pie">
-        <div className={styles.pieGrid}>
-          <div>
-            {head}
-            <ul className={styles.legend}>
-              {slices.map((s) => (
-                <li key={s.tone} className={styles.legendRow} data-testid="infographic-slice" data-pct={s.pct}>
-                  <span className={styles.legendDot} style={{ background: PIE_TONES[s.tone % PIE_TONES.length] }} />
-                  <span className={styles.legendLabel}>{s.label}</span>
-                  <b className={styles.legendPct}>{s.pct}%</b>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div
-            className={styles.pie}
-            role="img"
-            aria-label={slices.map((s) => `${s.label} ${s.pct}%`).join(" · ")}
-            style={{ background: pieGradient(slices, PIE_TONES) }}
-            data-testid="infographic-pie"
-          />
-        </div>
-        {note}
-      </figure>
-    );
-  }
-
-  return (
-    <figure className={styles.fig} data-testid="article-infographic" data-chart="bar">
+  const frame = (body: JSX.Element) => (
+    <figure className={styles.fig} data-testid="article-infographic" data-chart={block.chart}>
       {head}
-      <div className={styles.bars}>
-        {barRows(block).map((r, i) => (
-          <div key={i} className={styles.barRow} data-testid="infographic-bar" data-pct={r.pct} data-highlight={r.highlight ? "true" : undefined}>
-            <span className={styles.barLabel}>{r.label}</span>
-            <span className={styles.barTrack}>
-              <span className={r.highlight ? styles.barFillOn : styles.barFill} style={{ width: `${r.pct}%` }} />
-            </span>
-            <span className={styles.barValue}>{r.text}</span>
-          </div>
-        ))}
-      </div>
+      {body}
       {note}
     </figure>
   );
+
+  switch (block.chart) {
+    case "line":
+      return frame(
+        <div className={styles.lineBox}>
+          <LineSvg block={block} width={LINE_WIDE} className={styles.lineWide} />
+          <LineSvg block={block} width={LINE_NARROW} className={styles.lineNarrow} />
+        </div>,
+      );
+    case "list":
+      return frame(<NumberedList block={block} />);
+    case "ribbon":
+      return frame(<Ribbon block={block} />);
+    case "column":
+      return frame(<Columns block={block} />);
+    case "donut":
+      return frame(<Donut block={block} />);
+    case "pie": {
+      const slices = pieSlices(block);
+      return (
+        <figure className={styles.fig} data-testid="article-infographic" data-chart="pie">
+          <div className={styles.pieGrid}>
+            <div>
+              {head}
+              <ul className={styles.legend}>
+                {slices.map((s) => (
+                  <li key={s.tone} className={styles.legendRow} data-testid="infographic-slice" data-pct={s.pct}>
+                    <span className={styles.legendDot} style={{ background: PIE_TONE_VARS[s.tone % PIE_TONE_VARS.length] }} />
+                    <span className={styles.legendLabel}>{s.label}</span>
+                    <b className={styles.legendPct}>{s.pct}%</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div
+              className={styles.pie}
+              role="img"
+              aria-label={slices.map((s) => `${s.label} ${s.pct}%`).join(" · ")}
+              style={{ background: pieGradient(slices, PIE_TONE_VARS) }}
+              data-testid="infographic-pie"
+            />
+          </div>
+          {note}
+        </figure>
+      );
+    }
+    default:
+      return frame(
+        <div className={styles.bars}>
+          {barRows(block).map((r, i) => (
+            <div key={i} className={styles.barRow} data-testid="infographic-bar" data-pct={r.pct} data-highlight={r.highlight ? "true" : undefined}>
+              <span className={styles.barLabel}>{r.label}</span>
+              <span className={styles.barTrack}>
+                <span className={r.highlight ? styles.barFillOn : styles.barFill} style={{ width: `${r.pct}%` }} />
+              </span>
+              <span className={styles.barValue}>{r.text}</span>
+            </div>
+          ))}
+        </div>,
+      );
+  }
 }

@@ -23,6 +23,7 @@ import {
   NON_CANONICAL_RATE_NAMES_KO,
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
+import { figureDataNumbers, figureShownNumbers, figureTexts } from "../_news/infographic";
 
 export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch";
 
@@ -268,6 +269,8 @@ function allText(d: { title: LocalizedText; subhead: LocalizedText; body: Locali
     const { prose, labels } = blockTexts(b);
     parts.push(...prose, ...labels);
     if (b.type === "stats") parts.push(...b.items.map((i) => i.n));
+    // NEWS-6 — 그림 자료 숫자도 세 언어가 같아야 한다(꺾은선은 모든 점).
+    if (b.type === "infographic") parts.push(figureDataNumbers(b).map(String).join(" "));
   }
   return parts.join("\n");
 }
@@ -302,8 +305,9 @@ function blockTexts(b: ArticleBlock): { prose: string[]; labels: string[] } {
     case "matchups":
       return { prose: [b.note], labels: [] };
     case "infographic":
-      // 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름). 숫자(items[].value)는 데이터 — findFigureNumbers 가 따로 본다.
-      return { prose: [b.title, b.desc ?? "", b.note ?? ""], labels: b.items.map((i) => i.label) };
+      // 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름 · NEWS-6 가로 칸 · 선 이름 · 번호 목록 글은 문장).
+      // 자료 숫자는 데이터 — findFigureNumbers · findLangMismatch 가 따로 본다.
+      return figureTexts(b);
     default:
       return { prose: [], labels: [] };
   }
@@ -321,7 +325,8 @@ export function findFigureNumbers(d: { title: LocalizedText; subhead: LocalizedT
   if (!blocks.some((b) => b.type === "infographic")) return [];
   const parts = [d.title?.[lang] ?? "", d.subhead?.[lang] ?? ""];
   for (const b of blocks) {
-    if (b.type === "infographic") continue;
+    // 숫자 그림은 근거 글이 아니다 · 번호 목록(NEWS-6)은 지면에 보이는 글이라 근거 글로 센다.
+    if (b.type === "infographic" && b.chart !== "list") continue;
     const { prose, labels } = blockTexts(b);
     parts.push(...prose, ...labels);
     if (b.type === "stats") parts.push(...b.items.map((i) => i.n));
@@ -330,8 +335,9 @@ export function findFigureNumbers(d: { title: LocalizedText; subhead: LocalizedT
   const out: CheckWarning[] = [];
   blocks.forEach((b, i) => {
     if (b.type !== "infographic") return;
-    for (const it of b.items) {
-      const shown = String(it.value);
+    // 그림에 글자로 보이는 숫자만(꺾은선 = 선 끝 마지막 값 · 번호 목록 = 없음 — NEWS-6 §5).
+    for (const v of figureShownNumbers(b)) {
+      const shown = String(v);
       if (!inText.has(normNum(shown))) out.push({ rule: "wrong_number", lang, field: `body.${i}`, match: shown });
     }
   });

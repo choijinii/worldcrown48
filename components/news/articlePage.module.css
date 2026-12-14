@@ -155,6 +155,229 @@
   border-radius: 999px;
 }
 
+/* ── NEWS-6 새 모양 다섯 가지(시안 REF_NEWS-6 값) ── */
+/* 1 순위 리본 */
+.ribbons {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ribbonRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  gap: 12px;
+  align-items: center;
+}
+.ribbon {
+  display: flex;
+  height: 36px;
+  max-width: 100%;
+}
+.ribbonRank {
+  flex: none;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-default);
+  color: var(--color-white);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ribbonBand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 22px 0 12px;
+  background: var(--color-royal);
+  color: var(--color-white);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+.ribbonBandOn {
+  composes: ribbonBand;
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+/* 2 기둥 */
+.columns {
+  --column-full: 170px;
+  margin-top: 16px;
+  display: grid;
+  gap: 20px;
+  align-items: end;
+  height: 200px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.columnCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.columnValue {
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+.columnBar {
+  display: block;
+  width: 100%;
+  max-width: 64px;
+  background: var(--color-royal);
+}
+.columnBarOn {
+  composes: columnBar;
+  background: var(--color-gold-ink);
+}
+.columnLabels {
+  margin-top: 8px;
+  display: grid;
+  gap: 20px;
+}
+.columnLabel {
+  min-width: 0;
+  font-size: 13px;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 3 꺾은선 */
+.lineBox {
+  margin-top: 16px;
+}
+/* 관리자 화면 공통 규칙(.wc-admin svg { display: block })보다 앞서도록 두 겹 선택자 — 편집기에서도 한 장만 보인다. */
+.lineBox .lineWide,
+.lineBox .lineNarrow {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lineBox .lineNarrow {
+  display: none;
+}
+.lineGrid line {
+  stroke: var(--color-border-light);
+  stroke-width: 1;
+}
+.lineTick text {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  fill: var(--color-ink-soft);
+  text-anchor: end;
+}
+.lineEnd text {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  fill: var(--color-ink);
+}
+.lineX text {
+  font-size: 12px;
+  fill: var(--color-ink-soft);
+  text-anchor: middle;
+}
+/* 4 도넛 */
+.donutGrid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 24px;
+  align-items: center;
+}
+.donutLegend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.donutLegendRow {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 48px;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.donutSwatch {
+  width: 14px;
+  height: 14px;
+}
+.donutPct {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.donut {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+.donutCenterPct {
+  text-anchor: middle;
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 700;
+  fill: var(--color-ink);
+}
+.donutCenterLabel {
+  text-anchor: middle;
+  font-size: 13px;
+  fill: var(--color-ink-soft);
+}
+/* 5 번호 목록 */
+.numList {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.numRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-paper-line);
+}
+.numBox {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-royal);
+  color: var(--color-white);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+}
+.numBoxOn {
+  composes: numBox;
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+.numTitle {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.numText {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* ── [이 대회 차트 보기] · 배너 · 꼬리 ── */
 .cta {
   display: flex;
@@ -219,5 +442,48 @@
   .pie {
     width: 160px;
     height: 160px;
+  }
+  /* NEWS-6 — 좁은 화면: 한 화면 폭 안(가로 스크롤 없음) */
+  .ribbonRow {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 8px;
+  }
+  .columns {
+    --column-full: 140px;
+    height: 170px;
+    gap: 8px;
+  }
+  .columnLabels {
+    gap: 8px;
+  }
+  .columnValue {
+    font-size: 12px;
+  }
+  .columnLabel {
+    font-size: 11px;
+  }
+  .lineBox .lineWide {
+    display: none;
+  }
+  .lineBox .lineNarrow {
+    display: block;
+  }
+  .donutGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .donut {
+    width: 160px;
+    height: 160px;
+    justify-self: center;
+    order: -1;
+  }
+  .numRow {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .numBox {
+    width: 44px;
+    height: 44px;
+    font-size: 17px;
   }
 }

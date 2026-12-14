@@ -23,6 +23,7 @@
  * in that glossary are load-bearing.
  */
 
+import type { InfographicBlock } from "../_news/infographic";
 import { CHART_RATE_TERMS, TRANSLATION_GLOSSARY } from "./displayTerms";
 
 export type Lang = "ko" | "en" | "es";
@@ -60,16 +61,8 @@ export interface CloserBlock {
   type: "closer";
   text: string;
 }
-/** NEWS-4 PR 4a — 그림 조각(lib/news/infographic.ts 와 같은 모양). 글자만 옮기고 숫자 · 종류 · 강조 · 기준값은 데이터. */
-export interface InfographicBlock {
-  type: "infographic";
-  chart: "bar" | "pie";
-  title: string;
-  desc?: string;
-  items: { label: string; value: number; highlight?: boolean }[];
-  note?: string;
-  max?: number;
-}
+/** NEWS-4 PR 4a — 그림 조각(lib/news/infographic.ts 그대로 · NEWS-6 새 모양 포함). 글자만 옮기고 숫자 · 종류 · 강조 · 기준값은 데이터. */
+export type { InfographicBlock };
 export type ArticleBlock =
   | HeroBlock
   | LeadBlock
@@ -225,13 +218,34 @@ function mergeBlock(src: ArticleBlock, reply: unknown): ArticleBlock | null {
     }
     case "infographic": {
       const rItems = Array.isArray(r.items) ? (r.items as Record<string, unknown>[]) : [];
-      return {
-        ...src, // chart · max — data, kept verbatim
+      const head = {
         title: toStr(r.title).trim() || src.title,
         ...(src.desc !== undefined ? { desc: toStr(r.desc).trim() || src.desc } : {}),
         ...(src.note !== undefined ? { note: toStr(r.note).trim() || src.note } : {}),
-        items: src.items.map((it, i) => ({ ...it, label: toStr(rItems[i]?.label).trim() || it.label })),
       };
+      // chart · max · 숫자 · 강조 — data, kept verbatim. 글자만 답에서(비면 원문).
+      if (src.chart === "line") {
+        const rPoints = Array.isArray(r.points) ? (r.points as unknown[]) : [];
+        const rSeries = Array.isArray(r.series) ? (r.series as Record<string, unknown>[]) : [];
+        return {
+          ...src,
+          ...head,
+          points: src.points.map((p, i) => toStr(rPoints[i]).trim() || p),
+          series: src.series.map((ser, i) => ({ ...ser, label: toStr(rSeries[i]?.label).trim() || ser.label })),
+        };
+      }
+      if (src.chart === "list") {
+        return {
+          ...src,
+          ...head,
+          items: src.items.map((it, i) => ({
+            ...it,
+            label: toStr(rItems[i]?.label).trim() || it.label,
+            ...(it.text !== undefined ? { text: toStr(rItems[i]?.text).trim() || it.text } : {}),
+          })),
+        };
+      }
+      return { ...src, ...head, items: src.items.map((it, i) => ({ ...it, label: toStr(rItems[i]?.label).trim() || it.label })) };
     }
     default:
       return null;

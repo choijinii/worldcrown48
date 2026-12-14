@@ -11,9 +11,10 @@ import {
   pieGradient,
   pieSlices,
   type InfographicBlock,
+  type ValueInfographic,
 } from "@/lib/news/infographic";
 
-const bar = (over: Partial<InfographicBlock> = {}): InfographicBlock => ({
+const bar = (over: Partial<ValueInfographic> = {}): ValueInfographic => ({
   type: "infographic",
   chart: "bar",
   title: "올해의 아티스트 · 이번 주 Crown Score",
@@ -28,7 +29,7 @@ const bar = (over: Partial<InfographicBlock> = {}): InfographicBlock => ({
   ...over,
 });
 
-const pie = (over: Partial<InfographicBlock> = {}): InfographicBlock => ({
+const pie = (over: Partial<ValueInfographic> = {}): ValueInfographic => ({
   type: "infographic",
   chart: "pie",
   title: "분야별 발표 차트",

@@ -333,3 +333,70 @@ describe("NEWS-5 — 요약 띠 글자 검사", () => {
     expect(w3.some((x) => x.rule === "wrong_number" && x.field === "body.0")).toBe(true);
   });
 });
+
+// ── NEWS-6 — 새 모양 다섯 가지도 발행 전 검사가 읽는다(검사 없이 지나가면 불합격 · 지시서 §5) ──────────
+describe("NEWS-6 — 새 모양 검사", () => {
+  const lead = (text: string): ArticleBlock => ({ type: "lead", text });
+  const docOf = (ko: ArticleBlock[], en: ArticleBlock[] = [], es: ArticleBlock[] = []) => ({
+    title: { ko: "제목", en: en.length ? "Title" : "", es: es.length ? "Título" : "" },
+    subhead: { ko: "", en: "", es: "" },
+    body: { ko, en, es },
+  });
+  const value = (chart: "ribbon" | "column" | "donut", values: number[]): ArticleBlock =>
+    ({ type: "infographic", chart, title: "점수", items: values.map((v, i) => ({ label: `엔트리 ${i + 1}`, value: v })) }) as ArticleBlock;
+  const line = (last: number[], mid = 555, label = "1주"): ArticleBlock =>
+    ({
+      type: "infographic",
+      chart: "line",
+      title: "흐름",
+      points: [label, "2주", "3주"],
+      series: last.map((v, i) => ({ label: `엔트리 ${i + 1}`, values: [500, mid, v] })),
+    }) as ArticleBlock;
+  const list = (items: { label: string; text?: string }[]): ArticleBlock => ({ type: "infographic", chart: "list", title: "요약", items }) as ArticleBlock;
+  const red = (d: ReturnType<typeof docOf>) => checkDraftText(d).filter((w) => w.field === "body.1");
+
+  for (const chart of ["ribbon", "column", "donut"] as const) {
+    it(`${chart} — 글에 없는 그림 숫자는 빨강(wrong_number · 그 자리) · 글에 있으면 통과`, () => {
+      expect(red(docOf([lead("1위 812, 2위 640입니다."), value(chart, [812, 640])]))).toEqual([]);
+      expect(red(docOf([lead("1위 812입니다."), value(chart, [812, 999])]))).toEqual([
+        { rule: "wrong_number", lang: "ko", field: "body.1", match: "999" },
+      ]);
+    });
+    it(`${chart} — 그림 글자의 금지 낱말도 빨강`, () => {
+      const b = { ...(value(chart, [812, 640]) as object), title: "투표 결과" } as ArticleBlock;
+      expect(red(docOf([lead("812 640"), b])).some((w) => w.rule === "forbidden_word" && w.match === "투표")).toBe(true);
+    });
+  }
+
+  it("꺾은선 — 선 끝 마지막 값만 글에 있으면 통과(가운데 점 555 는 글에 없어도 됨)", () => {
+    expect(red(docOf([lead("A 812점, B 640점입니다."), line([812, 640])]))).toEqual([]);
+  });
+  it("꺾은선 — 마지막 값이 글에 없으면 빨강", () => {
+    expect(red(docOf([lead("A 812점입니다."), line([812, 777])]))).toEqual([{ rule: "wrong_number", lang: "ko", field: "body.1", match: "777" }]);
+  });
+  it("꺾은선 — 세 언어 판의 점 숫자가 다르면 빨강(lang_mismatch) · 같으면 통과", () => {
+    const ko = [lead("A 812점입니다."), line([812])];
+    const same = [lead("A has 812."), line([812])];
+    expect(checkDraftText(docOf(ko, same, same)).filter((w) => w.rule === "lang_mismatch")).toEqual([]);
+    const off = [lead("A has 812."), line([812], 556)];
+    const w = checkDraftText(docOf(ko, off, same)).filter((x) => x.rule === "lang_mismatch");
+    expect(w).toContainEqual({ rule: "lang_mismatch", lang: "en", field: "article", match: "555" });
+  });
+  it("꺾은선 — 가로 칸 · 선 이름의 금지 낱말도 빨강", () => {
+    expect(red(docOf([lead("812"), line([812], 555, "16강")])).some((w) => w.rule === "wrong_number" && w.match.includes("16강"))).toBe(true);
+  });
+  it("번호 목록 — 제목 · 덧붙이는 글은 본문 글과 같은 검사(금지 낱말 · 틀린 숫자)", () => {
+    const w = red(docOf([lead("x"), list([{ label: "FIFA 소식", text: "투표가 늘었습니다" }, { label: "둘째" }])]));
+    expect(w).toContainEqual({ rule: "forbidden_word", lang: "ko", field: "body.1", match: "FIFA" });
+    expect(w.some((x) => x.rule === "forbidden_word" && x.match === "투표")).toBe(true);
+  });
+  it("번호 목록 — 숫자 칸이 없어 그림 숫자 검사는 없다 · 목록 글의 숫자는 다른 그림 숫자의 근거 글로 센다", () => {
+    const d = docOf([lead("x"), list([{ label: "1위는 812점", text: "2위는 640점" }, { label: "둘" }]), value("column", [812, 640])]);
+    expect(checkDraftText(d).filter((w) => w.rule === "wrong_number")).toEqual([]);
+  });
+  it("번호 목록 — 세 언어 판 글 숫자 맞대기에 들어간다", () => {
+    const ko = [lead("x"), list([{ label: "차이는 172점", text: "" }, { label: "둘" }])];
+    const en = [lead("x"), list([{ label: "Gap is 170", text: "" }, { label: "two" }])];
+    expect(checkDraftText(docOf(ko, en)).filter((w) => w.rule === "lang_mismatch").map((w) => w.match)).toContain("172");
+  });
+});

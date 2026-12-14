@@ -273,3 +273,28 @@ describe("translateArticleCore — 그림 조각", () => {
     expect(buildArticleTranslatePrompt({ title: "제목", subhead: "", body, sourceLang: "ko" }, "en")).toContain("items[].value");
   });
 });
+
+/** NEWS-6 — 새 모양이 번역 길에 들어와도 깨지지 않는다: 글자만 옮기고 숫자 · 종류 · 강조는 원문 그대로. */
+describe("translateArticleCore — NEWS-6 새 모양", () => {
+  const line = { type: "infographic", chart: "line", title: "흐름", points: ["1주", "2주"], series: [{ label: "가수 A", values: [500, 812], highlight: true }] } as ArticleBlock;
+  const list = { type: "infographic", chart: "list", title: "요약", items: [{ label: "1위", text: "812점", highlight: true }, { label: "둘째" }] } as ArticleBlock;
+  const body: ArticleBlock[] = [{ type: "lead", text: "리드" }, line, list, { type: "closer", text: "클로저" }];
+  it("가로 칸 · 선 이름 · 목록 글을 옮기고 숫자는 남긴다 · 답이 비면 원문", async () => {
+    const createMessage = vi.fn(async (prompt: string) => {
+      const l = targetOf(prompt);
+      return JSON.stringify({
+        title: `T-${l}`,
+        subhead: `S-${l}`,
+        body: [
+          { type: "lead", text: `lead-${l}` },
+          { type: "infographic", chart: "bar", title: `Flow-${l}`, points: [`W1-${l}`], series: [{ label: `A-${l}`, values: [1, 1] }] },
+          { type: "infographic", chart: "list", title: `Sum-${l}`, items: [{ label: `First-${l}`, text: `812 pts-${l}` }] },
+          { type: "closer", text: `closer-${l}` },
+        ],
+      });
+    });
+    const out = await translateArticleCore({ title: "제목", subhead: "부제", body, sourceLang: "ko" }, { createMessage });
+    expect(out.body.en[1]).toEqual({ ...line, title: "Flow-en", points: ["W1-en", "2주"], series: [{ label: "A-en", values: [500, 812], highlight: true }] });
+    expect(out.body.en[2]).toEqual({ ...list, title: "Sum-en", items: [{ label: "First-en", text: "812 pts-en", highlight: true }, { label: "둘째" }] });
+  });
+});
