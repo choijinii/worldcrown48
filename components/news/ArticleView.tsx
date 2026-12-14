@@ -22,11 +22,11 @@ import type { ArticleRecord } from "@/lib/news/articleRecord";
 import type { ArticleBlock, ArticlePhoto } from "@/lib/news/articleDoc";
 import { photoCaption } from "@/lib/news/articlePhoto";
 import { formatRevisedAt } from "@/lib/news/articleRevision";
-import { MediaSlot } from "@/components/media/MediaSlot";
 import { BannerSlot } from "@/components/layout/BannerSlot";
 import { usePageBannerVariant } from "@/components/layout/useBannerVariant";
 import { AiReport } from "./AiReport";
 import { Infographic } from "./Infographic";
+import { SummaryBand } from "./SummaryBand";
 import { articleCrumb } from "@/lib/news/articleCrumb";
 import { articleChartHref, articleKicker, formatAnnouncedDate } from "@/lib/news/articlePage";
 import { isInfographicBlock } from "@/lib/news/infographic";
@@ -40,25 +40,7 @@ function Block({ block, sectionLabel }: { block: ArticleBlock; sectionLabel: str
   if (isInfographicBlock(block)) return <Infographic block={block} />;
   switch (block.type) {
     case "hero":
-      return (
-        <figure className={styles.hero}>
-          {block.embed?.videoId ? (
-            <MediaSlot
-              media={{ type: "embed", embed: block.embed }}
-              imageUrl={block.imageUrl ?? ""}
-              alt={block.title}
-            />
-          ) : block.imageUrl ? (
-            <img className={styles.heroImg} src={block.imageUrl} alt={block.title} />
-          ) : (
-            <div className={styles.heroBox}>
-              {block.kicker ? <div className={styles.heroKicker}>{block.kicker}</div> : null}
-              <div className={styles.heroTitle}>{block.title}</div>
-              {block.subtitle ? <div className={styles.heroSub}>{block.subtitle}</div> : null}
-            </div>
-          )}
-        </figure>
-      );
+      return <SummaryBand block={block} />;
     case "lead":
       return <p className={page.lead}>{block.text}</p>;
     case "paragraph":

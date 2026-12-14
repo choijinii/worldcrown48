@@ -22,7 +22,8 @@ mkdirSync(dest, { recursive: true });
 
 // PRESS-1 PR 3 — articlePhoto · articleRevision 은 "./articleDoc" 만 import 한다(같이 복사).
 // NEWS-4 PR 4a — articleDoc 이 "./infographic"(그림 조각 모양 · import 없는 순수 TS)을 import 한다.
-for (const file of ["articleDoc.ts", "articleViews.ts", "articlePhoto.ts", "articleRevision.ts", "infographic.ts"]) {
+// NEWS-5 — deskKeep([템플릿 다시 적용] · [다시 쓰기] 뒤 그림 · 요약 띠 남기기)도 "./articleDoc" 타입만 import 한다.
+for (const file of ["articleDoc.ts", "articleViews.ts", "articlePhoto.ts", "articleRevision.ts", "infographic.ts", "deskKeep.ts"]) {
   copyFileSync(join(libNews, file), join(dest, file));
 }
 

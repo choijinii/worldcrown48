@@ -73,9 +73,12 @@ export function cloneBlocksForTranslation(blocks: ArticleBlock[]): ArticleBlock[
 
 // ── PRESS-1 PR 2-2 — 단락 ＋/− ──────────────────────────────────────────────
 
-/** − 단추가 붙는 블록 = 가운데 단락만(앞 훅 · 끝 한 줄 · 숫자 칸 · 대진 칸은 빼지 않는다). */
+/**
+ * − 단추가 붙는 블록 = 가운데 단락 · 그림(인포그래픽) · 요약 띠(hero — NEWS-5).
+ * 앞 훅(lead) · 끝 한 줄(closer) · 옛 숫자 칸 · 대진 칸은 빼지 않는다.
+ */
 export function canRemoveBlock(block: ArticleBlock): boolean {
-  return block.type === "paragraph";
+  return block.type === "paragraph" || block.type === "infographic" || block.type === "hero";
 }
 
 /** index 블록 바로 뒤에 빈 단락 하나(채우지 않으면 저장 때 버려진다). */
@@ -85,7 +88,7 @@ export function insertParagraphAfter(blocks: ArticleBlock[], index: number): Art
   return next;
 }
 
-/** index 의 단락을 뺀다. 단락이 아니면 그대로(같은 배열). */
+/** index 의 단락 · 그림 · 띠를 뺀다(canRemoveBlock). 아니면 그대로(같은 배열). */
 export function removeParagraph(blocks: ArticleBlock[], index: number): ArticleBlock[] {
   const b = blocks[index];
   if (!b || !canRemoveBlock(b)) return blocks;

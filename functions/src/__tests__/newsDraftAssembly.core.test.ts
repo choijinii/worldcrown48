@@ -136,3 +136,22 @@ describe("assembleLocalizedDraft — 처음 재료(draftSeed)를 초안에 남�
     expect("draftSeed" in doc).toBe(false);
   });
 });
+
+// ── NEWS-5 — AI 는 요약 띠를 만들지 않는다 · 숫자 카드 · VS 칸도 새로 생기지 않는다(지금 그물 그대로) ──
+describe("NEWS-5 — AI 답의 hero 는 빠진다", () => {
+  it("hero 는 빠지고 글 · 그림은 남는다", () => {
+    const r = parseNewsDraftReply(
+      JSON.stringify({
+        title: "제목",
+        subhead: "",
+        blocks: [
+          { type: "hero", kicker: "CHART", title: "띠", subtitle: "s" },
+          { type: "lead", text: "훅" },
+          { type: "infographic", chart: "bar", title: "점수", items: [{ label: "A", value: 1 }, { label: "B", value: 2 }] },
+          { type: "closer", text: "끝" },
+        ],
+      }),
+    );
+    expect(r.body.map((b) => b.type)).toEqual(["lead", "infographic", "closer"]);
+  });
+});

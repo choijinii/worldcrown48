@@ -54,10 +54,15 @@ export function proofLangsToRun(d: Doc): Lang[] {
   return LANGS.filter((l) => checked[l] === undefined || !sameValue(langText(d, l), checked[l]));
 }
 
+/** NEWS-5 — 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름). 숫자는 데이터라 넣지 않는다(빨강이 따로 본다). */
+function figureText(b: Extract<ArticleBlock, { type: "infographic" }>): string {
+  return [b.title, b.desc ?? "", b.note ?? "", ...b.items.map((i) => i.label)].filter((x) => x.trim() !== "").join(" / ");
+}
+
 function render(t: LangText): string {
   const lines = [`title: ${t.title}`, `subhead: ${t.subhead}`];
   t.body.forEach((b, i) => {
-    const text = "text" in b ? b.text : b.type === "hero" ? [b.kicker, b.title, b.subtitle].join(" / ") : "";
+    const text = "text" in b ? b.text : b.type === "hero" ? [b.kicker, b.title, b.subtitle].join(" / ") : b.type === "infographic" ? figureText(b) : "";
     if (text) lines.push(`body.${i}: ${text}`);
   });
   return lines.join("\n");
@@ -164,10 +169,27 @@ export function planProofResolve(d: Doc, input: { itemId: string; action: string
   const fixBlock = (b: ArticleBlock): ArticleBlock => {
     if ("text" in b) return { ...b, text: fixText(b.text) };
     if (b.type === "hero") return { ...b, kicker: fixText(b.kicker), title: fixText(b.title), subtitle: fixText(b.subtitle) };
+    if (b.type === "infographic") {
+      // 글자만 고친다(숫자 · 종류 · 강조는 그대로 · NEWS-5).
+      return {
+        ...b,
+        title: fixText(b.title),
+        ...(b.desc !== undefined ? { desc: fixText(b.desc) } : {}),
+        ...(b.note !== undefined ? { note: fixText(b.note) } : {}),
+        items: b.items.map((i) => ({ ...i, label: fixText(i.label) })),
+      };
+    }
     return b;
   };
   const has = (s: string) => s.includes(it.original);
-  const blockHas = (b: ArticleBlock) => ("text" in b ? has(b.text) : b.type === "hero" ? has(b.kicker) || has(b.title) || has(b.subtitle) : false);
+  const blockHas = (b: ArticleBlock) =>
+    "text" in b
+      ? has(b.text)
+      : b.type === "hero"
+        ? has(b.kicker) || has(b.title) || has(b.subtitle)
+        : b.type === "infographic"
+          ? has(figureText(b))
+          : false;
   if (all) {
     if (!has(title[it.lang]) && !has(subhead[it.lang]) && !body[it.lang].some(blockHas)) return { ok: false, code: "text-changed" };
     title[it.lang] = fixText(title[it.lang]);

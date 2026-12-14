@@ -319,3 +319,17 @@ describe("그림 숫자 = 글 숫자", () => {
     expect(w).toContainEqual({ rule: "forbidden_word", lang: "ko", field: "body.1", match: "투표" });
   });
 });
+
+// ── NEWS-5 — 대표가 넣은 요약 띠(hero)의 글자도 빨강 검사를 지난다 ─────────────────
+describe("NEWS-5 — 요약 띠 글자 검사", () => {
+  const band = (kicker: string, title = "제목", subtitle = "설명"): ArticleBlock => ({ type: "hero", kicker, title, subtitle });
+  const docOf = (ko: ArticleBlock[]) => ({ title: { ko: "t", en: "", es: "" }, subhead: { ko: "", en: "", es: "" }, body: { ko, en: [], es: [] } });
+  it("머리 글자 · 제목 · 설명 한 줄의 금지 낱말이 빨강으로 잡힌다(그 자리 body.N)", () => {
+    const w = checkDraftText(docOf([band("FIFA"), { type: "lead", text: "팬들이 골랐습니다." }]));
+    expect(w).toContainEqual({ rule: "forbidden_word", lang: "ko", field: "body.0", match: "FIFA" });
+    const w2 = checkDraftText(docOf([band("CHART", "투표 결과"), { type: "lead", text: "x" }]));
+    expect(w2.some((x) => x.field === "body.0" && x.match === "투표")).toBe(true);
+    const w3 = checkDraftText(docOf([band("CHART", "제목", "16강 진출"), { type: "lead", text: "x" }]));
+    expect(w3.some((x) => x.rule === "wrong_number" && x.field === "body.0")).toBe(true);
+  });
+});

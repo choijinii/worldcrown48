@@ -217,6 +217,7 @@ test("② 발행된 기사 ＋ 단락 → 바로 보임 · − → 사라짐 · 
   // ＋ — 세 언어 단락 순서가 같아서 세 언어 같은 자리(앞 훅 뒤)에 빈 단락
   await expect(page.getByTestId("edit-block")).toHaveCount(3);
   await page.getByTestId("para-add").first().click();
+  await page.getByTestId("insert-paragraph").click(); // NEWS-5 — ＋ 는 고르기 창(문단 · 인포그래픽 · 요약 띠)을 연다
   await expect(page.getByTestId("edit-block")).toHaveCount(4);
   for (const l of ["en", "es", "ko"] as const) {
     await page.getByTestId(`lang-tab-${l}`).click();
@@ -347,7 +348,8 @@ test("⑦ 빈 단락째 저장한 뒤 다른 곳에서 고친 글을 받아들�
   const slug = await pressDraft();
   await openDesk(page, "ko");
   await selectBySlug(page, slug);
-  await page.getByTestId("para-add").first().click(); // 채우지 않은 빈 단락 → 저장 때 버려짐
+  await page.getByTestId("para-add").first().click();
+  await page.getByTestId("insert-paragraph").click(); // 채우지 않은 빈 단락 → 저장 때 버려짐 (NEWS-5 고르기 창)
   const title = page.getByTestId("edit-title");
   await title.fill("빈 단락째 저장");
   await page.getByTestId("save-article").click();
