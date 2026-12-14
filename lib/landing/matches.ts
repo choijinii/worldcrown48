@@ -1,10 +1,11 @@
 /**
  * 랜딩 페이지 대표 매치 — **5개(고정)** (LANDING-1 §4-3 · LANDING-PERF-1). 더 늘리지 않는다 — 새 대회가 생기면 5개 중 하나와 바꾼다.
- * **다음 토너먼트 때 이 파일과 `public/landing/` 그림만 바꾼다.** 지금 데이터는 4개(5번째는 그림이 오면 넣는다).
+ * **다음 토너먼트 때 이 파일과 `public/landing/` 그림만 바꾼다.** 떠오르는 순서 = 이 배열 순서(`order`). 그림 폴더 번호는 순서와 따로다.
+ * 1번 = 베스티 커버 대회(추가 지시 2 · 2026-12-14 · 그림 폴더 m5) · 2~5번 = 기존 4개(그림 폴더 m1~m4).
  *
- * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(2026-12-06). [참가하기]가 `/arena/{id}` 로 간다.
- * - `title.ko` — 대표 승인 화면 제목(지시서 §4-3). 1번 · 3번은 대회 문서 제목과 다르다(화면 제목이 우선).
- *   `title.en` · `title.es` — 그 대회 문서의 `titleI18n` 글자 그대로.
+ * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(2~5번 2026-12-06 · 1번 2026-12-14). [참가하기]가 `/arena/{id}` 로 간다.
+ * - `title.ko` — 2~5번은 대표 승인 화면 제목(지시서 §4-3) · 2번 · 4번은 대회 문서 제목과 다르다(화면 제목이 우선).
+ *   1번은 대회 문서 제목 그대로. `title.en` · `title.es` — 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
  * - `art` — 그림 재료. fA · fB = 오려 낸 엔트리(왼쪽 · 오른쪽) · bA · bB = 엔트리를 지우고 메운 배경 · s = 두 엔트리 붙인 그림 960×540.
  *   `baked: true` = 가장자리 흐림을 그림에 미리 넣은 그림(알파 webp) — 이 매치는 화면에서 가림막(mask)을 쓰지 않는다.
  *   없거나 false 면 지금처럼 가림막으로 흐린다.
@@ -31,14 +32,28 @@ export interface LandingMatch {
   glow: string;
 }
 
-function art(order: number): LandingMatch["art"] {
-  const dir = `/landing/m${order}`;
+/** 그림 폴더 `public/landing/m{folder}/` — 폴더 번호는 떠오르는 순서와 따로다. */
+function art(folder: number): LandingMatch["art"] {
+  const dir = `/landing/m${folder}`;
   return { fA: `${dir}/fA.webp`, fB: `${dir}/fB.webp`, bA: `${dir}/bA.jpg`, bB: `${dir}/bB.jpg`, s: `${dir}/s.jpg` };
 }
 
 export const LANDING_MATCHES: readonly LandingMatch[] = [
   {
     order: 1,
+    tournamentId: "tuINHUkLVJOrQQCTXzmW",
+    title: {
+      ko: "13년 만의 역주행! 베스티 '연애의 조건' 커버 댄스 최강전 48",
+      en: "A Comeback After 13 Years! BESTIE 'Conditions of Love' Cover Dance Championship 48",
+      es: "¡Marcha atrás después de 13 años! Competencia Máxima de Baile de Portada 'Condiciones del Amor' de BESTIE 48",
+    },
+    // 엔트리 · 배경 그림 모두 880×690 · 아래 흐림이 그림 안에 들어 있다 · 양 끝 멤버는 틀 밖으로 나간다(대표 2026-12-14).
+    art: art(5),
+    geo: { A: { w: 880, l: -80, t: -260 }, B: { w: 880, l: -80, t: -260 } },
+    glow: "var(--landing-glow-5)",
+  },
+  {
+    order: 2,
     tournamentId: "XxMGGw1EXxMyh5wXW25N",
     title: {
       ko: "K-pop의 전설이 될 최고의 무대를 연출한 팀은 누구?",
@@ -50,7 +65,7 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     glow: "var(--landing-glow-1)",
   },
   {
-    order: 2,
+    order: 3,
     tournamentId: "XF9qSbsbpxibPjye3Tf8",
     title: {
       ko: "4·5세대 아이돌 중 올 한 해 최고의 퍼포먼스를 보여준 아티스트는 누구일까?",
@@ -62,7 +77,7 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     glow: "var(--landing-glow-2)",
   },
   {
-    order: 3,
+    order: 4,
     tournamentId: "OvXFybCuEUxXQZQCls9G",
     title: {
       ko: "2026년 가장 많은 사랑받은 남자 아티스트에게 크라운을!",
@@ -74,7 +89,7 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     glow: "var(--landing-glow-3)",
   },
   {
-    order: 4,
+    order: 5,
     tournamentId: "ELDhvFlYtUtt4KQwlKhr",
     title: {
       ko: "올 한 해 가장 빛난 K-pop 댄스 크루는 누구일까?",
@@ -89,12 +104,3 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
 
 /** 대표 매치는 많아야 5개(고정). */
 export const LANDING_MATCH_MAX = 5;
-
-/**
- * 서버가 화면에 넘길 대표 매치 목록. 시험 빌드에서만 `LANDING_TEST_FIFTH=1` 이면 1번 매치를 복사해 5번째로 붙인다 —
- * 5개가 되어도 시간 · 자리 · 번호가 맞는지, 무거워지지 않는지 재기 위해서다. 실서비스에는 이 변수가 없다.
- */
-export function landingMatchesFor(env: { LANDING_TEST_FIFTH?: string }): readonly LandingMatch[] {
-  if (env.LANDING_TEST_FIFTH !== "1") return LANDING_MATCHES;
-  return [...LANDING_MATCHES, { ...LANDING_MATCHES[0], order: 5 }];
-}

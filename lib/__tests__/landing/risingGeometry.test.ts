@@ -24,7 +24,8 @@ describe("무대 값", () => {
 });
 
 describe("그림 자리 — geo(l · t · w)에서", () => {
-  const [m1, m2] = LANDING_MATCHES;
+  // 시안 1번 · 2번 매치 = 지금 순서 2번 · 3번(1번은 베스티 커버 — 추가 지시 2).
+  const [m5, m1, m2] = LANDING_MATCHES;
 
   it("배경 그림은 geo 값 그대로", () => {
     expect(backdropImagePos(m1.geo.A)).toEqual({ left: -97, top: -210, width: 948 });
@@ -36,6 +37,12 @@ describe("그림 자리 — geo(l · t · w)에서", () => {
     expect(entryImagePos(m1.geo.B, "B")).toEqual({ left: -92, top: 93, width: 894 });
     expect(entryImagePos(m2.geo.A, "A")).toEqual({ left: 80, top: 166, width: 720 });
     expect(entryImagePos(m2.geo.B, "B")).toEqual({ left: 0, top: 150, width: 720 });
+  });
+
+  it("베스티 커버 — 엔트리 그림 880 이 엔트리 창(800×690) 왼쪽 위에 딱 맞는다: A 는 창 안 0,0 · B 는 -80,0 (추가 지시 2 §2-1)", () => {
+    expect(entryImagePos(m5.geo.A, "A")).toEqual({ left: 0, top: 0, width: 880 });
+    expect(entryImagePos(m5.geo.B, "B")).toEqual({ left: -80, top: 0, width: 880 });
+    expect(backdropImagePos(m5.geo.A)).toEqual({ left: -80, top: -260, width: 880 });
   });
 
   it("작은 그림 4장 — 150 폭 · 160 간격 · 682 부터(지금과 같음)", () => {

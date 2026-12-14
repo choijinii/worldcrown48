@@ -19,7 +19,6 @@ import { LANDING_MATCHES } from "../lib/landing/matches";
 const PRE = `http://localhost:${LANDING_PORTS.pre}`;
 const POST = `http://localhost:${LANDING_PORTS.post}`;
 const CLOSED = `http://localhost:${LANDING_PORTS.closed}`;
-const FIVE = `http://localhost:${LANDING_PORTS.five}`;
 const SHOTS = path.join(__dirname, "..", "test-results-landing", "precheck");
 const RUN = `${Date.now()}`;
 const FIRST = LANDING_MATCHES[0];
@@ -41,7 +40,7 @@ const sha256 = async (s: string) => (await import("node:crypto")).createHash("sh
 
 test.beforeEach(async ({ page }) => {
   await resetEmulators();
-  for (const base of [PRE, POST, CLOSED, FIVE]) await hideConsentBar(page, base);
+  for (const base of [PRE, POST, CLOSED]) await hideConsentBar(page, base);
 });
 
 test.describe("런칭 전", () => {
@@ -325,7 +324,7 @@ test.describe("사전 점검 캡처 — 폭 · 움직임 줄이기", () => {
 });
 
 test.describe("1번 휴대폰 배치 (시안 M-mobile)", () => {
-  test("㉑ 390 — 장면은 위에 잘라 넣고, 그 아래로 제목 → 폭 전체 [참가하기] → 작은 그림 4장", async ({ page }) => {
+  test("㉑ 390 — 장면은 위에 잘라 넣고, 그 아래로 제목 → 폭 전체 [참가하기] → 작은 그림 5장", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${PRE}/launch?lang=ko&landing=1`);
@@ -363,7 +362,8 @@ test.describe("1번 휴대폰 배치 (시안 M-mobile)", () => {
         return [Math.round(r.width), Math.round(r.height), Math.round(r.left)];
       }),
     );
-    expect(sizes).toEqual([[80, 45, 20], [80, 45, 110], [80, 45, 200], [80, 45, 290]]);
+    // 5장은 폭에 맞춰 같은 비율로 줄어든다 — 390 폭: (350 − 간격 40) ÷ 5 = 62 × 35.
+    expect(sizes).toEqual([[62, 35, 20], [62, 35, 92], [62, 35, 164], [62, 35, 236], [62, 35, 308]]);
     await expect(page.getByTestId("landing-title-1").locator("span").last()).toHaveCSS("font-size", "21px");
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -416,7 +416,7 @@ test.describe("1번 휴대폰 배치 (시안 M-mobile)", () => {
     expect(pick.x).toBeCloseTo(128, 0);
     expect(pick.y - frame.y).toBeCloseTo(568, 0);
     expect(pick.width).toBeCloseTo(320, 0);
-    expect(thumbs).toEqual([[150, 84], [150, 84], [150, 84], [150, 84]]);
+    expect(thumbs).toEqual([[150, 84], [150, 84], [150, 84], [150, 84], [150, 84]]);
   });
 });
 
@@ -429,7 +429,7 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
     await page.mouse.move(box.x + box.width * p, box.y + box.height * 0.9, { steps: 4 });
   }
 
-  test("⑮ 스크린 8장 · 머리글 세 언어 · 스크린 안 제목과 참가하기 → · 이웃 스크린이 맞닿는다", async ({ page }) => {
+  test("⑮ 스크린 10장 · 머리글 세 언어 · 스크린 안 제목과 참가하기 → · 이웃 스크린이 맞닿는다", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     const rows = [
@@ -441,15 +441,15 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
       await page.goto(`${PRE}/launch?lang=${lang}&landing=2`);
       await expect(page.getByTestId("landing-cinema-head")).toContainText("NOW SHOWING");
       await expect(page.getByTestId("landing-cinema-head")).toContainText(head);
-      await expect(page.locator('a[data-testid^="landing-screen-"]')).toHaveCount(8);
+      await expect(page.locator('a[data-testid^="landing-screen-"]')).toHaveCount(10);
       const center = page.getByTestId("landing-screen-0");
       await expect(center).toContainText(FIRST.title[lang]);
       await expect(center).toContainText(pick);
       await shot(page, `cinema-lang-${lang}`);
     }
-    // 가운데 스크린(0번)과 오른쪽 이웃(1번) · 왼쪽 이웃(7번)의 끝이 화면에서 맞닿는다(틈 · 겹침 1.5px 이내).
+    // 가운데 스크린(0번)과 오른쪽 이웃(1번) · 왼쪽 이웃(마지막 9번)의 끝이 화면에서 맞닿는다(틈 · 겹침 1.5px 이내).
     const [c, r, l] = await Promise.all(
-      [0, 1, 7].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!),
+      [0, 1, 9].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!),
     );
     expect(Math.abs(c.x + c.width - r.x)).toBeLessThanOrEqual(1.5);
     expect(Math.abs(l.x + l.width - c.x)).toBeLessThanOrEqual(1.5);
@@ -480,7 +480,7 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
     const beforeSpin = await offset(page);
     await page.waitForTimeout(8_000);
     const afterSpin = await offset(page);
-    expect(afterSpin - beforeSpin).toBeGreaterThan(8); // 스크린 8장 = 한 바퀴
+    expect(afterSpin - beforeSpin).toBeGreaterThan(8); // 8초에 8칸 넘게 돈다(빠르기는 스크린 수와 상관없음 · 스크린 10장)
 
     await mouseTo(page, 0.01);
     await page.waitForTimeout(3_000);
@@ -726,10 +726,10 @@ test.describe("LANDING-PERF-1 — 가볍게 · 매치 5개 자리", () => {
   });
 
   for (const lang of ["ko", "en", "es"] as const) {
-    test(`㉗ 가짜 5개 · 1440 · ${lang} — 번호 01 / 05 · 작은 그림 5장 한 줄(오른쪽 끝 1312) · 제목이 작은 그림 · [참가하기]와 겹치지 않는다`, async ({ page }) => {
+    test(`㉗ 5개 · 1440 · ${lang} — 번호 01 / 05 · 작은 그림 5장 한 줄(오른쪽 끝 1312) · 제목이 작은 그림 · [참가하기]와 겹치지 않는다`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.goto(`${FIVE}/launch?lang=${lang}&landing=1`);
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
       await expect(page.getByTestId("landing-title-1")).toContainText("01 / 05");
       const frame = (await page.getByTestId("landing-frame").boundingBox())!;
       const title = (await page.getByTestId("landing-title-1").boundingBox())!;
@@ -756,11 +756,11 @@ test.describe("LANDING-PERF-1 — 가볍게 · 매치 5개 자리", () => {
     });
   }
 
-  test("㉘ 가짜 5개 · 390 — 작은 그림 5장이 한 줄 · 가로 스크롤 없음 · 세 언어 제목이 [참가하기]와 겹치지 않는다", async ({ page }) => {
+  test("㉘ 5개 · 390 — 작은 그림 5장이 한 줄 · 가로 스크롤 없음 · 세 언어 제목이 [참가하기]와 겹치지 않는다", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const lang of ["ko", "en", "es"]) {
-      await page.goto(`${FIVE}/launch?lang=${lang}&landing=1`);
+      await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
       const thumbs = await page.getByTestId("landing-thumbs-1").locator("> span").evaluateAll((els) =>
         els.map((el) => {
           const r = el.getBoundingClientRect();
@@ -778,15 +778,15 @@ test.describe("LANDING-PERF-1 — 가볍게 · 매치 5개 자리", () => {
     }
   });
 
-  test("㉙ 가짜 5개 — 8초마다 다음 매치 · 5번째 뒤에는 1번으로 · 스크린 10장(매치마다 두 번)", async ({ page }) => {
+  test("㉙ 5개 — 8초마다 다음 매치 · 5번째 뒤에는 1번으로 · 스크린 10장(매치마다 두 번)", async ({ page }) => {
     test.setTimeout(150_000);
-    await page.goto(`${FIVE}/launch?lang=ko&landing=1`);
+    await page.goto(`${PRE}/launch?lang=ko&landing=1`);
     await page.mouse.move(5, 880);
     for (const k of [1, 2, 3, 4, 5, 1]) {
       await expect(page.getByTestId(`landing-pick-${k}`)).toBeVisible({ timeout: 15_000 });
     }
     await expect(page.getByTestId("landing-rising")).toHaveAttribute("data-seq", "5");
-    await page.goto(`${FIVE}/launch?lang=ko&landing=2`);
+    await page.goto(`${PRE}/launch?lang=ko&landing=2`);
     const orders = await page.locator('a[data-testid^="landing-screen-"]').evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-order"))));
     expect(orders).toEqual([1, 2, 3, 4, 5, 1, 2, 3, 4, 5]);
   });
@@ -795,12 +795,12 @@ test.describe("LANDING-PERF-1 — 가볍게 · 매치 5개 자리", () => {
     [1440, "ko", 24], [1440, "en", 24], [1440, "es", 24],
     [1024, "ko", 24], [1024, "en", 24], [1024, "es", 24], [390, "en", 21], [390, "es", 21], [390, "ko", 21],
   ] as const) {
-    test(`㉚ 제목 크기 — ${w} · ${lang} = ${px}px · 매치 4개 모두 (넓은 화면은 세 줄 이하) · [참가하기] 위에서 끝난다(원장 D-158)`, async ({ page }) => {
+    test(`㉚ 제목 크기 — ${w} · ${lang} = ${px}px · 매치 5개 모두 (넓은 화면은 세 줄 이하) · [참가하기] 위에서 끝난다(원장 D-158)`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width: w, height: 1000 });
       await page.goto(`${PRE}/launch?lang=${lang}&landing=1`);
-      await expect(page.getByTestId("landing-title-1")).toContainText("01 / 04");
-      for (const k of [1, 2, 3, 4]) {
+      await expect(page.getByTestId("landing-title-1")).toContainText("01 / 05");
+      for (const k of [1, 2, 3, 4, 5]) {
         const m = await page.evaluate((k) => {
           const cap = document.querySelector(`[data-testid="landing-title-${k}"]`)!;
           const title = cap.querySelector("span:last-child") as HTMLElement;
