@@ -65,6 +65,50 @@ export async function clickRepublish(page: Page): Promise<void> {
   await settled;
 }
 
+/** 뉴스데스크 머리의 "오늘 자동 초안" 읽기(getNewsSettings)를 늦추는 시간 — 끝나기 전에 페이지를 떠나면 반드시 드러나게. */
+export const DESK_SETTINGS_READ_DELAY_MS = 2000;
+
+/**
+ * 뉴스데스크가 부르는 getNewsSettings(머리의 "오늘 자동 초안" 칸 — getAutoDraftStatus)를 지켜본다.
+ *
+ * 뉴스데스크는 처음 열릴 때, 그리고 대기함 기사 수가 바뀔 때마다 이 서버 기능을 다시 부른다. 시험이 서버로 초안을
+ * 만들면(열린 대기함 0 → 1건) 곧바로 다시 부르는데, 그 답을 기다리지 않고 page.goto 하면 떠나는 페이지의 요청이
+ * 끊겨(net::ERR_ABORTED) Firebase 가 "[NewsDesk] getAutoDraftStatus FirebaseError: internal" 을 콘솔 오류로 찍는다
+ * (press2-desk-screen ① 이 가끔 깨진 원인 · 2026-12-14 늦춤 재현으로 확정). 그 틈을 늘 드러나게 답을 일부러 늦추고,
+ *   · idle()            — 지금 가는 중인 요청이 하나도 없을 때까지 기다린다(페이지를 떠나기 전).
+ *   · started()         — 지금까지 시작된 요청 수.
+ *   · idleAfter(n)      — 시작된 요청이 n 개를 넘은 뒤(새로 부른 것까지) 모두 답을 받을 때까지 기다린다.
+ */
+export async function watchDeskSettingsReads(page: Page) {
+  const isRead = (url: string) => /\/getNewsSettings$/.test(new URL(url).pathname);
+  let started = 0;
+  let inFlight = 0;
+  await page.route((url) => isRead(url.href), async (route) => {
+    await new Promise((r) => setTimeout(r, DESK_SETTINGS_READ_DELAY_MS));
+    await route.continue().catch(() => undefined);
+  });
+  page.on("request", (r) => {
+    if (isRead(r.url()) && r.method() === "POST") {
+      started += 1;
+      inFlight += 1;
+    }
+  });
+  const done = (r: { url(): string; method(): string }) => {
+    if (isRead(r.url()) && r.method() === "POST") inFlight -= 1;
+  };
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+  const idle = () => expect.poll(() => inFlight, { timeout: 30_000 }).toBe(0);
+  return {
+    idle,
+    started: () => started,
+    idleAfter: async (n: number) => {
+      await expect.poll(() => started, { timeout: 30_000 }).toBeGreaterThan(n);
+      await idle();
+    },
+  };
+}
+
 /** 콘솔 오류를 모은다 — 끝에 `expect(errors).toHaveLength(0)`. */
 export function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];

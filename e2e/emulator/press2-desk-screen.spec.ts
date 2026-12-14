@@ -14,7 +14,7 @@
 import { createServer, type Server } from "node:http";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN_UID, PROJECT_ID, adminApp, collectConsoleErrors, db, dismissConsent, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
+import { ADMIN_UID, PROJECT_ID, adminApp, collectConsoleErrors, db, dismissConsent, resetEmulators, seedCategories, signInAsAdmin, watchDeskSettingsReads } from "./helpers";
 
 const AI_PORT = 9313;
 const SOURCE_URL = "https://www.example-news.com/kpop/screen";
@@ -155,11 +155,15 @@ const AI_REPORT = {
 test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … → [발행] 켜짐(KO · EN · ES) · AI-Report 꼬리", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectConsoleErrors(page);
+  const desk = await watchDeskSettingsReads(page);
   await openDesk(page, "ko");
   await expect(page.getByTestId("press-usage")).toHaveText(/^\$\d+\.\d\d \/ \$\d+\.\d\d$/);
 
   // 외신 종합 초안(서버 콜러블 — 옛 "초안 생성" 칸은 NEWS-4 PR 4b 에서 없앴다) → 대기함에서 연다
+  const readsBefore = desk.started();
   const slug = await pressDraft();
+  // 열린 대기함이 새 초안(0 → 1건)을 보고 "오늘 자동 초안"을 다시 읽는다 — 그 답을 받은 뒤 떠난다(FLAKY-FIX-3)
+  await desk.idleAfter(readsBefore);
   await openDesk(page, "ko");
   await selectBySlug(page, slug);
   expect(await statusOf(slug)).toBe("draft");
@@ -169,6 +173,7 @@ test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … 
 
   for (const lang of ["ko", "en", "es"] as const) {
     if (lang !== "ko") {
+      await desk.idle();
       await openDesk(page, lang);
       await selectBySlug(page, slug);
     }
@@ -193,6 +198,7 @@ test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … 
   expect(after.title).toEqual(before.title);
   expect(after.body).toEqual(before.body);
 
+  await desk.idle();
   for (const lang of ["ko", "en", "es"] as const) {
     await page.goto(`/news/${slug}?lang=${lang}`);
     await expect(page.getByTestId("ai-report")).toContainText(AI_REPORT[lang]);
