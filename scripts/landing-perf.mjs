@@ -26,7 +26,7 @@ const args = Object.fromEntries(
 );
 const BASE = args.url ?? "http://localhost:3100";
 const RUNS = Number(args.runs ?? 3);
-const MATCHES = Number(args.matches ?? 4);
+const MATCHES = Number(args.matches ?? 5); // ëí ë§¤ì¹ ì(lib/landing/matches.ts Â· ì§ê¸ 5ê° â ì¶ê° ì§ì 2)
 const ONLY = args.only ? args.only.split(",") : null; // 예: rising-desktop-cpu1
 
 const DEVICES = {

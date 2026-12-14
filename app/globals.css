@@ -46,11 +46,12 @@
   --color-text-dim: #9A9AA5; /* 중립 그레이 오버레이 위 보조 텍스트 (Crown 복귀 배너) */
 
   /* 랜딩 페이지 1번 "떠오르는 매치" — 매치마다 무대 뒤에 번지는 빛 (LANDING-1 · 클로드 디자인 확정 시안 값).
-     순서 = lib/landing/matches.ts 의 order. 다음 토너먼트 때 그림과 함께 바꾼다. */
+     토큰 번호 = 그림 폴더 번호(public/landing/m{n}) · 떠오르는 순서는 lib/landing/matches.ts 의 order. 다음 토너먼트 때 그림과 함께 바꾼다. */
   --landing-glow-1: #3B1E8F;
   --landing-glow-2: #7A0A2A;
   --landing-glow-3: #6B0F1A;
   --landing-glow-4: #5A1466;
+  --landing-glow-5: #062A74; /* 베스티 커버 — 사이버 블루(대표 2026-12-14). 시작 값 #0A46C2 는 화면에서 1~4번보다 약 1.5배 밝아 색상은 두고 밝기만 0.6배로(장면 위 가운데 밝기 18 → 12 · 1~4번 11~13) */
   /* 랜딩 페이지 2번 "영화관 스크린" — 스크린 둘레에 번지는 빛 · 객석 그림자 (LANDING-1 PR B · 시안 값). */
   --landing-cinema-halo: #8C6EFF;
   --landing-cinema-seat: #03031A;
