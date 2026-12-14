@@ -22,6 +22,7 @@ import {
   publishArticle,
   unpublishArticle,
   saveArticleFields,
+  saveArticleRevision,
   discardDraft,
   rewritePressDraft,
   reapplyNewsTemplate,
@@ -133,10 +134,13 @@ function EditText({
 
 export function ArticleEditor({
   article,
+  textPending = false,
   limited,
   onSelect,
 }: {
   article: ArticleRecord;
+  /** NEWS-7 ③ — 발행된 기사에 아직 지면에 나가지 않은 글 고친 판이 있다(article 은 그 고친 판을 얹은 것). */
+  textPending?: boolean;
   /** 이번 달 외신 한도에 닿았는가(getPressUsage). */
   limited: boolean;
   /** 다른 기사로 옮기기(다시 쓰기 새 초안) · null = 선택 풀기(버리기). */
@@ -289,7 +293,11 @@ export function ArticleEditor({
       const sentBody = body;
       // NEWS-5 — 그림 2개 · 띠 1개 · 조각 모양(넣기 칸이 막지만 한 번 더 — 어긋난 본문은 저장하지 않는다).
       if (deskBodyProblem(dropEmptyParagraphs(body))) throw new Error("desk body problem");
-      const saved = await saveArticleFields(sentSlug, { title, subhead, body });
+      // NEWS-7 ③ — 발행된 기사는 지면이 아니라 고친 판에 저장한다([다시 발행]으로 나간다 · D-133).
+      const saved =
+        article.status === "published"
+          ? await saveArticleRevision(sentSlug, { title, subhead, body })
+          : await saveArticleFields(sentSlug, { title, subhead, body });
       // 버린 빈 단락까지 맞추고 기준도 저장한 글로 옮긴다 — 그 뒤 다른 곳의 고침을 받아들일 수 있게.
       // 저장을 기다리는 사이 다른 기사를 골랐거나 본문을 더 고쳤으면 넣지 않는다.
       if (acceptSaveResult({ sentSlug, currentSlug: slugRef.current, sentBody, currentBody: bodyRef.current })) {
@@ -670,7 +678,13 @@ export function ArticleEditor({
           {proofRows(proofAt(article.proofItems, lang, "subhead"))}
 
           {/* 첫 그림 — 모든 기사(대표 2026-12-10). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]. */}
-          <PressPhotoBox slug={article.slug} status={article.status} record={article} />
+          <PressPhotoBox
+            slug={article.slug}
+            status={article.status}
+            record={article}
+            textPending={textPending}
+            textChecking={textPending && !sameValue(server, article.checkedText)}
+          />
 
           {blocks.map(renderBlock)}
           {closerAt < 0 ? thirdNote : null}

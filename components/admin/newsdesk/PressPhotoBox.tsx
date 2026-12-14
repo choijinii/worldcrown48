@@ -47,11 +47,17 @@ export function PressPhotoBox({
   slug,
   status,
   record,
+  textPending = false,
+  textChecking = false,
 }: {
   slug: string;
   status: ArticleStatus;
-  /** 기사의 빨강 · 노랑 — 남아 있으면 [다시 발행]을 끄고 이유 줄을 보인다(서버도 같은 조건으로 막는다). */
+  /** 기사의 빨강 · 노랑 — 남아 있으면 [다시 발행]을 끄고 이유 줄을 보인다(서버도 같은 조건으로 막는다). 글 고친 판이 있으면 그 글의 것. */
   record: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings" | "proofItems">;
+  /** NEWS-7 ③ — 지면에 나가지 않은 글 고친 판이 있다. */
+  textPending?: boolean;
+  /** 고친 글을 서버가 아직 검사하는 중(저장 직후) — [다시 발행]을 잠시 끈다. */
+  textChecking?: boolean;
 }): JSX.Element {
   const { t } = useT();
   const [view, setView] = useState<PhotoView | null>(null);
@@ -65,7 +71,7 @@ export function PressPhotoBox({
   const [serverBlocked, setServerBlocked] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const published = status === "published";
-  const rep = republishState({ record, pending: !!view?.pending, serverBlocked });
+  const rep = republishState({ record, pending: !!view?.pending || textPending, serverBlocked });
 
   // 초안을 열면 서버가 미리 고른다(ensure). 그 밖에는 지금 보일 사진(고친 판 우선)만 읽는다.
   useEffect(() => {
@@ -178,7 +184,7 @@ export function PressPhotoBox({
             type="button"
             className={`${styles.btn} ${styles.btnPrimary}`}
             onClick={republish}
-            disabled={busy || rep.disabled}
+            disabled={busy || rep.disabled || textChecking}
             data-testid="republish-article"
           >
             {t("newsdesk.republish")}

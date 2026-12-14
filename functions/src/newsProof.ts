@@ -16,6 +16,7 @@ import { adminDb } from "./admin";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { kstDate } from "./core/voteRecord";
+import { readCheckTarget } from "./newsCheckTarget";
 import { NEWS_AUDIT_MODEL, NEWS_AUDIT_THINKING } from "./core/models";
 import { PROOF_DAILY_LIMIT, PROOF_USAGE_COLLECTION, planProofResolve, type ProofRunDeps } from "./core/newsProofCore";
 
@@ -57,11 +58,11 @@ export const resolveNewsProof = onCall({ secrets: ["ADMIN_UID"], cors: ALLOWED_O
   if (!slug || slug.includes("/") || typeof d.itemId !== "string" || (d.action !== "fix" && d.action !== "keep")) {
     throw new HttpsError("invalid-argument", "slug · itemId · action 이 필요합니다.");
   }
-  const ref = adminDb.doc(`news/${slug}`);
   return adminDb.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) throw new HttpsError("not-found", "기사를 찾을 수 없습니다.", { code: "not-found" });
-    const plan = planProofResolve(snap.data() as Record<string, unknown>, { itemId: d.itemId as string, action: d.action as string, all: d.all === true }, req.auth!.uid, Date.now());
+    // NEWS-7 ③ — 발행된 기사에 글 고친 판이 있으면 그 고친 판의 노랑을 처리한다(고친 글도 고친 판에).
+    const { ref, data } = await readCheckTarget(tx, slug);
+    if (!data) throw new HttpsError("not-found", "기사를 찾을 수 없습니다.", { code: "not-found" });
+    const plan = planProofResolve(data, { itemId: d.itemId as string, action: d.action as string, all: d.all === true }, req.auth!.uid, Date.now());
     if (!plan.ok) {
       if (plan.code === "not-found") throw new HttpsError("not-found", "그 노랑이 없습니다.", { code: plan.code });
       throw new HttpsError("failed-precondition", "처리할 수 없습니다.", { code: plan.code });

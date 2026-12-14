@@ -15,11 +15,13 @@ import {
   getAutoDraftStatus,
   getPressUsage,
   subscribeAllArticles,
+  subscribeArticleRevision,
   type ArticleRecord,
   type AutoDraftStatus,
   type PressUsage,
 } from "@/lib/news/newsClient";
 import { useT } from "@/lib/i18n/useT";
+import { withTextRevision } from "@/lib/news/deskRevision";
 import { loadCategories } from "@/lib/taxonomy/loadCategories";
 import { DraftQueue } from "./DraftQueue";
 import { PressNowPanel, type PressNowCategory } from "./PressNowPanel";
@@ -80,7 +82,25 @@ export function NewsDesk(): JSX.Element {
     );
   }, []);
 
-  const selected = useMemo(() => articles.find((a) => a.slug === selectedSlug) ?? null, [articles, selectedSlug]);
+  const live = useMemo(() => articles.find((a) => a.slug === selectedSlug) ?? null, [articles, selectedSlug]);
+  // NEWS-7 ③ — 발행된 기사는 고친 판(고친 글 · 그 글의 검사)을 지면 기사 위에 얹어 편집기에 보인다.
+  const [revision, setRevision] = useState<{ slug: string; data: Record<string, unknown> | null } | null>(null);
+  const liveSlug = live?.slug ?? null;
+  const livePublished = live?.status === "published";
+  useEffect(() => {
+    setRevision(null);
+    if (!liveSlug || !livePublished) return;
+    return subscribeArticleRevision(
+      liveSlug,
+      (data) => setRevision({ slug: liveSlug, data }),
+      (e) => console.warn("[NewsDesk] revision", e),
+    );
+  }, [liveSlug, livePublished]);
+  const overlay = useMemo(
+    () => (live ? withTextRevision(live, revision && revision.slug === live.slug ? revision.data : null) : null),
+    [live, revision],
+  );
+  const selected = overlay?.record ?? null;
 
   return (
     <div className={styles.desk}>
@@ -143,7 +163,7 @@ export function NewsDesk(): JSX.Element {
         <main className={styles.main}>
           {error ? <div className={styles.empty}>{error}</div> : null}
           {selected ? (
-            <ArticleEditor article={selected} limited={limited} onSelect={setSelectedSlug} />
+            <ArticleEditor article={selected} textPending={overlay?.textPending ?? false} limited={limited} onSelect={setSelectedSlug} />
           ) : (
             <div className={styles.panel}>
               <div className={styles.empty}>대기함에서 기사를 선택하세요.</div>
