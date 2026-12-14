@@ -207,10 +207,11 @@ test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … 
   expect(errors).toEqual([]);
 });
 
-test("② 발행된 기사 ＋ 단락 → 바로 보임 · − → 사라짐 · 경고가 생겨도 발행 그대로", async ({ page }) => {
+test("② 발행된 기사 ＋ 단락 → 고친 판에 · 지면 그대로 · 경고면 [다시 발행] 잠김 · − 로 되돌리면 고친 판 지워짐", async ({ page }) => {
   test.setTimeout(240_000);
   const slug = await pressDraft();
   await news(slug).update({ status: "published", publishedAt: new Date() });
+  const rev = () => db().collection("news_revisions").doc(slug).get();
   await openDesk(page, "ko");
   await selectBySlug(page, slug);
 
@@ -227,28 +228,33 @@ test("② 발행된 기사 ＋ 단락 → 바로 보임 · − → 사라짐 · 
   await expect(page.getByTestId("para-remove")).toHaveCount(2);
   await page.getByTestId("edit-block-text").nth(1).fill("새로 더한 단락이다 투표");
   await page.getByTestId("save-article").click();
-  // 채우지 않은 en · es 빈 단락은 저장 때 버려진다
-  await expect.poll(async () => ((await news(slug).get()).get("body") as Record<string, unknown[]>).ko.length).toBe(4);
-  expect(((await news(slug).get()).get("body") as Record<string, unknown[]>).en.length).toBe(3);
-  expect(((await news(slug).get()).get("body") as Record<string, unknown[]>).es.length).toBe(3);
+  // NEWS-7 ③(D-133 덧붙임) — 고친 판에 저장된다(채우지 않은 en · es 빈 단락은 버려진다) · 지면 기사는 그대로
+  await expect.poll(async () => ((await rev()).get("body") as Record<string, unknown[]> | undefined)?.ko.length, { timeout: 20_000 }).toBe(4);
+  expect(((await rev()).get("body") as Record<string, unknown[]>).en.length).toBe(3);
+  expect(((await rev()).get("body") as Record<string, unknown[]>).es.length).toBe(3);
+  expect(((await news(slug).get()).get("body") as Record<string, unknown[]>).ko.length).toBe(3);
 
-  // 경고(「투표」)가 생겨도 내리지 않고 경고만 보인다
+  // 경고(「투표」)는 고친 글의 경고로 보이고 [다시 발행]이 잠긴다 · 기사는 내리지 않는다
   await expect(page.getByTestId("editor-warnings")).toContainText("확인 필요: 투표", { timeout: 30_000 });
+  await expect(page.getByTestId("republish-article")).toBeDisabled();
+  await expect(page.getByTestId("republish-blocked")).toBeVisible();
   expect(await statusOf(slug)).toBe("published");
   await expect(page.getByTestId("unpublish-article")).toBeVisible();
 
   const reader = await page.context().newPage();
   await reader.goto(`/news/${slug}?lang=ko`);
-  await expect(reader.getByText("새로 더한 단락이다 투표")).toBeVisible();
-  await reader.screenshot({ path: `${SHOTS}/2-added.png`, fullPage: true });
-
-  // − → 저장 → 사라짐
-  await page.getByTestId("para-remove").first().click();
-  await page.getByTestId("save-article").click();
-  await expect.poll(async () => ((await news(slug).get()).get("body") as Record<string, unknown[]>).ko.length).toBe(3);
-  await reader.reload();
   await expect(reader.getByText("팬들이 크게 반겼다.")).toBeVisible();
   await expect(reader.getByText("새로 더한 단락이다 투표")).toHaveCount(0);
+  await reader.screenshot({ path: `${SHOTS}/2-added.png`, fullPage: true });
+  await reader.close();
+
+  // − → 저장 → 지면 글과 같아져 고친 판이 지워진다 · 경고도 사라진다
+  await page.getByTestId("para-remove").first().click();
+  await page.getByTestId("save-article").click();
+  await expect.poll(async () => (await rev()).exists, { timeout: 20_000 }).toBe(false);
+  await expect(page.getByTestId("editor-warnings")).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.getByTestId("republish-article")).toBeDisabled();
+  expect(((await news(slug).get()).get("body") as Record<string, unknown[]>).ko.length).toBe(3);
 });
 
 test("③ 경고 초안 — [발행] 꺼짐 · 확인 필요 줄 · [경고 풀기] → 켜짐", async ({ page }) => {

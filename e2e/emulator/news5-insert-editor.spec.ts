@@ -15,7 +15,7 @@ import { mkdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Page } from "@playwright/test";
-import { collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, expectNoForbiddenWords, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
+import { clickRepublish, collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, expectNoForbiddenWords, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
 
 const AI_ON = (process.env.NEWS_DRAFT_AI ?? "").trim().toLowerCase() === "on";
 const AI_PORT = 9313;
@@ -294,8 +294,13 @@ for (const vp of [
     await page.getByTestId("band-form").getByTestId("insert-do").click();
     const editorOrder = await types(page);
     await saveAndSettle(page, slug);
-    // 지금 규칙(D-133 번호 메모): 발행된 기사의 글 고침은 고친 판이 아니라 바로 저장된다.
-    expect(((await news(slug).get()).data()!.body as Body).ko.map((x) => x.type)).toEqual(editorOrder);
+    // NEWS-7 ③(D-133 덧붙임) — 발행된 기사의 고침은 고친 판에 저장되고 지면은 옛 판 그대로다 → [다시 발행](에뮬레이터에서만) 뒤 지면에.
+    expect(((await news(slug).get()).data()!.body as Body).ko.map((x) => x.type)).not.toContain("hero");
+    const rev = db().collection("news_revisions").doc(slug);
+    await expect.poll(async () => ((await rev.get()).get("body") as Body | undefined)?.ko.map((x) => x.type), { timeout: 30_000 }).toEqual(editorOrder);
+    await expect(page.getByTestId("republish-article")).toBeEnabled({ timeout: 45_000 });
+    await clickRepublish(page);
+    await expect.poll(async () => ((await news(slug).get()).data()!.body as Body).ko.map((x) => x.type), { timeout: 20_000 }).toEqual(editorOrder);
 
     const reader = await page.context().newPage();
     await reader.setViewportSize({ width: vp.width, height: vp.height });
