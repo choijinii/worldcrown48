@@ -83,6 +83,14 @@ jobs:
           SKIP_BUILD: '1'
         run: bash scripts/e2e-emulator.sh e2e/emulator/image1-pr3-takedown.spec.ts
 
+      # ENTRY-VIDEO-1 지시서 §11 E2E — [영상 바꾸기] → 무대 · 차트 · 피치 · 카드에 새 영상 · 기록 · 점수 · 순위 그대로(숫자 비교 표) ·
+      # 막힌 영상 저장 거절. 유튜브 데이터 API 는 가짜 서버(127.0.0.1:9314 · YT_API_BASE) — 진짜 유튜브를 부르지 않는다.
+      - name: Emulator E2E — ENTRY-VIDEO-1 (e2e/emulator/entry-video-1.spec.ts)
+        env:
+          CI: '1'
+          SKIP_BUILD: '1'
+        run: bash scripts/e2e-emulator.sh e2e/emulator/entry-video-1.spec.ts
+
       # LAB-FIX-5 지시서 §11 E2E ①~⑤ — 조건 검사 표시 · 새로고침 뒤 유지 · 조건이 비면 호출 없음 · ES 예시 글 · 번역 막기.
       - name: Emulator E2E — LAB-FIX-5 (e2e/emulator/lab-fix5.spec.ts)
         env:
@@ -163,4 +171,5 @@ jobs:
             test-results-emulator
             outputs/image-1-pr1-evidence
             outputs/image-1-pr3-evidence
+            outputs/entry-video-1-evidence
           retention-days: 14
