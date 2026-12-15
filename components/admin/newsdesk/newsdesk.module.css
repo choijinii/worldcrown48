@@ -1031,3 +1031,32 @@ button.headLink[aria-expanded="true"] {
     display: inline;
   }
 }
+
+/* ── NEWS-8 PR 1 — [닫기] · 지운 직후 되돌리기 줄(관리자 화면 · 배너 없음) ── */
+.closeEnd {
+  margin-left: auto;
+}
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.iconBtn:disabled:hover {
+  border-color: var(--color-border-light);
+}
+.undoBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  margin: 12px auto 0;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  background: var(--color-surface-light);
+  color: var(--color-text-light);
+  font-size: 14px;
+  border-color: var(--color-royal);
+}

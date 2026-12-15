@@ -43,12 +43,25 @@ import styles from "./newsdesk.module.css";
 
 export type InsertKind = "paragraph" | "infographic" | "band";
 
+/** NEWS-8 — 고르기 줄 · 입력 칸 오른쪽 끝 [닫기](대표 승인 2026-12-15 §5 2번). */
+function CloseButton({ onClose }: { onClose: () => void }): JSX.Element {
+  const { t } = useT();
+  return (
+    <button type="button" className={`${styles.btn} ${styles.small} ${styles.closeEnd}`} onClick={onClose} data-testid="insert-close">
+      {t("newsdesk.close")}
+    </button>
+  );
+}
+
 export function InsertMenu({
   kinds,
   onPick,
+  onClose,
 }: {
   kinds: { infographic: boolean; band: boolean };
   onPick: (k: InsertKind) => void;
+  /** NEWS-8 — [닫기](글은 그대로). */
+  onClose: () => void;
 }): JSX.Element {
   const { t } = useT();
   const opt = (k: InsertKind, label: string, on: boolean) => (
@@ -68,6 +81,7 @@ export function InsertMenu({
         {opt("paragraph", t("newsdesk.insert.paragraph"), true)}
         {opt("infographic", t("newsdesk.insert.infographic"), kinds.infographic)}
         {opt("band", t("newsdesk.insert.band"), kinds.band)}
+        <CloseButton onClose={onClose} />
       </div>
       {!kinds.infographic ? (
         <div className={styles.hint} data-testid="insert-figure-limit">
@@ -122,10 +136,13 @@ const CHART_LABEL: Record<InfographicChart, MessageKey> = {
 export function FigureForm({
   keep,
   onInsert,
+  onClose,
 }: {
   keep?: InfographicBlock;
   /** origins = 항목 · 가로 칸 · 선마다 고치던 그림의 몇 번에서 왔는지(다른 언어 판 이름 맞추기 · 새 것은 null). */
   onInsert: (b: InfographicBlock, origins: FigureOrigins) => void;
+  /** NEWS-8 — [닫기](넣지 않고 닫는다 · 글은 그대로). */
+  onClose: () => void;
 }): JSX.Element {
   const { t } = useT();
   const [form, setForm] = useState<FigureFormState>(() => (keep ? formFromInfographic(keep) : emptyFigureForm()));
@@ -297,6 +314,7 @@ export function FigureForm({
         >
           {t("newsdesk.insert.do")}
         </button>
+        <CloseButton onClose={onClose} />
       </div>
       {preview ? (
         <div className={`${newsTokens.tokens} ${styles.insertPreview}`} data-testid="figure-preview">
@@ -307,7 +325,7 @@ export function FigureForm({
   );
 }
 
-export function BandForm({ keep, onInsert }: { keep?: HeroBlock; onInsert: (b: HeroBlock) => void }): JSX.Element {
+export function BandForm({ keep, onInsert, onClose }: { keep?: HeroBlock; onInsert: (b: HeroBlock) => void; onClose: () => void }): JSX.Element {
   const { t } = useT();
   const [form, setForm] = useState<BandFormState>(() => (keep ? formFromBand(keep) : emptyBandForm()));
   const ready = bandFromForm(form, keep);
@@ -332,6 +350,7 @@ export function BandForm({ keep, onInsert }: { keep?: HeroBlock; onInsert: (b: H
         >
           {t("newsdesk.insert.do")}
         </button>
+        <CloseButton onClose={onClose} />
       </div>
       {form.title.trim() ? (
         <div className={`${newsTokens.tokens} ${styles.insertPreview}`} data-testid="band-preview">

@@ -9,6 +9,8 @@
  *
  * [발행] 문(PR 196 규칙 · D-109 · D-126)은 그대로다 — 저장한 글 == 서버가 검사한 글 · 빨강 0 · 노랑 0 일 때만 켜진다.
  * [템플릿 다시 적용]이 도는 동안에는 지면을 잠근다(그 사이 손으로 고친 글이 덮이지 않게 · 4a 검토의 약속).
+ * NEWS-8 PR 1 — −로 지운 조각은 "지웠습니다 · [되돌리기]"(⌘/Ctrl+Z — 글 칸 밖)로 저장 전까지 거꾸로 되돌린다 ·
+ * 고르기 줄 · 입력 칸은 [닫기] · Esc · 바깥 누름으로 닫히고, 열린 동안 그 조각의 −는 꺼진다 · 고침이 남으면 창 닫기 경고.
  * 이 부품은 부르기만 한다 — 판단은 lib/news/deskState · deskDoc · blockEdit, 저장 · 검사는 서버.
  */
 "use client";
@@ -31,7 +33,8 @@ import type { ArticleProofItem } from "@/lib/news/articleRecord";
 import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
-import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, removeBlockAcrossLangs, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
+import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
+import { isEditTarget, pushUndo, removeLocked, removeWithUndo, restoreRemoved, type UndoEntry } from "@/lib/news/deskUndo";
 import {
   blockEditableText,
   updateBlockText,
@@ -154,6 +157,10 @@ export function ArticleEditor({
    * menu = 고르기 창 · new-figure / new-band = 그 조각 바로 아래에 새로 넣는 칸 · edit = 그 자리의 그림 · 띠를 고치는 칸.
    */
   const [open, setOpen] = useState<{ kind: "menu" | "new-figure" | "new-band" | "edit"; at: number } | null>(null);
+  /** NEWS-8 — −로 지운 조각(최신이 끝). 저장 · 다른 기사 · 서버 글 다시 채움 때 비운다. */
+  const [undo, setUndo] = useState<UndoEntry[]>([]);
+  /** 열린 고르기 줄 · 입력 칸이 든 조각 묶음 — 이 바깥을 누르면 닫는다. */
+  const openZone = useRef<HTMLDivElement | null>(null);
   /** Enter 로 방금 생긴 문단의 번호(그 칸에 커서를 둔다). */
   const [focusAt, setFocusAt] = useState<{ i: number; n: number } | null>(null);
   /** 마지막으로 서버에서 채운 글 — 이것과 같으면 "고침 없음"이라 서버 변경을 받아들인다. */
@@ -173,6 +180,8 @@ export function ArticleEditor({
       seeded.current = x;
       // 조각 자리가 바뀔 수 있다 — 열린 고르기 창 · 입력 칸은 닫는다(엉뚱한 자리에 넣거나 덮지 않게 · 검토 지적 2026-12-14).
       setOpen(null);
+      // 되돌릴 자리도 맞지 않게 된다(NEWS-8).
+      setUndo([]);
     };
     if (slugRef.current !== article.slug) {
       slugRef.current = article.slug;
@@ -188,6 +197,48 @@ export function ArticleEditor({
   }, [article.slug, serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = !sameValue(local, server);
+
+  // NEWS-8 ④ — 저장하지 않은 고침이 있으면 창 닫기 · 새로 고침 때 브라우저 기본 경고(새 문구 없음).
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  // NEWS-8 ② — 열린 고르기 줄 · 입력 칸은 Esc · 그 줄 바깥 누름으로 닫힌다(글은 그대로).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+    };
+    const onDown = (e: PointerEvent) => {
+      const zone = openZone.current;
+      if (zone && e.target instanceof Node && !zone.contains(e.target)) setOpen(null);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  // NEWS-8 ① — ⌘/Ctrl+Z 는 글 칸 밖에 초점이 있을 때만 지운 조각을 되돌린다(글 칸 안은 브라우저 글자 되돌리기).
+  const undoLastRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+      if (isEditTarget(document.activeElement as HTMLElement | null)) return;
+      e.preventDefault();
+      undoLastRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const gate = publishGate({
     status: article.status,
     text: server,
@@ -246,6 +297,8 @@ export function ArticleEditor({
         seeded.current = { title, subhead, body: saved };
         setOpen(null);
       }
+      // 저장이 끝나면 되돌릴 목록은 비운다(저장 뒤는 저장 기록 — NEWS-8 PR 2).
+      setUndo([]);
       showToast("저장되었습니다.");
     }, () => "저장에 실패했어요.");
 
@@ -297,9 +350,23 @@ export function ArticleEditor({
     setOpen(null);
   }
   function removeAt(i: number): void {
-    setBody((b) => removeBlockAcrossLangs(b, lang, i));
+    // 고르기 줄 · 입력 칸이 열린 조각은 지우지 않는다(단추도 꺼져 있다 — 대표가 겪은 길 2026-12-15).
+    if (removeLocked(open, i) || reapplying) return;
+    const r = removeWithUndo(bodyRef.current, lang, i);
+    if (r.body === bodyRef.current) return;
+    setBody(r.body);
+    setUndo((s) => pushUndo(s, r.entry));
     setOpen(null);
   }
+  /** 마지막으로 지운 조각을 세 언어 판 그 자리에 · 그 내용 그대로. */
+  function undoLast(): void {
+    const top = undo[undo.length - 1];
+    if (!top || reapplying) return;
+    setBody((b) => restoreRemoved(b, top));
+    setUndo((s) => s.slice(0, -1));
+    setOpen(null);
+  }
+  undoLastRef.current = undoLast;
   /** ＋ — 고르기 창을 열고 닫는다(새로 넣는 칸이 열려 있으면 그것도 닫힌다). */
   function toggleMenu(i: number): void {
     setOpen((o) => (o && o.at === i && o.kind !== "edit" ? null : { kind: "menu", at: i }));
@@ -386,8 +453,9 @@ export function ArticleEditor({
     const slot = figs.slots[i];
     const fields = blockEditableText(block);
     const editing = open?.kind === "edit" && open.at === i;
+    const locked = removeLocked(open, i);
     return (
-      <div key={i}>
+      <div key={i} ref={open?.at === i ? openZone : undefined}>
         {i === closerAt ? thirdNote : null}
         <div className={styles.row} data-testid="edit-block" data-block-type={block.type}>
           {label ? (
@@ -469,18 +537,18 @@ export function ArticleEditor({
               ＋
             </button>
             {canRemoveBlock(block) ? (
-              <button type="button" className={styles.iconBtn} aria-label={t("newsdesk.para.remove")} title={t("newsdesk.para.remove")} onClick={() => removeAt(i)} data-testid="para-remove">
+              <button type="button" className={styles.iconBtn} aria-label={t("newsdesk.para.remove")} title={t("newsdesk.para.remove")} onClick={() => removeAt(i)} disabled={locked || reapplying} data-testid="para-remove">
                 −
               </button>
             ) : null}
           </span>
         </div>
-        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} onInsert={(b, origins) => replaceAt(i, b, origins)} /> : null}
-        {editing && block.type === "hero" ? <BandForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} /> : null}
+        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} onInsert={(b, origins) => replaceAt(i, b, origins)} onClose={() => setOpen(null)} /> : null}
+        {editing && block.type === "hero" ? <BandForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} onClose={() => setOpen(null)} /> : null}
         {proofRows(proofAt(article.proofItems, lang, `body.${i}`))}
-        {open?.at === i && open.kind === "menu" ? <InsertMenu kinds={kinds} onPick={(k) => pick(i, k)} /> : null}
-        {open?.at === i && open.kind === "new-figure" ? <FigureForm onInsert={(b) => insertAt(i, b)} /> : null}
-        {open?.at === i && open.kind === "new-band" ? <BandForm onInsert={(b) => insertAt(i, b)} /> : null}
+        {open?.at === i && open.kind === "menu" ? <InsertMenu kinds={kinds} onPick={(k) => pick(i, k)} onClose={() => setOpen(null)} /> : null}
+        {open?.at === i && open.kind === "new-figure" ? <FigureForm onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
+        {open?.at === i && open.kind === "new-band" ? <BandForm onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
       </div>
     );
   }
@@ -632,6 +700,15 @@ export function ArticleEditor({
             </div>
           ) : null}
         </article>
+        {undo.length > 0 ? (
+          // NEWS-8 ① — 지운 직후 안내와 단추(대표 승인 2026-12-15 §5 1번). 되돌릴 것이 남아 있는 동안 보인다 · 지면 아래에 붙어 있다.
+          <div className={styles.undoBar} role="status" data-testid="undo-bar">
+            <span data-testid="undo-note">{t("newsdesk.undo.deleted")}</span>
+            <button type="button" className={`${styles.btn} ${styles.small}`} onClick={undoLast} disabled={reapplying} data-testid="undo-do">
+              {t("newsdesk.undo.do")}
+            </button>
+          </div>
+        ) : null}
       </fieldset>
 
       {isPressDraft ? (

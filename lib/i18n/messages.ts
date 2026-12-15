@@ -2210,6 +2210,10 @@ export const MESSAGES = {
   "newsdesk.fig.highlight": { ko: "강조", en: "Highlight", es: "Destacar" },
   "newsdesk.band.kicker": { ko: "머리 글자", en: "Kicker", es: "Antetítulo" },
   "newsdesk.insert.do": { ko: "넣기", en: "Insert", es: "Insertar" },
+  // NEWS-8 PR 1 — 지운 조각 되돌리기 · 고르기 줄 · 입력 칸 닫기 (대표 승인 2026-12-15 10:32 · 지시서 §5 1 · 2번)
+  "newsdesk.undo.deleted": { ko: "지웠습니다", en: "Deleted", es: "Eliminado" },
+  "newsdesk.undo.do": { ko: "되돌리기", en: "Undo", es: "Deshacer" },
+  "newsdesk.close": { ko: "닫기", en: "Close", es: "Cerrar" },
   "newsdesk.insert.figureLimit": { ko: "인포그래픽은 기사 한 건에 2개까지입니다", en: "Up to 2 infographics per article", es: "Hasta 2 infografías por artículo" },
   // 원 지시서 §5(11-26)
   "newsdesk.discard": { ko: "버리기", en: "Discard", es: "Descartar" },

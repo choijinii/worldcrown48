@@ -156,7 +156,7 @@ for (const vp of [
 
     // ＋ → 고르기 셋(§6 1번)
     await openMenu(page, 1);
-    await expect(page.getByTestId("insert-menu").locator("button")).toHaveText(["문단", "인포그래픽", "요약 띠"]);
+    await expect(page.getByTestId("insert-menu").locator("button")).toHaveText(["문단", "인포그래픽", "요약 띠", "닫기"]); // NEWS-8 — 오른쪽 끝 [닫기]
     await page.getByTestId("insert-infographic").click();
     await expect(page.getByTestId("insert-menu")).toHaveCount(0);
     const form = page.getByTestId("figure-form");
