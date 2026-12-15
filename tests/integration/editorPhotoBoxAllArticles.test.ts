@@ -2,7 +2,7 @@
  * 통합 — 편집기의 사진 칸은 **모든 기사**에 있다(대표 2026-12-10 · NEWS-4 PR 4 ④를 먼저).
  *   · 외신이 아닌 기사(개막 · 차트 · 주간 차트 · 이슈 · 사설 · 기획)도 사진 칸 · [사진 고르기] · [사진 바꾸기] · [사진 직접 넣기] · 출처 칸
  *   · 발행된 기사에는 [다시 발행]
- *   · [다시 쓰기] 칸은 그대로 외신 초안에만
+ *   · [다시 쓰기] 칸은 모든 초안에 · 발행된 기사에는 없음(NEWS-8 PR 2 · 원장 D-162 — 옛 "외신 초안에만" 바뀜)
  *   · 글자는 기존 승인 문구 그대로(새 문구 없음)
  */
 import { describe, expect, it } from "vitest";
@@ -72,8 +72,11 @@ describe("사진 칸 — 모든 기사", () => {
     });
   }
 
-  it("[다시 쓰기] 칸은 그대로 외신 초안에만", () => {
-    for (const k of KINDS) expect(all(tree(k, "draft"), "rewrite-panel")).toHaveLength(k.press ? 1 : 0);
+  it("[다시 쓰기] 칸은 모든 초안에 · 발행된 기사에는 없음(D-162)", () => {
+    for (const k of KINDS) {
+      expect(all(tree(k, "draft"), "rewrite-panel")).toHaveLength(1);
+      expect(all(tree(k, "published"), "rewrite-panel")).toHaveLength(0);
+    }
   });
 
   for (const lang of ["ko", "en", "es"] as const) {
