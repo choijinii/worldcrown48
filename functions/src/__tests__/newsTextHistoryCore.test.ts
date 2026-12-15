@@ -55,6 +55,16 @@ describe("recordTextHistoryCore", () => {
     expect(f.rows).toHaveLength(20);
   });
 
+  it("서버의 그림 글자 번역 쓰기(figureAuto 바뀜 · NEWS-7 ②)는 남기지 않는다 — 저장 한 번에 기록 한 줄", async () => {
+    const f = fake();
+    const saved = doc("A", { figureAuto: { en: ["x"], es: [] } });
+    const translated = { ...saved, body: { ...saved.body, en: [{ type: "lead", text: "A lead" }] }, figureAuto: { en: ["x", "y"], es: [] } };
+    expect(await recordTextHistoryCore("s", saved, translated, f.d)).toBe(false);
+    expect(f.rows).toHaveLength(0);
+    // figureAuto 가 그대로인 저장(대표 [저장])은 그대로 남는다.
+    expect(await recordTextHistoryCore("s", saved, { ...doc("B"), figureAuto: { en: ["x"], es: [] } }, f.d)).toBe(true);
+  });
+
   it("새로 생긴 문서 · 지운 문서는 남기지 않는다", async () => {
     const f = fake();
     expect(await recordTextHistoryCore("s", null, doc("B"), f.d)).toBe(false);
