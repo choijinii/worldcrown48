@@ -4,6 +4,7 @@
  * Lab "내 Tournament" 목록의 [그림 내리기] / [영상 내리기](대회 종류를 따른다)가 연다. 엔트리 48개를 칸 순서로
  * 나열하고 줄마다 [내리기] → 사유 칸 + 마지막 확인 → 서버 함수 takeDownEntry. 이미 내린 줄은 "내림 · 날짜 · 사유".
  * 창 모양은 영상 조절 창(SlotVideoTuner)과 같다. 문구는 지시서 2-D 승인표 그대로(lib/i18n/messages.ts).
+ * ENTRY-VIDEO-1(원장 D-163) — 영상 대회의 영상 있는 줄에는 [영상 바꾸기]도 둔다(VideoChangePanel · 내린 줄에는 없음).
  */
 "use client";
 
@@ -14,7 +15,9 @@ import { useEscapeClose } from "@/lib/ui/dismiss";
 import { showToast } from "@/lib/toast";
 import { isReasonValid, MAX_REASON_LENGTH, takedownCopy, takedownRows, type TakedownKind, type TakedownRow } from "@/lib/lab/takedown";
 import { loadTakedownData, takeDownEntry } from "@/lib/lab/takeDownEntry";
+import { showVideoChange, VIDEO_CHANGE_COPY } from "@/lib/lab/videoChange";
 import { lab } from "./theme";
+import { VideoChangePanel } from "./VideoChangePanel";
 
 export function TakedownDialog({
   tournamentId,
@@ -34,6 +37,8 @@ export function TakedownDialog({
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** [영상 바꾸기]를 연 줄(ENTRY-VIDEO-1). 내리기 칸과 동시에 열리지 않는다. */
+  const [changing, setChanging] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +59,7 @@ export function TakedownDialog({
 
   function pick(id: string | null) {
     setPicked(id);
+    setChanging(null);
     setReason("");
     setReasonError(false);
   }
@@ -138,7 +144,7 @@ export function TakedownDialog({
                       display: "grid",
                       gap: 8,
                       padding: "8px 10px",
-                      border: `1px solid ${picked === r.id ? lab.crimson : lab.border}`,
+                      border: `1px solid ${picked === r.id ? lab.crimson : changing === r.id ? lab.gold : lab.border}`,
                       borderRadius: "var(--radius-border)",
                     }}
                   >
@@ -153,18 +159,46 @@ export function TakedownDialog({
                         <span data-testid={`takedown-done-${r.order}`} style={{ fontSize: 11, color: lab.textSub }}>
                           {t("lab.takedown.rowDone", { 날짜: r.date, date: r.date, 사유: r.reason, reason: r.reason })}
                         </span>
-                      ) : r.state === "can" && picked !== r.id ? (
-                        <button
-                          type="button"
-                          data-testid={`takedown-pick-${r.order}`}
-                          onClick={() => pick(r.id)}
-                          disabled={busy}
-                          style={smallButton}
-                        >
-                          {t("lab.takedown.row")}
-                        </button>
+                      ) : r.state === "can" && picked !== r.id && changing !== r.id ? (
+                        <>
+                          {showVideoChange(kind, r) && (
+                            <button
+                              type="button"
+                              data-testid={`video-change-pick-${r.order}`}
+                              onClick={() => {
+                                pick(null);
+                                setChanging(r.id);
+                              }}
+                              disabled={busy}
+                              style={smallButton}
+                            >
+                              {t(VIDEO_CHANGE_COPY.button)}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            data-testid={`takedown-pick-${r.order}`}
+                            onClick={() => pick(r.id)}
+                            disabled={busy}
+                            style={smallButton}
+                          >
+                            {t("lab.takedown.row")}
+                          </button>
+                        </>
                       ) : null}
                     </div>
+                    {changing === r.id && showVideoChange(kind, r) && (
+                      <VideoChangePanel
+                        tournamentId={tournamentId}
+                        row={r}
+                        onBusy={setBusy}
+                        onDone={() => {
+                          setChanging(null);
+                          void load();
+                        }}
+                        onCancel={() => setChanging(null)}
+                      />
+                    )}
                     {picked === r.id && (
                       <div style={{ display: "grid", gap: 8 }}>
                         <input

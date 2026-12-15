@@ -63,6 +63,8 @@ describe("takedownRows — 칸 순서 · 내릴 수 있는가 · 내린 줄", ()
     );
     expect(rows.map((r) => r.state)).toEqual(["can", "can", "none"]);
     expect(rows[0].host).toBe("");
+    // ENTRY-VIDEO-1 — 줄마다 지금 영상 번호(없으면 빈 글자)
+    expect(rows.map((r) => r.videoId)).toEqual(["dQw4w9WgXcQ", "dQw4w9WgXcQ", ""]);
   });
 
   it("내린 줄의 기록을 아직 못 읽었으면 날짜는 엔트리의 내린 시각 · 사유 빈 글자", () => {
