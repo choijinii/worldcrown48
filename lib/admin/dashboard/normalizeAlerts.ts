@@ -59,6 +59,8 @@ export function normalizeAlerts(
       detail: doc.detail,
       tournamentId: doc.tournamentId,
       createdAtMs: doc.createdAtMs,
+      ...(doc.tournamentTitle !== undefined ? { tournamentTitle: doc.tournamentTitle } : {}),
+      ...(doc.entryName !== undefined ? { entryName: doc.entryName } : {}),
     });
   }
 

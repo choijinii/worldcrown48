@@ -96,7 +96,7 @@ export function AlertList({ alerts, onDismiss }: AlertListProps): JSX.Element {
                 <div className="alert-key">
                   <span className="ak-sev">{t.sev[a.severity]}</span> · {a.type} · {t.ago(relativeAge(a.createdAtMs, now))}
                 </div>
-                <div className="alert-title">{alertTitle(a.type, lang)}</div>
+                <div className="alert-title">{alertTitle(a.type, lang, a)}</div>
                 <div className="alert-desc">{a.detail}</div>
               </div>
               {a.severity !== "dismissed" && (

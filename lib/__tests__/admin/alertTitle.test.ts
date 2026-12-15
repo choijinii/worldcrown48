@@ -24,6 +24,18 @@ describe("alertTitle", () => {
     expect(alertTitle("something-else", "ko")).toBe("차트 이상 징후");
   });
 
+  it("사라진 영상 알림(video_gone)은 한국어 한 줄 — 대회 이름 · 엔트리 이름을 넣는다 · 영어 제목 없음(대표 2026-12-15)", () => {
+    const names = { tournamentTitle: "올 한 해 가장 빛난 K-pop 댄스 크루는 누구일까?", entryName: "Wolf'Lo" };
+    const want = "유튜브에서 사라진 엔트리 영상 — 올 한 해 가장 빛난 K-pop 댄스 크루는 누구일까? · Wolf'Lo";
+    expect(alertTitle("video_gone", "ko", names)).toBe(want);
+    expect(alertTitle("video_gone", "en", names)).toBe(want);
+    expect(alertTitle("video_gone", "es", names)).toBe(want);
+  });
+
+  it("사라진 영상 알림에 이름이 비어 있어도 앞 글자는 그대로 나온다", () => {
+    expect(alertTitle("video_gone", "ko")).toBe("유튜브에서 사라진 엔트리 영상 —  · ");
+  });
+
   it("es 는 지금처럼 영어 (AlertList 의 기존 언어 규칙: ko 가 아니면 en)", () => {
     expect(alertTitle("crown_card_render_failed", "es")).toBe("Crown Card image failed");
     expect(alertTitle("T-1", "es")).toBe("Chart anomaly");

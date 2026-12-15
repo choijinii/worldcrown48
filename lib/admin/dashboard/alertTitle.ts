@@ -12,9 +12,19 @@ import type { Lang } from "@/lib/cookieConsent";
 const TITLES: Record<string, { ko: string; en: string }> = {
   crown_card_render_failed: { ko: "크라운 카드 이미지 생성 실패", en: "Crown Card image failed" },
 };
+/** 사라진 영상 알림(ENTRY-VIDEO-1 · 원장 D-163) — 관리자만 받는 알림이라 한국어 한 줄 · 영어 제목 없음(대표 승인 2026-12-15). */
+const VIDEO_GONE = "video_gone";
+const videoGoneTitle = (n: AlertNames) => `유튜브에서 사라진 엔트리 영상 — ${n.tournamentTitle ?? ""} · ${n.entryName ?? ""}`;
+
+export interface AlertNames {
+  tournamentTitle?: string;
+  entryName?: string;
+}
+
 const DEFAULT_TITLE = { ko: "차트 이상 징후", en: "Chart anomaly" };
 
-export function alertTitle(type: string, lang: Lang): string {
+export function alertTitle(type: string, lang: Lang, names: AlertNames = {}): string {
+  if (type === VIDEO_GONE) return videoGoneTitle(names);
   const t = TITLES[type] ?? DEFAULT_TITLE;
   return lang === "ko" ? t.ko : t.en;
 }

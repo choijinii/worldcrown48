@@ -87,8 +87,11 @@ export async function runGoneCheck(
       tournamentId: t.tournamentId,
       contestantId: t.contestantId,
       videoId: t.videoId,
-      // 설명 줄 = 자료만(엔트리 이름 · 대회 제목 · 영상 번호). 알림 제목 글자는 화면(alertTitle)이 고른다.
-      detail: `${t.name} · ${t.tournamentTitle} · ${t.videoId}`,
+      // 제목 "유튜브에서 사라진 엔트리 영상 — {대회 이름} · {엔트리 이름}"은 화면(alertTitle)이 이 두 칸으로 만든다
+      // (대표 승인 2026-12-15) — 설명 줄은 영상 번호만.
+      tournamentTitle: t.tournamentTitle,
+      entryName: t.name,
+      detail: t.videoId,
       resolved: false,
       // 재생이 안 되는 엔트리는 대회 공정성 문제라 "높음"으로 — 알림 목록 맨 위에 온다.
       severity: "high",

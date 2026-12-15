@@ -78,7 +78,10 @@ describe("runGoneCheck — 알리기만 · 한 번만", () => {
           tournamentId: "live",
           contestantId: "c1",
           videoId: "QfxdhrQCYtA",
-          detail: "Wolf'Lo · 댄스 크루 · QfxdhrQCYtA",
+          // 제목(대회 이름 · 엔트리 이름)은 화면이 tournamentTitle · entryName 으로 만든다 — 설명 줄은 영상 번호만
+          tournamentTitle: "댄스 크루",
+          entryName: "Wolf'Lo",
+          detail: "QfxdhrQCYtA",
           resolved: false,
           severity: "high",
           checkedAtMs: NOW,
