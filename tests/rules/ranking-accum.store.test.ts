@@ -277,6 +277,50 @@ describe("rankingAccumStore · applyIncrement (에뮬레이터)", () => {
     expect(sumCounts(doc.accum.voteCounts)).toBe(46);
   });
 
+  it("paged-increment-same-as-whole: 새 기록을 7건씩 나눠 읽어도(LOAD-1 고침) 저장 누적이 한 번에 읽은 것과 한 자리도 같다", async () => {
+    const all = buildCorpus();
+    const E = corpusEnd(all);
+    const results: AccumDoc[] = [];
+    for (const [tid, pageSize] of [
+      ["pagedT", 7],
+      ["pagedOddT", 46],
+      ["wholeT", 1_000_000],
+    ] as const) {
+      await seedVotes(tid, all);
+      const reads = zeroReads();
+      let doc = baseDoc(tid);
+      for (const end of [T1, T2, E]) doc = await applyIncrement(db, tid, doc, end, reads, { nowMs: 1, pageSize });
+      // 나눠 읽어도 기록마다 한 번씩만 읽는다
+      expect(reads.created).toBe(all.length);
+      expect(reads.relinked).toBe(all.filter((v) => v.relinkedAtMs != null).length);
+      const stored = await readAccum(db, tid);
+      results.push({ ...stored!, tournamentId: "x" });
+    }
+    expect(accumEquals(results[0].accum, fullAccum(all, E))).toBe(true);
+    expect(results[0]).toEqual(results[2]);
+    expect(results[1]).toEqual(results[2]);
+  });
+
+  it("paged-key-collision: 회차 없는 옛 판과 회차 1 판이 같은 판 키(46건 넘음)여도 한 번에 읽은 것과 같다", async () => {
+    // 옛 판(회차 칸 없음)과 RUN-1 뒤 1회차 판은 runKeyOf 가 같다 — 구간 안에 92건이 한 키로 모인다.
+    const all = [
+      ...makeRun({ userId: "mixed", startMs: 1_000, stepMs: MIN }),
+      ...makeRun({ userId: "mixed", runIndex: 1, startMs: 2 * HOUR, stepMs: MIN }),
+      ...makeRun({ userId: "plain", runIndex: 1, startMs: 3 * HOUR, stepMs: MIN }),
+    ];
+    const E = corpusEnd(all);
+    const docs: AccumDoc[] = [];
+    for (const [tid, pageSize] of [
+      ["collPagedT", 5],
+      ["collWholeT", 1_000_000],
+    ] as const) {
+      await seedVotes(tid, all);
+      const doc = await applyIncrement(db, tid, baseDoc(tid), E, zeroReads(), { nowMs: 1, pageSize });
+      docs.push({ ...doc, tournamentId: "x" });
+    }
+    expect(docs[0]).toEqual(docs[1]);
+  });
+
   it("noop-when-end-not-after-cursor: 끝 <= cursor 면 읽지도 쓰지도 않고 base 를 돌려준다", async () => {
     const tid = "noopT";
     await seedVotes(tid, makeRun({ userId: "u", runIndex: 1, startMs: 1_000, stepMs: MIN }));

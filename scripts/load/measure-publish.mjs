@@ -4,7 +4,7 @@
  *   node --expose-gc scripts/load/measure-publish.mjs --tid T --now <가상 발표 ms> --deadline <가상 마감 ms>
  *        [--helper] [--budget-ms N] [--page N]
  *
- * 크론 껍데기(scheduleRankingCache)와 같은 값을 넘긴다: 발표 시각 = 분 단위 · 예산 끝 = 시작 + RECOUNT_BUDGET_MS(400초)
+ * 크론 껍데기(scheduleRankingCache)와 같은 값을 넘긴다: 발표 시각 = 분 단위 · 예산 끝 = 시작 + RECOUNT_BUDGET_MS(240초)
  * (--budget-ms 로 줄일 수 있다 — 통합 시험이 이어 세기를 흉내 낸다). 시계는 가상 시계: 발표 시각에서 출발해
  * 실제로 흐른 만큼 흐른다(예산 · 임대 · 소요 시간이 실제와 같다).
  *
