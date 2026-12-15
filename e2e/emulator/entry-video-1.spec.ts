@@ -276,7 +276,13 @@ test("① [영상 바꾸기] → 무대(이미 시작한 판) · 차트 · 피�
   await pitch.goto("/pitch?lang=ko");
   const pitchAv = pitch.locator(".pitch .charts-box img").first();
   await expect(pitchAv).toHaveAttribute("src", new RegExp(oldId), { timeout: 30_000 });
-  const cardPage = await newPage(browser);
+  // 관리자 창을 먼저 연다 — 크라운 카드 화면은 카드 주인(관리자)이 로그인한 같은 창 묶음에서 본다(내리기 시험과 같음).
+  const lab = await newPage(browser);
+  const labErrors = collectConsoleErrors(lab);
+  await openVideoDialog(lab, id);
+  const cardPage = await lab.context().newPage();
+  await stubYouTubeImages(cardPage);
+  await fakeYouTubePlayer(cardPage);
   await cardPage.goto(`/arena/${id}/champion?run=1&lang=ko`);
   const cardPhoto = cardPage.getByTestId("crown-card-photo");
   await expect(cardPhoto).toHaveAttribute("src", new RegExp(`i\\.ytimg\\.com/vi/${oldId}/`), { timeout: 30_000 });
@@ -284,9 +290,6 @@ test("① [영상 바꾸기] → 무대(이미 시작한 판) · 차트 · 피�
   const before = await numbers(id, target, card.id);
 
   // 관리자 [영상 바꾸기]
-  const lab = await newPage(browser);
-  const labErrors = collectConsoleErrors(lab);
-  await openVideoDialog(lab, id);
   await lab.getByTestId(`video-change-pick-${n}`).click();
   const panel = lab.getByTestId("video-change-panel");
   await expect(panel).toContainText("새 유튜브 영상 주소");
@@ -425,6 +428,7 @@ test("③ 내린 엔트리 줄 · 이미지 대회에는 [영상 바꾸기]가 �
   await lab.getByTestId("takedown-close").click();
 
   const img = await seedImageTournament();
+  await db().collection("tournaments").doc(img.id).update({ mediaKind: "image" });
   await lab.reload();
   const open = lab.getByTestId(`takedown-open-${img.id}`);
   await expect(open).toHaveText("그림 내리기", { timeout: 30_000 });
