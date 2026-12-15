@@ -30,6 +30,8 @@ interface RawAdminAlertWire {
   createdAtMs: number;
   resolved: boolean;
   severity?: "high" | "medium" | "low" | "dismissed";
+  tournamentTitle?: string;
+  entryName?: string;
 }
 
 export const listAdminAlerts = onCall(
@@ -54,6 +56,9 @@ export const listAdminAlerts = onCall(
         createdAtMs: createdAt instanceof Timestamp ? createdAt.toMillis() : 0,
         resolved: Boolean(data.resolved),
         ...(data.severity ? { severity: data.severity } : {}),
+        // 사라진 영상 알림(ENTRY-VIDEO-1) — 제목에 넣는 이름 두 칸
+        ...(typeof data.tournamentTitle === "string" ? { tournamentTitle: data.tournamentTitle } : {}),
+        ...(typeof data.entryName === "string" ? { entryName: data.entryName } : {}),
       };
     });
 

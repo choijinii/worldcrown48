@@ -45,10 +45,12 @@ SECRETS
 #   NEWS-0a — `NEWS_DRAFT_AI=on bash scripts/e2e-emulator.sh e2e/emulator/news0a-test-drafts.spec.ts` 로 켜면 뉴스 초안
 #   시험(가짜 AI 9313)만 돈다. 기본은 그대로 끔.
 # IMAGE-1 PR 3 — 영상 대회 크라운 카드의 유튜브 썸네일도 시험이 띄우는 가짜 서버(9312) · 에뮬레이터에서만 YT_THUMB_BASE.
+# ENTRY-VIDEO-1 — [영상 바꾸기]의 유튜브 확인(videos.list)도 가짜 서버(9314) · 에뮬레이터에서만 YT_API_BASE.
 cat > functions/.env.local <<ENVS
 ANTHROPIC_BASE_URL=http://127.0.0.1:9313
 BRAVE_API_BASE=http://127.0.0.1:9311
 YT_THUMB_BASE=http://127.0.0.1:9312
+YT_API_BASE=http://127.0.0.1:9314
 ENTRY_WEB_SEARCH=${ENTRY_WEB_SEARCH:-}
 NEWS_DRAFT_AI=${NEWS_DRAFT_AI:-off}
 ENVS

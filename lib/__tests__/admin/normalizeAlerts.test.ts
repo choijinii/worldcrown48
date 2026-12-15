@@ -115,3 +115,13 @@ describe("normalizeAlerts — sort", () => {
     ]);
   });
 });
+
+describe("normalizeAlerts — 사라진 영상 알림의 이름 두 칸(ENTRY-VIDEO-1)", () => {
+  it("tournamentTitle · entryName 이 있으면 그대로 넘기고, 없으면 넣지 않는다", () => {
+    const [a] = normalizeAlerts([raw({ id: "g", type: "video_gone", tournamentTitle: "댄스 크루", entryName: "Wolf'Lo" })], Date.now());
+    expect(a).toMatchObject({ tournamentTitle: "댄스 크루", entryName: "Wolf'Lo" });
+    const [b] = normalizeAlerts([raw({ id: "t" })], Date.now());
+    expect(b).not.toHaveProperty("tournamentTitle");
+    expect(b).not.toHaveProperty("entryName");
+  });
+});

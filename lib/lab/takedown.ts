@@ -76,6 +76,8 @@ export interface TakedownRow {
   /** 내린 날짜 YYYY-MM-DD (KST). */
   date: string;
   reason: string;
+  /** 지금 영상 번호(없으면 빈 글자) — ENTRY-VIDEO-1 [영상 바꾸기]가 같은 영상을 막는 데 쓴다. */
+  videoId: string;
 }
 
 const kstDate = (ms: number) =>
@@ -91,7 +93,7 @@ export function takedownRows(
   return [...contestants]
     .sort((a, b) => a.order - b.order)
     .map((c) => {
-      const base = { id: c.id, order: c.order, name: c.name, host: "", date: "", reason: "" };
+      const base = { id: c.id, order: c.order, name: c.name, host: "", date: "", reason: "", videoId: c.media?.embed?.videoId ?? "" };
       const m = c.media;
       if (m?.takedown) {
         const rec = records[c.id];

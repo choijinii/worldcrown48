@@ -78,6 +78,9 @@ export interface RawAdminAlert {
   createdAtMs: number;
   resolved: boolean;
   severity?: AlertSeverity;
+  /** 사라진 영상 알림(video_gone)만 — 제목에 넣는 대회 이름 · 엔트리 이름 (ENTRY-VIDEO-1) */
+  tournamentTitle?: string;
+  entryName?: string;
 }
 
 /** The normalized, display-ready alert the AlertList renders. */
@@ -88,4 +91,6 @@ export interface AdminAlertView {
   detail: string;
   tournamentId: string;
   createdAtMs: number;
+  tournamentTitle?: string;
+  entryName?: string;
 }

@@ -96,6 +96,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── entry_video_changes (ENTRY-VIDEO-1 · 원장 D-163) ─────────────
+    // 사라진 영상을 같은 엔트리의 다른 영상으로 바꾼 기록(옛 · 새 영상 번호 · 사유 · 바꾼 관리자). 관리자만 읽고,
+    // 쓰기는 함수 changeEntryVideo(admin SDK)만.
+    match /entry_video_changes/{changeId} {
+      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow write: if false;
+    }
+
     // ── tournamentDrafts (EDITOR-FIX-1) ────────────────────────────
     // 발행 전 편집 내용(초안). 주인(hostUid)만 읽기·쓰기·삭제. `tournaments` 의
     // status:"draft" 를 쓰지 않는 이유: 발행된 대회 목록·차트·사이트맵 쿼리와 섞인다.

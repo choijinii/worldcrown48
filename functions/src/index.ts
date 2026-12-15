@@ -231,6 +231,9 @@ export { finalizeEntryImages } from "./finalizeEntryImages";
 // IMAGE-1 PR 3 (원장 D-77 · D-83 · D-93) — 엔트리 내리기(관리자 콜러블) + 그 엔트리 크라운 카드 다시 굽기(트리거).
 export { takeDownEntry } from "./takeDownEntry";
 export { onEntryTakedown } from "./onEntryTakedown";
+export { changeEntryVideo } from "./changeEntryVideo"; // ENTRY-VIDEO-1 — 사라진 영상을 같은 엔트리의 다른 영상으로
+export { onEntryVideoChange } from "./onEntryVideoChange";
+export { scheduleVideoGoneCheck } from "./scheduleVideoGoneCheck"; // 매일 06:00 KST 사라진 영상 알림(알리기만)
 // IMAGE-1 PR 2 — ② 이미지 검색 AI(Brave). 비밀 BRAVE_SEARCH_API_KEY.
 export { autoSourceImages } from "./autoSourceImages";
 // BETA-PASS-1 — 1차 베타 명단 로그인 통과증. 비밀 BETA_PASS_SECRET(Vercel env 와 같은 값).

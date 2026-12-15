@@ -1400,6 +1400,21 @@ export const MESSAGES = {
   "lab.takedown.rowDone": { ko: "내림 · {날짜} · {사유}", en: "Taken down · {date} · {reason}", es: "Retirada · {date} · {reason}" },
   "lab.takedown.image.fail": { ko: "그림을 내리지 못했어요. 다시 시도해 주세요.", en: "Couldn't take the image down. Please try again.", es: "No se pudo retirar la imagen. Inténtalo de nuevo." },
   "lab.takedown.image.empty": { ko: "이 대회에는 내릴 그림이 없어요.", en: "This tournament has no images to take down.", es: "Este torneo no tiene imágenes que retirar." },
+  // ENTRY-VIDEO-1 — [영상 바꾸기] 승인 문구 6개(대표 2026-12-15 21:22). 관리자 화면 한국어 전용 — en · es 도 같은 한국어.
+  "lab.videoChange.button": { ko: "영상 바꾸기", en: "영상 바꾸기", es: "영상 바꾸기" },
+  "lab.videoChange.urlLabel": { ko: "새 유튜브 영상 주소", en: "새 유튜브 영상 주소", es: "새 유튜브 영상 주소" },
+  "lab.videoChange.reasonLabel": { ko: "바꾸는 사유 (필수)", en: "바꾸는 사유 (필수)", es: "바꾸는 사유 (필수)" },
+  "lab.videoChange.blocked": {
+    ko: "이 영상은 사이트 안에서 재생할 수 없어요. 다른 영상을 넣어 주세요.",
+    en: "이 영상은 사이트 안에서 재생할 수 없어요. 다른 영상을 넣어 주세요.",
+    es: "이 영상은 사이트 안에서 재생할 수 없어요. 다른 영상을 넣어 주세요.",
+  },
+  "lab.videoChange.save": { ko: "이 영상으로 저장", en: "이 영상으로 저장", es: "이 영상으로 저장" },
+  "lab.videoChange.done": {
+    ko: "영상을 바꿨어요. 기록과 순위는 그대로예요.",
+    en: "영상을 바꿨어요. 기록과 순위는 그대로예요.",
+    es: "영상을 바꿨어요. 기록과 순위는 그대로예요.",
+  },
   // 나-2. 내리기 — 영상 대회 6영~17영
   "lab.takedown.video.button": { ko: "영상 내리기", en: "Take down videos", es: "Retirar videos" },
   "lab.takedown.video.title": { ko: "영상 내리기 · {대회 제목}", en: "Take down videos · {title}", es: "Retirar videos · {title}" },
