@@ -29,7 +29,7 @@ export class ReapplyError extends Error {
 
 type Doc = Record<string, unknown>;
 
-function kindOf(article: Doc): NewsKind {
+export function kindOf(article: Doc): NewsKind {
   if (article.origin === "cron_press") return "press";
   const t = String(article.template ?? "");
   return Object.prototype.hasOwnProperty.call(TIO_KIND_SKILLS, t) && t !== "press" ? (t as NewsKind) : "column";
@@ -44,7 +44,7 @@ export function planReapply(article: Doc | null): { kind: NewsKind; count: numbe
   return { kind: kindOf(article), count: done + 1 };
 }
 
-function koBlocksText(body: unknown): string {
+export function koBlocksText(body: unknown): string {
   const ko = (body as { ko?: unknown } | null)?.ko;
   if (!Array.isArray(ko)) return "";
   return (ko as ArticleBlock[])
@@ -58,12 +58,12 @@ function koBlocksText(body: unknown): string {
     .join("\n");
 }
 
-function seedOf(article: Doc): DraftSeed | null {
+export function seedOf(article: Doc): DraftSeed | null {
   const s = article.draftSeed as DraftSeed | undefined;
   return s && typeof s.data === "string" && s.data.trim() ? s : null;
 }
 
-function materialOf(article: Doc, press: boolean): string {
+export function materialOf(article: Doc, press: boolean): string {
   const seed = seedOf(article);
   if (seed) return seed.data;
   // 외신의 근거 칸은 웹 검색 수 · 비용이다 — 기사 재료가 아니다(재료 = 처음 읽은 출처 + 지금 글).

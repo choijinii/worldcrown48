@@ -15,6 +15,8 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -24,6 +26,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
+import { TEXT_HISTORY_MAX, TEXT_HISTORY_SUB, historyEntryFrom, type HistoryEntry } from "./textHistory";
 import { ref, uploadBytes } from "firebase/storage";
 import { getAuthInstance, getDb, getFunctionsInstance, getStorageInstance } from "@/lib/firebase";
 import {
@@ -31,6 +34,7 @@ import {
   buildSlug,
   emptyLocalizedText,
   emptyLocalizedBlocks,
+  type ArticleBlock,
   type ArticlePhoto,
   type ArticleStatus,
   type ArticleTemplate,
@@ -307,6 +311,18 @@ export async function getAutoDraftStatus(): Promise<AutoDraftStatus> {
 }
 
 /** [템플릿 다시 적용] — 초안 한 건에 3번. 거절 details.code: not-found · not-draft · reapply-limit. */
+/** NEWS-8 PR 2 ⑤ — [다시 쓰기] 외신이 아닌 초안(개막 · 차트 · 주간 차트 · 이슈 · 사설 · 기획) · 새 초안 slug. */
+export async function rewriteNewsDraft(slug: string, note: string): Promise<{ outcome: "created"; slug: string }> {
+  const c = httpsCallable<{ slug: string; note: string }, { outcome: "created"; slug: string }>(getFunctionsInstance(), "rewriteNewsDraft");
+  return (await c({ slug, note })).data;
+}
+
+/** NEWS-8 PR 2 ③ — 저장 기록(최신이 위 · 최근 20번 · 관리자만 읽는다). */
+export async function listTextHistory(slug: string): Promise<HistoryEntry<ArticleBlock>[]> {
+  const snap = await getDocs(query(collection(getDb(), "news", slug, TEXT_HISTORY_SUB), orderBy("savedAtMs", "desc"), limit(TEXT_HISTORY_MAX)));
+  return snap.docs.map((d) => historyEntryFrom(d.id, d.data()) as HistoryEntry<ArticleBlock>);
+}
+
 export async function reapplyNewsTemplate(slug: string): Promise<{ slug: string; count: number }> {
   const c = httpsCallable<{ slug: string }, { slug: string; count: number }>(getFunctionsInstance(), "reapplyNewsTemplate");
   return (await c({ slug })).data;

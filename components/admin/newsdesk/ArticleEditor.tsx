@@ -5,7 +5,8 @@
  *   지면  : 머리 줄 → 헤드라인 → 부제 → 첫 그림(PressPhotoBox) → 리드 · 훅 / 데이터 / 킥 / 클로저 문단
  *           (그 자리에서 고침 · Enter = 새 문단 · ＋/−) → 둘째 그림(인포그래픽 — 코드가 그린다 · 글 칸 없음)
  *           → 셋째 그림 안내 → 배너 자리 표시 → 꼬리. 노랑은 걸린 자리 바로 아래 · 빨강은 지면 맨 위.
- *   아래  : 다시 쓰기 n/2 → TIO 답 → 안내 한 줄 → 고칠 점 입력 칸 → [다시 쓰기] / TIO가 읽은 출처 → 근거 스냅샷
+ *   NEWS-8 PR 2 — 도구줄 [기록 열기] → 저장 기록(최근 20번) → [이 저장으로 되돌리기](저장 전 고침으로 들어온다).
+ *   아래  : 다시 쓰기 n/2(모든 초안 — 외신은 rewritePressDraft · 그 밖은 rewriteNewsDraft) → TIO 답 → 안내 한 줄 → 고칠 점 입력 칸 → [다시 쓰기] / TIO가 읽은 출처 → 근거 스냅샷
  *
  * [발행] 문(PR 196 규칙 · D-109 · D-126)은 그대로다 — 저장한 글 == 서버가 검사한 글 · 빨강 0 · 노랑 0 일 때만 켜진다.
  * [템플릿 다시 적용]이 도는 동안에는 지면을 잠근다(그 사이 손으로 고친 글이 덮이지 않게 · 4a 검토의 약속).
@@ -25,6 +26,7 @@ import {
   saveArticleRevision,
   discardDraft,
   rewritePressDraft,
+  rewriteNewsDraft,
   reapplyNewsTemplate,
   clearNewsCheckWarnings,
   resolveNewsProof,
@@ -66,6 +68,8 @@ import { SummaryBand } from "@/components/news/SummaryBand";
 import { EvidencePanel } from "./EvidencePanel";
 import { BandForm, FigureForm, InsertMenu, type InsertKind } from "./InsertPanel";
 import { PressPhotoBox } from "./PressPhotoBox";
+import { HistoryPanel } from "./HistoryPanel";
+import type { HistoryEntry } from "@/lib/news/textHistory";
 import styles from "./newsdesk.module.css";
 
 const textOf = (a: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }): DeskText => ({
@@ -163,6 +167,8 @@ export function ArticleEditor({
   const [open, setOpen] = useState<{ kind: "menu" | "new-figure" | "new-band" | "edit"; at: number } | null>(null);
   /** NEWS-8 — −로 지운 조각(최신이 끝). 저장 · 다른 기사 · 서버 글 다시 채움 때 비운다. */
   const [undo, setUndo] = useState<UndoEntry[]>([]);
+  /** NEWS-8 PR 2 — 저장 기록 칸이 열려 있나. */
+  const [historyOpen, setHistoryOpen] = useState(false);
   /** 열린 고르기 줄 · 입력 칸이 든 조각 묶음 — 이 바깥을 누르면 닫는다. */
   const openZone = useRef<HTMLDivElement | null>(null);
   /** Enter 로 방금 생긴 문단의 번호(그 칸에 커서를 둔다). */
@@ -194,6 +200,7 @@ export function ArticleEditor({
       setNote("");
       setFocusAt(null);
       setOpen(null);
+      setHistoryOpen(false);
       return;
     }
     // 고침이 없으면(마지막으로 채운 글 그대로) 서버 글을 받는다. 서버가 내 저장과 같아졌으면 기준만 옮긴다.
@@ -254,7 +261,8 @@ export function ArticleEditor({
   const warnings = openWarnings(article);
   const isDraft = article.status === "draft";
   const isPressDraft = article.origin === "cron_press" && isDraft;
-  const rw = rewriteState({ rewriteCount: article.rewriteCount, limited });
+  // 한 달 외신 한도는 외신 초안만 잠근다(그 밖의 초안 다시 쓰기는 뉴스 초안 모델 · 웹 검색 없음).
+  const rw = rewriteState({ rewriteCount: article.rewriteCount, limited: isPressDraft && limited });
   const ra = reapplyState(article, dirty);
   const pub = publishLabel(article);
   const tplKey = templateNameKey(article);
@@ -336,7 +344,7 @@ export function ArticleEditor({
 
   const handleRewrite = () =>
     run(async () => {
-      const r = await rewritePressDraft(article.slug, note.trim());
+      const r = isPressDraft ? await rewritePressDraft(article.slug, note.trim()) : await rewriteNewsDraft(article.slug, note.trim());
       if (r.outcome === "created" && r.slug) onSelect(r.slug);
       else if (r.outcome === "limit") showToast(t("newsdesk.limitReached"));
       else showToast(t("newsdesk.error.generateFailed"));
@@ -375,6 +383,16 @@ export function ArticleEditor({
     setOpen(null);
   }
   undoLastRef.current = undoLast;
+  /** 기록의 글을 편집기에 — 아직 저장 전(대표가 [저장]을 눌러야 서버에 들어간다). 지운 조각 자리는 맞지 않게 되니 비운다. */
+  function restoreHistory(e: HistoryEntry<ArticleBlock>): void {
+    setTitle(e.title);
+    setSubhead(e.subhead);
+    setBody(e.body);
+    setUndo([]);
+    setOpen(null);
+    setFocusAt(null);
+    setHistoryOpen(false);
+  }
   /** ＋ — 고르기 창을 열고 닫는다(새로 넣는 칸이 열려 있으면 그것도 닫힌다). */
   function toggleMenu(i: number): void {
     setOpen((o) => (o && o.at === i && o.kind !== "edit" ? null : { kind: "menu", at: i }));
@@ -608,6 +626,16 @@ export function ArticleEditor({
               {t("newsdesk.checking")}
             </span>
           ) : null}
+          <button
+            type="button"
+            className={styles.btn}
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen((v) => !v)}
+            disabled={reapplying}
+            data-testid="history-open"
+          >
+            {t("newsdesk.history.open")}
+          </button>
           <button type="button" className={styles.btn} onClick={handleSave} disabled={busy} data-testid="save-article">
             저장
           </button>
@@ -633,6 +661,8 @@ export function ArticleEditor({
           ) : null}
         </div>
       </div>
+
+      {historyOpen ? <HistoryPanel slug={article.slug} lang={lang} refreshKey={serverKey} onRestore={restoreHistory} /> : null}
 
       <fieldset className={styles.lock} disabled={reapplying} data-testid="editor-lock" data-locked={reapplying ? "1" : "0"}>
         <article className={styles.paper} data-testid="editor-paper">
@@ -725,7 +755,7 @@ export function ArticleEditor({
         ) : null}
       </fieldset>
 
-      {isPressDraft ? (
+      {isDraft ? (
         <section className={styles.panel} data-testid="rewrite-panel">
           <div className={styles.panelTitle} data-testid="rewrite-count">
             {t("newsdesk.rewrite.count", { n: rw.n })}

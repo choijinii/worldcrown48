@@ -1060,3 +1060,58 @@ button.headLink[aria-expanded="true"] {
   font-size: 14px;
   border-color: var(--color-royal);
 }
+
+/* ── NEWS-8 PR 2 — 저장 기록(관리자 화면 · 배너 없음) ── */
+.historyPanel {
+  margin: 0 0 16px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  background: var(--color-surface-light);
+  padding: 12px 14px;
+}
+.historyGrid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.historyRow {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-border);
+  background: var(--color-surface-light);
+  color: var(--color-text-light);
+  cursor: pointer;
+}
+.historyRow:hover,
+.historyRowOn {
+  border-color: var(--color-royal);
+}
+.historyPreview {
+  min-width: 0;
+}
+.previewText {
+  white-space: pre-wrap;
+  margin: 0 0 14px;
+}
+@media (max-width: 720px) {
+  .historyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.historyPreview .paper {
+  padding: 24px 28px;
+}
