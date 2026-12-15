@@ -10,7 +10,7 @@
  *   3. 차트 캐시의 그 행에서 아바타 재료(videoId · imageUrl)를 지운다 — 다음 발표(하루 두 번)를 기다리지 않는다
  *   4. 그 엔트리가 Champion 인 카드 장수를 기록 `rebake.total` 에 — 다시 굽기는 트리거가 한 쪽씩 한다
  */
-import type { Firestore } from "firebase-admin/firestore";
+import type { DocumentReference, Firestore } from "firebase-admin/firestore";
 import { planTakedown, type EntryTakedownErrorCode } from "./entryTakedown";
 import { crownCardStoragePath } from "../_run/runDocId";
 
@@ -87,7 +87,7 @@ export async function takeDownEntry(
   return { cards, already: plan.already };
 }
 
-function championCards(db: Firestore, tournamentId: string, contestantId: string) {
+export function championCards(db: Firestore, tournamentId: string, contestantId: string) {
   return db
     .collection("crown_cards")
     .where("tournamentId", "==", tournamentId)
@@ -97,8 +97,9 @@ function championCards(db: Firestore, tournamentId: string, contestantId: string
 export interface RebakeDeps {
   nowMs: () => number;
   timestamp: (ms: number) => unknown;
-  /** 그 엔트리를 사진 없이(이니셜) 구운 1.91:1 PNG. */
-  render: (args: { tournamentId: string; tournament: Record<string, unknown>; contestant: Record<string, unknown> }) => Buffer;
+  /** 그 엔트리로 구운 1.91:1 PNG — 내리기는 사진 없이(이니셜), 영상 바꾸기(ENTRY-VIDEO-1)는 새 썸네일로. */
+  render: (args: { tournamentId: string; tournament: Record<string, unknown>; contestant: Record<string, unknown> }) =>
+    Buffer | Promise<Buffer>;
   /** 같은 경로에 덮어쓴다(짧은 캐시). */
   saveCard: (path: string, png: Buffer) => Promise<void>;
 }
@@ -110,20 +111,27 @@ export function versionedUrl(url: string, v: number): string {
 }
 
 /**
- * 카드 한 쪽(pageSize 장)을 다시 굽는다. 기록의 `rebake.cursor`(마지막으로 구운 카드 id) 다음부터.
+ * 카드 한 쪽(pageSize 장)을 다시 굽는다 — 내리기(`entry_takedowns/{contestantId}`)와 영상 바꾸기
+ * (`entry_video_changes/{changeId}` · ENTRY-VIDEO-1)가 함께 쓴다. 기록의 `rebake.cursor`(마지막으로 구운 카드 id) 다음부터.
  * 다 끝나면 `finishedAt`. 트리거가 cursor 가 바뀔 때마다 다시 부른다(한 번에 한 쪽 · 시간 초과 없음).
+ * `stampField` = 카드 문서에 남길 시각 칸(내리기 `photoTakenDownAt` · 영상 바꾸기 `photoChangedAt`).
  */
-export async function rebakeTakedownPage(
+export async function rebakeChampionCardsPage(
   db: Firestore,
   deps: RebakeDeps,
-  contestantId: string,
+  recordRef: DocumentReference,
+  stampField: string,
   pageSize = 50,
 ): Promise<{ processed: number; finished: boolean }> {
-  const rRef = db.collection(TAKEDOWN_COLLECTION).doc(contestantId);
-  const r = await rRef.get();
+  const r = await recordRef.get();
   if (!r.exists) return { processed: 0, finished: true };
-  const rec = r.data() as { tournamentId: string; rebake?: { cursor?: string | null; finishedAt?: unknown; done?: number } };
+  const rec = r.data() as {
+    tournamentId: string;
+    contestantId: string;
+    rebake?: { cursor?: string | null; finishedAt?: unknown; done?: number };
+  };
   if (rec.rebake?.finishedAt) return { processed: 0, finished: true };
+  const contestantId = rec.contestantId;
 
   const [tSnap, cSnap] = await Promise.all([
     db.collection("tournaments").doc(rec.tournamentId).get(),
@@ -137,23 +145,33 @@ export async function rebakeTakedownPage(
   if (rec.rebake?.cursor) q = q.startAfter(rec.rebake.cursor);
   const page = await q.get();
 
-  const png = deps.render({ tournamentId: rec.tournamentId, tournament, contestant });
+  const png = page.empty ? null : await deps.render({ tournamentId: rec.tournamentId, tournament, contestant });
   const now = deps.nowMs();
   for (const card of page.docs) {
     const d = card.data() as { voterUid: string; runIndex?: number; imageUrl?: string };
-    await deps.saveCard(crownCardStoragePath(rec.tournamentId, d.voterUid, Number(d.runIndex ?? 1)), png);
+    await deps.saveCard(crownCardStoragePath(rec.tournamentId, d.voterUid, Number(d.runIndex ?? 1)), png as Buffer);
     await card.ref.update({
       ...(typeof d.imageUrl === "string" ? { imageUrl: versionedUrl(d.imageUrl, now) } : {}),
-      photoTakenDownAt: deps.timestamp(now),
+      [stampField]: deps.timestamp(now),
     });
   }
 
   const finished = page.size < pageSize;
   const last = page.docs[page.docs.length - 1]?.id ?? rec.rebake?.cursor ?? null;
-  await rRef.update({
+  await recordRef.update({
     "rebake.cursor": last,
     "rebake.done": (rec.rebake?.done ?? 0) + page.size,
     ...(finished ? { "rebake.finishedAt": deps.timestamp(now) } : {}),
   });
   return { processed: page.size, finished };
+}
+
+/** 내리기 기록(`entry_takedowns/{contestantId}`)의 카드 한 쪽 — 이니셜로. */
+export function rebakeTakedownPage(
+  db: Firestore,
+  deps: RebakeDeps,
+  contestantId: string,
+  pageSize = 50,
+): Promise<{ processed: number; finished: boolean }> {
+  return rebakeChampionCardsPage(db, deps, db.collection(TAKEDOWN_COLLECTION).doc(contestantId), "photoTakenDownAt", pageSize);
 }
