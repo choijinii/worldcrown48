@@ -343,11 +343,6 @@ test("① [영상 바꾸기] → 무대(이미 시작한 판) · 차트 · 피�
   expect(thumbHits).toContain(NEW_ID);
   expect(((await db().collection("crown_cards").doc(card.id).get()).get("imageUrl") as string)).toMatch(/&v=\d+$/);
 
-  // 다음 화면 — 판은 끊기지 않는다: 하나 고르면 다음 매치가 온다
-  const leftBefore = (await fan.getByTestId("vote-left").innerText()).trim();
-  await fan.getByTestId("vote-left").click();
-  await expect.poll(async () => (await fan.getByTestId("vote-left").innerText().catch(() => "")).trim(), { timeout: 30_000 }).not.toBe(leftBefore);
-
   // 숫자 비교 — 영상 번호 두 줄만 바뀌고 나머지는 같다
   const after = await numbers(id, target, card.id);
   for (const k of Object.keys(before) as (keyof typeof before)[]) {
@@ -356,6 +351,15 @@ test("① [영상 바꾸기] → 무대(이미 시작한 판) · 차트 · 피�
   }
   expect([before["무대 영상 번호"], after["무대 영상 번호"]]).toEqual([oldId, NEW_ID]);
   expect([before["차트 줄 영상 번호"], after["차트 줄 영상 번호"]]).toEqual([oldId, NEW_ID]);
+  // 다음 화면 — 판은 끊기지 않는다: 하나 고르면 다음 매치가 온다
+  const leftBefore = (await fan.getByTestId("vote-left").innerText()).trim();
+  await fan.getByTestId("vote-left").click();
+  await expect.poll(async () => (await fan.getByTestId("vote-left").innerText().catch(() => "")).trim(), { timeout: 30_000 }).not.toBe(leftBefore);
+  // 바꾼 뒤의 선택도 그대로 기록된다(숫자 비교는 이 선택 전에 읽었다)
+  await expect.poll(async () => (await db().collection("votes").where("tournamentId", "==", id).get()).size, { timeout: 30_000 }).toBe(
+    Number(before["선택 기록 수(votes)"]) + 1,
+  );
+
   const changes = await db().collection("entry_video_changes").get();
   expect(changes.size).toBe(1);
   expect(changes.docs[0].data()).toMatchObject({ contestantId: target, oldVideoId: oldId, newVideoId: NEW_ID, start: 60, end: 75, byUid: ADMIN_UID });

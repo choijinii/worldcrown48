@@ -47,6 +47,12 @@ export function VideoChangePanel({
   const [serverBlocked, setServerBlocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const seq = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+
+  // 줄 안에서 열리므로, 열 때 그 줄 전체가 목록 안에 보이게 한다(목록이 길어 칸이 아래로 가려지지 않게).
+  useEffect(() => {
+    box.current?.closest("li")?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   const parsed = useMemo(() => parseYouTubeLink(url), [url]);
   const videoId = parsed.ok ? parsed.videoId : "";
@@ -104,7 +110,7 @@ export function VideoChangePanel({
   }
 
   return (
-    <div data-testid="video-change-panel" style={{ display: "grid", gap: 8 }}>
+    <div ref={box} data-testid="video-change-panel" style={{ display: "grid", gap: 8 }}>
       <label style={labelStyle}>
         {t(COPY.urlLabel)}
         <input
