@@ -846,8 +846,9 @@ LIVE · VOTE RATE · VS
 | **지운 조각 되돌리기** | 지웠습니다 · 되돌리기 / Deleted · Undo / Eliminado · Deshacer | 뉴스데스크 편집기에서 −로 지운 문단 · 인포그래픽 · 요약 띠를 저장 전까지 세 언어 판 그 자리 · 그 내용 그대로 다시 넣는 일 · 지운 차례의 거꾸로 여러 번 · 저장하면 비운다 |
 | **닫기** | 닫기 / Close / Cerrar | ＋ 고르기 줄 · 새로 넣는 입력 칸을 글을 바꾸지 않고 닫는 단추 · Esc · 줄 바깥 누름도 같다 |
 | **저장 기록** | 기록 열기 / Open history / Abrir historial | 뉴스데스크에서 기사 글(제목 · 부제 · 본문 세 언어)이 바뀌기 직전 글을 서버가 남긴 것 · 기사마다 최근 20번 · 관리자만 읽는다 · [이 저장으로 되돌리기](Restore this save / Restaurar este guardado)로 편집기에 다시 넣는다(저장 전 고침) — 원장 D-162 |
+| **다른 기사로 옮기기 확인** | 저장하지 않은 고침이 있습니다. 다른 기사로 옮기면 사라집니다. 옮길까요? / You have unsaved edits. They will be lost if you switch articles. Switch anyway? / Tienes cambios sin guardar. Se perderán si cambias de artículo. ¿Cambiar de todos modos? | 저장하지 않은 고침이 있는데 대기함에서 다른 초안을 고를 때 뜨는 브라우저 기본 확인 창의 글 · 단추는 브라우저 기본 단추(새 단추 글자 없음) · 취소 = 머묾(고침 그대로) · 확인 = 옮김(고침 버림) |
 
-화면 표기는 승인된 문구 키 `newsdesk.undo.*` · `newsdesk.close` · `newsdesk.history.*` 를 따른다(`lib/i18n/messages.ts` · 2026-12-15 10:32 대표 승인).
+화면 표기는 승인된 문구 키 `newsdesk.undo.*` · `newsdesk.close` · `newsdesk.history.*` 를 따른다(`lib/i18n/messages.ts` · 2026-12-15 10:32 대표 승인) · 확인 창 글 = `newsdesk.leave.confirm`(2026-12-15 대표 승인).
 
 ---
 

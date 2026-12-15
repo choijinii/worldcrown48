@@ -2232,6 +2232,12 @@ export const MESSAGES = {
   // NEWS-8 PR 2 — 저장 기록(대표 승인 2026-12-15 10:32 · 지시서 §5 3 · 4번)
   "newsdesk.history.open": { ko: "기록 열기", en: "Open history", es: "Abrir historial" },
   "newsdesk.history.restore": { ko: "이 저장으로 되돌리기", en: "Restore this save", es: "Restaurar este guardado" },
+  // NEWS-8 ① 후속 — 대기함에서 다른 초안을 고를 때 저장하지 않은 고침이 있으면(브라우저 기본 확인 창 · 대표 승인 2026-12-15)
+  "newsdesk.leave.confirm": {
+    ko: "저장하지 않은 고침이 있습니다. 다른 기사로 옮기면 사라집니다. 옮길까요?",
+    en: "You have unsaved edits. They will be lost if you switch articles. Switch anyway?",
+    es: "Tienes cambios sin guardar. Se perderán si cambias de artículo. ¿Cambiar de todos modos?",
+  },
   "newsdesk.insert.figureLimit": { ko: "인포그래픽은 기사 한 건에 2개까지입니다", en: "Up to 2 infographics per article", es: "Hasta 2 infografías por artículo" },
   // 원 지시서 §5(11-26)
   "newsdesk.discard": { ko: "버리기", en: "Discard", es: "Descartar" },

@@ -141,6 +141,7 @@ export function ArticleEditor({
   textPending = false,
   limited,
   onSelect,
+  onDirtyChange,
 }: {
   article: ArticleRecord;
   /** NEWS-7 ③ — 발행된 기사에 아직 지면에 나가지 않은 글 고친 판이 있다(article 은 그 고친 판을 얹은 것). */
@@ -149,6 +150,8 @@ export function ArticleEditor({
   limited: boolean;
   /** 다른 기사로 옮기기(다시 쓰기 새 초안) · null = 선택 풀기(버리기). */
   onSelect: (slug: string | null) => void;
+  /** NEWS-8 ① 후속 — 저장하지 않은 고침이 있나를 뉴스데스크에 알린다(대기함에서 다른 초안을 고를 때 확인 창). */
+  onDirtyChange?: (dirty: boolean) => void;
 }): JSX.Element {
   const { t } = useT();
   const server = textOf(article);
@@ -208,6 +211,11 @@ export function ArticleEditor({
   }, [article.slug, serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = !sameValue(local, server);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   // NEWS-8 ④ — 저장하지 않은 고침이 있으면 창 닫기 · 새로 고침 때 브라우저 기본 경고(새 문구 없음).
   useEffect(() => {

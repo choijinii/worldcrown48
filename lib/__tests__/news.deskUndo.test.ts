@@ -122,3 +122,26 @@ describe("isEditTarget — ⌘/Ctrl+Z 는 글 칸 밖에서만", () => {
     expect(isEditTarget(null)).toBe(false);
   });
 });
+
+// NEWS-8 ① 후속 — 대기함에서 다른 초안을 고를 때 저장하지 않은 고침이 있으면 브라우저 확인 창(대표 승인 2026-12-15).
+import { needsLeaveConfirm } from "@/lib/news/deskUndo";
+import { MESSAGES } from "@/lib/i18n/messages";
+
+describe("needsLeaveConfirm", () => {
+  it("고침이 있고 다른 초안을 고르면 묻는다", () => {
+    expect(needsLeaveConfirm("a", "b", true)).toBe(true);
+  });
+  it("고침이 없으면 · 같은 초안을 다시 누르면 · 고른 칸을 비우면(버리기) 묻지 않는다", () => {
+    expect(needsLeaveConfirm("a", "b", false)).toBe(false);
+    expect(needsLeaveConfirm("a", "a", true)).toBe(false);
+    expect(needsLeaveConfirm("a", null, true)).toBe(false);
+    expect(needsLeaveConfirm(null, "b", true)).toBe(false);
+  });
+  it("확인 창 글 = 대표 승인 문구 세 언어 그대로", () => {
+    expect(MESSAGES["newsdesk.leave.confirm"]).toEqual({
+      ko: "저장하지 않은 고침이 있습니다. 다른 기사로 옮기면 사라집니다. 옮길까요?",
+      en: "You have unsaved edits. They will be lost if you switch articles. Switch anyway?",
+      es: "Tienes cambios sin guardar. Se perderán si cambias de artículo. ¿Cambiar de todos modos?",
+    });
+  });
+});

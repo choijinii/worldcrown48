@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getAutoDraftStatus,
   getPressUsage,
@@ -23,6 +23,7 @@ import {
 import { useT } from "@/lib/i18n/useT";
 import { withTextRevision } from "@/lib/news/deskRevision";
 import { loadCategories } from "@/lib/taxonomy/loadCategories";
+import { needsLeaveConfirm } from "@/lib/news/deskUndo";
 import { DraftQueue } from "./DraftQueue";
 import { PressNowPanel, type PressNowCategory } from "./PressNowPanel";
 import { ArticleEditor } from "./ArticleEditor";
@@ -31,6 +32,11 @@ import styles from "./newsdesk.module.css";
 export function NewsDesk(): JSX.Element {
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  // NEWS-8 ① 후속 — 편집기에 저장하지 않은 고침이 있나(편집기가 알려 준다).
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((d: boolean) => {
+    dirtyRef.current = d;
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<PressUsage | null>(null);
   const [auto, setAuto] = useState<AutoDraftStatus | null>(null);
@@ -102,6 +108,12 @@ export function NewsDesk(): JSX.Element {
   );
   const selected = overlay?.record ?? null;
 
+  // 대기함에서 다른 초안을 고를 때 — 고침이 있으면 브라우저 기본 확인 창(취소 = 머묾 · 고침 그대로).
+  const pickFromQueue = (slug: string | null) => {
+    if (needsLeaveConfirm(selectedSlug, slug, dirtyRef.current) && !window.confirm(t("newsdesk.leave.confirm"))) return;
+    setSelectedSlug(slug);
+  };
+
   return (
     <div className={styles.desk}>
       <header className={styles.head}>
@@ -159,11 +171,17 @@ export function NewsDesk(): JSX.Element {
       </header>
 
       <div className={styles.layout}>
-        <DraftQueue articles={articles} selectedSlug={selectedSlug} onSelect={setSelectedSlug} />
+        <DraftQueue articles={articles} selectedSlug={selectedSlug} onSelect={pickFromQueue} />
         <main className={styles.main}>
           {error ? <div className={styles.empty}>{error}</div> : null}
           {selected ? (
-            <ArticleEditor article={selected} textPending={overlay?.textPending ?? false} limited={limited} onSelect={setSelectedSlug} />
+            <ArticleEditor
+              article={selected}
+              textPending={overlay?.textPending ?? false}
+              limited={limited}
+              onSelect={setSelectedSlug}
+              onDirtyChange={setDirty}
+            />
           ) : (
             <div className={styles.panel}>
               <div className={styles.empty}>대기함에서 기사를 선택하세요.</div>

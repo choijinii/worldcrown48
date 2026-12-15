@@ -1972,6 +1972,7 @@ PR 1 #103 ✅ → PR 2a #105 ✅ → PR 2b #106 ✅ → **PR 3(다음)** = D-23 
 - **왜** — −가 묻지 않고 문단을 지워 대표가 쓰던 글을 잃었다(2026-12-15). 고르기 줄을 닫는 길이 ＋ 다시 누르기뿐이라 바로 옆 −를 눌러 닫으려다 문단이 사라졌다.
 - **아니라고 한 것** — 지울 때마다 "정말 지울까요" 묻기(× — 되돌리기가 더 빠르다) · 고르기 줄을 −로 닫기(×) · 지우기 직전 본문 전체로 되돌리기(× — 지운 뒤 쓴 글이 사라진다).
 - **바뀐 것** — D-154 보충(＋ / − 넣고 빼기는 그대로 · 되돌리기와 닫는 길이 더해졌다). 화면 문구 = 지웠습니다 · 되돌리기 / Deleted · Undo / Eliminado · Deshacer · 닫기 / Close / Cerrar(대표 승인 2026-12-15 10:32).
+- **덧붙임 (2026-12-15 대표 승인 · NEWS-8 ① 후속)** — 저장하지 않은 고침이 있는데 대기함에서 다른 초안을 고르면 브라우저 기본 확인 창이 뜬다: "저장하지 않은 고침이 있습니다. 다른 기사로 옮기면 사라집니다. 옮길까요?" / "You have unsaved edits. They will be lost if you switch articles. Switch anyway?" / "Tienes cambios sin guardar. Se perderán si cambias de artículo. ¿Cambiar de todos modos?" · 단추는 브라우저 기본 단추(새 단추 글자 없음) · 취소 = 머묾(고침 그대로) · 확인 = 옮김. 버리기 · [다시 쓰기] 뒤 새 초안으로 가는 길은 묻지 않는다(대표가 그 단추를 눌렀으므로). 왜 — PR 1 실측에서 다른 초안을 고르면 저장하지 않은 고침이 아무 안내 없이 사라졌다. 실행 = `needsLeaveConfirm`(`lib/news/deskUndo.ts`) · `NewsDesk.tsx`.
 - **번호 메모** — D-160(NEWS-7 ② · 열린 PR #252) 다음. 실행 = `lib/news/deskUndo.ts` · `components/admin/newsdesk/ArticleEditor.tsx` · `InsertPanel.tsx`. 새 저장 칸 · 규칙 · 함수 · AI 비용 없음. 되돌리기 목록은 한 기사에 50번까지(넘으면 가장 오래된 것부터 버린다 — 이 수치가 정하지 않는 것: 저장 기록의 보관 수).
 
 ## D-162 · [저장]마다 직전 글을 남긴다(기사마다 최근 20번) · [다시 쓰기]는 모든 초안에 (NEWS-8 PR 2 · D-137 보충)
