@@ -37,6 +37,7 @@ import {
   type ArticleBlock,
   type ArticlePhoto,
   type ArticleStatus,
+  type PhotoPlacement,
   type ArticleTemplate,
   type Lang,
   type LocalizedText,
@@ -218,7 +219,15 @@ export interface PhotoPickerData {
   initialFolder?: { category: string; keyword: string } | null;
   currentPhotoId: string | null;
 }
-type PhotoReq = { slug: string; action: "ensure" | "next" | "pick" | "upload"; photoId?: string; uploadPath?: string; credit?: string };
+type PhotoReq = {
+  slug: string;
+  action: "ensure" | "next" | "pick" | "upload" | "place";
+  photoId?: string;
+  uploadPath?: string;
+  credit?: string;
+  /** NEWS-9 — action "place" 의 사진 자리. */
+  placement?: PhotoPlacement;
+};
 
 /** ensure(초안을 열 때) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기]). 발행된 기사는 고친 판에 적힌다. */
 export async function setPressPhoto(slug: string, action: PhotoReq["action"], extra: Omit<PhotoReq, "slug" | "action"> = {}): Promise<PhotoView> {

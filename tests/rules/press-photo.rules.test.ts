@@ -68,6 +68,12 @@ describe("news — 사진 · 고친 시각은 서버만 쓴다", () => {
     await assertFails(updateDoc(doc(admin(), "news/press-draft"), { photo: { ...photo, photoId: "x" } }));
     await assertFails(updateDoc(doc(admin(), "news/press-published"), { photo: { ...photo, photoId: "x" } }));
   });
+  it("NEWS-9 — 관리자 브라우저는 사진 자리 · 폭 · 높이도 못 바꾼다(사진 칸 안 · 콜러블 setPressPhoto place 만)", async () => {
+    await assertFails(updateDoc(doc(admin(), "news/press-draft"), { "photo.placement": "left" }));
+    await assertFails(updateDoc(doc(admin(), "news/press-draft"), { "photo.width": 600, "photo.height": 900 }));
+    await assertFails(updateDoc(doc(admin(), "news/press-published"), { "photo.placement": "right" }));
+    await assertFails(updateDoc(doc(fan(), "news/press-draft"), { "photo.placement": "left" }));
+  });
   it("관리자 브라우저는 고친 시각을 못 적는다", async () => {
     await assertFails(updateDoc(doc(admin(), "news/press-published"), { revisedAt: serverTimestamp() }));
   });

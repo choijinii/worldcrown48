@@ -44,6 +44,19 @@
   display: block;
   border-radius: var(--radius-border);
 }
+/* NEWS-9 — 사진 자리 왼쪽 · 오른쪽: 지면 폭의 40% · 부제 · 문단이 옆으로 흐른다 · 좁은 화면은 articlePage.module.css 에서 위 · 아래로. */
+.photoLeft,
+.photoRight {
+  width: 40%;
+}
+.photoLeft {
+  float: left;
+  margin: 4px 26px 18px 0;
+}
+.photoRight {
+  float: right;
+  margin: 4px 0 18px 26px;
+}
 .photoCap {
   display: flex;
   flex-direction: column;

@@ -12,15 +12,15 @@
  */
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/useT";
 import { resolveArticleView } from "@/lib/news/renderArticle";
 import { recordArticleViewOnce } from "@/lib/news/recordArticleView";
 import type { ArticleRecord } from "@/lib/news/articleRecord";
-import type { ArticleBlock, ArticlePhoto } from "@/lib/news/articleDoc";
-import { photoCaption } from "@/lib/news/articlePhoto";
+import type { ArticleBlock, ArticlePhoto, PhotoPlacement } from "@/lib/news/articleDoc";
+import { photoCaption, photoPlacement, type PhotoSize } from "@/lib/news/articlePhoto";
 import { formatRevisedAt } from "@/lib/news/articleRevision";
 import { BannerSlot } from "@/components/layout/BannerSlot";
 import { usePageBannerVariant } from "@/components/layout/useBannerVariant";
@@ -91,13 +91,33 @@ const OUT = { target: "_blank", rel: "noopener nofollow" } as const;
  * 기사 사진 + 그 아래 표기(PRESS-1 PR 3 · 설계 5-4). 폴더 사진(기본 그림) = 안내 글 + "사진: {작가} · {라이선스}"
  * (작가 → 원본 페이지 · 라이선스 → 라이선스 주소). 직접 넣은 사진 = "사진: {출처}" 만. 사진은 자르지 않는다.
  */
-function ArticlePhotoFigure({ photo, alt }: { photo: ArticlePhoto; alt: string }): JSX.Element {
+function ArticlePhotoFigure({
+  photo,
+  alt,
+  placement,
+  onSize,
+}: {
+  photo: ArticlePhoto;
+  alt: string;
+  placement: PhotoPlacement;
+  /** NEWS-9 — 폭 · 높이가 저장 안 된 옛 사진은 읽은 뒤 잰다(그때 한 번 자리가 정해진다). */
+  onSize?: (s: PhotoSize) => void;
+}): JSX.Element {
   const { t } = useT();
   const cap = photoCaption(photo);
   const c = cap.credit;
+  const imgRef = useRef<HTMLImageElement>(null);
+  const report = (img: HTMLImageElement | null) => {
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) onSize?.({ width: img.naturalWidth, height: img.naturalHeight });
+  };
+  // 이미 읽힌(캐시) 사진은 onLoad 가 붙기 전에 끝났을 수 있다.
+  useEffect(() => {
+    if (imgRef.current?.complete) report(imgRef.current);
+  }, [photo.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  const side = placement === "left" ? styles.photoLeft : placement === "right" ? styles.photoRight : "";
   return (
-    <figure className={styles.photo} data-testid="article-photo">
-      <img className={styles.photoImg} src={photo.url} alt={alt} />
+    <figure className={`${styles.photo} ${side}`} data-testid="article-photo" data-placement={placement}>
+      <img ref={imgRef} className={styles.photoImg} src={photo.url} alt={alt} onLoad={(e) => report(e.currentTarget)} />
       <figcaption className={styles.photoCap}>
         {cap.note ? <span data-testid="photo-note">{t("news.article.photoNote")}</span> : null}
         {c ? (
@@ -135,6 +155,9 @@ function ArticlePhotoFigure({ photo, alt }: { photo: ArticlePhoto; alt: string }
   );
 }
 
+/** NEWS-9 — 사진 옆으로 흐르는 조각(글 문단). 그 밖(그림 · 요약 띠 · 옛 숫자 칸 · VS 칸 · hero)은 사진 아래에서. */
+const FLOWING = new Set<string>(["lead", "paragraph", "closer"]);
+
 export function ArticleView({ article, area }: { article: ArticleRecord; area: string | null }): JSX.Element {
   const { lang } = useI18n();
   const { t } = useT();
@@ -151,22 +174,43 @@ export function ArticleView({ article, area }: { article: ArticleRecord; area: s
   const date = formatAnnouncedDate(article.publishedAtMs ?? article.createdAtMs);
   const kicker = articleKicker(area, section ? t(`news.section.${section}`) : "", date ? t("news.home.announced", { date }) : "");
   const chartHref = articleChartHref(article);
+  // NEWS-9 — 사진 자리(고른 값 → 저장된 폭 · 높이 → 잰 값 → 가운데). 옆 자리면 사진을 제목 바로 아래에 띄우고
+  // 부제 · 문단이 옆으로 흐른다 · 그림 · 띠 · 단추 · 배너 · 꼬리는 사진 아래에서 시작한다.
+  // 잰 크기는 그 사진 주소에 묶는다(사진이 바뀌면 옛 크기를 쓰지 않는다 · 따로 비우는 effect 는 자식이 잰 값을 덮어쓴다).
+  const [measuredFor, setMeasuredFor] = useState<{ url: string; size: PhotoSize } | null>(null);
+  const measured = measuredFor && measuredFor.url === article.photo?.url ? measuredFor.size : null;
+  const photoUrl = article.photo?.url ?? "";
+  const setMeasured = (size: PhotoSize) => setMeasuredFor({ url: photoUrl, size });
+  const placement = photoPlacement(article.photo, measured);
+  const side = !!article.photo && placement !== "center";
+  const needsMeasure = !!article.photo && !article.photo.placement && !(article.photo.width && article.photo.height);
+  const figure = article.photo ? (
+    <ArticlePhotoFigure photo={article.photo} alt={view.title} placement={placement} onSize={needsMeasure ? setMeasured : undefined} />
+  ) : null;
 
   return (
-    <article className={`${styles.tokens} ${page.card}`} data-testid="article-card">
+    <article className={`${styles.tokens} ${page.card} ${side ? page.cardSide : ""}`} data-testid="article-card">
       {kicker ? (
         <div className={page.kicker} data-testid="article-kicker">
           {kicker}
         </div>
       ) : null}
       <h1 className={page.h1}>{view.title}</h1>
+      {side ? figure : null}
       {view.subhead ? <p className={page.sub}>{view.subhead}</p> : null}
 
-      {article.photo ? <ArticlePhotoFigure photo={article.photo} alt={view.title} /> : null}
+      {side ? null : figure}
 
-      {view.body.map((block, i) => (
-        <Block key={i} block={block} sectionLabel={crumb} />
-      ))}
+      {view.body.map((block, i) =>
+        side && !FLOWING.has(block.type) ? (
+          // 지면 폭을 쓰는 조각은 사진 옆으로 끼어들지 않는다(NEWS-9).
+          <div key={i} className={page.clearSide}>
+            <Block block={block} sectionLabel={crumb} />
+          </div>
+        ) : (
+          <Block key={i} block={block} sectionLabel={crumb} />
+        ),
+      )}
 
       {chartHref ? (
         <div className={page.cta}>

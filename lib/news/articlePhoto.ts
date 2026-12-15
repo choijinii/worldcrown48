@@ -9,7 +9,7 @@
  *
  * 채우기 순서 = 키워드 폴더 → 같은 분야 default 폴더 → 없으면 사진 없는 기사(대표 2026-12-08 — 로고 단계 없음).
  */
-import { PRESS_PHOTO_KEYWORDS, isValidArticleCategory, normalizePhotoKeyword, pressKeywordsFor, type ArticlePhoto } from "./articleDoc";
+import { PRESS_PHOTO_KEYWORDS, isValidArticleCategory, normalizePhotoKeyword, pressKeywordsFor, type ArticlePhoto, type PhotoPlacement } from "./articleDoc";
 
 /** `news_default_photos/{photoId}` 한 장. */
 export interface DefaultPhotoDoc {
@@ -259,4 +259,41 @@ export function photoCaption(p: ArticlePhoto): PhotoCaption {
       licenseUrl: author ? p.licenseUrl : p.sourcePageUrl || p.licenseUrl,
     },
   };
+}
+
+// ── NEWS-9 — 기사 첫 사진의 자리(지시서 §1 · 대표 2026-12-15 11:18 자동 기본 = 오른쪽) ──
+
+export type PhotoSize = { width: number; height: number };
+
+const PLACEMENTS: readonly PhotoPlacement[] = ["left", "right", "center"];
+
+/** 세 값만 받는다(그 밖 = null). */
+export function parsePlacement(v: unknown): PhotoPlacement | null {
+  return typeof v === "string" && (PLACEMENTS as readonly string[]).includes(v) ? (v as PhotoPlacement) : null;
+}
+
+const goodSize = (s: Partial<PhotoSize> | null | undefined): s is PhotoSize =>
+  !!s && Number.isFinite(s.width) && Number.isFinite(s.height) && (s.width as number) > 0 && (s.height as number) > 0;
+
+/** 높이가 폭보다 길면 세로 사진. 크기를 모르면 false. */
+export function isPortrait(s: Partial<PhotoSize> | null | undefined): boolean {
+  return goodSize(s) && s.height > s.width;
+}
+
+/**
+ * 사진 자리 — 대표가 고른 값 → 저장된 폭 · 높이(세로 = 오른쪽 · 가로 · 정사각 = 가운데) → 브라우저가 잰 폭 · 높이 → 가운데.
+ * 지면 · 편집기 · 시험이 모두 이 함수 하나로 정한다.
+ */
+export function photoPlacement(photo: ArticlePhoto | null | undefined, measured?: PhotoSize | null): PhotoPlacement {
+  if (!photo) return "center";
+  const chosen = parsePlacement(photo.placement);
+  if (chosen) return chosen;
+  const size = goodSize(photo) ? photo : goodSize(measured) ? measured : null;
+  return size && isPortrait(size) ? "right" : "center";
+}
+
+/** 사진이 바뀔 때 — 대표가 고른 자리가 있으면 새 사진에 옮긴다. 고른 적이 없으면 새 사진 모양으로 다시 정한다. */
+export function carryPlacement(old: ArticlePhoto | null | undefined, next: ArticlePhoto): ArticlePhoto {
+  const chosen = parsePlacement(old?.placement);
+  return chosen ? { ...next, placement: chosen } : next;
 }
