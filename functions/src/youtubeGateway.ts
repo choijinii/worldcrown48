@@ -20,6 +20,14 @@ import type { SearchCandidate, SearchProvider } from "./_embed/sourcing/types";
 const API_BASE = "https://www.googleapis.com/youtube/v3";
 
 /**
+ * 실서비스는 늘 googleapis. 에뮬레이터 시험만 가짜 서버(YT_API_BASE)를 쓴다 — CI 는 바깥을 부르지 않는다
+ * (ENTRY-VIDEO-1 · youtubeThumbBase 와 같은 규칙).
+ */
+export function youtubeApiBase(env: Record<string, string | undefined>): string {
+  return (env.FUNCTIONS_EMULATOR === "true" && env.YT_API_BASE) || API_BASE;
+}
+
+/**
  * search.list 고정 파라미터 — 2026-08-17 Google 문서 실측 (LAB-EV-2 R8).
  * 출처: developers.google.com/youtube/v3/docs/search/list
  *
@@ -46,7 +54,7 @@ interface ApiErrorBody {
 }
 
 async function callApi<T>(path: string, params: Record<string, string>): Promise<T> {
-  const url = `${API_BASE}/${path}?${new URLSearchParams(params).toString()}`;
+  const url = `${youtubeApiBase(process.env)}/${path}?${new URLSearchParams(params).toString()}`;
   let res: Response;
   try {
     res = await fetch(url);
