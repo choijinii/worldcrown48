@@ -52,11 +52,10 @@ describe("LANDING_MATCHES", () => {
     ]);
   });
 
-  it("베스티 커버 영어 · 스페인어 제목 = 대회 문서 titleI18n 글자 그대로(새로 번역하지 않음)", () => {
-    expect(LANDING_MATCHES[0].title.en).toBe("A Comeback After 13 Years! BESTIE 'Conditions of Love' Cover Dance Championship 48");
-    expect(LANDING_MATCHES[0].title.es).toBe(
-      "¡Marcha atrás después de 13 años! Competencia Máxima de Baile de Portada 'Condiciones del Amor' de BESTIE 48",
-    );
+  it("베스티 커버 영어 · 스페인어 제목 = 대표가 고친 글자(대표 2026-12-15 · 대회 문서 titleI18n 과 다름)", () => {
+    expect(LANDING_MATCHES[0].title.en).toBe("A Comeback After 13 Years! BESTIE 'Love Options' Cover Dance Championship 48");
+    expect(LANDING_MATCHES[0].title.es).toBe("¡Regreso tras 13 años! Campeonato de Cover Dance 'Love Options' de BESTIE 48");
+    expect(LANDING_MATCHES[0].title.ko).toBe("13년 만의 역주행! 베스티 '연애의 조건' 커버 댄스 최강전 48");
   });
 
   it("그림 폴더 — 1번 m5 · 2~5번 m1~m4 · 그림 5장이 모두 public/ 에 있다", () => {

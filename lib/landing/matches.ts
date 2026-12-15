@@ -5,7 +5,8 @@
  *
  * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(2~5번 2026-12-06 · 1번 2026-12-14). [참가하기]가 `/arena/{id}` 로 간다.
  * - `title.ko` — 2~5번은 대표 승인 화면 제목(지시서 §4-3) · 2번 · 4번은 대회 문서 제목과 다르다(화면 제목이 우선).
- *   1번은 대회 문서 제목 그대로. `title.en` · `title.es` — 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
+ *   1번은 대회 문서 제목 그대로. `title.en` · `title.es` — 2~5번은 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
+ *   1번 영어 · 스페인어는 대표가 고친 글자(2026-12-15) — 대회 문서 `titleI18n`(자동 번역)과 다르다. 대회 문서는 따로 고친다.
  * - `art` — 그림 재료. fA · fB = 오려 낸 엔트리(왼쪽 · 오른쪽) · bA · bB = 엔트리를 지우고 메운 배경 · s = 두 엔트리 붙인 그림 960×540.
  *   `baked: true` = 가장자리 흐림을 그림에 미리 넣은 그림(알파 webp) — 이 매치는 화면에서 가림막(mask)을 쓰지 않는다.
  *   없거나 false 면 지금처럼 가림막으로 흐린다.
@@ -44,8 +45,8 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     tournamentId: "tuINHUkLVJOrQQCTXzmW",
     title: {
       ko: "13년 만의 역주행! 베스티 '연애의 조건' 커버 댄스 최강전 48",
-      en: "A Comeback After 13 Years! BESTIE 'Conditions of Love' Cover Dance Championship 48",
-      es: "¡Marcha atrás después de 13 años! Competencia Máxima de Baile de Portada 'Condiciones del Amor' de BESTIE 48",
+      en: "A Comeback After 13 Years! BESTIE 'Love Options' Cover Dance Championship 48",
+      es: "¡Regreso tras 13 años! Campeonato de Cover Dance 'Love Options' de BESTIE 48",
     },
     // 엔트리 · 배경 그림 모두 880×690 · 아래 흐림이 그림 안에 들어 있다 · 양 끝 멤버는 틀 밖으로 나간다(대표 2026-12-14).
     art: art(5),
