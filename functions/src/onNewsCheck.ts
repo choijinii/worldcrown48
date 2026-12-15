@@ -14,15 +14,31 @@ import { recheckPatch } from "./core/newsCheckState";
 import { runProofCheck } from "./core/newsProofCore";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
 import { proofDeps } from "./newsProof";
+import { FIGURE_AUTO_FIELD, runFigureTranslate } from "./core/newsFigureTranslateCore";
+import { figureTranslateDeps } from "./newsFigureTranslate";
 
 export const onNewsCheck = onDocumentWritten({ document: "news/{slug}", secrets: ["ANTHROPIC_API_KEY"] }, async (event) => {
   const after = event.data?.after;
   if (!after?.exists) return;
   const data = after.data() as Record<string, unknown>;
+  const apiKey = newsDraftAiOff(process.env) ? undefined : process.env.ANTHROPIC_API_KEY;
+  // NEWS-7 ② — 그림 · 요약 띠 글자를 영어 · 스페인어로 먼저 옮긴다. 옮겼으면 그 본문만 적고 끝 —
+  // 그 쓰기가 이 트리거를 다시 부르고, 그때 옮긴 글로 빨강 · 노랑을 검사한다(옮기기 전 글을 AI 로 검사하지 않게).
+  const before = event.data?.before?.exists ? (event.data.before.data() as Record<string, unknown>) : undefined;
+  const translated = await runFigureTranslate(before, data, figureTranslateDeps(apiKey));
+  if (translated) {
+    try {
+      await adminDb.doc(`news/${event.params.slug}`).update({ body: translated.body, [FIGURE_AUTO_FIELD]: translated.figureAuto }, { lastUpdateTime: after.updateTime });
+      logger.info("onNewsCheck: figure text translated", { slug: event.params.slug });
+      return;
+    } catch (err) {
+      logger.warn("onNewsCheck: skipped figure translate write", { slug: event.params.slug, message: (err as Error)?.message });
+      return;
+    }
+  }
   // 빨강(코드 검사) — 글이 검사한 글과 다를 때만.
   const patch = recheckPatch(data);
   // 노랑(NEWS-3 결정 Q · AI) — 글이 바뀐 언어 판만 · 하루 상한 · 시험 서버(AI 꺼짐)에서는 노랑 없이 지나감.
-  const apiKey = newsDraftAiOff(process.env) ? undefined : process.env.ANTHROPIC_API_KEY;
   let proof = null;
   try {
     proof = await runProofCheck(data, proofDeps(apiKey));
