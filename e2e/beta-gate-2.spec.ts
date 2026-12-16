@@ -191,6 +191,10 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
     await page.getByTestId("beta-enter").click();
     await page.waitForURL(`${PRE}/`);
     await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena");
+    // 한국 날짜 16일부터는 2번 장면(영화관 스크린)이라 [참가하기] 단추가 없다 — 1번 장면으로 못 박고 같은 통과증으로 다시 연다
+    // (landing-1.spec.ts 와 같은 규칙 · 시험이 도는 날짜에 흔들리지 않게).
+    await page.goto(`${PRE}/?lang=ko&landing=1`);
+    await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena");
     // [참가하기] → 매치 무대 주소가 열린다(커튼이 /launch 로 되돌리지 않는다).
     await page.getByTestId("landing-pick-1").click();
     await page.waitForURL(/\/arena\//);
