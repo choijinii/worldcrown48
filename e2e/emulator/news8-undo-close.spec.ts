@@ -5,7 +5,8 @@
  *   ① 대표가 겪은 길 — ＋ → 아무것도 안 고름 → 그 줄의 − 는 꺼져 있고 문단은 그대로 · [닫기] · Esc · 바깥 누름 · ＋ 로 닫힘
  *   ② 글이 있는 문단을 − → "지웠습니다 · 되돌리기" → 세 언어 판 제자리 · 글 그대로 · 저장하면 줄이 사라진다
  *   ③ 문단 · 인포그래픽 · 요약 띠를 차례로 지움 → 거꾸로 세 번 되돌림(마지막은 ⌘/Ctrl+Z) — 처음과 같다
- *   ④ 저장 안 한 고침이 있으면 창 닫기 때 브라우저 경고(beforeunload) · 대기함에서 다른 초안을 고를 때 지금 동작 실측
+ *   ④ 저장 안 한 고침이 있으면 창 닫기 때 브라우저 경고(beforeunload) · 대기함에서 다른 초안을 고르면 브라우저 확인 창
+ *      (대표 승인 문구 2026-12-15 · 취소 = 머묾 · 고침 그대로 · 확인 = 옮김 · 고침이 없으면 묻지 않음)
  *
  * [발행] · [다시 발행] · [경고 풀기] · [초안 만들기] · [다시 쓰기]는 누르지 않는다.
  * `bash scripts/e2e-emulator.sh e2e/emulator/news8-undo-close.spec.ts`
@@ -234,7 +235,7 @@ for (const vp of [
     await expectNoConsoleErrors(errors);
   });
 
-  test(`④ 저장 안 한 고침 — 창 닫기 경고 · 대기함 다른 초안 고르기 실측 (${vp.name})`, async ({ page }) => {
+  test(`④ 저장 안 한 고침 — 대기함 다른 초안 고르기 확인 창 · 창 닫기 경고 (${vp.name})`, async ({ page }) => {
     test.setTimeout(180_000);
     const slug = `20261215-n8d${vp.name.slice(0, 3)}`;
     const other = `20261215-n8e${vp.name.slice(0, 3)}`;
@@ -243,26 +244,38 @@ for (const vp of [
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);
 
-    // 고침이 없으면 경고가 없다
-    let dialogs = 0;
+    const seen: { type: string; message: string }[] = [];
+    let answer: "dismiss" | "accept" = "dismiss";
     page.on("dialog", (d) => {
-      dialogs++;
-      void d.dismiss();
+      seen.push({ type: d.type(), message: d.message() });
+      void (answer === "accept" ? d.accept() : d.dismiss());
     });
 
-    // 대기함에서 다른 초안을 고르면 지금은 어떻게 되는가(실측 — 보고서에 적는다)
+    // 고침이 있으면 → 확인 창(승인 문구) → [취소] = 머묾 · 고침 그대로
     await blockAt(page, 1).getByTestId("edit-block-text").fill("저장하지 않은 고침");
+    await page.locator(`[data-testid="draft-queue-row"][data-slug="${other}"] [data-testid="draft-queue-item"]`).click();
+    await expect.poll(() => seen.length).toBe(1);
+    await expect(page.getByText(`편집기 · ${slug}`)).toBeVisible();
+    expect(seen[0]).toEqual({ type: "confirm", message: "저장하지 않은 고침이 있습니다. 다른 기사로 옮기면 사라집니다. 옮길까요?" });
+    await expect(page.getByTestId("edit-title")).not.toHaveValue("다른 초안 제목");
+    await expect(blockAt(page, 1).getByTestId("edit-block-text")).toHaveValue("저장하지 않은 고침");
+    await page.screenshot({ path: `${SHOTS}/leave-stay-${vp.name}.png`, fullPage: true });
+
+    // [확인] = 옮김
+    answer = "accept";
     await pickDraft(page, other);
+    await expect.poll(() => seen.length).toBe(2);
+    await expect(page.getByTestId("edit-title")).toHaveValue("다른 초안 제목");
+
+    // 고침이 없으면 묻지 않고 옮긴다
     await pickDraft(page, slug);
-    const kept = (await blockAt(page, 1).getByTestId("edit-block-text").inputValue()) === "저장하지 않은 고침";
-    test.info().annotations.push({ type: "queue-switch", description: kept ? "kept" : "discarded" });
-    console.log(`[NEWS-8 실측] 대기함에서 다른 초안을 고르면 저장 안 한 고침: ${kept ? "지켜짐" : "버려짐"} (${vp.name})`);
-    expect(dialogs).toBe(0);
+    await expect(page.getByTestId("edit-title")).not.toHaveValue("다른 초안 제목");
+    expect(seen).toHaveLength(2);
 
     // 고침을 다시 만들고 창을 닫으면 브라우저 기본 경고
     await blockAt(page, 1).getByTestId("edit-block-text").fill("저장하지 않은 고침 2");
-    const seen = new Promise<string>((r) => page.once("dialog", (d) => r(d.type())));
+    const closing = new Promise<string>((r) => page.once("dialog", (d) => r(d.type())));
     await page.close({ runBeforeUnload: true });
-    expect(await seen).toBe("beforeunload");
+    expect(await closing).toBe("beforeunload");
   });
 }

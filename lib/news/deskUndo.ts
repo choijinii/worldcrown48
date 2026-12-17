@@ -65,3 +65,11 @@ export function isEditTarget(el: { tagName?: string; isContentEditable?: boolean
   const tag = (el.tagName ?? "").toUpperCase();
   return tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT";
 }
+
+/**
+ * NEWS-8 ① 후속 — 대기함에서 다른 초안을 고를 때 브라우저 확인 창을 띄울지(대표 승인 2026-12-15 · 문구 newsdesk.leave.confirm).
+ * 고침이 있고 · 지금 연 초안이 있고 · 다른 초안을 고를 때만. 비우기(버리기 뒤 null)는 묻지 않는다.
+ */
+export function needsLeaveConfirm(current: string | null, next: string | null, dirty: boolean): boolean {
+  return dirty && current !== null && next !== null && next !== current;
+}
