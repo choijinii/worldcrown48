@@ -109,7 +109,16 @@ export interface ArticlePhoto {
   credit?: string;
   /** 직접 넣은 사진의 Storage 자리(바꿀 때 지운다). */
   storagePath?: string;
+  // ── NEWS-9 — 옛 기사에는 없다(없으면 지면이 사진을 읽은 뒤 잰다) ──
+  /** 지면용 사본의 폭 · 높이(px · 서버가 적는다). 높이 > 폭 = 세로 사진. */
+  width?: number;
+  height?: number;
+  /** 사진 자리 — 대표가 고른 때만 있다(없으면 세로 = 오른쪽 · 그 밖 = 가운데 · `photoPlacement`). */
+  placement?: PhotoPlacement;
 }
+
+/** NEWS-9 — 기사 첫 사진의 자리. left = 사진 왼쪽 · 글 오른쪽 · right = 사진 오른쪽 · 글 왼쪽 · center = 지면 폭(지금 모양). */
+export type PhotoPlacement = "left" | "right" | "center";
 
 /** 외신 종합 초안을 만들 때만 넘기는 칸. photo 는 초안 뒤(뉴스데스크 · 발행)에 붙는다. */
 export interface PressFields {

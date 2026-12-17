@@ -6,6 +6,8 @@
  * (분야를 모르면 kpop/default · `photoScopeOf`). 미리 고르기(ensure) · 발행 때 그물은 그대로 외신만.
  *
  *   setPressPhotoCore    ensure(초안을 열 때 미리 고름) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
+ *                        · place("사진 자리" — NEWS-9 · 사진 칸 안 placement · 같은 길: 초안 = 기사 · 발행 = 고친 판)
+ *                        새 사진에는 폭 · 높이(NEWS-9)를 함께 적고, 대표가 고른 자리는 새 사진에 옮긴다.
  *   listPressPhotosCore  [사진 고르기] 목록 — 모든 분야의 폴더 · 처음 여는 폴더(기사 키워드 폴더)
  *   getRevisionCore      편집기가 열 때 — 지금 보일 사진(고친 판 우선)
  *   republishCore        [다시 발행] — 고친 판을 지면으로
@@ -17,6 +19,8 @@
 import { normalizePhotoKeyword, type ArticlePhoto } from "../_news/articleDoc";
 import {
   canChangePhoto,
+  carryPlacement,
+  parsePlacement,
   photoScopeOf,
   type PhotoScope,
   nextPhotoInFolder,
@@ -55,7 +59,9 @@ export interface PressPhotoDeps {
   setArticlePhoto(slug: string, photo: ArticlePhoto | null): Promise<void>;
   setRevisionPhoto(slug: string, photo: ArticlePhoto | null): Promise<void>;
   /** 임시 파일 → `news-photos/articles/{slug}/` 사본 둘 · 임시 파일 삭제. 그림이 아니거나 너무 크면 PressPhotoError("bad-upload"). */
-  importUpload(uid: string, slug: string, uploadPath: string): Promise<{ url: string; thumbUrl: string; storagePath: string }>;
+  importUpload(uid: string, slug: string, uploadPath: string): Promise<{ url: string; thumbUrl: string; storagePath: string; width?: number; height?: number }>;
+  /** NEWS-9 — 지면용 사진의 폭 · 높이(못 읽으면 null). 없으면 크기 없이 적는다(지면이 잰다). */
+  imageSize?(url: string): Promise<{ width: number; height: number } | null>;
   deleteUploadFiles(storagePath: string): Promise<void>;
   deleteRevision(slug: string): Promise<void>;
   /** 직접 넣은 사진 파일 둘을 다른 기사 자리(`news-photos/articles/{toSlug}/`)로 복사한다. */
@@ -67,7 +73,7 @@ export interface PressPhotoDeps {
   rand?: () => number;
 }
 
-export type PhotoAction = "ensure" | "next" | "pick" | "upload";
+export type PhotoAction = "ensure" | "next" | "pick" | "upload" | "place";
 
 export interface PhotoView {
   photo: ArticlePhoto | null;
@@ -143,6 +149,17 @@ function view(c: Ctx, photo: ArticlePhoto | null, photos: readonly DefaultPhotoD
   return { photo, canChange: canChangePhoto({ current: photo, category: c.category, keyword: c.keyword, photos }), pending };
 }
 
+/** NEWS-9 — 폴더 사진의 폭 · 높이를 붙인다(못 읽으면 그대로). */
+async function withSize(photo: ArticlePhoto, deps: PressPhotoDeps): Promise<ArticlePhoto> {
+  if (!deps.imageSize) return photo;
+  try {
+    const s = await deps.imageSize(photo.url);
+    return s && s.width > 0 && s.height > 0 ? { ...photo, width: s.width, height: s.height } : photo;
+  } catch {
+    return photo;
+  }
+}
+
 /** 사진을 바꿔 적는다 — 발행된 기사는 고친 판에, 그 밖은 기사 문서에. 밀려난 파일은 지면이 쓰지 않을 때만 바로 지운다. */
 async function write(c: Ctx, photo: ArticlePhoto, deps: PressPhotoDeps): Promise<void> {
   if (c.published) await deps.setRevisionPhoto(c.slug, photo);
@@ -185,13 +202,23 @@ export async function cleanupDeletedArticleCore(slug: string, deps: PressPhotoDe
 
 export async function setPressPhotoCore(
   uid: string,
-  req: { slug: unknown; action: unknown; photoId?: unknown; uploadPath?: unknown; credit?: unknown },
+  req: { slug: unknown; action: unknown; photoId?: unknown; uploadPath?: unknown; credit?: unknown; placement?: unknown },
   deps: PressPhotoDeps,
 ): Promise<PhotoView> {
   const slug = parseSlug(req.slug);
   const action = req.action;
-  if (action !== "ensure" && action !== "next" && action !== "pick" && action !== "upload") throw new PressPhotoError("bad-request");
+  if (action !== "ensure" && action !== "next" && action !== "pick" && action !== "upload" && action !== "place") throw new PressPhotoError("bad-request");
   const c = await load(slug, deps);
+
+  if (action === "place") {
+    // NEWS-9 "사진 자리" — 지금 사진(발행된 기사는 고친 판 우선)에 고른 자리만 바꿔 적는다. 사진이 없으면 고를 것이 없다.
+    const placement = parsePlacement(req.placement);
+    if (!placement || !c.current) throw new PressPhotoError("bad-request");
+    const photo: ArticlePhoto = { ...c.current, placement };
+    if (c.published) await deps.setRevisionPhoto(c.slug, photo);
+    else await deps.setArticlePhoto(c.slug, photo);
+    return view(c, photo, await deps.listPhotos(c.category), c.published);
+  }
 
   if (action === "upload") {
     // 출처 검사가 먼저다 — 출처 없는 사진은 파일을 읽지도 않는다(대표 2026-12-07).
@@ -203,7 +230,9 @@ export async function setPressPhotoCore(
       throw new PressPhotoError("bad-upload");
     }
     const saved = await deps.importUpload(uid, slug, path);
-    const photo = uploadedArticlePhoto({ ...saved, credit });
+    const base = uploadedArticlePhoto({ url: saved.url, thumbUrl: saved.thumbUrl, storagePath: saved.storagePath, credit });
+    const sized = saved.width && saved.height ? { ...base, width: saved.width, height: saved.height } : base;
+    const photo = carryPlacement(c.current, sized);
     await write(c, photo, deps);
     return view(c, photo, await deps.listPhotos(c.category), c.published);
   }
@@ -216,7 +245,7 @@ export async function setPressPhotoCore(
     const avoidUrl = await deps.lastPublishedPhotoUrl(c.category, slug);
     const picked = pickDefaultPhoto({ category: c.category, keyword: c.keyword, photos, avoidUrl, rand: deps.rand });
     if (!picked) return view(c, null, photos, false);
-    const photo = toArticlePhoto(picked);
+    const photo = await withSize(toArticlePhoto(picked), deps);
     await deps.setArticlePhoto(slug, photo);
     return view(c, photo, photos, false);
   }
@@ -230,7 +259,7 @@ export async function setPressPhotoCore(
     picked = nextPhotoInFolder({ current: c.current, category: c.category, keyword: c.keyword, photos });
     if (!picked) return view(c, c.current, photos, c.pending);
   }
-  const photo = toArticlePhoto(picked);
+  const photo = carryPlacement(c.current, await withSize(toArticlePhoto(picked), deps));
   await write(c, photo, deps);
   return view(c, photo, photos, c.published);
 }
@@ -301,6 +330,6 @@ export async function fillOnPublishCore(
     rand: deps.rand,
   });
   if (!picked) return false;
-  await deps.setArticlePhoto(slug, toArticlePhoto(picked));
+  await deps.setArticlePhoto(slug, await withSize(toArticlePhoto(picked), deps));
   return true;
 }

@@ -850,6 +850,20 @@ LIVE · VOTE RATE · VS
 
 화면 표기는 승인된 문구 키 `newsdesk.undo.*` · `newsdesk.close` · `newsdesk.history.*` 를 따른다(`lib/i18n/messages.ts` · 2026-12-15 10:32 대표 승인) · 확인 창 글 = `newsdesk.leave.confirm`(2026-12-15 대표 승인).
 
+
+---
+
+## 27. 사진 자리 · 세로 사진 (2026-12-15 대표 확정 · 추가만)
+
+> 근거: 원장 D-164(NEWS-9). 기존 낱말(기사 사진 · 사진 칸 — §21)을 다시 정의하지 않는다(RULE 1) — 새 낱말만 올린다.
+
+| 낱말 | ko / en / es | 정의 |
+|---|---|---|
+| **세로 사진** | — | 높이가 폭보다 긴 기사 첫 사진. 대표가 사진 자리를 고르지 않았으면 오른쪽에 둔다 |
+| **사진 자리** | 사진 자리 / Photo position / Posición de la foto · 왼쪽 · 오른쪽 · 가운데 / Left · Right · Center / Izquierda · Derecha · Centro | 기사 첫 사진을 어디에 둘지 — 왼쪽(사진 왼쪽 · 글 오른쪽) · 오른쪽(사진 오른쪽 · 글 왼쪽) · 가운데(지면 폭 · 지금 모양) · 기사마다 뉴스데스크 사진 칸에서 고른다 · 휴대폰 폭은 어느 자리든 사진 위 · 글 아래 |
+
+화면 표기는 승인된 문구 키 `newsdesk.photo.position*` 를 따른다(`lib/i18n/messages.ts` · 2026-12-15 10:45 대표 승인).
+
 ---
 
 *© 2026 WorldCrown48 | 작성: 48티오 | LANGUAGE.md v2.2 (2026-09-24) | CONFIDENTIAL*

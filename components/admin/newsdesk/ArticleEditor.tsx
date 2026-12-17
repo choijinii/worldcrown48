@@ -33,7 +33,7 @@ import {
   type ArticleRecord,
 } from "@/lib/news/newsClient";
 import type { ArticleProofItem } from "@/lib/news/articleRecord";
-import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks } from "@/lib/news/articleDoc";
+import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks, type PhotoPlacement } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
 import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
@@ -112,6 +112,20 @@ function EditText({
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
+  // NEWS-9 — 사진 옆에서 칸 폭이 바뀌면 높이를 다시 맞춘다(글이 칸 밖으로 숨지 않게).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === w) return;
+      w = el.clientWidth;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (!focus) return;
     ref.current?.focus();
@@ -172,6 +186,10 @@ export function ArticleEditor({
   const [undo, setUndo] = useState<UndoEntry[]>([]);
   /** NEWS-8 PR 2 — 저장 기록 칸이 열려 있나. */
   const [historyOpen, setHistoryOpen] = useState(false);
+  // NEWS-9 — 지금 적용된 사진 자리(사진 칸이 알려 준다) · 다른 기사를 열면 가운데부터.
+  const [photoPlace, setPhotoPlace] = useState<PhotoPlacement>("center");
+  useEffect(() => setPhotoPlace("center"), [article.slug]);
+  const photoSide = photoPlace !== "center";
   /** 열린 고르기 줄 · 입력 칸이 든 조각 묶음 — 이 바깥을 누르면 닫는다. */
   const openZone = useRef<HTMLDivElement | null>(null);
   /** Enter 로 방금 생긴 문단의 번호(그 칸에 커서를 둔다). */
@@ -590,6 +608,14 @@ export function ArticleEditor({
   // 지면 머리 줄 = 기사 페이지와 같은 계산(외신 "K-POP · WORLD PRESS" · 그 밖은 분류 글자) + 시각.
   const kicker = [articleCrumb(article, categories, lang), formatQueueStamp(article.publishedAtMs ?? article.createdAtMs)].filter(Boolean).join(" · ");
 
+  // NEWS-9 — 부제 칸(사진이 옆 자리면 사진 뒤에서 사진 옆에 선다).
+  const subheadRow = (
+    <div className={photoSide ? styles.flowSide : undefined}>
+      <EditText className={styles.subhead} value={subhead[lang] ?? ""} label="부제" onChange={(v) => setSubhead((x) => ({ ...x, [lang]: v }))} testId="edit-subhead" />
+      {proofRows(proofAt(article.proofItems, lang, "subhead"))}
+    </div>
+  );
+
   return (
     <>
       <div className={styles.toolbar} data-testid="editor-toolbar">
@@ -673,7 +699,7 @@ export function ArticleEditor({
       {historyOpen ? <HistoryPanel slug={article.slug} lang={lang} refreshKey={serverKey} onRestore={restoreHistory} /> : null}
 
       <fieldset className={styles.lock} disabled={reapplying} data-testid="editor-lock" data-locked={reapplying ? "1" : "0"}>
-        <article className={styles.paper} data-testid="editor-paper">
+        <article className={`${styles.paper} ${photoSide ? styles.paperSide : ""}`} data-testid="editor-paper">
           <div className={styles.paperTop}>
             <span className={styles.mono} data-testid="editor-slug">
               편집기 · {article.slug} · {article.status}
@@ -712,17 +738,20 @@ export function ArticleEditor({
 
           <EditText className={styles.h1} value={title[lang] ?? ""} label="제목" onChange={(v) => setTitle((x) => ({ ...x, [lang]: v }))} testId="edit-title" />
           {proofRows(proofAt(article.proofItems, lang, "title"))}
-          <EditText className={styles.subhead} value={subhead[lang] ?? ""} label="부제" onChange={(v) => setSubhead((x) => ({ ...x, [lang]: v }))} testId="edit-subhead" />
-          {proofRows(proofAt(article.proofItems, lang, "subhead"))}
+          {photoSide ? null : subheadRow}
 
-          {/* 첫 그림 — 모든 기사(대표 2026-12-10). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행]. */}
+          {/* 첫 그림 — 모든 기사(대표 2026-12-10). 판단 · 저장은 서버 · 발행된 기사는 고친 판 → [다시 발행].
+              NEWS-9 — 사진이 옆 자리면 부제가 사진 뒤로 와서 사진 옆에 선다(사진 칸은 늘 이 자리 — 다시 그려지지 않게). */}
           <PressPhotoBox
             slug={article.slug}
             status={article.status}
             record={article}
             textPending={textPending}
             textChecking={textPending && !sameValue(server, article.checkedText)}
+            onPlacement={setPhotoPlace}
           />
+
+          {photoSide ? subheadRow : null}
 
           {blocks.map(renderBlock)}
           {closerAt < 0 ? thirdNote : null}

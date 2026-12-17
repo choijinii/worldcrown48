@@ -12,6 +12,7 @@ import { publicStorageUrl } from "../_embed/storageUrl";
 import type { ArticlePhoto } from "../_news/articleDoc";
 import type { DefaultPhotoDoc } from "../_news/articlePhoto";
 import { republishPlan } from "../_news/articleRevision";
+import { loadImage } from "canvas";
 import { ENTRY_IMAGE, ImportError, resizeToJpegs, thumbPathOf } from "./entryImageCore";
 import { PressPhotoError, carryPhotoCore, type PressPhotoDeps } from "./pressPhotoCore";
 
@@ -101,7 +102,23 @@ export function makePressPhotoDeps(): PressPhotoDeps {
         url: publicStorageUrl(bucket.name, storagePath, stamp, ORIGIN),
         thumbUrl: publicStorageUrl(bucket.name, thumbPathOf(storagePath), stamp, ORIGIN),
         storagePath,
+        // NEWS-9 — 지면용 사본(긴 변 1600)의 폭 · 높이 — 세로 사진이면 지면이 옆에 둔다.
+        width: r.width,
+        height: r.height,
       };
+    },
+    // NEWS-9 — 폴더 사진(지면용 사본 · 긴 변 1600 이하)의 폭 · 높이. 못 읽으면 null(지면이 잰다).
+    imageSize: async (url) => {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return null;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length === 0 || buf.length > 15 * 1024 * 1024) return null;
+        const img = await loadImage(buf);
+        return img.width > 0 && img.height > 0 ? { width: img.width, height: img.height } : null;
+      } catch {
+        return null;
+      }
     },
     deleteUploadFiles: async (storagePath) => {
       // 직접 넣은 사진 자리 밖은 절대 지우지 않는다(폴더 사진 · 다른 그림).

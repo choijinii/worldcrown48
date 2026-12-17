@@ -6,6 +6,7 @@
  *   AI가 고름      (안내 글 ·) 사진: {작가} · {라이선스}
  *                 [사진 고르기] [사진 바꾸기] [사진 직접 넣기] ([다시 발행] — 발행된 기사)
  *                 사진 출처 (작가 · 사이트) [________]
+ *                 사진 자리  [왼쪽] [오른쪽] [가운데]   (NEWS-9 — 사진이 있을 때만 · 지금 적용된 값이 켜짐)
  *   (NEWS-4 PR 4b — 문서 편집기 지면 안의 첫 그림 자리 · 캔버스 ④)
  *
  * 이 부품은 **부르기만** 한다 — 고르고 · 바꾸고 · 직접 넣고 · 채우는 판단과 저장은 모두 서버 콜러블
@@ -20,7 +21,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { showToast } from "@/lib/toast";
-import { photoCaption, photoFolderKey, validateCredit } from "@/lib/news/articlePhoto";
+import { photoCaption, photoFolderKey, photoPlacement, validateCredit, type PhotoSize } from "@/lib/news/articlePhoto";
 import { errorToastText, republishState } from "@/lib/news/deskState";
 import {
   getArticleRevision,
@@ -32,7 +33,7 @@ import {
   type ArticleRecord,
   type PhotoPickerData,
 } from "@/lib/news/newsClient";
-import type { ArticleStatus } from "@/lib/news/articleDoc";
+import type { ArticleStatus, PhotoPlacement } from "@/lib/news/articleDoc";
 import { PressPhotoPicker } from "./PressPhotoPicker";
 import styles from "./newsdesk.module.css";
 
@@ -49,8 +50,11 @@ export function PressPhotoBox({
   record,
   textPending = false,
   textChecking = false,
+  onPlacement,
 }: {
   slug: string;
+  /** NEWS-9 — 지금 적용된 사진 자리를 편집기에 알린다(편집기 지면이 같은 자리로 그린다). */
+  onPlacement?: (p: PhotoPlacement) => void;
   status: ArticleStatus;
   /** 기사의 빨강 · 노랑 — 남아 있으면 [다시 발행]을 끄고 이유 줄을 보인다(서버도 같은 조건으로 막는다). 글 고친 판이 있으면 그 글의 것. */
   record: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings" | "proofItems">;
@@ -70,6 +74,8 @@ export function PressPhotoBox({
   /** 방금 누른 [다시 발행]을 서버가 blocked 로 거절했는가 — 이유 줄을 보인다. */
   const [serverBlocked, setServerBlocked] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  /** NEWS-9 — 폭 · 높이가 저장 안 된 옛 사진은 읽은 뒤 잰다. */
+  const [measured, setMeasured] = useState<PhotoSize | null>(null);
   const published = status === "published";
   const rep = republishState({ record, pending: !!view?.pending || textPending, serverBlocked });
 
@@ -81,6 +87,7 @@ export function PressPhotoBox({
     setCredit("");
     setCreditError(false);
     setServerBlocked(false);
+    setMeasured(null);
     (status === "draft" ? setPressPhoto(slug, "ensure") : getArticleRevision(slug))
       .then((v) => alive && setView(v))
       // 뒤에서 읽는 것이라 오류로 찍지 않는다 — 읽는 도중 화면을 떠나면(다른 페이지로 이동) 끊긴 요청이 여기로 온다.
@@ -144,8 +151,20 @@ export function PressPhotoBox({
 
   const photo = view?.photo ?? null;
   const caption = photo ? photoCaption(photo) : null;
+  const placement = photoPlacement(photo, measured);
+  const needsMeasure = !!photo && !photo.placement && !(photo.width && photo.height);
+  useEffect(() => {
+    if (view) onPlacement?.(placement);
+  }, [view, placement, onPlacement]);
+  const place = (p: PhotoPlacement) => run(async () => setView(await setPressPhoto(slug, "place", { placement: p })));
+  const sideClass = photo && placement === "left" ? styles.photoBoxLeft : photo && placement === "right" ? styles.photoBoxRight : "";
   return (
-    <div className={`${styles.row} ${styles.photoBox}`} data-testid="press-photo-box" data-pending={view?.pending ? "1" : "0"}>
+    <div
+      className={`${styles.row} ${styles.photoBox} ${sideClass}`}
+      data-testid="press-photo-box"
+      data-pending={view?.pending ? "1" : "0"}
+      data-placement={photo ? placement : ""}
+    >
       {/* 지면의 첫 그림 자리(캔버스 ④) — 폴더 사진은 서버가 골랐다는 꼬리표, 직접 넣은 사진에는 없다. */}
       <div className={styles.tag}>
         {t("newsdesk.figure.first")}
@@ -158,7 +177,17 @@ export function PressPhotoBox({
       </div>
       <figure className={styles.photoFig}>
         {photo ? (
-          <img className={styles.photoBig} src={photo.url} alt="" data-testid="press-photo-thumb" data-photo-id={photo.photoId ?? photo.kind ?? ""} />
+          <img
+            className={styles.photoBig}
+            src={photo.url}
+            alt=""
+            data-testid="press-photo-thumb"
+            data-photo-id={photo.photoId ?? photo.kind ?? ""}
+            onLoad={(e) => {
+              const im = e.currentTarget;
+              if (needsMeasure && im.naturalWidth > 0 && im.naturalHeight > 0) setMeasured({ width: im.naturalWidth, height: im.naturalHeight });
+            }}
+          />
         ) : (
           <div className={styles.photoNone} aria-hidden="true" />
         )}
@@ -191,6 +220,24 @@ export function PressPhotoBox({
           </button>
         ) : null}
       </div>
+      {photo ? (
+        <div className={styles.photoPlace} role="group" aria-label={t("newsdesk.photo.position")} data-testid="photo-place">
+          <span className={styles.hint}>{t("newsdesk.photo.position")}</span>
+          {(["left", "right", "center"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={`${styles.btn} ${styles.small} ${placement === p ? styles.btnRoyal : ""}`}
+              aria-pressed={placement === p}
+              onClick={() => (placement === p ? undefined : place(p))}
+              disabled={busy}
+              data-testid={`photo-place-${p}`}
+            >
+              {t(`newsdesk.photo.position.${p}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {published && rep.showReason ? (
         <div className={styles.warnLine} role="alert" data-testid="republish-blocked">
           {t("newsdesk.republish.blocked")}

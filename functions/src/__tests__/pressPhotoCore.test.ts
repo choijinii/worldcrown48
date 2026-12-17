@@ -507,3 +507,66 @@ describe("외신이 아닌 기사(개막 · 차트 · 주간 · 이슈 · 사설
     expect(w.articles.s1!.photo).toBeUndefined();
   });
 });
+
+describe("NEWS-9 — 사진 자리 · 폭 · 높이", () => {
+  const sized = (w: ReturnType<typeof world>, size: { width: number; height: number } | null) => {
+    w.deps.imageSize = async () => size;
+    return w;
+  };
+
+  it("place — 초안은 기사 사진 칸에 고른 자리를 바로 적는다", async () => {
+    const w = world({ article: article({ photo: A }) });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "place", placement: "left" }, w.deps);
+    expect((w.articles.s1!.photo as ArticlePhoto).placement).toBe("left");
+    expect(v.photo?.placement).toBe("left");
+    expect(v.pending).toBe(false);
+  });
+
+  it("place — 발행된 기사는 고친 판에만 적는다(지면은 [다시 발행] 전까지 그대로)", async () => {
+    const w = world({ article: article({ status: "published", photo: A }) });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "place", placement: "right" }, w.deps);
+    expect((w.articles.s1!.photo as ArticlePhoto).placement).toBeUndefined();
+    expect((w.revisions.s1!.photo as ArticlePhoto).placement).toBe("right");
+    expect(v.pending).toBe(true);
+  });
+
+  it("place — 틀린 자리 · 사진 없는 기사 → bad-request · 저장 0", async () => {
+    const w = world({ article: article({ photo: A }) });
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "place", placement: "top" }, w.deps))).toBe("bad-request");
+    const none = world();
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "place", placement: "left" }, none.deps))).toBe("bad-request");
+    expect(none.articles.s1!.photo).toBeUndefined();
+  });
+
+  it("폴더 사진을 고르면 그 사진의 폭 · 높이를 함께 적는다", async () => {
+    const w = sized(world(), { width: 1080, height: 1350 });
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
+    const ph = w.articles.s1!.photo as ArticlePhoto;
+    expect([ph.width, ph.height]).toEqual([1080, 1350]);
+  });
+
+  it("크기를 못 읽으면 폭 · 높이 없이 그대로 적는다(지면이 잰다)", async () => {
+    const w = sized(world(), null);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
+    const ph = w.articles.s1!.photo as ArticlePhoto;
+    expect(ph.width).toBeUndefined();
+    expect(ph.url).toBe(B.url);
+  });
+
+  it("직접 넣은 사진은 줄인 사본의 폭 · 높이를 적는다", async () => {
+    const w = world();
+    w.deps.importUpload = async (_u, slug) => ({ url: "https://img.test/up/x.jpg", thumbUrl: "https://img.test/up/x_600.jpg", storagePath: `news-photos/articles/${slug}/x.jpg`, width: 1200, height: 1600 });
+    await setPressPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: `${uploadTempPrefix(UID)}a.jpg`, credit: "대표 사진" }, w.deps);
+    const ph = w.articles.s1!.photo as ArticlePhoto;
+    expect([ph.width, ph.height]).toEqual([1200, 1600]);
+  });
+
+  it("사진을 바꿔도 대표가 고른 자리는 새 사진에 남는다 · 고른 적이 없으면 자리 칸 없음", async () => {
+    const w = world({ article: article({ photo: { ...A, placement: "left" } }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    expect((w.articles.s1!.photo as ArticlePhoto).placement).toBe("left");
+    const w2 = world({ article: article({ photo: A }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w2.deps);
+    expect(w2.articles.s1!.photo).not.toHaveProperty("placement");
+  });
+});

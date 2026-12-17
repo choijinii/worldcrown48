@@ -2238,6 +2238,11 @@ export const MESSAGES = {
     en: "You have unsaved edits. They will be lost if you switch articles. Switch anyway?",
     es: "Tienes cambios sin guardar. Se perderán si cambias de artículo. ¿Cambiar de todos modos?",
   },
+  // NEWS-9 — 사진 자리(대표 승인 2026-12-15 10:45)
+  "newsdesk.photo.position": { ko: "사진 자리", en: "Photo position", es: "Posición de la foto" },
+  "newsdesk.photo.position.left": { ko: "왼쪽", en: "Left", es: "Izquierda" },
+  "newsdesk.photo.position.right": { ko: "오른쪽", en: "Right", es: "Derecha" },
+  "newsdesk.photo.position.center": { ko: "가운데", en: "Center", es: "Centro" },
   "newsdesk.insert.figureLimit": { ko: "인포그래픽은 기사 한 건에 2개까지입니다", en: "Up to 2 infographics per article", es: "Hasta 2 infografías por artículo" },
   // 원 지시서 §5(11-26)
   "newsdesk.discard": { ko: "버리기", en: "Discard", es: "Descartar" },
