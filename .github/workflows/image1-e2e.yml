@@ -162,6 +162,14 @@ jobs:
           NEWS_DRAFT_AI: 'on'
         run: bash scripts/e2e-emulator.sh e2e/emulator/news7-revision-text.spec.ts
 
+      # NEWS-8 PR 2 — 저장 기록 · [다시 쓰기] 모든 초안(1440 · 390). [템플릿 다시 적용] · [다시 쓰기]가 AI 를 불러 이 단계만 켠다(가짜 AI 9313 · [발행]은 누르지 않는다).
+      - name: Emulator E2E — NEWS-8 PR 2 (e2e/emulator/news8-history-rewrite.spec.ts)
+        env:
+          CI: '1'
+          SKIP_BUILD: '1'
+          NEWS_DRAFT_AI: 'on'
+        run: bash scripts/e2e-emulator.sh e2e/emulator/news8-history-rewrite.spec.ts
+
       # 그 다음 에뮬레이터 spec 전부(빌드는 위에서 끝났다).
       - name: Emulator E2E (all specs)
         env:

@@ -138,7 +138,7 @@ test("A 크리에이터 대회의 차트 기사 초안 — 사진 칸 · 대회 
   await expect(page.getByTestId("press-photo-thumb")).toHaveCount(0);
   expect(await photoOf(slug)).toBeNull();
   await expect(page.getByTestId("republish-article")).toHaveCount(0);
-  await expect(page.getByTestId("rewrite-panel")).toHaveCount(0); // [다시 쓰기]는 외신 초안에만
+  await expect(page.getByTestId("rewrite-panel")).toBeVisible(); // NEWS-8 PR 2 — [다시 쓰기]는 모든 초안에(D-162)
   await page.getByTestId("press-photo-box").screenshot({ path: `${SHOTS}/A1-draft-empty.png` });
 
   // ② [사진 고르기] → 처음 폴더 = 그 대회 분야 기본 폴더

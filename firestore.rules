@@ -620,6 +620,13 @@ service cloud.firestore {
                         || resource.data.status == 'published'
                         || newsPublishPassed());
       allow delete: if isNewsAdmin();
+
+      // ── NEWS-8 PR 2 저장 기록(원장 D-162) — 글이 바뀌기 직전 글 · 기사마다 최근 20번 ──
+      // onNewsTextHistory 트리거(admin SDK)만 쓴다. 관리자만 읽는다(발행된 기사라도 팬은 못 읽는다).
+      match /textHistory/{id} {
+        allow read: if isNewsAdmin();
+        allow write: if false;
+      }
     }
 
     // ── news_check_clears (NEWS-2 [경고 풀기] 기록 — 누가 · 언제 · 어떤 경고) ──
