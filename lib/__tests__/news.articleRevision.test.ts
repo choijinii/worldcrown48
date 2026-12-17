@@ -2,7 +2,16 @@
  * PRESS-1 PR 3 — 고친 판 · [다시 발행] 판단(lib/news/articleRevision.ts · 설계 5-3a).
  */
 import { describe, expect, it } from "vitest";
-import { REVISION_FIELDS, formatRevisedAt, hasRevision, republishPlan } from "@/lib/news/articleRevision";
+import {
+  REVISION_CHECK_FIELDS,
+  REVISION_FIELDS,
+  formatRevisedAt,
+  hasRevision,
+  hasTextRevision,
+  republishPlan,
+  revisionSavePlan,
+  revisionWorkDoc,
+} from "@/lib/news/articleRevision";
 import { uploadedArticlePhoto } from "@/lib/news/articlePhoto";
 import type { ArticlePhoto } from "@/lib/news/articleDoc";
 
@@ -22,8 +31,8 @@ const upload = (n: string) => uploadedArticlePhoto({ url: `https://img.test/${n}
 const published = (over: Record<string, unknown> = {}) => ({ status: "published", checkBlocked: false, proofBlocked: false, ...over });
 
 describe("hasRevision", () => {
-  it("고친 판에 실리는 칸은 지금 photo 하나", () => {
-    expect(REVISION_FIELDS).toEqual(["photo"]);
+  it("고친 판에 실리는 칸 — 사진 · 제목 · 부제 · 본문(NEWS-7 ③ · D-133 남은 몫)", () => {
+    expect(REVISION_FIELDS).toEqual(["photo", "title", "subhead", "body"]);
   });
   it("칸이 있으면(값이 null 이어도) 고친 판이 있다", () => {
     expect(hasRevision({ photo: folderPhoto })).toBe(true);
@@ -72,5 +81,66 @@ describe("formatRevisedAt", () => {
   it("한국 시각 · 세 언어 같은 모양", () => {
     expect(formatRevisedAt(Date.UTC(2026, 11, 8, 5, 30))).toBe("2026-12-08 14:30 KST");
     expect(formatRevisedAt(Date.UTC(2026, 11, 8, 15, 5))).toBe("2026-12-09 00:05 KST");
+  });
+});
+
+// ── NEWS-7 ③ — 발행된 기사의 글 · 그림 고친 판 ──────────────────────────────
+const L = (ko: string, en = `${ko}-en`, es = `${ko}-es`) => ({ ko, en, es });
+const B = (t: string) => ({ ko: [{ type: "lead", text: t }], en: [{ type: "lead", text: `${t}-en` }], es: [{ type: "lead", text: `${t}-es` }] });
+const live = (over: Record<string, unknown> = {}) =>
+  published({ title: L("옛 제목"), subhead: L("옛 부제"), body: B("옛 리드"), checkWarnings: [], checkedText: { title: L("옛 제목"), subhead: L("옛 부제"), body: B("옛 리드") }, proofItems: [], ...over });
+const newText = { title: L("새 제목"), subhead: L("옛 부제"), body: B("옛 리드") };
+
+describe("hasTextRevision · revisionWorkDoc", () => {
+  it("제목 · 부제 · 본문 중 하나라도 있으면 글 고친 판", () => {
+    expect(hasTextRevision({ title: L("x") })).toBe(true);
+    expect(hasTextRevision({ photo: folderPhoto })).toBe(false);
+    expect(hasTextRevision(null)).toBe(false);
+  });
+  it("검사할 문서 = 지면 기사 위에 고친 판의 글 · 검사 칸을 얹은 것", () => {
+    const w = revisionWorkDoc(live(), { title: L("새 제목"), checkBlocked: true, photo: folderPhoto });
+    expect(w.title).toEqual(L("새 제목"));
+    expect(w.body).toEqual(B("옛 리드"));
+    expect(w.checkBlocked).toBe(true);
+    expect(w.status).toBe("published");
+    expect(w.photo).toBeUndefined(); // 사진은 검사 문서에 얹지 않는다
+  });
+  it("검사 칸 목록", () => {
+    expect(REVISION_CHECK_FIELDS).toEqual([
+      "checkWarnings", "checkedText", "checkBlocked", "clearedWarnings",
+      "proofItems", "proofCheckedText", "proofKept", "proofBlocked", "proofStatus", "figureAuto",
+    ]);
+  });
+});
+
+describe("revisionSavePlan — 발행된 기사의 [저장]", () => {
+  it("발행된 기사가 아니면 not-published", () => {
+    expect(revisionSavePlan({ status: "draft" }, newText)).toEqual({ outcome: "not-published" });
+  });
+  it("지면과 다르면 글 세 칸을 고친 판에 적는다", () => {
+    expect(revisionSavePlan(live(), newText)).toEqual({ outcome: "set", text: newText });
+  });
+  it("지면과 같아지면(되돌림) 고친 판의 글 · 검사 칸을 지운다", () => {
+    expect(revisionSavePlan(live(), { title: L("옛 제목"), subhead: L("옛 부제"), body: B("옛 리드") })).toEqual({ outcome: "clear" });
+  });
+});
+
+describe("republishPlan — 글 고친 판", () => {
+  const checked = (over: Record<string, unknown> = {}) => ({ ...newText, checkedText: newText, checkWarnings: [], checkBlocked: false, proofBlocked: false, proofItems: [], ...over });
+  it("고친 판의 빨강 0 · 노랑 끝이면 글과 검사 칸을 지면으로 옮긴다(지면 기사 검사 칸이 아니라 고친 판 것을 본다)", () => {
+    const plan = republishPlan(live({ checkBlocked: true }), checked({ figureAuto: { en: ["x"], es: [] } }));
+    expect(plan).toMatchObject({ outcome: "republish", replacedPhoto: null });
+    if (plan.outcome !== "republish") throw new Error();
+    expect(plan.patch).toMatchObject({ ...newText, checkedText: newText, checkBlocked: false, proofBlocked: false, figureAuto: { en: ["x"], es: [] } });
+  });
+  it("고친 판에 빨강이 남았거나 노랑이 열렸거나 검사 전이면 blocked", () => {
+    expect(republishPlan(live(), checked({ checkBlocked: true }))).toEqual({ outcome: "blocked" });
+    expect(republishPlan(live(), checked({ proofBlocked: true }))).toEqual({ outcome: "blocked" });
+    // 검사한 글이 지금 글과 다름(저장 직후 · 다시 검사 전)
+    expect(republishPlan(live(), checked({ checkedText: { ...newText, title: L("더 옛 글") } }))).toEqual({ outcome: "blocked" });
+  });
+  it("사진과 글을 함께 고쳤으면 둘 다 옮긴다", () => {
+    const plan = republishPlan(live(), { ...checked(), photo: folderPhoto });
+    expect(plan).toMatchObject({ outcome: "republish", patch: { photo: folderPhoto, title: L("새 제목") } });
   });
 });

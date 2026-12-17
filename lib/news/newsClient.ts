@@ -115,6 +115,38 @@ export async function saveArticleFields(
   return body;
 }
 
+// ── NEWS-7 ③ — 발행된 기사의 글 · 그림 고친 판(원장 D-133 남은 몫) ───────────────────────
+
+/** 발행된 기사의 고친 판(관리자만 읽기 · 없으면 null). */
+export function subscribeArticleRevision(
+  slug: string,
+  cb: (revision: Record<string, unknown> | null) => void,
+  onError?: (e: unknown) => void,
+): () => void {
+  return onSnapshot(
+    doc(getDb(), "news_revisions", slug),
+    (snap) => cb(snap.exists() ? (snap.data() as Record<string, unknown>) : null),
+    (e) => onError?.(e),
+  );
+}
+
+/**
+ * 발행된 기사의 [저장] — 지면은 그대로 두고 고친 판에(서버 saveArticleRevision · 지면 글과 같아지면 고친 판의 글을 지운다).
+ * 채우지 않은 빈 단락은 버린다(초안 저장과 같다). 저장한 본문을 돌려준다.
+ */
+export async function saveArticleRevision(
+  slug: string,
+  fields: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks },
+): Promise<LocalizedBlocks> {
+  const body = dropEmptyParagraphs(fields.body);
+  const c = httpsCallable<{ slug: string; title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, { outcome: "saved" | "cleared" }>(
+    getFunctionsInstance(),
+    "saveArticleRevision",
+  );
+  await c({ slug, title: fields.title, subhead: fields.subhead, body });
+  return body;
+}
+
 // ── PRESS-1 PR 2-2 — 뉴스데스크 화면이 부르는 것 ─────────────────────────────
 
 /** [버리기] · 카드 ✕ — 초안 → archived(지우지 않는다 · 묻지 않는다). */

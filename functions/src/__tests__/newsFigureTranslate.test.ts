@@ -68,6 +68,12 @@ describe("planFigureTranslation — 옮길 글자 고르기", () => {
     expect(jobs.map((j) => j.lang)).toEqual(["es"]);
   });
 
+  it("한국어와 영어가 한 번에 함께 바뀐 쓰기([다시 발행]으로 옮겨진 글)는 다시 옮기지 않는다", () => {
+    const before = { ...doc(three([bar("구독자 순위", ["서인영"])], enRows("Old ranking"), [bar("Ranking", ["Seo In-young"])])), figureAuto: { en: ["Subscriber ranking"], es: [] } };
+    const after = { ...doc(three([bar("누적 구독자 순위", ["서인영"])], enRows("Subscriber ranking"), [bar("Ranking", ["Seo In-young"])])), figureAuto: { en: ["Subscriber ranking"], es: [] } };
+    expect(planFigureTranslation(before, after).filter((j) => j.lang === "en" && j.src === "누적 구독자 순위")).toEqual([]);
+  });
+
   it("한국어가 그대로면 서버 글자도 다시 옮기지 않는다", () => {
     const d = { ...doc(three([bar("구독자 순위", ["서인영"])], enRows("Subscriber ranking"), [bar("Ranking", ["Seo In-young"])])), ...auto };
     expect(planFigureTranslation(d, d).some((j) => j.src === "구독자 순위")).toBe(false);

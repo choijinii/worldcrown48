@@ -6,7 +6,7 @@
  *
  * 옮길 글자(언어 판 L · 같은 자리의 한국어 글자 ko):
  *   ① L 글자 = ko 글자이고 한글이 들어 있다 — 넣은 그대로(아직 옮기지 않음). EN · ES 탭에서 고친 글자는 ko 와 달라 건드리지 않는다.
- *   ② 이번 저장에서 ko 글자가 바뀌었고 L 글자가 서버가 옮겨 적은 글자 그대로(figureAuto 목록에 있음) — 한국어 칸을 고쳐 저장한 것 ·
+ *   ② 이번 저장에서 ko 글자가 바뀌었고 L 글자는 이번 저장에서 그대로이며 서버가 옮겨 적은 글자(figureAuto 목록에 있음) — 한국어 칸을 고쳐 저장한 것 ·
  *      그 칸만 다시 옮긴다. L 글자를 사람이 고쳤으면(목록에 없음) 언제든 그대로 둔다. 한글이 없는 새 글자(BTS 같은 이름)는
  *      AI 없이 그대로 옮겨 적는다.
  * figureAuto = { en: string[], es: string[] } — 서버가 옮겨 적은 글자 목록(서버만 쓴다 · 최근 FIGURE_AUTO_MAX 개).
@@ -110,11 +110,13 @@ export function planFigureTranslation(before: Doc | undefined, after: Doc): Figu
       if (koFields.length === 0 || shapeKey(kb) !== shapeKey(lb)) return;
       const lFields = textFields(lb);
       const pk = prevAligned && shapeKey(prev!.ko[i]) === shapeKey(kb) ? textFields(prev!.ko[i]) : null;
+      const pl = prevAligned && shapeKey(prev![lang][i]) === shapeKey(kb) ? textFields(prev![lang][i]) : null;
       koFields.forEach(([path, src], n) => {
         const cur = lFields[n][1];
         if (src.trim() === "") return;
         const copy = cur === src && HANGUL.test(src);
-        const koEdited = !!pk && pk[n][1] !== src && cur !== src && auto[lang].includes(cur);
+        // 그 판 글자도 이번 쓰기에서 그대로여야 한다 — 함께 바뀐 쓰기([다시 발행]으로 옮겨진 글 등)는 그 판 글자를 믿는다.
+        const koEdited = !!pk && !!pl && pk[n][1] !== src && pl[n][1] === cur && cur !== src && auto[lang].includes(cur);
         if (copy || koEdited) jobs.push({ lang, block: i, path, src });
       });
     });

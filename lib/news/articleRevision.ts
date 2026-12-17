@@ -5,13 +5,29 @@
  * 서버만 쓰기)에 따로 둔다. 빨강 0 · 노랑 처리 끝이면 [다시 발행]으로 고친 판의 칸을 지면으로 옮기고 고친 시각을 적는다.
  *
  * 고친 판 문서에 **칸이 있으면** 그 칸이 고쳐진 것이다(값이 null = 비움). 없는 칸은 지면 그대로.
- * 이번에 실리는 칸은 photo 하나 — 글(제목 · 부제 · 본문)은 NEWS-4 에서 REVISION_FIELDS 에 더한다.
+ * 실리는 칸 = 사진 · 제목 · 부제 · 본문(NEWS-7 ③ — 글 · 그림 · 띠 포함 · D-133 남은 몫).
+ * 글 고친 판은 검사 칸(빨강 · 노랑 · 서버가 옮긴 그림 글자 목록)도 고친 판에 따로 둔다 — 지면 기사의 검사 칸은 지면 글 것이다.
+ * [다시 발행]은 고친 판 글의 검사가 끝났을 때(빨강 0 · 노랑 처리 끝 · 검사한 글 = 지금 글)만 글과 검사 칸을 함께 옮긴다.
  *
  * import 는 "./articleDoc" 만(copy-news.mjs 가 functions `_news/` 로 그대로 복사).
  */
 import type { ArticlePhoto } from "./articleDoc";
 
-export const REVISION_FIELDS = ["photo"] as const;
+export const REVISION_TEXT_FIELDS = ["title", "subhead", "body"] as const;
+export const REVISION_FIELDS = ["photo", ...REVISION_TEXT_FIELDS] as const;
+/** 글 고친 판의 검사 칸 — 기사 문서의 서버 전용 칸과 같은 이름(다시 발행 때 그대로 옮긴다). */
+export const REVISION_CHECK_FIELDS = [
+  "checkWarnings",
+  "checkedText",
+  "checkBlocked",
+  "clearedWarnings",
+  "proofItems",
+  "proofCheckedText",
+  "proofKept",
+  "proofBlocked",
+  "proofStatus",
+  "figureAuto",
+] as const;
 
 export type RepublishPlan =
   | { outcome: "not-published" }
@@ -31,6 +47,45 @@ export function hasRevision(revision: Record<string, unknown> | null | undefined
   return !!revision && REVISION_FIELDS.some((f) => own(revision, f));
 }
 
+export function hasTextRevision(revision: Record<string, unknown> | null | undefined): boolean {
+  return !!revision && REVISION_TEXT_FIELDS.some((f) => own(revision, f));
+}
+
+/** 키 순서와 상관없이 같은 값인가(Firestore 맵은 키 순서를 보장하지 않는다). */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const o = (x: object) => Object.keys(x).filter((k) => (x as Record<string, unknown>)[k] !== undefined);
+    const ka = o(a);
+    return ka.length === o(b).length && ka.every((k) => same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  }
+  return false;
+}
+const textOf = (d: Record<string, unknown>) => ({ title: d.title, subhead: d.subhead, body: d.body });
+
+/** 검사할 문서 — 지면 기사 위에 고친 판의 글 · 검사 칸을 얹는다(사진은 얹지 않는다). */
+export function revisionWorkDoc(article: Record<string, unknown>, revision: Record<string, unknown> | null): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...article };
+  if (!revision) return out;
+  for (const f of [...REVISION_TEXT_FIELDS, ...REVISION_CHECK_FIELDS]) if (own(revision, f)) out[f] = revision[f];
+  return out;
+}
+
+export type RevisionSavePlan =
+  | { outcome: "not-published" }
+  /** 고친 판에 글 세 칸을 적는다(검사는 저장 뒤 서버가). */
+  | { outcome: "set"; text: { title: unknown; subhead: unknown; body: unknown } }
+  /** 지면 글과 같아졌다 — 고친 판의 글 · 검사 칸을 지운다(사진 고친 판은 그대로). */
+  | { outcome: "clear" };
+
+/** 발행된 기사의 [저장] — 지면은 그대로 두고 고친 판에. */
+export function revisionSavePlan(article: Record<string, unknown> | null, text: { title: unknown; subhead: unknown; body: unknown }): RevisionSavePlan {
+  if (!article || article.status !== "published") return { outcome: "not-published" };
+  if (same(textOf(article), text)) return { outcome: "clear" };
+  return { outcome: "set", text: { title: text.title, subhead: text.subhead, body: text.body } };
+}
+
 /**
  * [다시 발행] 판단. 막는 조건은 firestore.rules `newsPublishPassed()` 와 같다 —
  * checkBlocked · proofBlocked 가 둘 다 false 일 때만 통과(검사 전 = 칸이 없음 = 막힘).
@@ -38,10 +93,14 @@ export function hasRevision(revision: Record<string, unknown> | null | undefined
 export function republishPlan(article: Record<string, unknown> | null, revision: Record<string, unknown> | null): RepublishPlan {
   if (!article || article.status !== "published") return { outcome: "not-published" };
   if (!revision || !hasRevision(revision)) return { outcome: "nothing" };
-  if (article.checkBlocked !== false || article.proofBlocked !== false) return { outcome: "blocked" };
+  // 글 고친 판이면 그 글의 검사(고친 판 칸)를 본다 — 검사한 글이 지금 글과 같아야 한다(저장 직후 · 다시 검사 전이면 막힘).
+  const gate = hasTextRevision(revision) ? revisionWorkDoc(article, revision) : article;
+  if (gate.checkBlocked !== false || gate.proofBlocked !== false) return { outcome: "blocked" };
+  if (hasTextRevision(revision) && !same(gate.checkedText, textOf(gate))) return { outcome: "blocked" };
 
   const patch: Record<string, unknown> = {};
   for (const f of REVISION_FIELDS) if (own(revision, f)) patch[f] = revision[f] ?? null;
+  if (hasTextRevision(revision)) for (const f of REVISION_CHECK_FIELDS) if (own(revision, f)) patch[f] = revision[f];
 
   let replacedPhoto: ArticlePhoto | null = null;
   if (own(patch, "photo")) {

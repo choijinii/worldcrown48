@@ -195,6 +195,7 @@ export { onTournamentOpened } from "./onTournamentOpened"; // Tournament 오픈 
 // NEWS-3 결정 P(대표 2026-11-30) — 첫 완주로 결과 초안을 만들던 onChampionForNews 는 없앴다 → 마감 뒤 차트 발표 15분 뒤에 만든다.
 export { scheduleNewsAfterChart } from "./scheduleNewsAfterChart"; // 09:15 · 21:15 KST — 마감 결과 초안 · 장기 1위 · 1위 독주
 export { getNewsSettings, saveNewsSettings } from "./newsSettings"; // NEWS-3 결정 S — 기사거리 켬 · 끔 · 중간 기사 숫자 · 원장 줄(🔒)
+export { saveArticleRevision, onNewsRevisionCheck } from "./newsRevision"; // NEWS-7 ③ 발행된 기사의 글 · 그림 고친 판(D-133 남은 몫) — [저장] → 고친 판 · 고친 판 검사
 export { resolveNewsProof } from "./newsProof"; // NEWS-3 결정 Q — 노랑 [제안대로 고치기] · [그대로 두기]
 export { startNewsPlanning, sendNewsPlanningMessage, draftFromNewsPlanning } from "./newsPlanning"; // NEWS-3 결정 R — 사설 · 기획 대화
 export { scheduleNewsAutoQueue } from "./scheduleNewsAutoQueue"; // NEWS-4 PR 4a 매일 00:05 KST — 하루 한도에서 넘친 자동 초안을 가치 순서대로

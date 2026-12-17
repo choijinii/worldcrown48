@@ -14,6 +14,7 @@ import { adminDb } from "./admin";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { planClearWarnings } from "./core/newsCheckState";
+import { readCheckTarget } from "./newsCheckTarget";
 import type { CheckWarning } from "./core/newsCheck";
 
 export const clearNewsCheckWarnings = onCall(
@@ -23,10 +24,10 @@ export const clearNewsCheckWarnings = onCall(
     const uid = req.auth!.uid;
     const slug = String((req.data as { slug?: unknown } | null)?.slug ?? "").trim();
     if (!slug || slug.includes("/")) throw new HttpsError("invalid-argument", "slug 가 필요합니다.");
-    const ref = adminDb.doc(`news/${slug}`);
     return adminDb.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      const plan = planClearWarnings(snap.exists ? (snap.data() as Record<string, unknown>) : undefined, uid, Date.now());
+      // NEWS-7 ③ — 발행된 기사에 글 고친 판이 있으면 그 고친 판의 경고를 푼다.
+      const { ref, data } = await readCheckTarget(tx, slug);
+      const plan = planClearWarnings(data, uid, Date.now());
       if (!plan.ok) {
         if (plan.code === "not-found") throw new HttpsError("not-found", "기사를 찾을 수 없습니다.", { code: plan.code });
         throw new HttpsError("failed-precondition", "아직 다시 검사 중입니다. 잠시 뒤 다시 눌러 주세요.", { code: plan.code });
