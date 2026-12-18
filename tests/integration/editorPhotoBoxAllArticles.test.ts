@@ -1,6 +1,6 @@
 /**
  * 통합 — 편집기의 사진 칸은 **모든 기사**에 있다(대표 2026-12-10 · NEWS-4 PR 4 ④를 먼저).
- *   · 외신이 아닌 기사(개막 · 차트 · 주간 차트 · 이슈 · 사설 · 기획)도 사진 칸 · [사진 고르기] · [사진 바꾸기] · [사진 직접 넣기] · 출처 칸
+ *   · 외신이 아닌 기사(개막 · 차트 · 주간 차트 · 이슈 · 사설 · 기획)도 사진 칸 · [사진 고르기] · [사진 직접 넣기] · 출처 칸(NEWS-11 · D-165 — [사진 바꾸기] 없앰)
  *   · 발행된 기사에는 [다시 발행]
  *   · [다시 쓰기] 칸은 모든 초안에 · 발행된 기사에는 없음(NEWS-8 PR 2 · 원장 D-162 — 옛 "외신 초안에만" 바뀜)
  *   · 글자는 기존 승인 문구 그대로(새 문구 없음)
@@ -56,11 +56,11 @@ const tree = (k: (typeof KINDS)[number], status: string, lang: "ko" | "en" | "es
 
 describe("사진 칸 — 모든 기사", () => {
   for (const k of KINDS) {
-    it(`${k.name} 초안 — 사진 칸 · 단추 셋 · 출처 칸 · [다시 발행] 없음`, () => {
+    it(`${k.name} 초안 — 사진 칸 · 단추 둘([사진 바꾸기] 없음 · D-165) · 출처 칸 · [다시 발행] 없음`, () => {
       const root = tree(k, "draft");
       expect(all(root, "press-photo-box")).toHaveLength(1);
       expect(all(root, "press-photo-choose")).toHaveLength(1);
-      expect(all(root, "press-photo-change")).toHaveLength(1);
+      expect(all(root, "press-photo-change")).toHaveLength(0);
       expect(all(root, "press-photo-upload")).toHaveLength(1);
       expect(all(root, "press-photo-credit-input")).toHaveLength(1);
       expect(all(root, "republish-article")).toHaveLength(0);
@@ -83,7 +83,6 @@ describe("사진 칸 — 모든 기사", () => {
     it(`${lang} — 외신이 아닌 기사의 단추 글자 = 기존 승인 문구`, () => {
       const root = tree(KINDS[1], "published", lang);
       expect(text(all(root, "press-photo-choose")[0])).toBe(MESSAGES["newsdesk.photo.choose"][lang]);
-      expect(text(all(root, "press-photo-change")[0])).toBe(MESSAGES["newsdesk.photo.change"][lang]);
       expect(text(all(root, "press-photo-upload")[0])).toBe(MESSAGES["newsdesk.photo.upload"][lang]);
       expect(text(all(root, "republish-article")[0])).toBe(MESSAGES["newsdesk.republish"][lang]);
     });
