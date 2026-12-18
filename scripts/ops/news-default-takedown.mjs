@@ -7,6 +7,8 @@
  * 하는 일: 그 사진의 기록(`news_default_photos/{photoId}`)과 Storage 파일 셋(원본 · 사본 둘)을 지우고,
  * 그 사진을 쓰는 기사(초안 · 발행 · 보관)와 고친 판의 사진을 같은 폴더의 다른 사진 → default 폴더 → 없으면 비움으로 바꾼다.
  * 발행된 기사도 지면을 바로 바꾼다(고친 판을 거치지 않는다 · 고친 시각을 적지 않는다). 되돌리기는 없다.
+ * NEWS-11(원장 D-166 · D-167) — 새 폴더 · 겹친 폴더 사진도 같다(자리는 기록의 원본 자리에서). 본문 사진으로 쓰였으면
+ * 세 판 모두 같은 폴더의 다른 사진으로, 없으면 그 조각을 뺀다. 본문은 쿼리로 찾을 수 없어 기사 · 고친 판을 모두 훑는다.
  *
  * 인증은 news-default-upload.mjs 와 같다(FIREBASE_ADMIN_SDK_KEY 또는 에뮬레이터 환경 변수).
  */
@@ -52,7 +54,8 @@ const category = target.exists ? target.get("category") : photoId.split("_")[0];
 
 async function makePlan() {
   const photos = (await db.collection("news_default_photos").where("category", "==", category).get()).docs.map((d) => ({ ...d.data(), photoId: d.id }));
-  const rows = async (col) => (await db.collection(col).where("photo.photoId", "==", photoId).get()).docs.map((d) => ({ slug: d.id, ...d.data() }));
+  // 본문 사진(배열 안)은 쿼리로 못 찾는다 — 모두 읽고 planTakedown 이 거른다(기사 수백 건).
+  const rows = async (col) => (await db.collection(col).get()).docs.map((d) => ({ slug: d.id, ...d.data() }));
   const articles = await rows("news");
   // 고친 판에는 분야 · 키워드 칸이 없으므로 그 기사에서 읽어 온다.
   const revisions = [];
@@ -65,8 +68,12 @@ async function makePlan() {
 
 const plan = await makePlan();
 console.log(`지울 파일: ${plan.paths.join(" · ")} · ${plan.originalPrefix}*`);
-for (const a of plan.articles) console.log(`기사 ${a.slug} → ${a.photo ? a.photo.photoId : "(사진 비움)"}`);
-for (const r of plan.revisions) console.log(`고친 판 ${r.slug} → ${r.photo ? r.photo.photoId : "(사진 비움)"}`);
+const what = (x) => [
+  ...("photo" in x ? [`첫 사진 → ${x.photo ? x.photo.photoId : "(사진 비움)"}`] : []),
+  ...("body" in x ? ["본문 사진 → 같은 폴더 다른 사진 또는 뺌"] : []),
+].join(" · ");
+for (const a of plan.articles) console.log(`기사 ${a.slug} · ${what(a)}`);
+for (const r of plan.revisions) console.log(`고친 판 ${r.slug} · ${what(r)}`);
 if (!apply) {
   console.log("\n미리 보기만 했다. 실제로 내리려면 --apply.");
   process.exit(0);
@@ -79,6 +86,7 @@ await bucket.deleteFiles({ prefix: plan.originalPrefix });
 await db.doc(`news_default_photos/${photoId}`).delete();
 const after = await makePlan();
 const del = admin.firestore.FieldValue.delete();
-for (const a of after.articles) await db.doc(`news/${a.slug}`).update({ photo: a.photo ?? del });
-for (const r of after.revisions) await db.doc(`news_revisions/${r.slug}`).update({ photo: r.photo });
+// 본문을 바꾸면 검사 트리거가 다시 검사한다(내린 사진이 남아 있으면 빨강 — D-167).
+for (const a of after.articles) await db.doc(`news/${a.slug}`).update({ ...("photo" in a ? { photo: a.photo ?? del } : {}), ...("body" in a ? { body: a.body } : {}) });
+for (const r of after.revisions) await db.doc(`news_revisions/${r.slug}`).update({ ...("photo" in r ? { photo: r.photo } : {}), ...("body" in r ? { body: r.body } : {}) });
 console.log(`내림: ${photoId} · 기사 ${after.articles.length}건 · 고친 판 ${after.revisions.length}건`);
