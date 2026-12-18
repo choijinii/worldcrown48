@@ -149,3 +149,28 @@ describe("recheckPatch · planClearWarnings — 사진 빨강은 풀리지 않�
     expect(recheckPatch({ ...d, clearedWarnings: [w] })!.checkBlocked).toBe(true);
   });
 });
+
+describe("NEWS-10 — 저장 뒤 빨강은 한국어 판만(koOnly) · 검사한 글은 세 판 그대로", () => {
+  const stale = (extra: Record<string, unknown> = {}) => ({
+    ...doc("설렘의 시작 812점"),
+    body: { ko: body("설렘의 시작 812점"), en: body("old translation 700"), es: body("vieja 700") },
+    ...extra,
+  });
+  it("옛 번역의 숫자 불일치는 잠그지 않는다 · checkedText 는 세 판 전체", () => {
+    const p = recheckPatch(stale(), undefined, { koOnly: true })!;
+    expect(p.checkWarnings).toEqual([]);
+    expect(p.checkBlocked).toBe(false);
+    expect(p.checkedText.body.en).toEqual(body("old translation 700"));
+  });
+  it("한 번 검사한 글은 다시 쓰지 않는다(트리거 되풀이 없음)", () => {
+    const first = recheckPatch(stale(), undefined, { koOnly: true })!;
+    expect(recheckPatch(stale(first as unknown as Record<string, unknown>), undefined, { koOnly: true })).toBeNull();
+  });
+  it("koOnly 없이(발행 때)는 세 판을 맞댄다", () => {
+    expect(recheckPatch(stale())!.checkWarnings.some((w) => w.rule === "lang_mismatch")).toBe(true);
+  });
+  it("한국어 판의 빨강은 그대로 잡는다", () => {
+    const p = recheckPatch(stale({ body: { ko: body("애정 전쟁"), en: [], es: [] } }), undefined, { koOnly: true })!;
+    expect(p.checkBlocked).toBe(true);
+  });
+});

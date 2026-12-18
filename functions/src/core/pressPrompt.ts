@@ -4,8 +4,8 @@
  * PR 2-1 부터 TIO 기본 지식 다섯 층으로 조립한다(buildTioPrompt · kind "press"):
  *   1층 사실표 → 2층 문체(금지 낱말 · 전투 은유 FORBIDDEN_WAR_WORDS + EXTRA_WAR_WORDS) → 3층 외신 장(pressChapter.ts —
  *   킥 v0.1 4절 쓰기 규칙 전문 · 주제 · 뼈대 · 길이) → 4층 편집 방침("외신" 줄 · "전체" 줄) → 할 일(분야 · 오늘 날짜 ·
- *   다시 쓰기) → 데이터(사진 키워드 목록) → 출력 모양(3언어 JSON).
- * 결과는 한 번에 3언어(ko · en · es) JSON — 번역 호출을 따로 하지 않는다(비용이 한 달 한도 안에 다 잡힌다).
+ *   다시 쓰기) → 데이터(사진 키워드 목록) → 출력 모양(한국어 JSON).
+ * NEWS-10(원장 D-168) — 결과는 한국어(ko) 하나. 영어 · 스페인어는 [발행] 때 한국어 최종본으로 한 번 번역한다.
  */
 import { pressKeywordsFor, type ArticleCategory, type ArticleSource } from "../_news/articleDoc";
 import { buildTioPrompt, type NewsPolicyLine } from "./tioKnowledge";
@@ -52,8 +52,11 @@ export function pressCategoryLabel(category: ArticleCategory, name?: { ko?: stri
   return ko && ko.toUpperCase() !== en.toUpperCase() ? `${en.toUpperCase()}(${ko})` : en.toUpperCase();
 }
 
-/** 쓰기 한도 — 세 언어 1,500자 기사 + JSON 이 잘리지 않게(8,000 → 16,000 · PR 2a). 검색 결과는 읽기 쪽이라 여기 안 든다. */
-export const PRESS_MAX_TOKENS = 16_000;
+/**
+ * 쓰기 한도 — 한국어 1,500자 기사 + JSON 이 잘리지 않게. 세 언어를 쓰던 때 16,000(PR 2a) → NEWS-10 한국어 하나라 8,000.
+ * 검색 결과는 읽기 쪽이라 여기 안 든다.
+ */
+export const PRESS_MAX_TOKENS = 8_000;
 
 export interface PressRewriteInput {
   oldTitle: string;
@@ -66,14 +69,12 @@ const PRESS_OUTPUT_SPEC = [
   "출력은 JSON 객체 하나로만(앞뒤에 다른 글 없이):",
   "{",
   '  "ko": { "title": string, "subhead": string, "blocks": Block[] },',
-  '  "en": { "title": string, "subhead": string, "blocks": Block[] },',
-  '  "es": { "title": string, "subhead": string, "blocks": Block[] },',
   '  "sources": [ { "outlet": 매체 이름, "title": 기사 제목, "url": 주소 } ],',
   '  "photoKeyword": string',
   "}",
   "Block 은 이 순서로만: 맨 앞 lead 1개 → paragraph 5~7개 → 맨 끝 closer 1개.",
   '  { "type":"lead", "text": 훅 } · { "type":"paragraph", "text": 사실 } · { "type":"closer", "text": 끝 한 줄 }',
-  "세 언어는 같은 기사다 — 사실 · 숫자 · 고유명사(영문 원형)를 똑같이 둔다.",
+  "한국어로만 쓴다(영어 · 스페인어 판은 쓰지 않는다 — 발행 때 따로 번역한다). 고유명사는 영문 원형 그대로 둔다.",
   '"sources" 에는 이번에 웹 검색 결과로 실제로 읽은 기사의 주소만 넣는다. 검색 결과에 없던 주소를 지어내지 않는다.',
 ].join("\n");
 

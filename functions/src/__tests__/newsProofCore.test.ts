@@ -69,13 +69,14 @@ describe("빨강 — 세 언어 판 숫자 · 이름 맞대기(lang_mismatch)", 
 const doc = (ko: string, extra: Record<string, unknown> = {}) => ({ ...art(ko, "The fans chose", "Los fans eligieron"), ...extra });
 
 describe("노랑 — 어느 판을 다시 볼지 · AI 지시 · 답 읽기", () => {
-  it("처음엔 세 판 모두 · 검사한 판과 같으면 다시 부르지 않음 · 바뀐 판만", () => {
+  it("NEWS-10(D-168) — 한국어 판만 본다 · 검사한 판과 같으면 다시 부르지 않음 · 영어 · 스페인어가 바뀌어도 부르지 않음", () => {
     const d = doc("팬들이 골랐다");
-    expect(proofLangsToRun(d)).toEqual(["ko", "en", "es"]);
-    const m = mergeProof(d, ["ko", "en", "es"], [], 1);
+    expect(proofLangsToRun(d)).toEqual(["ko"]);
+    const m = mergeProof(d, ["ko"], [], 1);
     const after = { ...d, ...m };
     expect(proofLangsToRun(after)).toEqual([]);
-    expect(proofLangsToRun({ ...after, body: { ...after.body, en: [{ type: "lead", text: "Fans chose" }] } })).toEqual(["en"]);
+    expect(proofLangsToRun({ ...after, body: { ...after.body, en: [{ type: "lead", text: "Fans chose" }] } })).toEqual([]);
+    expect(proofLangsToRun({ ...after, title: { ...(after.title as object), ko: "새 제목" } })).toEqual(["ko"]);
   });
   it("AI 지시 — 그 판들의 글 · 한국어 원문 · 답 모양(JSON)", () => {
     const p = buildProofPrompt(doc("팬들이 골랐다"), ["en"]);
@@ -172,11 +173,12 @@ describe("runProofCheck — 바뀐 판만 · 하루 상한 · AI 실패", () => 
     expect(await runProofCheck(d, { reserveCall: async () => true, createMessage: async () => { calls += 1; return reply; }, nowMs: () => 2 })).toBeNull();
     expect(calls).toBe(0);
   });
-  it("처음 → 한 번 불러 노랑을 넣는다 · 남음 → 잠김", async () => {
+  it("처음 → 한 번 불러 노랑을 넣는다 · 남음 → 잠김 · 영어 노랑이 와도 버린다(한국어 판만 · D-168)", async () => {
     const prompts: string[] = [];
-    const p = await runProofCheck(doc("팬들이 골랐다"), { reserveCall: async () => true, createMessage: async (q) => { prompts.push(q); return reply; }, nowMs: () => 2 });
+    const koReply = JSON.stringify({ items: [{ lang: "ko", field: "body.0", original: "골랐다", suggestion: "골랐다.", reason: "문장부호" }, { lang: "en", field: "body.0", original: "chose", suggestion: "picked", reason: "뜻" }] });
+    const p = await runProofCheck(doc("팬들이 골랐다"), { reserveCall: async () => true, createMessage: async (q) => { prompts.push(q); return koReply; }, nowMs: () => 2 });
     expect(prompts).toHaveLength(1);
-    expect(p!.proofItems.map((i) => [i.lang, i.state])).toEqual([["en", "open"]]);
+    expect(p!.proofItems.map((i) => [i.lang, i.state])).toEqual([["ko", "open"]]);
     expect(p!.proofBlocked).toBe(true);
     expect(p!.proofStatus).toBe("done");
   });

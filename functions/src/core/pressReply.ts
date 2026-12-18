@@ -4,7 +4,7 @@
  *   collectSearchResults  응답 content 의 web_search_tool_result → 실제로 받은 주소 → 제목
  *   replyText             text 블록 잇기(검색 인용이 붙으면 글이 여러 블록으로 나뉜다)
  *   usageOf               usage → 읽기 · 쓰기 토큰 + usage.server_tool_use.web_search_requests
- *   parsePressReply       3언어 JSON → 제목 · 부제 · 본문(뼈대 lead → paragraph → closer) · 출처 · 키워드
+ *   parsePressReply       한국어 JSON(NEWS-10) → 제목 · 부제 · 본문(뼈대 lead → paragraph → closer) · 출처 · 키워드
  *   filterSources         검색 결과에 없던 주소를 버린다(지어낸 주소 금지 · 지시서 3-2)
  */
 import { validateBlocks, type ArticleBlock, type ArticleSource, type LocalizedBlocks, type LocalizedText } from "../_news/articleDoc";
@@ -76,8 +76,6 @@ function rewriteReplyOf(v: unknown): string | undefined {
   return t ? t : undefined;
 }
 
-const LANG_KEYS = ["ko", "en", "es"] as const;
-
 /** 뼈대 = lead 1 → paragraph 1개 이상 → closer 1. 그 밖 블록 종류는 외신 종합에 쓰지 않는다. */
 function checkSkeleton(blocks: ArticleBlock[], lang: string): void {
   const v = validateBlocks(blocks);
@@ -105,7 +103,8 @@ export function parsePressReply(text: string): ParsedPressReply {
   const title = { ko: "", en: "", es: "" } as LocalizedText;
   const subhead = { ko: "", en: "", es: "" } as LocalizedText;
   const body = { ko: [], en: [], es: [] } as LocalizedBlocks;
-  for (const l of LANG_KEYS) {
+  // NEWS-10(원장 D-168) — 외신 답은 한국어 판 하나(영어 · 스페인어는 [발행] 때 번역). 영어 · 스페인어가 와도 버린다.
+  for (const l of ["ko"] as const) {
     const part = obj[l] as { title?: unknown; subhead?: unknown; blocks?: unknown } | undefined;
     const t = typeof part?.title === "string" ? part.title.trim() : "";
     if (!t) throw new PressReplyError(`${l} title is empty`);

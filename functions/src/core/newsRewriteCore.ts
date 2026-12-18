@@ -13,11 +13,11 @@ import { keepDeskFigures } from "../_news/deskKeep";
 import { carryBodyUploads } from "./pressPhotoCore";
 import { checkPatchFor } from "./newsCheckState";
 import { parseNewsDraftReply } from "./newsDraftAssembly";
-import { kindOf, koBlocksText, materialOf, seedOf } from "./newsReapplyCore";
+import { kindOf, koBlocksText, materialOf } from "./newsReapplyCore";
 import { REWRITE_NOTE_MAX } from "./pressDeskCore";
 import { REWRITE_REPLY_MAX } from "./pressReply";
 import { buildTioPrompt, type NewsKind, type NewsPolicyLine } from "./tioKnowledge";
-import { translateArticleCore } from "./translateArticleCore";
+import { koOnly } from "../_news/translateOnPublish";
 
 export type NewsRewriteErrorCode = "not-found" | "not-draft" | "use-press" | "rewrite-limit" | "bad-note";
 
@@ -108,16 +108,12 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
   }
   const reply = await deps.createMessage(buildNewsRewritePrompt({ kind: plan.kind, article: a, note: plan.note, policyLines }));
   const parsed = parseNewsDraftReply(reply);
-  // 대표가 넣은 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 번역 전에 버린다 — 다시 적용과 같다.
+  // 대표가 넣은 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 버린다 — 다시 적용과 같다.
   const oldBody = (a.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
   const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero" || b?.type === "photo");
   const body = (keeps ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body).filter((b) => b.type !== "stats" && b.type !== "matchups");
-  const failed: string[] = [];
-  const t = await translateArticleCore(
-    { title: parsed.title, subhead: parsed.subhead, body, sourceLang: "ko", names: seedOf(a)?.names },
-    { createMessage: deps.createMessage, logError: deps.logError, onFallback: (l) => failed.push(l) },
-  );
-  if (failed.length > 0) throw new Error(`rewriteNewsDraft: translation failed (${failed.join(",")})`);
+  // NEWS-10(원장 D-168) — 번역하지 않는다: 한국어 판만(영어 · 스페인어는 [발행] 때 한 번).
+  const t = koOnly({ title: { ko: parsed.title, en: "", es: "" }, subhead: { ko: parsed.subhead, en: "", es: "" }, body: { ko: body, en: [], es: [] } });
   const newSlug = deps.newSlug();
   const draft = buildLocalizedArticleDraft({
     slug: newSlug,
@@ -126,7 +122,7 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
     sourceLang: "ko",
     title: t.title,
     subhead: t.subhead,
-    body: await carryBodyUploads(keepDeskFigures(oldBody, t.body as LocalizedBlocks), newSlug, deps.copyUploadFiles),
+    body: await carryBodyUploads(koOnly({ ...t, body: keepDeskFigures(oldBody, t.body as LocalizedBlocks) }).body, newSlug, deps.copyUploadFiles),
     evidence: a.evidence as Evidence,
     tournamentId: typeof a.tournamentId === "string" ? a.tournamentId : undefined,
   });

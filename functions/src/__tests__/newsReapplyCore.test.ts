@@ -82,22 +82,22 @@ describe("buildReapplyPrompt — 같은 재료 · 지금 초안", () => {
 });
 
 describe("reapplyTemplateCore", () => {
-  it("같은 문서의 글을 3언어로 바꾸고 횟수를 올리고 발행 전 검사를 다시 한다", async () => {
+  it("NEWS-10 — 같은 문서의 글을 한국어로만 바꾸고(영어 · 스페인어 빈 칸 · 번역 호출 0) 횟수를 올리고 발행 전 검사를 다시 한다", async () => {
     const x = deps(draft());
     const r = await reapplyTemplateCore("20261211-a1b2c3", x.d);
     expect(r).toEqual({ slug: "20261211-a1b2c3", count: 1 });
     expect(x.updates).toHaveLength(1);
     const patch = x.updates[0].patch as { title: { ko: string; en: string }; body: { ko: unknown[]; en: unknown[] }; templateApplyCount: number; checkedText: unknown; checkBlocked: boolean; checkWarnings: unknown[] };
-    expect(patch.title).toEqual({ ko: "새 제목", en: "T-en", es: "T-es" });
+    expect(patch.title).toEqual({ ko: "새 제목", en: "", es: "" });
     expect(patch.body.ko).toHaveLength(3);
-    expect(patch.body.en).toHaveLength(3);
+    expect(patch.body.en).toEqual([]);
     expect(patch.templateApplyCount).toBe(1);
-    expect(patch.checkedText).toEqual({ title: patch.title, subhead: { ko: "새 부제", en: "S-en", es: "S-es" }, body: patch.body });
+    expect(patch.checkedText).toEqual({ title: patch.title, subhead: { ko: "새 부제", en: "", es: "" }, body: patch.body });
     expect(patch.checkBlocked).toBe(false);
     // 사진 · 출처 · 근거 · 상태는 건드리지 않는다
     for (const k of ["status", "photo", "sources", "evidence", "draftSeed", "publishedAt"]) expect(k in patch).toBe(false);
-    // 번역에 이름 대응이 넘어간다
-    expect(x.prompts.find((p) => /\(en\)/.test(p))).toContain("가수 A → Singer A");
+    // 번역을 부르지 않는다(AI 는 다시 적용 한 번)
+    expect(x.prompts).toHaveLength(1);
   });
   it("4번째는 AI 를 부르기 전에 거절한다", async () => {
     const x = deps(draft({ templateApplyCount: 3 }));
@@ -122,7 +122,7 @@ describe("reapplyTemplateCore", () => {
     expect((x.updates[0].patch.body as { ko: { type: string }[] }).ko.map((b) => b.type)).toEqual(["lead", "closer"]);
   });
   // ── NEWS-5 — 대표가 넣은 그림 · 요약 띠는 다시 적용 뒤에도 남는다 ──
-  it("NEWS-5 — 지금 판의 요약 띠 · 그림은 같은 자리에 남고 AI 의 새 그림은 버린다 · 영어 판은 그 판 글자", async () => {
+  it("NEWS-5 — 지금 판의 요약 띠 · 그림은 같은 자리에 남고 AI 의 새 그림은 버린다 · NEWS-10 영어 · 스페인어 판은 비운다", async () => {
     const band = { type: "hero", kicker: "CHART", title: "띠 제목", subtitle: "설명" };
     const fig = { type: "infographic", chart: "pie", title: "점수", items: [{ label: "A", value: 812, highlight: true }, { label: "B", value: 100 }] };
     const figEn = { ...fig, title: "Score" };
@@ -141,11 +141,9 @@ describe("reapplyTemplateCore", () => {
     const out = x.updates[0].patch.body as Record<string, { type: string; title?: string }[]>;
     expect(out.ko.map((b) => b.type)).toEqual(["hero", "lead", "infographic", "paragraph", "closer"]);
     expect(out.ko[2].title).toBe("점수");
-    expect(out.en.map((b) => b.type)).toEqual(["hero", "lead", "infographic", "paragraph", "closer"]);
-    expect(out.en[0].title).toBe("Band");
-    expect(out.en[2]).toEqual(figEn);
-    // 옛 판이 빈 스페인어는 한국어 조각으로
-    expect(out.es[2].title).toBe("점수");
+    expect(out.en).toEqual([]);
+    expect(out.es).toEqual([]);
+    void figEn;
     // 발행 전 검사는 남긴 조각까지 본다(그림 숫자 100 은 새 글에 없다 → 빨강)
     expect(x.updates[0].patch.checkBlocked).toBe(true);
   });
@@ -154,15 +152,6 @@ describe("reapplyTemplateCore", () => {
     const x = deps(draft({ templateApplyCount: 1 }));
     await reapplyTemplateCore("20261211-a1b2c3", x.d);
     expect(x.updates[0].guard).toEqual({ prevCount: 1 });
-  });
-  it("번역이 한 언어라도 실패하면 글도 횟수도 바꾸지 않는다(멀쩡한 영어 · 스페인어 판을 한국어로 덮지 않는다)", async () => {
-    const x = deps(draft());
-    x.d.createMessage = vi.fn(async (p: string) => {
-      if (/번역/.test(p) && p.includes("(es)")) throw new Error("overloaded");
-      return fakeAi(p);
-    });
-    await expect(reapplyTemplateCore("20261211-a1b2c3", x.d)).rejects.toThrow();
-    expect(x.updates).toHaveLength(0);
   });
   it("외신 — 근거 칸의 웹 검색 수 · 비용은 재료가 아니다", () => {
     const a = draft({ template: "column", origin: "cron_press", draftSeed: undefined, sources: [{ outlet: "Example", title: "t", url: "https://e.com/1" }], evidence: { asOf: "x", stats: [{ label: "웹 검색", value: "3" }, { label: "비용(USD)", value: "0.1234" }] } });

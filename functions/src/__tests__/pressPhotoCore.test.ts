@@ -282,6 +282,17 @@ describe("republishCore — [다시 발행]", () => {
     expect(w.articles.s1?.photo).toEqual(B);
     expect(w.revisions.s1).toBeNull();
   });
+  it("NEWS-10 — 앞 단계(번역 · 세 판 검사)가 실패하거나 그 사이 바뀌면 옮기지 않는다 · ready/nothing 이면 그대로 옮긴다", async () => {
+    for (const p of ["translate-failed", "changed"] as const) {
+      const w = world({ article: pub(), revision: { slug: "s1", photo: B } });
+      expect(await republishCore("s1", w.deps, async () => p)).toEqual({ outcome: p });
+      expect(w.articles.s1?.photo).toEqual(A);
+    }
+    const seen: string[] = [];
+    const w = world({ article: pub(), revision: { slug: "s1", photo: B } });
+    expect((await republishCore("s1", w.deps, async (s) => (seen.push(s), "nothing"))).outcome).toBe("republished");
+    expect(seen).toEqual(["s1"]);
+  });
   it("밀려난 직접 넣은 사진 파일은 옮긴 뒤에 지운다", async () => {
     const w = world({ article: pub({ photo: up("live") }), revision: { slug: "s1", photo: B } });
     await republishCore("s1", w.deps);

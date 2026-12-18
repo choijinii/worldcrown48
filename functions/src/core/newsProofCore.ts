@@ -16,7 +16,6 @@ import { figureTexts, mapFigureText } from "../_news/infographic";
 
 export const PROOF_DAILY_LIMIT = 200;
 export const PROOF_USAGE_COLLECTION = "news_proof_usage";
-const LANGS: Lang[] = ["ko", "en", "es"];
 
 export type ProofState = "open" | "fixed" | "kept";
 export interface ProofFinding {
@@ -49,10 +48,13 @@ function langText(d: Doc, lang: Lang): LangText {
   };
 }
 
-/** 글이 검사한 글과 다른 언어 판(처음엔 셋 다). */
+/**
+ * 글이 검사한 글과 다른 언어 판 — NEWS-10(원장 D-168): 한국어 판만 본다. 영어 · 스페인어는 발행 때 한국어 최종본으로
+ * 새로 번역되고, 그 번역을 노랑으로 보는 것은 막지도 고치지도 않는 돈이다.
+ */
 export function proofLangsToRun(d: Doc): Lang[] {
   const checked = (d.proofCheckedText ?? {}) as Partial<Record<Lang, LangText>>;
-  return LANGS.filter((l) => checked[l] === undefined || !sameValue(langText(d, l), checked[l]));
+  return (["ko"] as Lang[]).filter((l) => checked[l] === undefined || !sameValue(langText(d, l), checked[l]));
 }
 
 /** NEWS-5 — 그림 조각의 글자(제목 · 설명 · 아래 설명 · 항목 이름 · NEWS-6 가로 칸 · 선 이름 · 목록 글). 숫자는 데이터라 넣지 않는다(빨강이 따로 본다). */

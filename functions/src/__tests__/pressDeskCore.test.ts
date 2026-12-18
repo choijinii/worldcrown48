@@ -186,7 +186,8 @@ describe("rewritePressDraftCore — 옛 초안은 새 초안이 생겼을 때만
     await rewritePressDraftCore("20261201-aaaaaa", "짧게", f.deps);
     const body = f.saved[0].body as Record<string, { type: string }[]>;
     expect(body.ko.map((b) => b.type)).toEqual(["hero", "lead", "infographic", "paragraph", "closer"]);
-    expect(body.es.map((b) => b.type)).toEqual(["hero", "lead", "infographic", "paragraph", "closer"]);
+    // NEWS-10 — 새 초안은 한국어 판만(옛 초안의 영어 · 스페인어 조각은 싣지 않는다)
+    expect(body.es).toEqual([]);
   });
   it("AI 실패 · 한도 → 옛 초안 그대로(보관 0)", async () => {
     const a = rewriteDeps({ aiFails: true });

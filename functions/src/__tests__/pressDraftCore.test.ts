@@ -123,7 +123,8 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
     expect(d.publishedAt).toBeNull();
     expect(d.origin).toBe("cron_press");
     expect(d.template).toBe("column");
-    expect(d.title).toEqual({ ko: "ko 제목", en: "en 제목", es: "es 제목" });
+    // NEWS-10(D-168) — 외신 초안도 한국어만(영어 · 스페인어는 [발행] 때 번역)
+    expect(d.title).toEqual({ ko: "ko 제목", en: "", es: "" });
     expect(d.sources).toEqual([{ outlet: "Billboard", title: "Hot 100", url: "https://www.billboard.com/a", readAt: "2026-11-27" }]);
     expect(d.photoKeyword).toBe("chart");
     expect(d.rewriteCount).toBe(0);
@@ -291,15 +292,15 @@ describe("runDailyPress — 7~8단락 기사(PR 2a)", () => {
     ],
   });
 
-  it("세 언어 모두 lead + paragraph 7 + closer 가 끝까지 남는다", async () => {
+  it("한국어 판 lead + paragraph 7 + closer 가 끝까지 남는다(NEWS-10 — 영어 · 스페인어는 빈 판)", async () => {
     const long = reply({ ko: longLang("ko"), en: longLang("en"), es: longLang("es") });
     const f = fake({ responses: [aiResponse(long), aiResponse(long)] });
     expect((await runDailyPress(f.deps)).kpop).toBe("created");
     const d = f.saved.find((x) => x.category === "kpop")!;
-    for (const l of ["ko", "en", "es"] as const) {
-      expect(d.body[l]).toHaveLength(9);
-      expect(d.body[l][8]).toEqual({ type: "closer", text: `${l} 끝` });
-    }
+    expect(d.body.ko).toHaveLength(9);
+    expect(d.body.ko[8]).toEqual({ type: "closer", text: "ko 끝" });
+    expect(d.body.en).toEqual([]);
+    expect(d.body.es).toEqual([]);
   });
 });
 

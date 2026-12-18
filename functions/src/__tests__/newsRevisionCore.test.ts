@@ -4,7 +4,6 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { RevisionError, parseRevisionInput, revisionCheckStep, saveRevisionTextCore, type RevisionStoreDeps } from "../core/newsRevisionCore";
-import type { FigureTranslateDeps } from "../core/newsFigureTranslateCore";
 import type { ProofRunDeps } from "../core/newsProofCore";
 
 const L = (ko: string, en = `${ko} en`, es = `${ko} es`) => ({ ko, en, es });
@@ -69,17 +68,16 @@ describe("saveRevisionTextCore", () => {
 });
 
 describe("revisionCheckStep — 고친 판 저장 뒤 서버 검사 한 단계", () => {
-  const noAi: FigureTranslateDeps = { reserveCall: async () => false, createMessage: async () => "" };
   const proof = (findings = "[]"): ProofRunDeps => ({ reserveCall: async () => true, createMessage: async () => JSON.stringify({ items: JSON.parse(findings) }), nowMs: () => 1 });
 
   it("글 고친 판이 없으면 null", async () => {
-    expect(await revisionCheckStep(live(), null, { photo: null }, { figure: noAi, proof: proof() })).toBeNull();
+    expect(await revisionCheckStep(live(), null, { photo: null }, { proof: proof() })).toBeNull();
   });
   it("지면 기사가 발행 상태가 아니면 null", async () => {
-    expect(await revisionCheckStep(live({ status: "archived" }), null, text("새 제목"), { figure: noAi, proof: proof() })).toBeNull();
+    expect(await revisionCheckStep(live({ status: "archived" }), null, text("새 제목"), { proof: proof() })).toBeNull();
   });
   it("고친 판 글을 검사해 검사 칸을 고친 판에 적는다(지면 기사 칸이 아니다)", async () => {
-    const step = await revisionCheckStep(live(), null, text("애정 전쟁의 시작"), { figure: noAi, proof: proof() });
+    const step = await revisionCheckStep(live(), null, text("애정 전쟁의 시작"), { proof: proof() });
     expect(step?.kind).toBe("check");
     expect(step!.patch.checkBlocked).toBe(true);
     expect(step!.patch.checkWarnings).toContainEqual({ rule: "forbidden_word", lang: "ko", field: "title", match: "전쟁" });
@@ -87,21 +85,19 @@ describe("revisionCheckStep — 고친 판 저장 뒤 서버 검사 한 단계",
   });
   it("이미 검사한 글이면 다시 쓰지 않는다(자기 쓰기)", async () => {
     const rev = { ...text("새 제목"), checkedText: text("새 제목"), checkWarnings: [], checkBlocked: false, proofCheckedText: proofed(text("새 제목")) };
-    expect(await revisionCheckStep(live(), rev, rev, { figure: noAi, proof: proof() })).toBeNull();
+    expect(await revisionCheckStep(live(), rev, rev, { proof: proof() })).toBeNull();
   });
-  it("그림을 넣었으면 먼저 그 글자를 옮기고(translate) 검사는 다음 단계로", async () => {
+  it("NEWS-10 — 그림을 넣어도 번역하지 않고 검사만 · 옛 번역(영어 판의 숫자 불일치)은 잠그지 않는다", async () => {
     const fig = { type: "infographic", chart: "bar", title: "구독자", items: [{ label: "가", value: 812 }, { label: "나", value: 640 }] };
-    const b = { ko: [...body("팬 812명").ko, fig], en: [...body("팬 812명").en, fig], es: [...body("팬 812명").es, fig] };
-    const figure: FigureTranslateDeps = { reserveCall: async () => true, createMessage: async (p) => JSON.stringify(p.includes("English") ? ["Subscribers", "A", "B"] : ["Suscriptores", "A", "B"]) };
-    const step = await revisionCheckStep(live(), null, { ...text("새 제목"), body: b }, { figure, proof: proof() });
-    expect(step?.kind).toBe("translate");
-    expect((step!.patch.body as typeof b).en[1]).toMatchObject({ title: "Subscribers", items: [{ label: "A", value: 812 }, { label: "B", value: 640 }] });
-    expect(step!.patch.figureAuto).toEqual({ en: ["Subscribers", "A", "B"], es: ["Suscriptores", "A", "B"] });
+    const b = { ko: [...body("팬 812명 · 640명").ko, fig], en: [...body("old 700").en], es: [...body("vieja 700").es] };
+    const step = await revisionCheckStep(live(), null, { ...text("새 제목"), body: b }, { proof: proof() });
+    expect(step?.kind).toBe("check");
+    expect(step!.patch.checkBlocked).toBe(false);
+    expect((step!.patch.checkedText as { body: typeof b }).body.en).toEqual(b.en);
   });
 });
 
 describe("NEWS-11 — 고친 판의 본문 사진", () => {
-  const noAi: FigureTranslateDeps = { reserveCall: async () => false, createMessage: async () => "" };
   const proof: ProofRunDeps = { reserveCall: async () => true, createMessage: async () => JSON.stringify({ items: [] }), nowMs: () => 1 };
   const photo = { url: "https://firebasestorage.googleapis.com/v0/b/b/o/" + encodeURIComponent("news-default/kpop/chart/_d/a.jpg") + "?alt=media", author: "A", licenseName: "CC BY 2.0", licenseUrl: "", sourcePageUrl: "", isDefault: true, kind: "folder", photoId: "kpop_chart_a" };
   const withPhoto = (n: number) => {
@@ -116,7 +112,6 @@ describe("NEWS-11 — 고친 판의 본문 사진", () => {
   it("내린 폴더 사진이 든 고친 판은 빨강 photo 로 잠긴다(missingPhotoIds 로 읽어 넘김)", async () => {
     const asked: unknown[] = [];
     const step = await revisionCheckStep(live({ slug: "20261214-abcdef" }), null, withPhoto(1), {
-      figure: noAi,
       proof,
       missingPhotoIds: async (b) => {
         asked.push(b);
@@ -127,6 +122,7 @@ describe("NEWS-11 — 고친 판의 본문 사진", () => {
     expect(step?.kind).toBe("check");
     const patch = step!.patch as { checkBlocked: boolean; checkWarnings: { rule: string }[] };
     expect(patch.checkBlocked).toBe(true);
-    expect(patch.checkWarnings.filter((w) => w.rule === "photo")).toHaveLength(3);
+    // NEWS-10 — 저장 뒤 검사는 한국어 판만(세 판 검사는 [다시 발행] 때).
+    expect(patch.checkWarnings.filter((w) => w.rule === "photo")).toHaveLength(1);
   });
 });

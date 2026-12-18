@@ -4,15 +4,14 @@
  * 발행된 기사에서 [저장]을 누르면 제목 · 부제 · 본문(그림 · 요약 띠 포함)은 지면(`news/{slug}`)이 아니라 고친 판
  * (`news_revisions/{slug}`)에 적힌다 — 지면은 [다시 발행] 전까지 옛 판 그대로. 지면 글과 같아지면 고친 판의 글을 지운다.
  * 고친 판 글은 서버가 검사한다(onNewsRevisionCheck → revisionCheckStep) — 초안 저장 뒤와 같은 차례:
- * 그림 글자 번역(D-160) → 빨강(생성 뒤 검사) · 노랑(AI). 검사 칸은 고친 판 문서에 따로 적는다(지면 기사 칸은 지면 글 것).
- * [다시 발행](republishPlan)은 고친 판 글의 빨강 0 · 노랑 처리 끝일 때만 글과 검사 칸을 함께 지면으로 옮긴다.
+ * 빨강(생성 뒤 검사 · 한국어 판만) · 노랑(AI · 한국어 판만) — NEWS-10(D-168): 저장 때 번역하지 않는다(그림 글자 번역 D-160 없앰). 검사 칸은 고친 판 문서에 따로 적는다(지면 기사 칸은 지면 글 것).
+ * [다시 발행](republishCore)은 한국어가 마지막 번역 뒤 바뀌었으면 번역하고 세 판 빨강을 검사한 뒤, 빨강 0 이면 글과 검사 칸을 함께 옮긴다(노랑은 막지 않음).
  */
 import { REVISION_CHECK_FIELDS, REVISION_TEXT_FIELDS, hasTextRevision, revisionSavePlan, revisionWorkDoc } from "../_news/articleRevision";
 import { validateBlocks, type ArticleBlock } from "../_news/articleDoc";
 import { BODY_PHOTO_MAX_PER_ARTICLE, INFOGRAPHIC_MAX_PER_ARTICLE, SUMMARY_BAND_MAX_PER_ARTICLE } from "../_news/infographic";
 import { recheckPatch } from "./newsCheckState";
 import { runProofCheck, type ProofRunDeps } from "./newsProofCore";
-import { FIGURE_AUTO_FIELD, runFigureTranslate, type FigureTranslateDeps } from "./newsFigureTranslateCore";
 
 export type RevisionErrorCode = "bad-request" | "not-found" | "not-published";
 export class RevisionError extends Error {
@@ -84,24 +83,21 @@ export async function saveRevisionTextCore(input: { slug: string; text: Revision
 /** 고친 판에서 지울 칸 이름(글 · 검사). */
 export const REVISION_TEXT_AND_CHECK_FIELDS: readonly string[] = [...REVISION_TEXT_FIELDS, ...REVISION_CHECK_FIELDS];
 
-export type RevisionCheckStep = { kind: "translate" | "check"; patch: Doc } | null;
+export type RevisionCheckStep = { kind: "check"; patch: Doc } | null;
 
 /**
- * 고친 판 저장 뒤 한 단계 — 그림 글자를 옮길 것이 있으면 먼저 옮긴 본문(translate · 그 쓰기가 다시 이 단계를 부른다),
- * 없으면 빨강 · 노랑 검사 칸(check). 쓸 것이 없으면 null. 지면 기사가 발행 상태가 아니면 null.
+ * 고친 판 저장 뒤 한 단계 — 빨강(한국어 판만 · 검사한 글은 세 판 그대로) · 노랑(한국어 판만) 검사 칸. 쓸 것이 없으면 null.
+ * 지면 기사가 발행 상태가 아니면 null. 번역은 하지 않는다 — [다시 발행] 때 한 번(NEWS-10 · D-168).
  */
 export async function revisionCheckStep(
   article: Doc | null,
-  revisionBefore: Doc | null,
+  _revisionBefore: Doc | null,
   revisionAfter: Doc | null,
-  deps: { figure: FigureTranslateDeps; proof: ProofRunDeps; missingPhotoIds?: (body: unknown) => Promise<Set<string>> },
+  deps: { proof: ProofRunDeps; missingPhotoIds?: (body: unknown) => Promise<Set<string>> },
 ): Promise<RevisionCheckStep> {
   if (!article || article.status !== "published" || !hasTextRevision(revisionAfter)) return null;
   const work = revisionWorkDoc(article, revisionAfter);
-  const before = hasTextRevision(revisionBefore) ? revisionWorkDoc(article, revisionBefore) : article;
-  const translated = await runFigureTranslate(before, work, deps.figure);
-  if (translated) return { kind: "translate", patch: { body: translated.body, [FIGURE_AUTO_FIELD]: translated.figureAuto } };
-  const red = recheckPatch(work, deps.missingPhotoIds ? await deps.missingPhotoIds(work.body) : undefined);
+  const red = recheckPatch(work, deps.missingPhotoIds ? await deps.missingPhotoIds(work.body) : undefined, { koOnly: true });
   let proof = null;
   try {
     proof = await runProofCheck(work, deps.proof);

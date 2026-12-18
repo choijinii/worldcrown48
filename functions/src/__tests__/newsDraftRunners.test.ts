@@ -230,10 +230,11 @@ describe("NEWS-1 — 생성 뒤 검사(checkWarnings · 발행을 막지 않음)
       expect.arrayContaining([
         "forbidden_word:ko:title:전쟁",
         "forbidden_word:ko:subhead:투표",
-        "forbidden_word:en:title:war",
-        "forbidden_word:es:title:guerra",
       ]),
     );
+    // NEWS-10(D-168) — 초안은 한국어만: 영어 · 스페인어 판이 비어 그 판 경고가 없다(번역 · 세 판 검사는 [발행] 때).
+    expect(d.checkWarnings.every((w) => w.lang === "ko")).toBe(true);
+    expect((d as unknown as { title: Record<string, string> }).title).toMatchObject({ en: "", es: "" });
     expect(d.checkWarnings.some((w) => w.rule === "wrong_number" && w.lang === "ko" && w.match.includes("16"))).toBe(true);
   });
 
@@ -396,7 +397,11 @@ describe("runAfterChart — 중간 기사(장기 1위 · 1위 독주)", () => {
     );
     await runAfterChart({ ...x.deps, createMessage: x.b.createMessage });
     const d = x.written[0] as unknown as { body: Record<string, { type: string }[]> };
-    for (const l of ["ko", "en", "es"]) expect(d.body[l].map((b) => b.type)).toEqual(["lead"]);
+    expect(d.body.ko.map((b) => b.type)).toEqual(["lead"]);
+    // NEWS-10 — 영어 · 스페인어는 빈 본문 · 번역 호출 없음
+    expect(d.body.en).toEqual([]);
+    expect(d.body.es).toEqual([]);
+    expect(x.b.createMessage.mock.calls.filter(([p]: [string]) => /\((en|es)\)/.test(p))).toHaveLength(0);
   });
 });
 

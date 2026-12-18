@@ -31,6 +31,7 @@ import {
   type PressPhotoErrorCode,
 } from "./core/pressPhotoCore";
 import { makePressPhotoDeps } from "./core/pressPhotoStore";
+import { prepareRepublish } from "./newsPublish";
 
 const OPTS = { secrets: ["ADMIN_UID"], cors: ALLOWED_ORIGINS };
 
@@ -77,9 +78,10 @@ export const getArticleRevision = onCall(OPTS, async (req) => {
   return run(() => getRevisionCore(slugOf(req.data), makePressPhotoDeps()));
 });
 
-export const republishArticle = onCall(OPTS, async (req) => {
+// NEWS-10(원장 D-168) — [다시 발행]도 [발행]과 같은 길: 한국어가 바뀌었으면 번역 → 세 판 빨강(앞 단계 prepareRepublish).
+export const republishArticle = onCall({ ...OPTS, secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY"], timeoutSeconds: 180 }, async (req) => {
   requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
-  return run(() => republishCore(slugOf(req.data), makePressPhotoDeps()));
+  return run(() => republishCore(slugOf(req.data), makePressPhotoDeps(), prepareRepublish(process.env.ANTHROPIC_API_KEY)));
 });
 
 export const fillPressPhotoOnPublish = onDocumentUpdated("news/{slug}", async (event) => {
