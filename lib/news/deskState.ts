@@ -43,7 +43,7 @@ export function publishGate(p: {
   text: DeskText;
   checkedText: DeskText | undefined;
   checkBlocked: boolean | undefined;
-  /** 남은 노랑이 있는가(D-126 · 규칙 newsPublishPassed 가 같은 조건으로 막는다). */
+  /** 남은 노랑이 있는가 — NEWS-10(원장 D-168)부터 발행을 막지 않는다(받기만 하고 보지 않는다). */
   proofBlocked?: boolean;
   /** 편집기에 저장 안 한 고침이 있는가. */
   dirty: boolean;
@@ -56,7 +56,7 @@ export function publishGate(p: {
     sameValue(p.text.subhead, p.checkedText.subhead) &&
     sameValue(p.text.body, p.checkedText.body);
   if (!same) return "checking";
-  return p.checkBlocked || p.proofBlocked ? "blocked" : "ready";
+  return p.checkBlocked ? "blocked" : "ready";
 }
 
 export type QueueFilter = "all" | NewsSection;
@@ -134,6 +134,14 @@ export function openProofItems(r: Pick<ArticleRecord, "proofItems">): ArticlePro
  * disabled — 내보낼 고친 판이 없거나, 빨강 · 노랑이 남았다.
  * showReason — 고친 판이 기다리는데 막혔다(화면이 본 경고 · 또는 서버가 blocked 로 거절) → 이유 줄을 보인다.
  */
+/**
+ * NEWS-10(원장 D-168) — 번역본에서 빨강이 나와 발행을 멈췄는가: 영어 · 스페인어 판의 풀지 않은 빨강이 있다.
+ * 저장 뒤 검사는 한국어 판만 보므로 이 빨강은 [발행] · [다시 발행] 때의 번역 검사에서만 생긴다.
+ */
+export function translationStopped(r: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings">): boolean {
+  return openWarnings(r).some((w) => w.lang !== "ko");
+}
+
 export function republishState(p: {
   record: Pick<ArticleRecord, "checkWarnings" | "clearedWarnings" | "proofItems">;
   /** 아직 지면에 나가지 않은 고친 판이 있는가. */
@@ -141,6 +149,7 @@ export function republishState(p: {
   /** 방금 누른 [다시 발행]을 서버가 blocked 로 거절했는가. */
   serverBlocked: boolean;
 }): { disabled: boolean; showReason: boolean } {
-  const locked = openWarnings(p.record).length > 0 || openProofItems(p.record).length > 0;
+  // NEWS-10(원장 D-168) — 노랑은 막지 않는다. 빨강만.
+  const locked = openWarnings(p.record).length > 0;
   return { disabled: !p.pending || locked, showReason: p.pending && (locked || p.serverBlocked) };
 }

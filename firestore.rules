@@ -585,7 +585,7 @@ service cloud.firestore {
     // NEWS-2 결정 J(대표 2026-11-27) — 경고가 남은 초안은 발행하지 못한다.
     // 서버만 쓰는 칸 넷(checkWarnings · checkedText · checkBlocked · clearedWarnings)은 관리자도 브라우저로 못 바꾼다
     // (생성 파이프라인 · onNewsCheck 트리거 · clearNewsCheckWarnings 콜러블이 admin SDK 로 쓴다).
-    // 초안 → 발행은 checkBlocked == false 이고 발행하는 글이 서버가 검사한 글(checkedText) 그대로일 때만.
+    // 초안 → 발행은 NEWS-10(원장 D-168)부터 서버 콜러블 publishNewsArticle 만(아래 match /news).
     // 발행된 기사를 고쳐 저장하거나 내리는 것은 그대로 — 경고는 onNewsCheck 가 적기만 한다.
     function isNewsAdmin() {
       return request.auth != null && request.auth.token.admin == true;
@@ -598,16 +598,9 @@ service cloud.firestore {
               'photo', 'revisedAt',
               // NEWS-4 PR 4a(원장 D-137) — 처음 재료 · [템플릿 다시 적용] 횟수 · TIO 답도 서버(자동 초안 길 ·
               // reapplyNewsTemplate · rewritePressDraft)만 쓴다. 브라우저가 횟수를 0 으로 돌리면 3번 상한이 무의미.
-              'draftSeed', 'templateApplyCount', 'rewriteReply'];
-    }
-    function newsPublishPassed() {
-      return resource.data.get('checkBlocked', true) == false
-          // NEWS-3 결정 Q — 노랑이 모두 [제안대로 고치기] · [그대로 두기]로 처리됐을 때만(검사 전이면 막힘).
-          && resource.data.get('proofBlocked', true) == false
-          && resource.data.get('checkedText', null) != null
-          && request.resource.data.title == resource.data.checkedText.title
-          && request.resource.data.subhead == resource.data.checkedText.subhead
-          && request.resource.data.body == resource.data.checkedText.body;
+              'draftSeed', 'templateApplyCount', 'rewriteReply',
+              // NEWS-10(원장 D-168) — 마지막 번역에 쓴 한국어(publishNewsArticle · [다시 발행]만 쓴다).
+              'translatedKo'];
     }
     match /news/{slug} {
       allow read: if resource.data.status == 'published' || isNewsAdmin();
@@ -616,9 +609,10 @@ service cloud.firestore {
                     && !request.resource.data.keys().hasAny(newsServerOnlyKeys());
       allow update: if isNewsAdmin()
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(newsServerOnlyKeys())
+                    // NEWS-10(원장 D-168) — 발행(초안 · 내린 기사 → published)은 서버 콜러블 publishNewsArticle 만.
+                    // 번역 → 세 판 빨강 검사 → 발행을 한 번에 한다. 브라우저가 상태를 직접 바꾸는 길은 닫는다.
                     && (request.resource.data.status != 'published'
-                        || resource.data.status == 'published'
-                        || newsPublishPassed());
+                        || resource.data.status == 'published');
       allow delete: if isNewsAdmin();
 
       // ── NEWS-8 PR 2 저장 기록(원장 D-162) — 글이 바뀌기 직전 글 · 기사마다 최근 20번 ──

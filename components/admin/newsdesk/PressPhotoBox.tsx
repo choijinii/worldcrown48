@@ -22,7 +22,8 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { showToast } from "@/lib/toast";
 import { photoCaption, photoFolderKey, photoPlacement, validateCredit, type PhotoSize } from "@/lib/news/articlePhoto";
-import { errorToastText, republishState } from "@/lib/news/deskState";
+import { errorToastText, republishState, translationStopped } from "@/lib/news/deskState";
+import { DESK_TRANSLATE_COPY } from "@/lib/news/deskTranslateCopy";
 import {
   getArticleRevision,
   listPressPhotos,
@@ -73,6 +74,8 @@ export function PressPhotoBox({
   const [folderKey, setFolderKey] = useState<string | null>(null);
   /** 방금 누른 [다시 발행]을 서버가 blocked 로 거절했는가 — 이유 줄을 보인다. */
   const [serverBlocked, setServerBlocked] = useState(false);
+  /** NEWS-10 — [다시 발행]을 눌러 서버가 번역 · 검사하는 동안(단추 "번역 중…"). */
+  const [republishing, setRepublishing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   /** NEWS-9 — 폭 · 높이가 저장 안 된 옛 사진은 읽은 뒤 잰다. */
   const [measured, setMeasured] = useState<PhotoSize | null>(null);
@@ -140,12 +143,19 @@ export function PressPhotoBox({
     });
   };
 
+  // NEWS-10(원장 D-168) — [다시 발행]도 [발행]과 같은 길: 한국어가 바뀌었으면 번역 → 세 판 빨강 → 옮김. 노랑은 막지 않는다.
   const republish = () =>
     run(async () => {
-      const r = await republishArticle(slug);
-      // 빨강 · 노랑이 남아(또는 검사가 아직이라) 서버가 막음 — 단추 아래 이유 줄로 보인다(PROOF-FIX-1).
-      setServerBlocked(r.outcome === "blocked");
-      setView(await getArticleRevision(slug));
+      setRepublishing(true);
+      try {
+        const r = await republishArticle(slug);
+        // 빨강이 남아(또는 검사가 아직이라) 서버가 막음 — 단추 아래 이유 줄로 보인다(PROOF-FIX-1).
+        setServerBlocked(r.outcome === "blocked");
+        if (r.outcome === "translate-failed" || r.outcome === "changed") showToast("발행에 실패했어요.");
+        setView(await getArticleRevision(slug));
+      } finally {
+        setRepublishing(false);
+      }
     });
 
   const photo = view?.photo ?? null;
@@ -212,7 +222,7 @@ export function PressPhotoBox({
             disabled={busy || rep.disabled || textChecking}
             data-testid="republish-article"
           >
-            {t("newsdesk.republish")}
+            {republishing ? DESK_TRANSLATE_COPY.translating : t("newsdesk.republish")}
           </button>
         ) : null}
       </div>
@@ -236,7 +246,8 @@ export function PressPhotoBox({
       ) : null}
       {published && rep.showReason ? (
         <div className={styles.warnLine} role="alert" data-testid="republish-blocked">
-          {t("newsdesk.republish.blocked")}
+          {/* NEWS-10 — 번역본에서 빨강이 나와 멈췄으면 그 한 줄(대표 승인 문구) · 그 밖은 기존 문구. */}
+          {translationStopped(record) ? DESK_TRANSLATE_COPY.stopped : t("newsdesk.republish.blocked")}
         </div>
       ) : null}
       <label className={styles.photoCreditRow}>

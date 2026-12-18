@@ -56,9 +56,11 @@ import {
   publishGate,
   rewriteState,
   sameValue,
+  translationStopped,
   type DeskText,
 } from "@/lib/news/deskState";
 import { blockLabels, figureSlots, proofAt, proofElsewhere, publishLabel, reapplyState, templateNameKey, type BlockLabel } from "@/lib/news/deskDoc";
+import { DESK_TRANSLATE_COPY } from "@/lib/news/deskTranslateCopy";
 import { articleCrumb } from "@/lib/news/articleCrumb";
 import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import { Infographic } from "@/components/news/Infographic";
@@ -171,6 +173,8 @@ export function ArticleEditor({
   const { t } = useT();
   const server = textOf(article);
   const [lang, setLang] = useState<Lang>(firstFilledLang(article.title) ?? "ko");
+  /** NEWS-10 — [발행]을 눌러 서버가 번역 · 검사하는 동안(단추 "번역 중…"). */
+  const [publishing, setPublishing] = useState(false);
   const [title, setTitle] = useState<LocalizedText>(article.title);
   const [subhead, setSubhead] = useState<LocalizedText>(article.subhead);
   const [body, setBody] = useState<LocalizedBlocks>(article.body);
@@ -301,6 +305,9 @@ export function ArticleEditor({
   const closerAt = blocks.findIndex((b) => b.type === "closer");
   const otherProof = proofElsewhere(article.proofItems, lang, blocks.length);
   const langEmpty = (title[lang] ?? "").trim() === "" && blocks.length === 0;
+  // NEWS-10 — 발행 전(초안 · 내린 기사)의 EN · ES 탭은 안내 한 줄만(번역은 발행 때 한국어 최종본으로 한 번).
+  const preTranslate = article.status !== "published" && lang !== "ko";
+  const stopped = article.status !== "published" && translationStopped(article);
 
   function copyFromSource(): void {
     const src = firstFilledLang(article.title) ?? "ko";
@@ -345,11 +352,18 @@ export function ArticleEditor({
       showToast("저장되었습니다.");
     }, () => "저장에 실패했어요.");
 
-  // 발행은 글을 바꾸지 않는다 — 상태만(규칙이 checkedText 와 같은지 본다).
+  // NEWS-10(원장 D-168) — [발행] = 서버 한 번: 한국어가 바뀌었으면 번역 → 세 판 빨강 → 발행. 노랑은 막지 않는다.
   const handlePublish = () =>
     run(async () => {
-      await publishArticle(article);
-      showToast("발행되었습니다.");
+      setPublishing(true);
+      try {
+        const outcome = await publishArticle(article);
+        if (outcome === "published") showToast("발행되었습니다.");
+        else if (outcome === "blocked") showToast(DESK_TRANSLATE_COPY.stopped);
+        else showToast("발행에 실패했어요.");
+      } finally {
+        setPublishing(false);
+      }
     }, () => "발행에 실패했어요.");
 
   const handleUnpublish = () =>
@@ -667,6 +681,11 @@ export function ArticleEditor({
               {t("newsdesk.checking")}
             </span>
           ) : null}
+          {stopped && !publishing ? (
+            <span className={styles.warnLine} role="alert" data-testid="translation-stopped">
+              {DESK_TRANSLATE_COPY.stopped}
+            </span>
+          ) : null}
           <button
             type="button"
             className={styles.btn}
@@ -688,7 +707,7 @@ export function ArticleEditor({
               disabled={busy || gate !== "ready"}
               data-testid="publish-article"
             >
-              {pub.n > 0 ? t("newsdesk.publish.yellowLeft", { n: pub.n }) : "발행"}
+              {publishing ? DESK_TRANSLATE_COPY.translating : pub.n > 0 ? t("newsdesk.publish.yellowLeft", { n: pub.n }) : "발행"}
             </button>
           ) : (
             <a className={styles.btn} href={`/news/${article.slug}`} target="_blank" rel="noreferrer">
@@ -734,6 +753,12 @@ export function ArticleEditor({
           ) : null}
           {proofRows(otherProof, true)}
 
+          {preTranslate ? (
+            <div className={styles.field} role="note" data-testid="translate-on-publish-note">
+              {DESK_TRANSLATE_COPY.draftLangNote}
+            </div>
+          ) : (
+          <>
           {kicker ? <div className={styles.kicker} data-testid="article-kicker">{kicker}</div> : null}
           {langEmpty ? (
             <div className={styles.field}>
@@ -762,6 +787,8 @@ export function ArticleEditor({
 
           {blocks.map(renderBlock)}
           {closerAt < 0 ? thirdNote : null}
+          </>
+          )}
 
           <div className={styles.bannerMark} aria-hidden="true" data-testid="banner-mark">
             728×90

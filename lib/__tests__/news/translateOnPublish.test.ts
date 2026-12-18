@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { koOnly, koOnlyView, koText, needsTranslation, translationBase } from "@/lib/news/translateOnPublish";
 
-const body = (t: string) => ({ ko: [{ type: "lead", text: t }], en: [{ type: "lead", text: "EN" }], es: [{ type: "lead", text: "ES" }] });
+const body = (t: string) => ({ ko: [{ type: "lead" as const, text: t }], en: [{ type: "lead" as const, text: "EN" }], es: [{ type: "lead" as const, text: "ES" }] });
 const art = (over: Record<string, unknown> = {}) => ({
   status: "draft",
   title: { ko: "제목", en: "Title", es: "Título" },
@@ -16,7 +16,7 @@ describe("koText · needsTranslation", () => {
     expect(koText(art())).toEqual({ title: "제목", subhead: "부제", body: [{ type: "lead", text: "리드" }] });
   });
   it("기록과 같으면 번역하지 않는다 · 키 순서만 다르면 같다", () => {
-    const base = { subhead: "부제", body: [{ text: "리드", type: "lead" }], title: "제목" };
+    const base = { subhead: "부제", body: [{ text: "리드", type: "lead" as const }], title: "제목" };
     expect(needsTranslation(art(), base)).toBe(false);
   });
   it("글자 하나라도 다르면 번역한다", () => {

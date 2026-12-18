@@ -2,7 +2,8 @@
  * news — NEWS-2 결정 J(대표 2026-11-27): 경고가 남은 초안은 발행하지 못한다.
  *
  * 서버만 쓰는 칸 넷(checkWarnings · checkedText · checkBlocked · clearedWarnings)은 관리자도 브라우저로 못 바꾼다.
- * 초안 → 발행은 checkBlocked == false 이고 발행하는 글 == checkedText 일 때만. 발행된 기사 고치기 · 내리기는 그대로.
+ * NEWS-10(원장 D-168) — 초안 · 내린 기사 → 발행은 서버 콜러블 publishNewsArticle 만(번역 → 세 판 빨강 → 발행).
+ * 브라우저는 경고가 없어도 상태를 바꾸지 못한다. 발행된 기사 고치기 · 내리기는 그대로.
  * news_check_clears(경고 풀기 기록)는 관리자만 읽고, 쓰기는 콜러블(admin SDK)만.
  *
  * Emulator-backed: run via `npm run test:rules` (wraps firebase emulators:exec).
@@ -47,15 +48,24 @@ beforeEach(async () => {
 const admin = () => testEnv.authenticatedContext("op", { admin: true }).firestore();
 const publish = (slug: string) => updateDoc(doc(admin(), `news/${slug}`), { status: "published", publishedAt: serverTimestamp() });
 
-describe("결정 J — 초안 → 발행", () => {
-  it("경고 없음 · 검사한 글 그대로 → 발행된다", async () => {
-    await assertSucceeds(publish("ok"));
+describe("NEWS-10(D-168) — 초안 → 발행은 서버 콜러블만", () => {
+  it("경고 없음 · 검사한 글 그대로여도 브라우저 발행은 막힌다", async () => {
+    await assertFails(publish("ok"));
   });
   it("풀리지 않은 경고 → 막힌다", async () => {
     await assertFails(publish("warn"));
   });
-  it("경고를 모두 풀었으면 → 발행된다", async () => {
-    await assertSucceeds(publish("cleared"));
+  it("경고를 모두 풀었어도 브라우저 발행은 막힌다", async () => {
+    await assertFails(publish("cleared"));
+  });
+  it("내린 기사 → 다시 발행도 브라우저로는 막힌다", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) =>
+      setDoc(doc(ctx.firestore(), "news/arc"), base("설렘", { status: "archived", checkWarnings: [], checkedText: text("설렘"), checkBlocked: false, proofBlocked: false })),
+    );
+    await assertFails(publish("arc"));
+  });
+  it("관리자도 translatedKo(마지막 번역에 쓴 한국어)를 쓰지 못한다", async () => {
+    await assertFails(updateDoc(doc(admin(), "news/ok"), { translatedKo: { title: "x", subhead: "", body: [] } }));
   });
   it("검사 기록이 없는 옛 초안 → 막힌다(서버가 검사한 뒤에만)", async () => {
     await assertFails(publish("legacy"));
@@ -68,11 +78,9 @@ describe("결정 J — 초안 → 발행", () => {
   });
 });
 
-describe("NEWS-3 결정 Q — 노랑", () => {
-  it("노랑이 남았으면(proofBlocked) 발행 거절", async () => {
+describe("NEWS-3 결정 Q — 노랑(칸은 서버만)", () => {
+  it("브라우저 발행은 노랑과 상관없이 막힌다", async () => {
     await assertFails(publish("proof-open"));
-  });
-  it("노랑 검사가 아직 안 된 초안(proofBlocked 없음)도 거절", async () => {
     await assertFails(publish("proof-missing"));
   });
   it("관리자도 노랑 칸을 바꾸지 못한다", async () => {
