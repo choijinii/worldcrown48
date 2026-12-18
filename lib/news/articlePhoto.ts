@@ -30,6 +30,11 @@ export interface DefaultPhotoDoc {
   sourcePageUrl: string;
   title: string;
   source: string;
+  /**
+   * NEWS-11 — 파일 이름("사진=…") · 폴더의 출처.txt 에서 온 출처 글(원장 D-166). 있으면 CC 칸(작가 · 라이선스)은 빈 글이다.
+   * 이런 사진은 [사진 고르기]로 대표가 고를 때만 쓰고, 자동 첫 사진 후보가 되지 않는다.
+   */
+  credit?: string;
 }
 
 /** 직접 넣은 사진의 출처 한 줄 상한. */
@@ -72,6 +77,9 @@ function folderOrDefault(photos: readonly DefaultPhotoDoc[], category: string, k
 }
 
 /** 사진이 없는 기사에 채울 한 장. 후보가 둘 이상일 때만 바로 앞 기사의 그림(avoidUrl)을 뺀다. */
+/** 자동 첫 사진 후보 — CC 사진(라이선스 이름이 있는 기록)만. 출처 글 사진은 대표가 고를 때만(NEWS-11). */
+const autoPickable = (p: DefaultPhotoDoc) => !p.credit && p.licenseName.trim() !== "";
+
 export function pickDefaultPhoto(a: {
   category: string;
   keyword: string;
@@ -79,7 +87,7 @@ export function pickDefaultPhoto(a: {
   avoidUrl?: string | null;
   rand?: () => number;
 }): DefaultPhotoDoc | null {
-  let pool = folderOrDefault(a.photos, a.category, a.keyword);
+  let pool = folderOrDefault(a.photos.filter(autoPickable), a.category, a.keyword);
   if (pool.length === 0) return null;
   if (pool.length > 1 && a.avoidUrl) {
     const rest = pool.filter((p) => p.url !== a.avoidUrl);
@@ -87,30 +95,6 @@ export function pickDefaultPhoto(a: {
   }
   const r = (a.rand ?? Math.random)();
   return pool[Math.min(pool.length - 1, Math.max(0, Math.floor(r * pool.length)))];
-}
-
-interface NextArgs {
-  current: ArticlePhoto | null | undefined;
-  category: string;
-  keyword: string;
-  photos: readonly DefaultPhotoDoc[];
-}
-
-/**
- * [사진 바꾸기] — 지금 사진과 같은 키워드 폴더의 다음 사진(id 순서 · 끝이면 처음). 폴더에 한 장뿐이면 null.
- * 지금 사진이 폴더 사진이 아니면(직접 넣은 사진 · 없음) 기사 키워드 폴더(비었으면 default)의 첫 사진.
- */
-export function nextPhotoInFolder(a: NextArgs): DefaultPhotoDoc | null {
-  const cur = a.current?.photoId ? a.photos.find((p) => p.photoId === a.current!.photoId && p.category === a.category) : undefined;
-  if (!cur) return folderOrDefault(a.photos, a.category, a.keyword)[0] ?? null;
-  const list = folder(a.photos, a.category, cur.keyword);
-  if (list.length < 2) return null;
-  const i = list.findIndex((p) => p.photoId === cur.photoId);
-  return list[(i + 1) % list.length];
-}
-
-export function canChangePhoto(a: NextArgs): boolean {
-  return nextPhotoInFolder(a) !== null;
 }
 
 /** [사진 고르기] 폴더 선택 칸의 폴더 하나(`news-default/{분야}/{키워드}/`)와 그 안의 사진 수. */
@@ -123,6 +107,17 @@ export interface PhotoFolder {
 /** 폴더 하나를 가리키는 글자 — 선택 칸의 값("kpop/chart"). */
 export function photoFolderKey(f: Pick<PhotoFolder, "category" | "keyword">): string {
   return `${f.category}/${f.keyword}`;
+}
+
+/**
+ * NEWS-11 — [사진 고르기] 폴더 선택 칸에 보이는 폴더 이름. 폴더 안 폴더(`라이징스타2027/유사랑_이즈나`)는 ' / ' 로,
+ * 맥 파인더가 '/' 대신 저장한 ':' 는 '/' 로 되돌린다. 21개 키워드 폴더 이름은 그대로.
+ */
+export function photoFolderLabel(keyword: string): string {
+  return keyword
+    .split("/")
+    .map((part) => part.replace(/:/g, "/"))
+    .join(" / ");
 }
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -190,6 +185,23 @@ export function photoScopeOf(
 
 /** 폴더 사진 → 기사 사진 칸(주소와 표기를 기사에 복사해 둔다 — 폴더가 바뀌어도 발행된 기사는 그대로). */
 export function toArticlePhoto(d: DefaultPhotoDoc): ArticlePhoto {
+  const credit = (d.credit ?? "").trim();
+  if (credit) {
+    // NEWS-11 — 출처 글 사진: 대표가 모은 아티스트 사진이지 기본 그림이 아니다 → 안내 글 없이 "사진: {출처}"(원장 D-166).
+    return {
+      url: d.url,
+      author: "",
+      licenseName: "",
+      licenseUrl: "",
+      sourcePageUrl: "",
+      isDefault: false,
+      kind: "folder",
+      thumbUrl: d.thumbUrl,
+      photoId: d.photoId,
+      keyword: d.keyword,
+      credit,
+    };
+  }
   return {
     url: d.url,
     author: d.author,
@@ -248,6 +260,8 @@ export function photoCaption(p: ArticlePhoto): PhotoCaption {
   if (p.kind === "upload") {
     return { note: false, credit: p.credit ? { kind: "upload", text: p.credit } : null };
   }
+  // NEWS-11 — 출처 글이 있는 폴더 사진도 출처 한 줄만(안내 글 없음).
+  if (p.credit && p.credit.trim()) return { note: false, credit: { kind: "upload", text: p.credit.trim() } };
   const author = p.author.trim();
   return {
     note: p.isDefault,

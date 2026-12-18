@@ -198,8 +198,6 @@ export async function getPressUsage(): Promise<PressUsage> {
 // ── PRESS-1 PR 3 — 기사 사진 · 고친 판(판단과 저장은 서버 콜러블 · 화면은 부르기만 한다) ──────────────
 export interface PhotoView {
   photo: ArticlePhoto | null;
-  /** 지금 사진의 폴더에 다른 사진이 있는가([사진 바꾸기]를 끈다). */
-  canChange: boolean;
   /** 아직 지면에 나가지 않은 고친 판이 있는가([다시 발행]을 켠다). */
   pending: boolean;
 }
@@ -221,7 +219,7 @@ export interface PhotoPickerData {
 }
 type PhotoReq = {
   slug: string;
-  action: "ensure" | "next" | "pick" | "upload" | "place";
+  action: "ensure" | "pick" | "upload" | "place";
   photoId?: string;
   uploadPath?: string;
   credit?: string;
@@ -229,10 +227,26 @@ type PhotoReq = {
   placement?: PhotoPlacement;
 };
 
-/** ensure(초안을 열 때) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기]). 발행된 기사는 고친 판에 적힌다. */
+/** ensure(초안을 열 때) · pick([사진 고르기]) · upload([사진 직접 넣기]). 발행된 기사는 고친 판에 적힌다. */
 export async function setPressPhoto(slug: string, action: PhotoReq["action"], extra: Omit<PhotoReq, "slug" | "action"> = {}): Promise<PhotoView> {
   const c = httpsCallable<PhotoReq, PhotoView>(getFunctionsInstance(), "setPressPhoto");
   return (await c({ slug, action, ...extra })).data;
+}
+
+/**
+ * NEWS-11 본문 사진(원장 D-167) — 넣을 사진 칸 값만 받는다(서버는 기사 문서를 쓰지 않는다).
+ * pick = 폴더 사진 · upload = 임시 올림 → 그 기사 자리 사본(출처 필수 · 없으면 photo-credit-required).
+ */
+export async function makeBodyPhoto(
+  slug: string,
+  action: "pick" | "upload",
+  opts: { photoId?: string; uploadPath?: string; credit?: string } = {},
+): Promise<ArticlePhoto> {
+  const c = httpsCallable<{ slug: string; action: "pick" | "upload"; photoId?: string; uploadPath?: string; credit?: string }, { photo: ArticlePhoto }>(
+    getFunctionsInstance(),
+    "makeBodyPhoto",
+  );
+  return (await c({ slug, action, ...opts })).data.photo;
 }
 
 /** [사진 고르기] 목록 — 모든 분야의 폴더 사진 · 폴더 목록 · 처음 여는 폴더(기사 키워드 폴더). */

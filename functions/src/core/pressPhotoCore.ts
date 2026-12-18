@@ -18,12 +18,10 @@
  */
 import { normalizePhotoKeyword, type ArticlePhoto } from "../_news/articleDoc";
 import {
-  canChangePhoto,
   carryPlacement,
   parsePlacement,
   photoScopeOf,
   type PhotoScope,
-  nextPhotoInFolder,
   initialPhotoFolder,
   photoFoldersForPicker,
   photosInFolderOrder,
@@ -73,12 +71,10 @@ export interface PressPhotoDeps {
   rand?: () => number;
 }
 
-export type PhotoAction = "ensure" | "next" | "pick" | "upload" | "place";
+export type PhotoAction = "ensure" | "pick" | "upload" | "place";
 
 export interface PhotoView {
   photo: ArticlePhoto | null;
-  /** 지금 사진의 폴더에 다른 사진이 있는가([사진 바꾸기]를 끄는 데 쓴다). */
-  canChange: boolean;
   /** 아직 지면에 나가지 않은 고친 판이 있는가. */
   pending: boolean;
 }
@@ -145,8 +141,8 @@ async function load(slugIn: unknown, deps: PressPhotoDeps): Promise<Ctx> {
   };
 }
 
-function view(c: Ctx, photo: ArticlePhoto | null, photos: readonly DefaultPhotoDoc[], pending: boolean): PhotoView {
-  return { photo, canChange: canChangePhoto({ current: photo, category: c.category, keyword: c.keyword, photos }), pending };
+function view(_c: Ctx, photo: ArticlePhoto | null, _photos: readonly DefaultPhotoDoc[], pending: boolean): PhotoView {
+  return { photo, pending };
 }
 
 /** NEWS-9 — 폴더 사진의 폭 · 높이를 붙인다(못 읽으면 그대로). */
@@ -207,7 +203,8 @@ export async function setPressPhotoCore(
 ): Promise<PhotoView> {
   const slug = parseSlug(req.slug);
   const action = req.action;
-  if (action !== "ensure" && action !== "next" && action !== "pick" && action !== "upload" && action !== "place") throw new PressPhotoError("bad-request");
+  // NEWS-11 — [사진 바꾸기](next)는 없어졌다(원장 D-165) · [사진 고르기](pick) 하나.
+  if (action !== "ensure" && action !== "pick" && action !== "upload" && action !== "place") throw new PressPhotoError("bad-request");
   const c = await load(slug, deps);
 
   if (action === "place") {
@@ -221,18 +218,7 @@ export async function setPressPhotoCore(
   }
 
   if (action === "upload") {
-    // 출처 검사가 먼저다 — 출처 없는 사진은 파일을 읽지도 않는다(대표 2026-12-07).
-    const credit = validateCredit(req.credit);
-    if (!credit) throw new PressPhotoError("photo-credit-required");
-    const path = typeof req.uploadPath === "string" ? req.uploadPath : "";
-    const prefix = uploadTempPrefix(uid);
-    if (!path.startsWith(prefix) || path.length === prefix.length || path.includes("..") || path.slice(prefix.length).includes("/")) {
-      throw new PressPhotoError("bad-upload");
-    }
-    const saved = await deps.importUpload(uid, slug, path);
-    const base = uploadedArticlePhoto({ url: saved.url, thumbUrl: saved.thumbUrl, storagePath: saved.storagePath, credit });
-    const sized = saved.width && saved.height ? { ...base, width: saved.width, height: saved.height } : base;
-    const photo = carryPlacement(c.current, sized);
+    const photo = carryPlacement(c.current, await importUploaded(uid, slug, req, deps));
     await write(c, photo, deps);
     return view(c, photo, await deps.listPhotos(c.category), c.published);
   }
@@ -250,18 +236,48 @@ export async function setPressPhotoCore(
     return view(c, photo, photos, false);
   }
 
-  let picked: DefaultPhotoDoc | null;
-  if (action === "pick") {
-    // 폴더 선택 칸 — 다른 분야 폴더의 사진도 고를 수 있다(대표 2026-12-10).
-    picked = (await deps.listAllPhotos()).find((p) => p.photoId === req.photoId) ?? null;
-    if (!picked) throw new PressPhotoError("bad-request");
-  } else {
-    picked = nextPhotoInFolder({ current: c.current, category: c.category, keyword: c.keyword, photos });
-    if (!picked) return view(c, c.current, photos, c.pending);
-  }
+  // pick — 폴더 선택 칸 · 다른 분야 폴더의 사진도 고를 수 있다(대표 2026-12-10).
+  const picked = await findPhoto(req.photoId, deps);
   const photo = carryPlacement(c.current, await withSize(toArticlePhoto(picked), deps));
   await write(c, photo, deps);
   return view(c, photo, photos, c.published);
+}
+
+async function findPhoto(photoId: unknown, deps: PressPhotoDeps): Promise<DefaultPhotoDoc> {
+  const picked = (await deps.listAllPhotos()).find((p) => p.photoId === photoId) ?? null;
+  if (!picked) throw new PressPhotoError("bad-request");
+  return picked;
+}
+
+/** [사진 직접 넣기]의 출처 · 임시 자리 검사 → 그 기사 자리 사본의 기사 칸(첫 사진 · 본문 사진 같은 규칙). */
+async function importUploaded(uid: string, slug: string, req: { uploadPath?: unknown; credit?: unknown }, deps: PressPhotoDeps): Promise<ArticlePhoto> {
+  // 출처 검사가 먼저다 — 출처 없는 사진은 파일을 읽지도 않는다(대표 2026-12-07).
+  const credit = validateCredit(req.credit);
+  if (!credit) throw new PressPhotoError("photo-credit-required");
+  const path = typeof req.uploadPath === "string" ? req.uploadPath : "";
+  const prefix = uploadTempPrefix(uid);
+  if (!path.startsWith(prefix) || path.length === prefix.length || path.includes("..") || path.slice(prefix.length).includes("/")) {
+    throw new PressPhotoError("bad-upload");
+  }
+  const saved = await deps.importUpload(uid, slug, path);
+  const base = uploadedArticlePhoto({ url: saved.url, thumbUrl: saved.thumbUrl, storagePath: saved.storagePath, credit });
+  return saved.width && saved.height ? { ...base, width: saved.width, height: saved.height } : base;
+}
+
+/**
+ * NEWS-11 본문 사진(원장 D-167) — 편집기 ＋ → 사진이 넣을 사진 칸 값만 만든다. 기사 · 고친 판 문서는 쓰지 않는다
+ * (편집기가 블록으로 넣고 보통 [저장] · 고친 판 길을 탄다 · 발행 전 검사가 주소 · 출처를 지킨다).
+ */
+export async function makeBodyPhotoCore(
+  uid: string,
+  req: { slug: unknown; action: unknown; photoId?: unknown; uploadPath?: unknown; credit?: unknown },
+  deps: PressPhotoDeps,
+): Promise<{ photo: ArticlePhoto }> {
+  const slug = parseSlug(req.slug);
+  if (req.action !== "pick" && req.action !== "upload") throw new PressPhotoError("bad-request");
+  if (!(await deps.getArticle(slug))) throw new PressPhotoError("not-found");
+  if (req.action === "upload") return { photo: await importUploaded(uid, slug, req, deps) };
+  return { photo: await withSize(toArticlePhoto(await findPhoto(req.photoId, deps)), deps) };
 }
 
 export interface PhotoPickerList {

@@ -105,7 +105,7 @@ export interface ArticlePhoto {
   /** 폴더 사진의 `news_default_photos` 문서 id 와 그 키워드 폴더([사진 바꾸기]가 같은 폴더를 알도록). */
   photoId?: string;
   keyword?: string;
-  /** 직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있다). */
+  /** 직접 넣은 사진의 출처 한 줄(kind "upload" 일 때 꼭 있다) · NEWS-11 출처 글 폴더 사진의 출처. */
   credit?: string;
   /** 직접 넣은 사진의 Storage 자리(바꿀 때 지운다). */
   storagePath?: string;
@@ -159,7 +159,10 @@ export function isValidArticlePhoto(p: unknown): p is ArticlePhoto {
     isHttpUrl(o.url) &&
     typeof o.author === "string" &&
     // 직접 넣은 사진은 라이선스 대신 출처 한 줄이 꼭 있어야 한다(PRESS-1 PR 3).
-    (o.kind === "upload" ? typeof o.licenseName === "string" && nonEmptyStr(o.credit) : nonEmptyStr(o.licenseName)) &&
+    // NEWS-11 — 폴더 사진은 라이선스 이름 또는 출처 글(파일 이름 · 출처.txt) 중 하나.
+    (o.kind === "upload"
+      ? typeof o.licenseName === "string" && nonEmptyStr(o.credit)
+      : nonEmptyStr(o.licenseName) || (o.kind === "folder" && typeof o.licenseName === "string" && nonEmptyStr(o.credit))) &&
     (o.licenseUrl === "" || isHttpUrl(o.licenseUrl)) &&
     (o.sourcePageUrl === "" || isHttpUrl(o.sourcePageUrl)) &&
     typeof o.isDefault === "boolean"

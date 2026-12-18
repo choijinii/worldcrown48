@@ -7,13 +7,12 @@ import { isValidArticlePhoto, pressKeywordsFor, type ArticlePhoto } from "@/lib/
 import { toArticleRecord } from "@/lib/news/articleRecord";
 import {
   PHOTO_CREDIT_MAX,
-  canChangePhoto,
   defaultPhotoId,
   isUploadedPhoto,
   licenseDisplay,
-  nextPhotoInFolder,
   initialPhotoFolder,
   photoFolderKey,
+  photoFolderLabel,
   photoFoldersForPicker,
   photosInFolderOrder,
   photoCaption,
@@ -98,27 +97,27 @@ describe("pickDefaultPhoto", () => {
   });
 });
 
-describe("nextPhotoInFolder · canChangePhoto", () => {
-  const photos = [doc("kpop", "concert", "b"), doc("kpop", "concert", "a"), doc("kpop", "concert", "c"), doc("kpop", "default", "d"), doc("kpop", "chart", "z")];
-  const cur = (n: string, k = "concert") => toArticlePhoto(doc("kpop", k, n));
-  it("같은 키워드 폴더의 다음 사진(id 순서)", () => {
-    expect(nextPhotoInFolder({ current: cur("a"), category: "kpop", keyword: "chart", photos })?.photoId).toBe("kpop_concert_flickr_b");
+describe("NEWS-11 — 새 폴더 사진(출처 글) · 폴더 이름 · 자동은 CC 만", () => {
+  const credited = (keyword: string, n: string) =>
+    doc("kpop", keyword, n, { author: "", license: "", licenseVersion: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", credit: "빅히트 뮤직/넷플릭스" });
+  it("폴더 이름 — 폴더 안 폴더는 ' / ' · 파인더의 ':' 는 '/' · 21개 키워드는 그대로", () => {
+    expect(photoFolderLabel("라이징스타2027/유사랑_이즈나")).toBe("라이징스타2027 / 유사랑_이즈나");
+    expect(photoFolderLabel("아이브:장원영(IVE:JANG WONYOUNG)")).toBe("아이브/장원영(IVE/JANG WONYOUNG)");
+    expect(photoFolderLabel("chart")).toBe("chart");
   });
-  it("끝이면 처음으로", () => {
-    expect(nextPhotoInFolder({ current: cur("c"), category: "kpop", keyword: "concert", photos })?.photoId).toBe("kpop_concert_flickr_a");
+  it("자동 첫 사진은 출처 글 사진을 고르지 않는다 — 키워드 폴더가 출처 글뿐이면 default 의 CC 사진", () => {
+    const photos = [credited("concert", "x"), doc("kpop", "default", "d")];
+    expect(pickDefaultPhoto({ category: "kpop", keyword: "concert", photos, rand: first })?.photoId).toBe("kpop_default_flickr_d");
+    expect(pickDefaultPhoto({ category: "kpop", keyword: "concert", photos: [credited("concert", "x"), credited("default", "y")], rand: first })).toBeNull();
   });
-  it("폴더에 한 장뿐이면 null · canChange false", () => {
-    expect(nextPhotoInFolder({ current: cur("z", "chart"), category: "kpop", keyword: "chart", photos })).toBeNull();
-    expect(canChangePhoto({ current: cur("z", "chart"), category: "kpop", keyword: "chart", photos })).toBe(false);
+  it("출처 글 사진 → 기사 칸: 폴더 사진 · 기본 그림 아님 · 라이선스 빈칸 · 출처 글", () => {
+    const p = toArticlePhoto(credited("라이징스타2027/유사랑_이즈나", "x"));
+    expect(p).toMatchObject({ kind: "folder", isDefault: false, licenseName: "", licenseUrl: "", author: "", credit: "빅히트 뮤직/넷플릭스", keyword: "라이징스타2027/유사랑_이즈나" });
+    expect(isValidArticlePhoto(p)).toBe(true);
+    expect(isValidArticlePhoto({ ...p, credit: "" })).toBe(false);
   });
-  it("지금 사진이 직접 넣은 사진 · 없음이면 기사 키워드 폴더의 첫 사진", () => {
-    const up = uploadedArticlePhoto({ url: "https://img.test/u.jpg", thumbUrl: "https://img.test/u_600.jpg", credit: "연합뉴스", storagePath: "news-photos/articles/s/1.jpg" });
-    expect(nextPhotoInFolder({ current: up, category: "kpop", keyword: "concert", photos })?.photoId).toBe("kpop_concert_flickr_a");
-    expect(nextPhotoInFolder({ current: null, category: "kpop", keyword: "debut", photos })?.photoId).toBe("kpop_default_flickr_d");
-    expect(canChangePhoto({ current: null, category: "kpop", keyword: "concert", photos })).toBe(true);
-  });
-  it("목록이 비면 null", () => {
-    expect(nextPhotoInFolder({ current: null, category: "kpop", keyword: "concert", photos: [] })).toBeNull();
+  it("출처 글 사진의 지면 줄 — 안내 글 없이 '사진: {출처}'", () => {
+    expect(photoCaption(toArticlePhoto(credited("concert", "x")))).toEqual({ note: false, credit: { kind: "upload", text: "빅히트 뮤직/넷플릭스" } });
   });
 });
 
@@ -244,10 +243,6 @@ describe("키워드 폴더가 비었을 때 — 그 분야 기본 폴더로", ()
       expect(p?.category).toBe("creator");
       expect(p?.keyword).toBe("default");
     }
-  });
-  it("[사진 바꾸기] 는 기본 폴더 안에서 돈다", () => {
-    const cur = toArticlePhoto(photos[0]);
-    expect(nextPhotoInFolder({ current: cur, category: "creator", keyword: "youtube", photos })?.photoId).toBe(photos[1].photoId);
   });
 });
 

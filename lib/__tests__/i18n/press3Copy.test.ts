@@ -16,7 +16,6 @@ const TABLE: Row[] = [
   ["news.article.photoLabel", "사진:", "Photo:", "Foto:"],
   ["news.article.revisedAt", "고친 시각 {time}", "Updated {time}", "Actualizado {time}"],
   ["newsdesk.photo.choose", "사진 고르기", "Choose photo", "Elegir foto"],
-  ["newsdesk.photo.change", "사진 바꾸기", "Change photo", "Cambiar foto"],
   ["newsdesk.photo.upload", "사진 직접 넣기", "Upload photo", "Subir foto"],
   ["newsdesk.photo.creditLabel", "사진 출처 (작가 · 사이트)", "Photo credit (creator · site)", "Crédito de la foto (autor · sitio)"],
   ["newsdesk.photo.creditRequired", "사진 출처를 적어 주세요.", "Please add a photo credit.", "Añade el crédito de la foto."],
@@ -29,4 +28,13 @@ describe("PRESS-1 PR 3 승인 문구", () => {
       expect(MESSAGES[key]).toEqual({ ko, en, es });
     });
   }
+});
+
+describe("NEWS-11 승인 문구(대표 2026-12-17 23:44) · [사진 바꾸기] 문구는 없어졌다", () => {
+  it("newsdesk.insert.photo", () => {
+    expect(MESSAGES["newsdesk.insert.photo" as MessageKey]).toEqual({ ko: "사진", en: "Photo", es: "Foto" });
+  });
+  it("newsdesk.photo.change 없음", () => {
+    expect(Object.prototype.hasOwnProperty.call(MESSAGES, "newsdesk.photo.change")).toBe(false);
+  });
 });

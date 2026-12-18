@@ -111,7 +111,6 @@ export function PressPhotoBox({
     }
   }
 
-  const change = () => run(async () => setView(await setPressPhoto(slug, "next")));
   const openPicker = () =>
     run(async () => {
       const data = await listPressPhotos(slug);
@@ -201,9 +200,6 @@ export function PressPhotoBox({
       <div className={styles.photoBtns}>
         <button type="button" className={styles.btn} onClick={openPicker} disabled={busy || !view} data-testid="press-photo-choose">
           {t("newsdesk.photo.choose")}
-        </button>
-        <button type="button" className={styles.btn} onClick={change} disabled={busy || !view?.canChange} data-testid="press-photo-change">
-          {t("newsdesk.photo.change")}
         </button>
         <button type="button" className={styles.btn} onClick={startUpload} disabled={busy || !view} data-testid="press-photo-upload">
           {t("newsdesk.photo.upload")}
