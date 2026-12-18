@@ -378,3 +378,28 @@ export async function stubYouTubePlayer(page: Page): Promise<void> {
   await page.route(/youtube(-nocookie)?\.com\/embed/, (route) => route.fulfill({ contentType: "text/html", body: "<html></html>" }));
   await page.route(/youtube\.com\/(iframe_api|s\/player)/, (route) => route.fulfill({ contentType: "application/javascript", body: "" }));
 }
+
+/**
+ * NEWS-10(원장 D-168) — 가짜 AI(9313)의 기사 번역 답. translateArticleCore 의 번역 지시문("다음 뉴스 기사를 …로")이면
+ * 제목 · 부제 · 본문 글자 앞에 "EN:" · "ES:"를 붙여 돌려준다(숫자 · 모양은 그대로). 번역 지시문이 아니면 null.
+ * dropNumbers = 번역본에서 숫자를 빼 세 언어 맞대기 빨강(lang_mismatch)을 일부러 낸다.
+ */
+export function fakeArticleTranslation(prompt: string, opts: { dropNumbers?: boolean } = {}): string | null {
+  const m = /다음 뉴스 기사를 .+?\((en|es)\)로/.exec(prompt);
+  if (!m) return null;
+  const tag = `${m[1].toUpperCase()}:`;
+  const lines = prompt.split("\n");
+  const after = (head: string): unknown => {
+    const l = lines.find((x) => x.startsWith(head));
+    return l ? JSON.parse(l.slice(head.length)) : "";
+  };
+  const tr = (s: unknown) => (typeof s === "string" && s ? tag + (opts.dropNumbers ? s.replace(/\d+/g, "").trim() : s) : s);
+  const KEYS = new Set(["text", "title", "label", "heading", "desc", "caption", "kicker", "name"]);
+  const walk = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(walk)
+      : v && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, KEYS.has(k) && typeof x === "string" ? tr(x) : walk(x)]))
+        : v;
+  return JSON.stringify({ title: tr(after("제목: ")), subhead: tr(after("부제: ")), body: walk(after("본문 블록: ")) });
+}

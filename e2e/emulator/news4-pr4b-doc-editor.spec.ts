@@ -274,9 +274,9 @@ for (const vp of [
     expect(py).toBeGreaterThanOrEqual((await box(1)).y + (await box(1)).height - 12);
     expect(py).toBeLessThan((await box(2)).y);
 
-    // [발행] — 노랑이 남아 잠김(글자도 바뀐다)
+    // [발행] — 노랑이 남아도 켜짐(NEWS-10 · D-168 — 글자는 남은 노랑 수를 그대로 보인다)
     await expect(page.getByTestId("publish-article")).toHaveText("발행 — 노랑 1 남음");
-    await expect(page.getByTestId("publish-article")).toBeDisabled();
+    await expect(page.getByTestId("publish-article")).toBeEnabled({ timeout: 30_000 });
 
     // 아래 칸 차례: 다시 쓰기 n/2 → TIO 답 → 안내 한 줄 → 고칠 점 입력 칸 → [다시 쓰기] → 출처 → 근거 스냅샷
     await expect(page.getByTestId("rewrite-count")).toHaveText("다시 쓰기 1/2");
@@ -305,13 +305,14 @@ for (const vp of [
     await page.keyboard.type("새 문단");
     await expect(paper.getByTestId("edit-block-text").nth(2)).toHaveValue("새 문단");
     await expect(page.getByTestId("publish-article")).toBeDisabled();
+    // NEWS-10 — 초안의 EN 탭은 안내 한 줄만(번역은 발행 때)
     await page.getByTestId("lang-tab-en").click();
-    await expect(paper.getByTestId("edit-block")).toHaveCount(7);
+    await expect(page.getByTestId("translate-on-publish-note")).toHaveText("발행할 때 한국어 최종본으로 번역됩니다");
     await page.getByTestId("lang-tab-ko").click();
     await paper.getByTestId("edit-block").nth(2).getByTestId("para-remove").click();
     await expect(paper.getByTestId("edit-block")).toHaveCount(6);
 
-    // 노랑 처리 뒤 [발행] 켜짐 — 누르지 않는다
+    // 노랑 처리 뒤 글자가 "발행"으로 — 누르지 않는다
     await proof.getByTestId("proof-keep").click();
     await expect(paper.getByTestId("proof-item")).toHaveCount(0);
     await expect(page.getByTestId("publish-article")).toHaveText("발행");

@@ -39,11 +39,11 @@ const seq = (l: L): Block[] => [
 ];
 const BODY = { ko: seq("ko"), en: seq("en"), es: seq("es") };
 
-async function seed(slug: string, title = "가수 A 812점으로 1위"): Promise<void> {
+async function seed(slug: string, title = "가수 A 812점으로 1위", status: "draft" | "published" = "draft"): Promise<void> {
   const text = { title: { ko: title, en: "Singer A tops with 812", es: "Cantante A lidera con 812" }, subhead: { ko: "", en: "", es: "" }, body: BODY };
   await news(slug).set({
     slug,
-    status: "draft",
+    status,
     template: "result",
     origin: "cron_result",
     sources: [],
@@ -55,7 +55,7 @@ async function seed(slug: string, title = "가수 A 812점으로 1위"): Promise
     proofItems: [],
     proofBlocked: false,
     proofStatus: "done",
-    publishedAt: null,
+    publishedAt: status === "published" ? Timestamp.fromMillis(Date.now() - 60_000) : null,
     createdAt: Timestamp.fromMillis(Date.now()),
     ...text,
     checkedText: text,
@@ -164,7 +164,8 @@ for (const vp of [
     test.setTimeout(180_000);
     const errors = collectConsoleErrors(page);
     const slug = `20261215-n8b${vp.name.slice(0, 3)}`;
-    await seed(slug);
+    // NEWS-10(D-168) — 초안의 EN · ES 탭은 안내 한 줄만이라, 세 언어 판을 보는 이 시험은 발행된 기사로 한다(고침은 고친 판으로)
+    await seed(slug, undefined, "published");
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);
     const start = await allLangs(page);
@@ -199,7 +200,9 @@ for (const vp of [
     await page.getByTestId("save-article").click();
     await expect(page.getByText("저장되었습니다.")).toBeVisible();
     await expect(page.getByTestId("undo-bar")).toHaveCount(0);
-    expect((await news(slug).get()).data()!.body.ko.map((b: Block) => b.type)).toEqual(["lead", "paragraph", "infographic", "hero", "closer"]);
+    await expect
+      .poll(async () => ((await db().collection("news_revisions").doc(slug).get()).data()?.body?.ko ?? []).map((b: Block) => b.type), { timeout: 20_000 })
+      .toEqual(["lead", "paragraph", "infographic", "hero", "closer"]);
     await expectNoConsoleErrors(errors);
   });
 

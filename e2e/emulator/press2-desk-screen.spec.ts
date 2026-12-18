@@ -176,8 +176,12 @@ test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … 
       await desk.idle();
       await openDesk(page, lang);
       await selectBySlug(page, slug);
+      // NEWS-10(D-168) — 초안의 EN · ES 탭은 안내 한 줄만(번역은 발행 때) · 화면 글자 언어만 바꿔 한국어 판을 고친다
+      await page.getByTestId(`lang-tab-${lang}`).click();
+      await expect(page.getByTestId("translate-on-publish-note")).toHaveText("발행할 때 한국어 최종본으로 번역됩니다");
+      await expect(page.getByTestId("edit-title")).toHaveCount(0);
     }
-    await page.getByTestId(`lang-tab-${lang}`).click();
+    await page.getByTestId("lang-tab-ko").click();
     const title = page.getByTestId("edit-title");
     await title.fill(`${await title.inputValue()} ✓`);
     // 저장 전 — 고침이 있으면 [발행] 꺼짐
@@ -190,13 +194,13 @@ test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … 
     await page.screenshot({ path: `${SHOTS}/1-${lang}-ready.png` });
   }
 
-  // 발행은 글을 바꾸지 않는다
+  // 발행은 한국어 판을 바꾸지 않는다(시험 서버는 AI 가 꺼져 번역 대신 빈 영어 · 스페인어 판을 한국어로 채운다 — NEWS-10)
   const before = (await news(slug).get()).data()!;
   await page.getByTestId("publish-article").click();
   await expect.poll(() => statusOf(slug), { timeout: 20_000 }).toBe("published");
   const after = (await news(slug).get()).data()!;
-  expect(after.title).toEqual(before.title);
-  expect(after.body).toEqual(before.body);
+  expect(after.title.ko).toEqual(before.title.ko);
+  expect(after.body.ko).toEqual(before.body.ko);
 
   await desk.idle();
   for (const lang of ["ko", "en", "es"] as const) {
@@ -210,7 +214,11 @@ test("① 외신 종합 초안 · 출처 · 금액 · 저장 → 검사 중 … 
 test("② 발행된 기사 ＋ 단락 → 고친 판에 · 지면 그대로 · 경고면 [다시 발행] 잠김 · − 로 되돌리면 고친 판 지워짐", async ({ page }) => {
   test.setTimeout(240_000);
   const slug = await pressDraft();
-  await news(slug).update({ status: "published", publishedAt: new Date() });
+  // NEWS-10(D-168) — 외신 초안은 한국어만 · 발행된 기사는 세 언어 판이 있다(번역을 흉내 내 한국어를 그대로 채운다)
+  const d = (await news(slug).get()).data()!;
+  const three = <T,>(v: { ko: T }) => ({ ko: v.ko, en: v.ko, es: v.ko });
+  const text = { title: three(d.title), subhead: three(d.subhead), body: three(d.body) };
+  await news(slug).update({ status: "published", publishedAt: new Date(), ...text, checkedText: text });
   const rev = () => db().collection("news_revisions").doc(slug).get();
   await openDesk(page, "ko");
   await selectBySlug(page, slug);

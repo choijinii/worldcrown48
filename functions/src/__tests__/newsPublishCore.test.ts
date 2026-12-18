@@ -105,10 +105,19 @@ describe("publishNewsCore", () => {
     expect(f.calls).toHaveLength(1);
   });
 
-  it("AI 꺼짐(시험 서버) — 번역 없이 검사 · 발행", async () => {
+  it("AI 꺼짐(시험 서버) — 번역 없이 빈 언어 판을 한국어 그대로 채워 검사 · 발행 · translatedKo 는 적지 않는다", async () => {
     const f = fake(draft(), { aiOn: false });
     expect(await publishNewsCore("s1", f.deps)).toEqual({ outcome: "published" });
     expect(f.calls).toHaveLength(0);
+    const p = f.commits[0].patch;
+    expect(p.title).toEqual({ ko: "가수 A, 812점", en: "가수 A, 812점", es: "가수 A, 812점" });
+    expect((p.body as Record<string, unknown[]>).es).toEqual(lead("팬 812명이 골랐습니다"));
+    expect(p.translatedKo).toBeUndefined();
+  });
+  it("AI 꺼짐 — 이미 있는 영어 · 스페인어 판은 그대로 둔다", async () => {
+    const f = fake(draft({ title: { ko: "가수 A, 812점", en: "Singer A, 812", es: "Cantante A, 812" }, body: { ko: lead("팬 812명"), en: lead("812 fans"), es: lead("812 fans") } }), { aiOn: false });
+    await publishNewsCore("s1", f.deps);
+    expect((f.commits[0].patch.title as Record<string, string>).en).toBe("Singer A, 812");
   });
 
   it("한국어 판 빨강은 그대로 막는다 · 없는 기사 · 발행된 기사", async () => {

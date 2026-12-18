@@ -237,11 +237,12 @@ for (const kind of [
       expect(fresh.status).toBe("draft");
       expect(fresh.template).toBe(kind.over.template);
       expect(fresh.rewriteCount).toBe(1);
-      for (const l of ["ko", "en", "es"] as L[]) {
-        const types = (fresh.body[l] as Block[]).map((b) => b.type);
-        expect(types).toContain("infographic");
-        expect(types).toContain("hero");
-      }
+      // NEWS-10(D-168) — 다시 쓴 초안은 한국어만(영어 · 스페인어는 [발행] 때 번역)
+      const types = (fresh.body.ko as Block[]).map((b) => b.type);
+      expect(types).toContain("infographic");
+      expect(types).toContain("hero");
+      expect(fresh.body.en).toEqual([]);
+      expect(fresh.body.es).toEqual([]);
       await expect.poll(async () => (await news(fresh.slug).get()).data()?.photo?.credit, { timeout: 30_000 }).toBe("대표 사진");
       await page.screenshot({ path: `${SHOTS}/rewritten-${kind.over.template}-${vp.name}.png`, fullPage: true });
 

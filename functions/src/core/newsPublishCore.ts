@@ -56,6 +56,21 @@ async function translateAndCheck(slug: string, work: Doc, base: ReturnType<typeo
     // 한국어 판은 언제나 대표가 쓴 그대로.
     text = { title: { ...t.title, ko: ko.title }, subhead: { ...t.subhead, ko: ko.subhead }, body: { ...t.body, ko: ko.body } };
     patch.translatedKo = ko;
+  } else if (!deps.aiOn) {
+    // 시험 서버에서 AI 를 끈 때(NEWS_DRAFT_AI=off)만 — 번역 대신 빈 언어 판을 한국어 그대로 채운다(옛 번역 실패 때와 같은 모양).
+    // 실서비스는 늘 AI 가 켜져 있다. translatedKo 는 적지 않는다 — AI 가 켜진 뒤의 발행은 번역한다.
+    const ko = koText(work);
+    const blank = (v?: string) => !String(v ?? "").trim();
+    const t = text;
+    if (blank(t.title.en) || blank(t.title.es)) {
+      const s1 = (v: string, k: string) => (blank(v) ? k : v);
+      const b1 = <B,>(v: B[] | undefined, k: B[]) => (!v || v.length === 0 ? k : v);
+      text = {
+        title: { ko: t.title.ko, en: s1(t.title.en, ko.title), es: s1(t.title.es, ko.title) },
+        subhead: { ko: t.subhead.ko, en: s1(t.subhead.en, ko.subhead), es: s1(t.subhead.es, ko.subhead) },
+        body: { ko: t.body.ko, en: b1(t.body.en, ko.body), es: b1(t.body.es, ko.body) },
+      };
+    }
   }
   const check = checkPatchFor({ ...work, ...text, slug }, await deps.missingPhotoIds(text.body));
   return { patch: { ...text, ...check, ...patch }, blocked: check.checkBlocked };

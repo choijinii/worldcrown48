@@ -241,14 +241,10 @@ test("본문 사진 — 고르기 · 직접 넣기 · 3장 · 되돌리기 · �
   await page.getByTestId("save-article").click();
   await expect.poll(async () => photoAt((await bodyOf(slug)).ko), { timeout: 30_000 }).toEqual(["1:upload", `3:${rising.id}`, `5:${chartA.id}`]);
   const saved = await bodyOf(slug);
-  for (const l of LANGS) expect(saved[l].filter((b) => b.type === "photo")).toEqual(saved.ko.filter((b) => b.type === "photo"));
+  // NEWS-10(D-168) — 외신 초안은 한국어만 · 영어 · 스페인어 판은 [발행] 때 번역(사진 조각은 그 자리 그대로 옮겨진다)
+  expect(saved.en).toEqual([]);
+  expect(saved.es).toEqual([]);
   await expect.poll(async () => (await news(slug).get()).get("checkBlocked"), { timeout: 30_000 }).toBe(false);
-  // 다른 언어 탭에서도 같은 자리
-  for (const l of ["en", "es"] as const) {
-    await openDesk(page, slug, l);
-    await expect(blocks(page).nth(3)).toHaveAttribute("data-block-type", "photo", { timeout: 30_000 });
-    await expect(blocks(page).nth(3).getByTestId("photo-credit")).toHaveText(`${PHOTO[l]} 팬페이지 A`);
-  }
 
   // ⑦ 폴더 사진을 내리면(기록 없음) → 빨강 · [경고 풀기]로 풀리지 않음 · 빼면 풀림
   await db().collection("news_default_photos").doc(rising.id).delete();
@@ -276,7 +272,7 @@ test("본문 사진 — 고르기 · 직접 넣기 · 3장 · 되돌리기 · �
   await expect.poll(async () => (await db().collection("news").where("rewriteOf", "==", slug).get()).size, { timeout: 120_000 }).toBe(1);
   const fresh = (await db().collection("news").where("rewriteOf", "==", slug).get()).docs[0];
   const freshBody = fresh.get("body") as Record<string, Blk[]>;
-  for (const l of LANGS) expect(photoAt(freshBody[l])).toEqual(["1:upload", `4:${chartA.id}`]);
+  expect(photoAt(freshBody.ko)).toEqual(["1:upload", `4:${chartA.id}`]);
   const up = freshBody.ko.find((b) => b.photo?.kind === "upload")!.photo!;
   expect(up.storagePath?.startsWith(`news-photos/articles/${fresh.id}/`)).toBe(true);
   expect(up.credit).toBe("연합뉴스");
