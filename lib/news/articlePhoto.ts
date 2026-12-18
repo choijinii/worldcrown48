@@ -61,7 +61,8 @@ export function licenseDisplay(license: string, version: string): { name: string
 
 /** 다시 올려도 같은 id — `{분야}_{키워드}_{확장자 뺀 파일 이름}`. */
 export function defaultPhotoId(category: string, keyword: string, file: string): string {
-  return `${category}_${keyword}_${file.replace(/\.[^.]+$/, "")}`;
+  // NEWS-11 — 겹친 폴더("라이징스타2027/유사랑_이즈나")의 "/"는 "~"(Firestore 문서 id 에 "/"를 못 쓴다 · 21개 폴더 id 는 그대로).
+  return `${category}_${keyword.normalize("NFC").replace(/\//g, "~")}_${file.normalize("NFC").replace(/\.[^.]+$/, "")}`;
 }
 
 const byId = (a: DefaultPhotoDoc, b: DefaultPhotoDoc) => (a.photoId < b.photoId ? -1 : a.photoId > b.photoId ? 1 : 0);

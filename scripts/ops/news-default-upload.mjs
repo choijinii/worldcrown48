@@ -4,16 +4,18 @@
  *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더>            # 미리 보기(기본) — 아무것도 올리지 않는다
  *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더> --apply    # 실제 올림 — **대표 허락 뒤에만**
  *
- * 후보 폴더 = `{분야}/{키워드}/` 아래 그림 파일 + `_sources.csv`(file · title · creator · license · license_version ·
- * source · landing_url · query). 대표 컴퓨터의 `outputs/news-default-candidates`(git 밖).
+ * 후보 폴더 = `{분야}/{폴더}/`(폴더 안 폴더도 — NEWS-11 · 원장 D-166) 아래 그림 파일 + 출처. 대표 컴퓨터의
+ * `outputs/news-default-candidates`(git 밖). 분야 = kpop · creator. 걷지 않는 폴더 = 점 · `_d` · `_t` · `*_files`(웹 페이지 저장).
  *
- *   csv 에 있고 파일도 있음      → 올림(원본 + 지면용 사본 `_d/` 긴 변 1600 + 작은 사본 `_t/` 긴 변 600 · 사본은 JPEG)
+ *   출처 순서: ① 파일 이름 "사진=…" ② 그 폴더의 `출처.txt` 첫 줄 ③ `_sources.csv`(file · title · creator · license ·
+ *   license_version · source · landing_url · query — CC 라이선스) ④ 셋 다 없으면 올리지 않고 "출처 없음"으로 보고
+ *   올림 = 원본 + 지면용 사본 `_d/` 긴 변 1600 + 작은 사본 `_t/` 긴 변 600 · 사본은 JPEG(jpg · png · webp · avif)
  *   csv 에 있는데 파일 없음      → 건너뜀(대표가 버린 그림)
- *   파일은 있는데 csv 줄 없음    → 올리지 않고 보고
- *   허락 밖 라이선스 · 목록에 없는 키워드 폴더 · 읽지 못한 그림(너무 작음 포함) → 올리지 않고 보고
+ *   허락 밖 라이선스 · 읽지 못한 그림(너무 작음 포함) → 올리지 않고 보고
+ *   맥이 저장한 자모 분리 한글 이름은 표준 한글로 읽는다(id · Storage 자리 · 기록)
  *   Firestore 에만 있고 지금 폴더에 없는 사진 → 지우지 않고 보고(내리려면 news-default-takedown.mjs)
  *
- * 같은 사진은 같은 id(`{분야}_{키워드}_{파일 이름}`)라 다시 돌려도 겹치지 않는다(덮어씀).
+ * 같은 사진은 같은 id(`{분야}_{폴더 길(/ → ~)}_{파일 이름}`)라 다시 돌려도 겹치지 않는다(덮어씀).
  * 사진은 자르거나 고치지 않는다 — 사본은 크기만 줄인다(functions 의 resizeToJpegs — 먼저 `cd functions && npm run build`).
  *
  * 인증: 실서비스는 FIREBASE_ADMIN_SDK_KEY(서비스 계정 JSON 원문 또는 base64 · 기존 ops 스크립트와 같은 이름).
@@ -23,7 +25,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALLOWED_KEYWORDS, excludedFor, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
+import { ALLOWED_KEYWORDS, excludedFor, isSkippedDir, listPhotoFolders, nfc, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
 
 const PROJECT = "worldcrown48";
 const here = dirname(fileURLToPath(import.meta.url));
@@ -50,19 +52,42 @@ const { resizeToJpegs } = createRequire(join(root, "functions", "package.json"))
 const EXCLUDE = JSON.parse(readFileSync(join(here, "news-default-exclude.json"), "utf8"));
 
 const subdirs = (d) => readdirSync(d).filter((n) => !n.startsWith(".") && statSync(join(d, n)).isDirectory());
+/** 폴더 트리 — { files, dirs: { 이름: 트리 } } · 걷지 않는 폴더는 들어가지 않는다(listPhotoFolders 도 한 번 더 거른다). */
+function treeOf(d) {
+  const files = [];
+  const dirs = {};
+  for (const n of readdirSync(d)) {
+    const full = join(d, n);
+    if (statSync(full).isDirectory()) {
+      if (!isSkippedDir(n)) dirs[n] = treeOf(full);
+    } else files.push(n);
+  }
+  return { files, dirs };
+}
+/** 폴더 안의 출처.txt(맥 이름이어도) — 없으면 null. */
+function sourcesTxtOf(folder, files) {
+  const f = files.find((n) => nfc(n) === "출처.txt");
+  return f ? readFileSync(join(folder, f), "utf8") : null;
+}
 
 // ── 1. 계획(파일을 읽어 사본까지 만들어 본다 — 읽지 못하는 그림을 미리 안다) ──
 const plans = [];
-for (const category of subdirs(DIR)) {
-  for (const keyword of subdirs(join(DIR, category))) {
-    const folder = join(DIR, category, keyword);
-    const csv = join(folder, "_sources.csv");
-    const rows = existsSync(csv) ? parseCsv(readFileSync(csv, "utf8")) : [];
-    const plan = planFolder({ category, keyword, rows, files: readdirSync(folder), allowedKeywords: ALLOWED_KEYWORDS[category] ?? ["default"], exclude: excludedFor(EXCLUDE, category, keyword) });
+const notCategory = [];
+for (const catDir of subdirs(DIR)) {
+  const category = nfc(catDir);
+  if (!ALLOWED_KEYWORDS[category]) {
+    notCategory.push(catDir);
+    continue;
+  }
+  for (const f of listPhotoFolders(treeOf(join(DIR, catDir)))) {
+    const folder = join(DIR, catDir, f.dir);
+    const csvName = f.files.find((n) => nfc(n) === "_sources.csv");
+    const rows = csvName ? parseCsv(readFileSync(join(folder, csvName), "utf8")) : [];
+    const plan = planFolder({ category, keyword: f.keyword, rows, files: f.files, sourcesTxt: sourcesTxtOf(folder, f.files), exclude: excludedFor(EXCLUDE, category, f.keyword) });
     plan.unreadable = [];
     const ok = [];
     for (const u of plan.upload) {
-      const bytes = readFileSync(join(folder, u.file));
+      const bytes = readFileSync(join(folder, u.diskFile));
       try {
         ok.push({ ...u, bytes, copies: await resizeToJpegs(bytes) });
       } catch (e) {
@@ -74,6 +99,7 @@ for (const category of subdirs(DIR)) {
   }
 }
 console.log(summarize(plans));
+if (notCategory.length) console.log(`분야 폴더가 아니라 걷지 않음: ${notCategory.join(", ")}`);
 
 // ── 2. 올리기 ──
 if (!apply) {
@@ -102,7 +128,7 @@ const db = admin.firestore();
 const ORIGIN = EMU ? `http://${process.env.FIREBASE_STORAGE_EMULATOR_HOST}` : "https://firebasestorage.googleapis.com";
 const publicUrl = (path, v) => `${ORIGIN}/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&v=${v}`;
 const CACHE = "public,max-age=31536000";
-const TYPE = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const TYPE = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
 
 let done = 0;
 const keep = new Set();
@@ -116,7 +142,7 @@ for (const plan of plans) {
       bucket.file(p.display).save(u.copies.full, { resumable: false, metadata: { contentType: "image/jpeg", cacheControl: CACHE } }),
       bucket.file(p.thumb).save(u.copies.thumb, { resumable: false, metadata: { contentType: "image/jpeg", cacheControl: CACHE } }),
     ]);
-    const doc = photoDocFrom({ category: plan.category, keyword: plan.keyword, row: u.row, url: publicUrl(p.display, v), thumbUrl: publicUrl(p.thumb, v), originalPath: p.original });
+    const doc = photoDocFrom({ category: plan.category, keyword: plan.keyword, row: u.row, credit: u.credit, file: u.file, url: publicUrl(p.display, v), thumbUrl: publicUrl(p.thumb, v), originalPath: p.original });
     await db.doc(`news_default_photos/${doc.photoId}`).set({ ...doc, uploadedAt: admin.firestore.FieldValue.serverTimestamp() });
     keep.add(photoIdOf(plan.category, plan.keyword, u.file));
     done += 1;
