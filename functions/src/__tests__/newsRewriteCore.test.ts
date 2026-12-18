@@ -133,3 +133,30 @@ describe("rewriteNewsDraftCore — 새 초안 + 옛 초안 보관", () => {
     expect(f.saved).toHaveLength(0);
   });
 });
+
+describe("NEWS-11 — 직접 넣은 본문 사진은 새 초안 자리로 파일을 복사한다(빨강 '남의 자리'가 안 뜨게)", () => {
+  it("upload 본문 사진은 새 slug 자리 · 세 판의 같은 사진은 한 번만 복사 · 폴더 사진은 그대로", async () => {
+    const up = { url: "https://img.test/news-photos/articles/old/1.jpg", thumbUrl: "https://img.test/t.jpg", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "upload", credit: "c", storagePath: "news-photos/articles/20261214-aaaaaa/1.jpg" };
+    const folder = { url: "https://img.test/news-default/kpop/x/_d/a.jpg", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", credit: "f", photoId: "kpop_x_a" };
+    const withPhotos = (l: string) => [
+      { type: "lead", text: `L-${l}` },
+      { type: "photo", photo: up },
+      { type: "paragraph", text: `P-${l}` },
+      { type: "photo", photo: folder },
+      { type: "closer", text: `C-${l}` },
+    ];
+    const w = deps(draft({ body: { ko: withPhotos("ko"), en: withPhotos("en"), es: withPhotos("es") } }));
+    const copied: string[] = [];
+    w.d.copyUploadFiles = async (storagePath, toSlug) => {
+      copied.push(`${storagePath}>${toSlug}`);
+      return { url: `https://img.test/news-photos/articles/${toSlug}/c.jpg`, thumbUrl: `https://img.test/news-photos/articles/${toSlug}/c_t.jpg`, storagePath: `news-photos/articles/${toSlug}/c.jpg` };
+    };
+    await rewriteNewsDraftCore("20261214-aaaaaa", "고쳐 주세요", w.d);
+    expect(copied).toEqual(["news-photos/articles/20261214-aaaaaa/1.jpg>20261215-ffffff"]);
+    const body = w.saved[0].doc.body as Record<string, { type: string; photo?: { storagePath?: string; photoId?: string } }[]>;
+    for (const l of ["ko", "en", "es"]) {
+      const ph = body[l].filter((b) => b.type === "photo");
+      expect(ph.map((b) => b.photo?.storagePath ?? b.photo?.photoId)).toEqual(["news-photos/articles/20261215-ffffff/c.jpg", "kpop_x_a"]);
+    }
+  });
+});

@@ -16,7 +16,7 @@ import { pressMonthDocId, resolvePressMonthlyLimit } from "./core/pressBudget";
 import { generatePressDraft, pressDraftsEnabled, type PressResult } from "./core/pressDraftCore";
 import { PressDeskError, normalizePressTopic, pressUsageView, resolveManualCategory, rewritePressDraftCore } from "./core/pressDeskCore";
 import { PRESS_USAGE_COLLECTION, makePressDeps } from "./pressShared";
-import { copyArticlePhoto } from "./core/pressPhotoStore";
+import { copyArticlePhoto, makePressPhotoDeps } from "./core/pressPhotoStore";
 
 const AI_OPTS = { secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY"], cors: ALLOWED_ORIGINS, timeoutSeconds: 300 };
 
@@ -68,6 +68,7 @@ export const rewritePressDraft = onCall(AI_OPTS, async (req): Promise<PressResul
         await adminDb.doc(`news/${s}`).update({ status: "archived" });
       },
       copyPhoto: copyArticlePhoto,
+      copyUploadFiles: (storagePath, toSlug) => makePressPhotoDeps().copyUploadFiles(storagePath, toSlug),
     });
   } catch (e) {
     return toHttps(e);

@@ -78,7 +78,7 @@ export function cloneBlocksForTranslation(blocks: ArticleBlock[]): ArticleBlock[
  * 앞 훅(lead) · 끝 한 줄(closer) · 옛 숫자 칸 · 대진 칸은 빼지 않는다.
  */
 export function canRemoveBlock(block: ArticleBlock): boolean {
-  return block.type === "paragraph" || block.type === "infographic" || block.type === "hero";
+  return block.type === "paragraph" || block.type === "infographic" || block.type === "hero" || block.type === "photo";
 }
 
 /** index 블록 바로 뒤에 빈 단락 하나(채우지 않으면 저장 때 버려진다). */

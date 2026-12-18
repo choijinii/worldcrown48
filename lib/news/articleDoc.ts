@@ -240,7 +240,18 @@ export type ArticleBlock =
   | MatchupsBlock
   | CloserBlock
   // NEWS-4 PR 4a — 그림 조각(막대 · 원 · 대표 결정 2026-12-10 "가"). 모양 · 계산은 ./infographic.
-  | InfographicBlock;
+  | InfographicBlock
+  // NEWS-11 — 본문 사진(원장 D-167 · 대표가 ＋로 넣는다 · AI 는 만들지 않는다).
+  | PhotoBlock;
+
+/**
+ * NEWS-11 본문 사진 한 장 — 세 언어 판에 같은 값(번역하지 않는 데이터 칸). 사진 칸 값은 서버(makeBodyPhoto)가 만든다.
+ * 출처 빈칸 · 우리 Storage 밖 주소는 모양 검사가 아니라 발행 전 검사 빨강(rule "photo")이 잡는다.
+ */
+export interface PhotoBlock {
+  type: "photo";
+  photo: ArticlePhoto;
+}
 
 export type LocalizedBlocks = {
   ko: ArticleBlock[];
@@ -400,6 +411,7 @@ const KNOWN_TYPES = new Set<ArticleBlock["type"]>([
   "matchups",
   "closer",
   "infographic",
+  "photo",
 ]);
 
 function nonEmpty(v: unknown): boolean {
@@ -443,6 +455,8 @@ function validateBlock(b: ArticleBlock): ValidationResult {
         : { ok: false, error: "each matchup pair needs left/right group+title" };
     case "infographic":
       return isInfographicBlock(b) ? { ok: true } : { ok: false, error: "infographic block is malformed" };
+    case "photo":
+      return b.photo && typeof b.photo === "object" && isHttpUrl(b.photo.url) ? { ok: true } : { ok: false, error: "photo block needs a photo url" };
     default:
       return { ok: false, error: "unhandled block type" };
   }

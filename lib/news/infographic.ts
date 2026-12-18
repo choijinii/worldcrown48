@@ -16,6 +16,8 @@ export const INFOGRAPHIC_MAX_ITEMS = 8;
 export const INFOGRAPHIC_MAX_PER_ARTICLE = 2;
 /** 한 기사의 요약 띠(hero 조각) 상한 — NEWS-5 · 대표가 편집기에서만 넣는다(AI 는 만들지 않는다). */
 export const SUMMARY_BAND_MAX_PER_ARTICLE = 1;
+/** NEWS-11 — 한 기사(판마다)의 본문 사진 상한(원장 D-167 · 자동 진행 3장). */
+export const BODY_PHOTO_MAX_PER_ARTICLE = 3;
 
 /** 값 그림 — 항목(이름 · 숫자 · 강조) 모양이 같은 종류. 종류를 바꿔도 항목이 남는다(NEWS-6 §4). */
 export type ValueChart = "bar" | "pie" | "ribbon" | "column" | "donut";

@@ -13,7 +13,8 @@ import type { ArticleBlock, Lang, LocalizedBlocks } from "./articleDoc";
 
 const LANG_LIST: Lang[] = ["ko", "en", "es"];
 const isText = (b: ArticleBlock) => b.type === "lead" || b.type === "paragraph" || b.type === "closer";
-const isKept = (b: ArticleBlock) => b.type === "infographic" || b.type === "hero";
+// NEWS-11 — 본문 사진도 대표가 넣은 조각이라 남긴다(원장 D-167).
+const isKept = (b: ArticleBlock) => b.type === "infographic" || b.type === "hero" || b.type === "photo";
 
 interface Kept {
   /** 옛 한국어 판에서의 자리. */
@@ -36,7 +37,7 @@ const sameShape = (a: ArticleBlock[] | undefined, b: ArticleBlock[]) =>
   !!a && a.length === b.length && a.every((x, i) => x?.type === b[i]?.type);
 
 function place(fresh: ArticleBlock[], pieces: { anchor: number; block: ArticleBlock }[]): ArticleBlock[] {
-  const base = fresh.filter((b) => b.type !== "infographic" && b.type !== "hero");
+  const base = fresh.filter((b) => !isKept(b));
   const closerAt = base.findIndex((b) => b.type === "closer");
   const textsBeforeCloser = base.slice(0, closerAt < 0 ? base.length : closerAt).filter(isText).length;
   const out: ArticleBlock[] = [];

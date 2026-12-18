@@ -16,7 +16,7 @@
  * 쓰는 곳: 발행된 기사 → 고친 판(`news_revisions/{slug}`) · 초안 · 보관 → 기사 문서. 지면은 [다시 발행] 전까지 옛 판 그대로.
  * 직접 넣은 사진 파일 지우기: 지면이 쓰는 파일은 [다시 발행]으로 밀려난 뒤에만, 지면이 쓰지 않는 파일(초안 · 고친 판에만 있던 것)은 바로.
  */
-import { normalizePhotoKeyword, type ArticlePhoto } from "../_news/articleDoc";
+import { normalizePhotoKeyword, type ArticlePhoto, type LocalizedBlocks } from "../_news/articleDoc";
 import {
   carryPlacement,
   parsePlacement,
@@ -188,6 +188,30 @@ export async function carryPhotoCore(fromSlug: string, toSlug: string, deps: Pre
     return;
   }
   await deps.setArticlePhoto(toSlug, photo);
+}
+
+/** 다시 쓰기 두 길(newsRewriteCore · pressDeskCore)이 함께 쓴다. */
+/** NEWS-11 — 세 판의 직접 넣은 본문 사진을 새 초안 자리로(같은 파일은 한 번만 복사) · 폴더 사진은 그대로. */
+export async function carryBodyUploads(
+  body: LocalizedBlocks,
+  toSlug: string,
+  copy: ((storagePath: string, toSlug: string) => Promise<{ url: string; thumbUrl: string; storagePath: string }>) | undefined,
+): Promise<LocalizedBlocks> {
+  if (!copy) return body;
+  const done = new Map<string, { url: string; thumbUrl: string; storagePath: string }>();
+  const out = {} as LocalizedBlocks;
+  for (const l of ["ko", "en", "es"] as const) {
+    const next = [];
+    for (const b of body[l] ?? []) {
+      if (b.type === "photo" && b.photo?.kind === "upload" && b.photo.storagePath) {
+        const from = b.photo.storagePath;
+        if (!done.has(from)) done.set(from, await copy(from, toSlug));
+        next.push({ ...b, photo: { ...b.photo, ...done.get(from)! } });
+      } else next.push(b);
+    }
+    out[l] = next;
+  }
+  return out;
 }
 
 /** 기사가 지워지면 — 고친 판과 그 기사 자리의 직접 넣은 사진 파일도 지운다(주소가 계속 열려 있지 않게). */
