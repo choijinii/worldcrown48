@@ -13,7 +13,7 @@ import { requireAdmin } from "./core/requireAdmin";
 import { NewsRewriteError, rewriteNewsDraftCore } from "./core/newsRewriteCore";
 import { isValidSlug } from "./_news/articleDoc";
 import { loadNewsPolicyLines, makeNewsCreateMessage, newNewsSlug } from "./newsShared";
-import { copyArticlePhoto } from "./core/pressPhotoStore";
+import { copyArticlePhoto, makePressPhotoDeps } from "./core/pressPhotoStore";
 import { FieldValue } from "firebase-admin/firestore";
 
 const kstDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -50,6 +50,7 @@ export const rewriteNewsDraft = onCall(
           });
         },
         copyPhoto: copyArticlePhoto,
+        copyUploadFiles: (storagePath, toSlug) => makePressPhotoDeps().copyUploadFiles(storagePath, toSlug),
         logError: (m, e) => logger.error(m, e),
       });
     } catch (e) {

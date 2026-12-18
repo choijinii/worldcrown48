@@ -11,6 +11,7 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import { adminDb } from "./admin";
 import { recheckPatch } from "./core/newsCheckState";
+import { missingBodyPhotoIds } from "./core/bodyPhotoLookup";
 import { runProofCheck } from "./core/newsProofCore";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
 import { proofDeps } from "./newsProof";
@@ -37,7 +38,8 @@ export const onNewsCheck = onDocumentWritten({ document: "news/{slug}", secrets:
     }
   }
   // 빨강(코드 검사) — 글이 검사한 글과 다를 때만.
-  const patch = recheckPatch(data);
+  // NEWS-11 — 본문 폴더 사진 가운데 내린 것(기록 없음)은 빨강 rule "photo".
+  const patch = recheckPatch({ ...data, slug: event.params.slug }, await missingBodyPhotoIds(data.body));
   // 노랑(NEWS-3 결정 Q · AI) — 글이 바뀐 언어 판만 · 하루 상한 · 시험 서버(AI 꺼짐)에서는 노랑 없이 지나감.
   let proof = null;
   try {

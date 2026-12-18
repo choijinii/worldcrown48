@@ -62,11 +62,12 @@ import { blockLabels, figureSlots, proofAt, proofElsewhere, publishLabel, reappl
 import { articleCrumb } from "@/lib/news/articleCrumb";
 import { useCrumbCategories } from "@/lib/news/useCrumbCategories";
 import { Infographic } from "@/components/news/Infographic";
+import { ArticleBodyPhoto } from "@/components/news/ArticleView";
 import { AiReport } from "@/components/news/AiReport";
 import newsTokens from "@/components/news/news.module.css";
 import { SummaryBand } from "@/components/news/SummaryBand";
 import { EvidencePanel } from "./EvidencePanel";
-import { BandForm, FigureForm, InsertMenu, type InsertKind } from "./InsertPanel";
+import { BandForm, FigureForm, InsertMenu, PhotoForm, type InsertKind } from "./InsertPanel";
 import { PressPhotoBox } from "./PressPhotoBox";
 import { HistoryPanel } from "./HistoryPanel";
 import type { HistoryEntry } from "@/lib/news/textHistory";
@@ -181,7 +182,7 @@ export function ArticleEditor({
    * NEWS-5 — 열린 ＋ 고르기 창 · 입력 칸(한 번에 하나). at = 그 조각 자리.
    * menu = 고르기 창 · new-figure / new-band = 그 조각 바로 아래에 새로 넣는 칸 · edit = 그 자리의 그림 · 띠를 고치는 칸.
    */
-  const [open, setOpen] = useState<{ kind: "menu" | "new-figure" | "new-band" | "edit"; at: number } | null>(null);
+  const [open, setOpen] = useState<{ kind: "menu" | "new-figure" | "new-band" | "new-photo" | "edit"; at: number } | null>(null);
   /** NEWS-8 — −로 지운 조각(최신이 끝). 저장 · 다른 기사 · 서버 글 다시 채움 때 비운다. */
   const [undo, setUndo] = useState<UndoEntry[]>([]);
   /** NEWS-8 PR 2 — 저장 기록 칸이 열려 있나. */
@@ -427,7 +428,7 @@ export function ArticleEditor({
     if (k === "paragraph") {
       addAfter(i);
       setOpen(null);
-    } else setOpen({ kind: k === "infographic" ? "new-figure" : "new-band", at: i });
+    } else setOpen({ kind: k === "infographic" ? "new-figure" : k === "photo" ? "new-photo" : "new-band", at: i });
   }
   function insertAt(i: number, block: ArticleBlock): void {
     setBody((b) => insertBlockAcrossLangs(b, lang, i, block));
@@ -553,6 +554,11 @@ export function ArticleEditor({
                 <SummaryBand block={block} />
               </div>
             </div>
+          ) : block.type === "photo" ? (
+            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 고치려면 −로 빼고 다시 넣는다.
+            <div className={`${newsTokens.tokens} ${styles.figWrap}`} data-testid="edit-photo">
+              <ArticleBodyPhoto photo={block.photo} />
+            </div>
           ) : block.type === "lead" || block.type === "paragraph" || block.type === "closer" ? (
             <EditText
               className={TEXT_CLASS[block.type]}
@@ -601,6 +607,7 @@ export function ArticleEditor({
         {open?.at === i && open.kind === "menu" ? <InsertMenu kinds={kinds} onPick={(k) => pick(i, k)} onClose={() => setOpen(null)} /> : null}
         {open?.at === i && open.kind === "new-figure" ? <FigureForm onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
         {open?.at === i && open.kind === "new-band" ? <BandForm onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
+        {open?.at === i && open.kind === "new-photo" ? <PhotoForm slug={article.slug} onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
       </div>
     );
   }

@@ -45,10 +45,10 @@ describe("상한 — 그림 2개 · 띠 1개", () => {
     expect(SUMMARY_BAND_MAX_PER_ARTICLE).toBe(1);
   });
   it("그림이 2개면 인포그래픽이 꺼지고, 띠가 있으면 요약 띠가 꺼진다 · 문단은 늘 켜짐", () => {
-    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, infographic: true, band: true });
-    expect(insertKinds([...seq("ko"), FIG])).toEqual({ paragraph: true, infographic: true, band: true });
-    expect(insertKinds([...seq("ko"), FIG, FIG])).toEqual({ paragraph: true, infographic: false, band: true });
-    expect(insertKinds([BAND, ...seq("ko")])).toEqual({ paragraph: true, infographic: true, band: false });
+    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, infographic: true, band: true, photo: true });
+    expect(insertKinds([...seq("ko"), FIG])).toEqual({ paragraph: true, infographic: true, band: true, photo: true });
+    expect(insertKinds([...seq("ko"), FIG, FIG])).toEqual({ paragraph: true, infographic: false, band: true, photo: true });
+    expect(insertKinds([BAND, ...seq("ko")])).toEqual({ paragraph: true, infographic: true, band: false, photo: true });
   });
 });
 
@@ -345,5 +345,56 @@ describe("NEWS-6 — 고치기 때 다른 언어 판", () => {
     const li: ListInfographic = { type: "infographic", chart: "list", title: "요약", items: [{ label: "a" }, { label: "b" }] };
     expect(insertKinds([FIG, li]).infographic).toBe(false);
     expect(deskBodyProblem({ ko: [FIG, li, { ...koL }], en: [], es: [] })).toBe("infographic-limit");
+  });
+});
+
+// ── NEWS-11 — ＋ → 사진(원장 D-167 · 한 기사 3장) ──────────────────────────
+import { BODY_PHOTO_MAX_PER_ARTICLE } from "../news/infographic";
+import { photoBlockFor } from "../news/deskInsert";
+import { validateBlocks, type ArticlePhoto } from "../news/articleDoc";
+
+const PH = (n: string): ArticlePhoto => ({
+  url: `https://firebasestorage.googleapis.com/v0/b/b/o/news-default%2Fkpop%2Fx%2F_d%2F${n}.jpg?alt=media`,
+  author: "",
+  licenseName: "",
+  licenseUrl: "",
+  sourcePageUrl: "",
+  isDefault: false,
+  kind: "folder",
+  photoId: `kpop_x_${n}`,
+  keyword: "x",
+  credit: "팬페이지 A",
+});
+
+describe("NEWS-11 본문 사진", () => {
+  it("상한 3 · 2장이면 사진 켜짐 · 3장이면 꺼짐", () => {
+    expect(BODY_PHOTO_MAX_PER_ARTICLE).toBe(3);
+    const two = [...seq("ko"), photoBlockFor(PH("a")), photoBlockFor(PH("b"))];
+    expect(insertKinds(two).photo).toBe(true);
+    expect(insertKinds([...two, photoBlockFor(PH("c"))]).photo).toBe(false);
+    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, infographic: true, band: true, photo: true });
+  });
+  it("사진 블록 = 세 언어 같은 값 · 문단 1 바로 아래 같은 자리", () => {
+    const out = insertBlockAcrossLangs(body3(), "ko", 1, photoBlockFor(PH("a")));
+    for (const l of ["ko", "en", "es"] as const) {
+      expect(out[l][2]).toEqual({ type: "photo", photo: PH("a") });
+    }
+  });
+  it("같은 사진을 두 번 넣어도 둘 다 남고 − 는 고른 하나만 뺀다", () => {
+    let b = insertBlockAcrossLangs(body3(), "ko", 1, photoBlockFor(PH("a")));
+    b = insertBlockAcrossLangs(b, "ko", 2, photoBlockFor(PH("a")));
+    expect(b.ko.filter((x) => x.type === "photo")).toHaveLength(2);
+    const out = removeBlockAcrossLangs(b, "ko", 3);
+    for (const l of ["ko", "en", "es"] as const) expect(out[l].filter((x) => x.type === "photo")).toHaveLength(1);
+  });
+  it("저장 전 검사 — 4장이면 photo-limit · 3장은 통과 · 주소 없는 사진은 invalid", () => {
+    const with4: LocalizedBlocks = { ...body3(), ko: [...seq("ko"), ...["a", "b", "c", "d"].map((n) => photoBlockFor(PH(n)))] };
+    expect(deskBodyProblem(with4)).toBe("photo-limit");
+    const with3: LocalizedBlocks = { ...body3(), ko: [...seq("ko"), ...["a", "b", "c"].map((n) => photoBlockFor(PH(n)))] };
+    expect(deskBodyProblem(with3)).toBeNull();
+    expect(validateBlocks([{ type: "photo", photo: { ...PH("a"), url: "x" } } as ArticleBlock]).ok).toBe(false);
+  });
+  it("출처 빈칸은 모양 검사로 막지 않는다(발행 전 검사 빨강이 잡는다)", () => {
+    expect(validateBlocks([{ type: "photo", photo: { ...PH("a"), credit: "" } } as ArticleBlock]).ok).toBe(true);
   });
 });

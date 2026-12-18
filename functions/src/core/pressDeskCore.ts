@@ -9,6 +9,7 @@
  */
 import { PRESS_REWRITE_MAX, PRESS_TOPIC_MAX, isValidArticleCategory, type ArticleCategory, type ArticleSource, type LocalizedBlocks } from "../_news/articleDoc";
 import { keepDeskFigures } from "../_news/deskKeep";
+import { carryBodyUploads } from "./pressPhotoCore";
 import { generatePressDraft, type PressDeps, type PressResult, type PressRewrite } from "./pressDraftCore";
 import { PRESS_TOPIC_EVIDENCE_LABEL, pressCategoryLabel } from "./pressPrompt";
 
@@ -100,6 +101,8 @@ export interface RewriteDeps extends PressDeps {
   archive: (slug: string) => Promise<void>;
   /** PRESS-1 PR 3 — 옛 초안의 사진(대표가 고르거나 직접 넣은 것)을 새 초안에 그대로 넘긴다. */
   copyPhoto: (fromSlug: string, toSlug: string) => Promise<void>;
+  /** NEWS-11 — 직접 넣은 본문 사진 파일을 새 초안 자리로 복사(newsRewriteCore 와 같다). */
+  copyUploadFiles?: (storagePath: string, toSlug: string) => Promise<{ url: string; thumbUrl: string; storagePath: string }>;
 }
 
 /** 다시 쓰기 한 번. 판단에서 거절되면 PressDeskError(AI 0). 새 초안이 생겼을 때만 옛 초안을 보관한다. */
@@ -109,7 +112,11 @@ export async function rewritePressDraftCore(slug: string, note: unknown, deps: R
   // NEWS-5 — 옛 초안의 그림 · 요약 띠를 새 초안의 같은 자리로(저장 직전에 · lib/news/deskKeep).
   const oldBody = (article?.body ?? null) as LocalizedBlocks | null;
   const saveDraft: typeof deps.saveDraft = oldBody
-    ? (d) => deps.saveDraft({ ...d, body: keepDeskFigures(oldBody, d.body as LocalizedBlocks) } as typeof d)
+    ? async (d) =>
+        deps.saveDraft({
+          ...d,
+          body: await carryBodyUploads(keepDeskFigures(oldBody, d.body as LocalizedBlocks), String(d.slug), deps.copyUploadFiles),
+        } as typeof d)
     : deps.saveDraft;
   const r = await generatePressDraft(category, { ...deps, saveDraft }, { rewrite, ...(topic ? { topic } : {}) });
   if (r.outcome === "created") {

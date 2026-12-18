@@ -2,7 +2,7 @@
  * PRESS-1 PR 3 — 외신 기사 사진 · 고친 판 · 홈 WORLD PRESS 열 (에뮬레이터 · 가짜 AI 127.0.0.1:9313 · 바깥 사이트를 부르지 않는다).
  * 설계 docs/superpowers/specs/2026-12-07-press-1-pr3-photo-design.md 6절 ①~⑩. 폴더 사진은 시험이 심는다.
  *
- *   A ① 초안을 열면 썸네일 + 표기 ② [사진 바꾸기] → 같은 폴더의 다른 사진 ③ [사진 고르기] → 목록에서 골라 바뀜
+ *   A ① 초안을 열면 썸네일 + 표기 ② [사진 고르기] → 같은 폴더의 다른 사진(NEWS-11 — [사진 바꾸기] 없앰) ③ [사진 고르기] → 목록에서 골라 바뀜
  *     ⑤ 발행 → 지면에 사진 + 안내 글 + 표기 + "출처" 줄(KO · EN · ES)
  *     ⑩ 고친 판이 없으면 [다시 발행] 꺼짐 ⑨ 발행된 기사에서 바꾸면 지면은 옛 사진 그대로 · [다시 발행] → 새 사진 + "고친 시각 …"
  *     ④ 출처 없이 [사진 직접 넣기] → "사진 출처를 적어 주세요." · 출처 적고 올리면 들어감 ⑥ 지면에 "사진: {출처}" 만
@@ -165,9 +165,11 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   await expect(page.getByTestId("republish-article")).toHaveCount(0); // 초안에는 [다시 발행]이 없다
   await page.getByTestId("press-photo-box").screenshot({ path: `${SHOTS}/A1-draft-photo.png` });
 
-  // ② [사진 바꾸기] → 같은 폴더의 다른 사진
+  // ② [사진 고르기] → 같은 폴더의 다른 사진(NEWS-11 — [사진 바꾸기]는 없다)
   const second = first === chartA.id ? chartB.id : chartA.id;
-  await page.getByTestId("press-photo-change").click();
+  await expect(page.getByTestId("press-photo-change")).toHaveCount(0);
+  await page.getByTestId("press-photo-choose").click();
+  await page.getByTestId(`press-photo-pick-${second}`).click();
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", second);
   expect((await photoOf(slug))?.photoId).toBe(second);
 
@@ -210,8 +212,7 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   await page.getByTestId(`press-photo-pick-${stage.id}`).click();
   await expect(page.getByTestId("press-photo-picker")).toHaveCount(0);
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", stage.id);
-  await expect(page.getByTestId("press-photo-change")).toBeDisabled(); // stage 폴더는 한 장뿐
-  // 다시 chart 폴더 사진으로(바꾸기를 뒤에서 쓴다)
+  // 다시 chart 폴더 사진으로(뒤에서 chartB 로 고른다)
   await page.getByTestId("press-photo-choose").click();
   await page.getByTestId(`press-photo-pick-${chartA.id}`).click();
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", chartA.id);
@@ -246,7 +247,8 @@ test("A 사진 칸 — 미리 고름 · 바꾸기 · 고르기 · 발행 지면(
   await page.getByTestId("press-photo-box").screenshot({ path: `${SHOTS}/A10-republish-off.png` });
 
   // ⑨ 발행된 기사에서 바꾸면 고친 판에만 적힌다 — 지면은 옛 사진 그대로
-  await page.getByTestId("press-photo-change").click();
+  await page.getByTestId("press-photo-choose").click();
+  await page.getByTestId(`press-photo-pick-${chartB.id}`).click();
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", chartB.id);
   await expect(page.getByTestId("republish-article")).toBeEnabled();
   expect((await photoOf(slug))?.photoId).toBe(chartA.id);

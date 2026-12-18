@@ -10,6 +10,7 @@
  */
 import { PRESS_REWRITE_MAX, buildLocalizedArticleDraft, type ArticleDoc, type ArticleTemplate, type ArticleOrigin, type Evidence, type LocalizedBlocks } from "../_news/articleDoc";
 import { keepDeskFigures } from "../_news/deskKeep";
+import { carryBodyUploads } from "./pressPhotoCore";
 import { checkPatchFor } from "./newsCheckState";
 import { parseNewsDraftReply } from "./newsDraftAssembly";
 import { kindOf, koBlocksText, materialOf, seedOf } from "./newsReapplyCore";
@@ -85,6 +86,11 @@ export interface NewsRewriteDeps {
   commit: (doc: Doc, fromSlug: string, prevCount: number) => Promise<void>;
   /** 옛 초안의 사진(대표가 고르거나 직접 넣은 것)을 새 초안에 그대로 넘긴다. */
   copyPhoto: (fromSlug: string, toSlug: string) => Promise<void>;
+  /**
+   * NEWS-11 — 직접 넣은 본문 사진 파일 둘을 새 초안 자리(`news-photos/articles/{toSlug}/`)로 복사한다.
+   * 두 기사가 한 파일을 같이 쓰지 않게(첫 사진과 같은 규칙) · 발행 전 검사의 "그 기사 자리" 조건도 지킨다.
+   */
+  copyUploadFiles?: (storagePath: string, toSlug: string) => Promise<{ url: string; thumbUrl: string; storagePath: string }>;
   logError: (message: string, err?: unknown) => void;
 }
 
@@ -104,7 +110,7 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
   const parsed = parseNewsDraftReply(reply);
   // 대표가 넣은 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 번역 전에 버린다 — 다시 적용과 같다.
   const oldBody = (a.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
-  const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero");
+  const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero" || b?.type === "photo");
   const body = (keeps ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body).filter((b) => b.type !== "stats" && b.type !== "matchups");
   const failed: string[] = [];
   const t = await translateArticleCore(
@@ -120,7 +126,7 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
     sourceLang: "ko",
     title: t.title,
     subhead: t.subhead,
-    body: keepDeskFigures(oldBody, t.body as LocalizedBlocks),
+    body: await carryBodyUploads(keepDeskFigures(oldBody, t.body as LocalizedBlocks), newSlug, deps.copyUploadFiles),
     evidence: a.evidence as Evidence,
     tournamentId: typeof a.tournamentId === "string" ? a.tournamentId : undefined,
   });

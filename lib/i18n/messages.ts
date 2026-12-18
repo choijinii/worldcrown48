@@ -2203,6 +2203,8 @@ export const MESSAGES = {
   "newsdesk.insert.paragraph": { ko: "문단", en: "Paragraph", es: "Párrafo" },
   "newsdesk.insert.infographic": { ko: "인포그래픽", en: "Infographic", es: "Infografía" },
   "newsdesk.insert.band": { ko: "요약 띠", en: "Summary band", es: "Banda de resumen" },
+  // NEWS-11 — ＋ 고르기 줄 "사진"(대표 승인 2026-12-17 23:44 · 원장 D-167)
+  "newsdesk.insert.photo": { ko: "사진", en: "Photo", es: "Foto" },
   "newsdesk.fig.bar": { ko: "막대", en: "Bar", es: "Barras" },
   "newsdesk.fig.pie": { ko: "원", en: "Pie", es: "Circular" },
   // NEWS-6 — 인포그래픽 새 모양 5가지(지시서 §6 · 대표 승인 글자 그대로).
@@ -2272,7 +2274,6 @@ export const MESSAGES = {
   "newsdesk.photo.choose": { ko: "사진 고르기", en: "Choose photo", es: "Elegir foto" },
   // [사진 고르기] 폴더 선택 칸 이름(대표 승인 2026-12-10)
   "newsdesk.photo.folder": { ko: "사진 폴더", en: "Photo folder", es: "Carpeta de fotos" },
-  "newsdesk.photo.change": { ko: "사진 바꾸기", en: "Change photo", es: "Cambiar foto" },
   "newsdesk.photo.upload": { ko: "사진 직접 넣기", en: "Upload photo", es: "Subir foto" },
   "newsdesk.photo.creditLabel": { ko: "사진 출처 (작가 · 사이트)", en: "Photo credit (creator · site)", es: "Crédito de la foto (autor · sitio)" },
   "newsdesk.photo.creditRequired": { ko: "사진 출처를 적어 주세요.", en: "Please add a photo credit.", es: "Añade el crédito de la foto." },

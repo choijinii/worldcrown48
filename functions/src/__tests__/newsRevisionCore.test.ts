@@ -99,3 +99,34 @@ describe("revisionCheckStep — 고친 판 저장 뒤 서버 검사 한 단계",
     expect(step!.patch.figureAuto).toEqual({ en: ["Subscribers", "A", "B"], es: ["Suscriptores", "A", "B"] });
   });
 });
+
+describe("NEWS-11 — 고친 판의 본문 사진", () => {
+  const noAi: FigureTranslateDeps = { reserveCall: async () => false, createMessage: async () => "" };
+  const proof: ProofRunDeps = { reserveCall: async () => true, createMessage: async () => JSON.stringify({ items: [] }), nowMs: () => 1 };
+  const photo = { url: "https://firebasestorage.googleapis.com/v0/b/b/o/" + encodeURIComponent("news-default/kpop/chart/_d/a.jpg") + "?alt=media", author: "A", licenseName: "CC BY 2.0", licenseUrl: "", sourcePageUrl: "", isDefault: true, kind: "folder", photoId: "kpop_chart_a" };
+  const withPhoto = (n: number) => {
+    const t = text("새 제목");
+    const ph = Array.from({ length: n }, () => ({ type: "photo", photo }));
+    return { ...t, body: { ko: [...t.body.ko, ...ph], en: [...t.body.en, ...ph], es: [...t.body.es, ...ph] } };
+  };
+  it("사진 4장 고친 판은 받지 않는다 · 3장은 받는다", () => {
+    expect(() => parseRevisionInput({ slug: "20261214-abcdef", ...withPhoto(4) })).toThrow(new RevisionError("bad-request"));
+    expect(parseRevisionInput({ slug: "20261214-abcdef", ...withPhoto(3) }).slug).toBe("20261214-abcdef");
+  });
+  it("내린 폴더 사진이 든 고친 판은 빨강 photo 로 잠긴다(missingPhotoIds 로 읽어 넘김)", async () => {
+    const asked: unknown[] = [];
+    const step = await revisionCheckStep(live({ slug: "20261214-abcdef" }), null, withPhoto(1), {
+      figure: noAi,
+      proof,
+      missingPhotoIds: async (b) => {
+        asked.push(b);
+        return new Set(["kpop_chart_a"]);
+      },
+    });
+    expect(asked).toHaveLength(1);
+    expect(step?.kind).toBe("check");
+    const patch = step!.patch as { checkBlocked: boolean; checkWarnings: { rule: string }[] };
+    expect(patch.checkBlocked).toBe(true);
+    expect(patch.checkWarnings.filter((w) => w.rule === "photo")).toHaveLength(3);
+  });
+});

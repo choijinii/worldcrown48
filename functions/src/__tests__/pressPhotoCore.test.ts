@@ -11,6 +11,7 @@ import {
   fillOnPublishCore,
   getRevisionCore,
   listPressPhotosCore,
+  makeBodyPhotoCore,
   republishCore,
   setPressPhotoCore,
   uploadTempPrefix,
@@ -151,7 +152,12 @@ describe("받는 기사", () => {
   });
   it("외신 기사가 아니어도 받는다(대표 2026-12-10)", async () => {
     const w = world({ article: article({ origin: "cron_weekly", category: undefined, photoKeyword: undefined }) });
-    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps))).toBe("(no error)");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[0].photoId }, w.deps))).toBe("(no error)");
+  });
+  it("NEWS-11 — [사진 바꾸기](next)는 없어졌다 → bad-request · 저장 0", async () => {
+    const w = world({ article: article({ photo: A }) });
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps))).toBe("bad-request");
+    expect(w.articles.s1?.photo).toEqual(A);
   });
   it("모르는 action → bad-request", async () => {
     expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "remove" }, world().deps))).toBe("bad-request");
@@ -162,7 +168,7 @@ describe("ensure — 초안을 열 때 미리 고른다", () => {
   it("사진이 없으면 키워드 폴더에서 골라 기사에 적는다", async () => {
     const w = world();
     const r = await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps);
-    expect(r).toEqual({ photo: A, canChange: true, pending: false });
+    expect(r).toEqual({ photo: A, pending: false });
     expect(w.articles.s1?.photo).toEqual(A);
   });
   it("같은 분야에서 바로 앞에 발행된 기사의 그림은 피한다", async () => {
@@ -176,30 +182,18 @@ describe("ensure — 초안을 열 때 미리 고른다", () => {
   });
   it("발행된 기사는 저절로 채우지 않는다", async () => {
     const w = world({ article: article({ status: "published" }) });
-    expect(await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).toEqual({ photo: null, canChange: true, pending: false });
+    expect(await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).toEqual({ photo: null, pending: false });
     expect(w.articles.s1?.photo).toBeUndefined();
     expect(w.revisions.s1).toBeNull();
   });
   it("폴더 문서가 하나도 없으면 오류 없이 사진 없음", async () => {
     const w = world({ photos: [] });
-    expect(await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).toEqual({ photo: null, canChange: false, pending: false });
+    expect(await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps)).toEqual({ photo: null, pending: false });
     expect(w.articles.s1?.photo).toBeUndefined();
   });
 });
 
-describe("next · pick — 초안은 기사에 바로", () => {
-  it("next = 같은 키워드 폴더의 다음 사진", async () => {
-    const w = world({ article: article({ photo: A }) });
-    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps)).photo).toEqual(B);
-    expect(w.articles.s1?.photo).toEqual(B);
-    expect(w.revisions.s1).toBeNull();
-  });
-  it("next — 폴더에 한 장뿐이면 그대로 · canChange false", async () => {
-    const w = world({ article: article({ photoKeyword: "default", photo: toArticlePhoto(PHOTOS[2]) }) });
-    const r = await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
-    expect(r.photo).toEqual(toArticlePhoto(PHOTOS[2]));
-    expect(r.canChange).toBe(false);
-  });
+describe("pick — 초안은 기사에 바로", () => {
   it("pick = 그 분야의 사진이면 그것으로", async () => {
     const w = world({ article: article({ photo: A }) });
     expect((await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[2].photoId }, w.deps)).photo).toEqual(toArticlePhoto(PHOTOS[2]));
@@ -209,9 +203,6 @@ describe("next · pick — 초안은 기사에 바로", () => {
     const r = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[3].photoId }, w.deps);
     expect(r.photo).toEqual(toArticlePhoto(PHOTOS[3]));
     expect(w.articles.s1?.photo).toEqual(toArticlePhoto(PHOTOS[3]));
-    // [사진 바꾸기]는 기사 키워드 폴더로 돌아온다
-    expect(r.canChange).toBe(true);
-    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps)).photo).toEqual(A);
   });
   it("pick — 없는 photoId → bad-request · 저장 0", async () => {
     const w = world({ article: article({ photo: A }) });
@@ -249,37 +240,37 @@ describe("upload — 직접 넣기", () => {
   });
   it("초안에서 직접 넣은 사진을 다른 것으로 바꾸면 옛 파일을 지운다", async () => {
     const w = world({ article: article({ photo: up("old") }) });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
     expect(w.deleted).toEqual(["news-photos/articles/s1/old.jpg"]);
   });
 });
 
 describe("발행된 기사 — 고친 판에만 적는다", () => {
   const pub = (over: Record<string, unknown> = {}) => article({ status: "published", photo: A, ...over });
-  it("next 는 고친 판에 적고 기사 문서는 그대로", async () => {
+  it("pick 은 고친 판에 적고 기사 문서는 그대로", async () => {
     const w = world({ article: pub() });
-    const r = await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
-    expect(r).toEqual({ photo: B, canChange: true, pending: true });
+    const r = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
+    expect(r).toEqual({ photo: B, pending: true });
     expect(w.articles.s1?.photo).toEqual(A);
     expect(w.revisions.s1?.photo).toEqual(B);
   });
   it("고친 판이 있으면 '지금 사진' = 고친 판의 사진", async () => {
     const w = world({ article: pub(), revision: { slug: "s1", photo: B } });
-    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps)).photo).toEqual(A);
-    expect(await getRevisionCore("s1", w.deps)).toEqual({ photo: A, canChange: true, pending: true });
+    expect((await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[0].photoId }, w.deps)).photo).toEqual(A);
+    expect(await getRevisionCore("s1", w.deps)).toEqual({ photo: A, pending: true });
   });
   it("지면이 쓰는 직접 넣은 사진은 [다시 발행] 전에 지우지 않는다", async () => {
     const w = world({ article: pub({ photo: up("live") }) });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
     expect(w.deleted).toEqual([]);
   });
   it("고친 판에만 있던 직접 넣은 사진을 또 바꾸면 그 파일은 바로 지운다", async () => {
     const w = world({ article: pub({ photo: up("live") }), revision: { slug: "s1", photo: up("pending") } });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
     expect(w.deleted).toEqual(["news-photos/articles/s1/pending.jpg"]);
   });
   it("getRevisionCore — 고친 판이 없으면 지면 사진 · pending false", async () => {
-    expect(await getRevisionCore("s1", world({ article: pub() }).deps)).toEqual({ photo: A, canChange: true, pending: false });
+    expect(await getRevisionCore("s1", world({ article: pub() }).deps)).toEqual({ photo: A, pending: false });
   });
 });
 
@@ -425,14 +416,14 @@ describe("발행 전 상태에서 사진을 바꾸면 남아 있던 옛 고친 �
 
   it("보관된 기사 — 고친 판이 사라지고 그 안의 직접 넣은 파일도 지운다", async () => {
     const w = world({ article: article({ status: "archived", photo: A }), revision: { slug: "s1", photo: UP } });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
     expect((w.articles.s1!.photo as ArticlePhoto).photoId).toBe(B.photoId);
     expect(w.revisions.s1).toBeNull();
     expect(w.deleted).toEqual(["news-photos/articles/s1/9.jpg"]);
   });
   it("발행된 기사 — 고친 판은 그대로 쓰인다(지우지 않는다)", async () => {
     const w = world({ article: article({ status: "published", photo: A }) });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
     expect((w.revisions.s1!.photo as ArticlePhoto).photoId).toBe(B.photoId);
   });
 });
@@ -467,20 +458,12 @@ describe("외신이 아닌 기사(개막 · 차트 · 주간 · 이슈 · 사설
     const v = await setPressPhotoCore(UID, { slug: "s1", action: "ensure" }, w.deps);
     expect(v.photo).toBeNull();
     expect(w.articles.s1!.photo).toBeUndefined();
-    expect(v.canChange).toBe(true);
   });
   it("pick — 초안은 기사에 바로 · 다른 분야 폴더 사진도", async () => {
     const w = world({ article: ours(), tournaments: { t1: "CREATOR" } });
     const v = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: A.photoId }, w.deps);
     expect(v.photo?.photoId).toBe(A.photoId);
     expect((w.articles.s1!.photo as ArticlePhoto).photoId).toBe(A.photoId);
-  });
-  it("next — 사진이 없으면 대회 분야 기본 폴더의 첫 사진", async () => {
-    const w = world({ article: ours(), tournaments: { t1: "CREATOR" } });
-    const v = await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
-    expect(v.photo?.photoId).toBe(CREATOR_D.photoId);
-    const k = world({ article: ours({ tournamentId: undefined }) });
-    expect((await setPressPhotoCore(UID, { slug: "s1", action: "next" }, k.deps)).photo?.photoId).toBe(KPOP_D.photoId);
   });
   it("upload — 출처가 있으면 받고 · 없으면 photo-credit-required", async () => {
     const path = `${uploadTempPrefix(UID)}a.jpg`;
@@ -563,10 +546,51 @@ describe("NEWS-9 — 사진 자리 · 폭 · 높이", () => {
 
   it("사진을 바꿔도 대표가 고른 자리는 새 사진에 남는다 · 고른 적이 없으면 자리 칸 없음", async () => {
     const w = world({ article: article({ photo: { ...A, placement: "left" } }) });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w.deps);
     expect((w.articles.s1!.photo as ArticlePhoto).placement).toBe("left");
     const w2 = world({ article: article({ photo: A }) });
-    await setPressPhotoCore(UID, { slug: "s1", action: "next" }, w2.deps);
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[1].photoId }, w2.deps);
     expect(w2.articles.s1!.photo).not.toHaveProperty("placement");
+  });
+});
+
+describe("NEWS-11 makeBodyPhotoCore — 본문 사진 값만 만든다(기사 · 고친 판에 쓰지 않음)", () => {
+  const path = `${uploadTempPrefix(UID)}9-b.jpg`;
+  const untouched = (w: ReturnType<typeof world>, photo: unknown) => {
+    expect(w.articles.s1?.photo).toEqual(photo);
+    expect(w.revisions.s1).toBeNull();
+  };
+  it("pick — 그 폴더 사진의 기사 칸(다른 분야 폴더도)", async () => {
+    const w = world({ article: article({ photo: A }) });
+    const r = await makeBodyPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[3].photoId }, w.deps);
+    expect(r.photo).toEqual(toArticlePhoto(PHOTOS[3]));
+    untouched(w, A);
+  });
+  it("pick — 출처 글 사진이면 출처 글이 실린다", async () => {
+    const credited = { ...doc("kpop", "라이징스타2027/유사랑_이즈나", "x"), author: "", licenseName: "", licenseUrl: "", license: "", credit: "팬페이지 A" };
+    const w = world({ article: article({ photo: A }), photos: [...PHOTOS, credited] });
+    const r = await makeBodyPhotoCore(UID, { slug: "s1", action: "pick", photoId: credited.photoId }, w.deps);
+    expect(r.photo).toMatchObject({ kind: "folder", credit: "팬페이지 A", isDefault: false, keyword: "라이징스타2027/유사랑_이즈나" });
+  });
+  it("pick — 없는 photoId → bad-request", async () => {
+    const w = world();
+    expect(await code(makeBodyPhotoCore(UID, { slug: "s1", action: "pick", photoId: "nope" }, w.deps))).toBe("bad-request");
+  });
+  it("upload — 출처가 있으면 그 기사 자리 사본 · 기사 칸엔 쓰지 않음", async () => {
+    const w = world({ article: article({ photo: A }) });
+    const r = await makeBodyPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path, credit: " 팬페이지 A " }, w.deps);
+    expect(r.photo).toMatchObject({ kind: "upload", credit: "팬페이지 A", storagePath: "news-photos/articles/s1/1.jpg" });
+    expect(w.imported).toEqual([path]);
+    untouched(w, A);
+  });
+  it("upload — 출처 빈칸이면 photo-credit-required(파일 안 읽음) · 남의 자리면 bad-upload", async () => {
+    const w = world();
+    expect(await code(makeBodyPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: path, credit: " " }, w.deps))).toBe("photo-credit-required");
+    expect(await code(makeBodyPhotoCore(UID, { slug: "s1", action: "upload", uploadPath: "news-photos/uploads/other/1.jpg", credit: "c" }, w.deps))).toBe("bad-upload");
+    expect(w.imported).toEqual([]);
+  });
+  it("모르는 action · 없는 기사 → bad-request · not-found", async () => {
+    expect(await code(makeBodyPhotoCore(UID, { slug: "s1", action: "next" }, world().deps))).toBe("bad-request");
+    expect(await code(makeBodyPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[0].photoId }, world({ article: null }).deps))).toBe("not-found");
   });
 });

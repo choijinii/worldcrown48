@@ -119,7 +119,7 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
   const parsed = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article: article!, policyLines })));
   // NEWS-5 — 지금 판에 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 번역 전에 버린다.
   const oldBody = (article!.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
-  const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero");
+  const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero" || b?.type === "photo");
   const body = kind === "press" || keeps ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body;
   const failed: string[] = [];
   const t = await translateArticleCore(

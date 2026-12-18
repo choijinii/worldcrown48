@@ -5,7 +5,7 @@
  *   A 크리에이터 대회의 차트 기사 초안
  *     ① 편집기에 사진 칸 · 서버가 미리 고르지 않는다(사진 없음 그대로)
  *     ② [사진 고르기] → 처음 폴더 = 그 대회 분야 기본 폴더(creator/default) · 고르면 기사에 적힌다
- *     ③ [사진 바꾸기] → 같은 폴더의 다른 사진 ④ 다른 분야 폴더(kpop/chart)로 바꿔 고르기
+ *     ③ [사진 고르기] → 같은 폴더의 다른 사진(NEWS-11 — [사진 바꾸기] 없앰) ④ 다른 분야 폴더(kpop/chart)로 바꿔 고르기
  *     ⑤ 출처 없이 [사진 직접 넣기] → 안내 · 출처 적고 올리면 들어감
  *     ⑥ 발행 → 지면에 그 사진 + "사진: {출처}"(KO · EN · ES)
  *   B 대회가 없는 발행된 주간 차트 기사
@@ -156,8 +156,10 @@ test("A 크리에이터 대회의 차트 기사 초안 — 사진 칸 · 대회 
   await expect(page.getByTestId("press-photo-credit")).toHaveText("사진: Cara · CC BY 2.0");
   expect((await photoOf(slug))?.photoId).toBe(P.c1.id);
 
-  // ③ [사진 바꾸기] → 같은 폴더의 다른 사진
-  await page.getByTestId("press-photo-change").click();
+  // ③ [사진 고르기] → 같은 폴더의 다른 사진(NEWS-11 — [사진 바꾸기]는 없다)
+  await expect(page.getByTestId("press-photo-change")).toHaveCount(0);
+  await page.getByTestId("press-photo-choose").click();
+  await page.getByTestId(`press-photo-pick-${P.c2.id}`).click();
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", P.c2.id);
   expect((await photoOf(slug))?.photoId).toBe(P.c2.id);
 

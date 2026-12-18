@@ -16,6 +16,7 @@ import { isInfographicBlock } from "@/lib/news/infographic";
 import { Infographic } from "@/components/news/Infographic";
 import { SummaryBand } from "@/components/news/SummaryBand";
 import newsTokens from "@/components/news/news.module.css";
+import { ArticleBodyPhoto } from "@/components/news/ArticleView";
 import styles from "./newsdesk.module.css";
 
 const TEXT_CLASS: Record<string, string> = { lead: styles.lead, paragraph: styles.para, closer: styles.closer };
@@ -23,6 +24,7 @@ const TEXT_CLASS: Record<string, string> = { lead: styles.lead, paragraph: style
 function PreviewBlock({ block }: { block: ArticleBlock }): JSX.Element | null {
   if (isInfographicBlock(block)) return <Infographic block={block} />;
   if (block.type === "hero") return <SummaryBand block={block} />;
+  if (block.type === "photo") return <ArticleBodyPhoto photo={block.photo} />; // NEWS-11
   if (block.type === "lead" || block.type === "paragraph" || block.type === "closer") {
     return <p className={`${styles.previewText} ${TEXT_CLASS[block.type]}`}>{block.text}</p>;
   }

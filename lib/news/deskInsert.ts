@@ -1,5 +1,5 @@
 /**
- * deskInsert — 뉴스데스크 편집기의 ＋ 고르기(문단 · 인포그래픽 · 요약 띠)와 입력 칸 판단 (NEWS-5 · 대표 2026-12-13 · 12-14). 순수 모듈.
+ * deskInsert — 뉴스데스크 편집기의 ＋ 고르기(문단 · 인포그래픽 · 요약 띠 · 사진 — NEWS-11)와 입력 칸 판단 (NEWS-5 · 대표 2026-12-13 · 12-14). 순수 모듈.
  *
  *   insertKinds            고르기 창에서 켜진 것 — 그림 2개(INFOGRAPHIC_MAX_PER_ARTICLE)면 인포그래픽 꺼짐 · 띠 1개면 요약 띠 꺼짐
  *   *Form / *FromForm      입력 칸(글자 그대로) ↔ 조각. 넣을 수 없으면 null([넣기] 꺼짐)
@@ -11,8 +11,9 @@
  * 숫자 카드(stats) · VS 칸(matchups)은 새로 넣지 못한다(원장 D-124). 요약 띠 = hero 조각의 머리 글자 · 제목 · 설명 한 줄 —
  * 사진 · 영상 칸은 입력에 없다(옛 띠를 고쳐도 남긴다).
  */
-import { validateBlocks, type ArticleBlock, type HeroBlock, type Lang, type LocalizedBlocks } from "./articleDoc";
+import { validateBlocks, type ArticleBlock, type ArticlePhoto, type HeroBlock, type Lang, type LocalizedBlocks, type PhotoBlock } from "./articleDoc";
 import {
+  BODY_PHOTO_MAX_PER_ARTICLE,
   INFOGRAPHIC_LINE_MAX_SERIES,
   INFOGRAPHIC_MAX_PER_ARTICLE,
   SUMMARY_BAND_MAX_PER_ARTICLE,
@@ -32,12 +33,18 @@ const LANG_LIST: Lang[] = ["ko", "en", "es"];
 
 const countOf = (blocks: readonly ArticleBlock[], type: ArticleBlock["type"]) => blocks.filter((b) => b.type === type).length;
 
-export function insertKinds(blocks: readonly ArticleBlock[]): { paragraph: true; infographic: boolean; band: boolean } {
+export function insertKinds(blocks: readonly ArticleBlock[]): { paragraph: true; infographic: boolean; band: boolean; photo: boolean } {
   return {
     paragraph: true,
     infographic: countOf(blocks, "infographic") < INFOGRAPHIC_MAX_PER_ARTICLE,
     band: countOf(blocks, "hero") < SUMMARY_BAND_MAX_PER_ARTICLE,
+    photo: countOf(blocks, "photo") < BODY_PHOTO_MAX_PER_ARTICLE,
   };
+}
+
+/** NEWS-11 — 서버(makeBodyPhoto)가 만든 사진 칸 값 → 본문 사진 조각(세 언어에 같은 값으로 넣는다). */
+export function photoBlockFor(photo: ArticlePhoto): PhotoBlock {
+  return { type: "photo", photo };
 }
 
 // ── 인포그래픽 입력 칸 ──────────────────────────────────────────────────────
@@ -220,13 +227,13 @@ export function bandFromForm(form: BandForm, keep?: HeroBlock): HeroBlock | null
 }
 
 // ── 세 언어 같은 자리 ───────────────────────────────────────────────────────
-const insertable = (b: ArticleBlock) => b.type === "paragraph" || b.type === "infographic" || b.type === "hero";
+const insertable = (b: ArticleBlock) => b.type === "paragraph" || b.type === "infographic" || b.type === "hero" || b.type === "photo";
 
 /** index 조각 바로 아래에 넣는다. 숫자 카드 · VS 칸이거나 상한이면 그대로(같은 값). */
 export function insertBlockAcrossLangs(body: LocalizedBlocks, lang: Lang, index: number, block: ArticleBlock): LocalizedBlocks {
   if (!insertable(block)) return body;
   const kinds = insertKinds(body[lang] ?? []);
-  if ((block.type === "infographic" && !kinds.infographic) || (block.type === "hero" && !kinds.band)) return body;
+  if ((block.type === "infographic" && !kinds.infographic) || (block.type === "hero" && !kinds.band) || (block.type === "photo" && !kinds.photo)) return body;
   return applyAcrossLangs(body, lang, (bs) => {
     const next = [...bs];
     next.splice(index + 1, 0, JSON.parse(JSON.stringify(block)) as ArticleBlock);
@@ -321,7 +328,7 @@ export function replaceBlockAcrossLangs(
 }
 
 // ── 저장 전 검사 ───────────────────────────────────────────────────────────
-export type DeskBodyProblem = "infographic-limit" | "band-limit" | "invalid";
+export type DeskBodyProblem = "infographic-limit" | "band-limit" | "photo-limit" | "invalid";
 
 export function deskBodyProblem(body: LocalizedBlocks): DeskBodyProblem | null {
   for (const l of LANG_LIST) {
@@ -329,6 +336,7 @@ export function deskBodyProblem(body: LocalizedBlocks): DeskBodyProblem | null {
     if (bs.length === 0) continue;
     if (countOf(bs, "infographic") > INFOGRAPHIC_MAX_PER_ARTICLE) return "infographic-limit";
     if (countOf(bs, "hero") > SUMMARY_BAND_MAX_PER_ARTICLE) return "band-limit";
+    if (countOf(bs, "photo") > BODY_PHOTO_MAX_PER_ARTICLE) return "photo-limit";
     if (!validateBlocks(bs).ok) return "invalid";
   }
   return null;

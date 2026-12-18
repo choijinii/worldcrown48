@@ -55,3 +55,15 @@ describe("keepDeskFigures", () => {
     expect(types(out.ko)).toEqual(["lead", "fig:a", "paragraph", "fig:b", "paragraph", "closer"]);
   });
 });
+
+describe("NEWS-11 — 본문 사진도 남는다", () => {
+  it("문단 P0 뒤 사진이 새 글의 같은 자리에 남는다(세 언어)", () => {
+    const photo = { type: "photo" as const, photo: { url: "https://img.test/p.jpg", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "upload" as const, credit: "c" } };
+    const ko = text("ko", 3);
+    ko.splice(2, 0, photo);
+    const old: LocalizedBlocks = { ko, en: [], es: [] };
+    const fresh: LocalizedBlocks = { ko: text("ko", 2), en: text("en", 2), es: text("es", 2) };
+    const out = keepDeskFigures(old, fresh);
+    for (const l of ["ko", "en", "es"] as const) expect(types(out[l])).toEqual(["lead", "paragraph", "photo", "paragraph", "closer"]);
+  });
+});

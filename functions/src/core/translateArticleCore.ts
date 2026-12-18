@@ -24,6 +24,7 @@
  */
 
 import type { InfographicBlock } from "../_news/infographic";
+import type { ArticlePhoto } from "../_news/articleDoc";
 import { CHART_RATE_TERMS, TRANSLATION_GLOSSARY } from "./displayTerms";
 
 export type Lang = "ko" | "en" | "es";
@@ -70,7 +71,13 @@ export type ArticleBlock =
   | StatsBlock
   | MatchupsBlock
   | CloserBlock
-  | InfographicBlock;
+  | InfographicBlock
+  | PhotoBlock;
+/** NEWS-11 본문 사진 — 데이터 칸(번역하지 않는다 · 원문 그대로). AI 가 만든 글에는 없다(대표가 ＋로 넣는다). */
+export interface PhotoBlock {
+  type: "photo";
+  photo: ArticlePhoto;
+}
 
 export interface LocalizedText {
   ko: string;
@@ -190,6 +197,8 @@ function mergeBlock(src: ArticleBlock, reply: unknown): ArticleBlock | null {
     case "paragraph":
     case "closer":
       return { type: src.type, text: toStr(r.text).trim() || src.text };
+    case "photo":
+      return src; // data — kept verbatim
     case "hero":
       return {
         type: "hero",

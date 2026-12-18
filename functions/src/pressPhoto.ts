@@ -3,10 +3,11 @@
  * 콜러블 넷은 모든 기사를 받는다(대표 2026-12-10) — 발행 때 그물만 외신 전용.
  *
  *   listPressPhotos    { slug }                                        → { photos[], folders[], initialFolder, currentPhotoId }   [사진 고르기] 목록 · 폴더 선택 칸
- *   setPressPhoto      { slug, action, photoId?, uploadPath?, credit?, placement? } → { photo, canChange, pending }
- *                        action: ensure(초안을 열 때) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
+ *   setPressPhoto      { slug, action, photoId?, uploadPath?, credit?, placement? } → { photo, pending }
+ *                        action: ensure(초안을 열 때) · pick([사진 고르기]) · upload([사진 직접 넣기])
  *                                · place("사진 자리" left | right | center — NEWS-9)
- *   getArticleRevision { slug }                                        → { photo, canChange, pending }   편집기가 열 때
+ *   makeBodyPhoto      { slug, action: pick | upload, photoId?, uploadPath?, credit? } → { photo }   NEWS-11 본문 사진 값(문서는 안 씀)
+ *   getArticleRevision { slug }                                        → { photo, pending }   편집기가 열 때
  *   republishArticle   { slug }                                        → { outcome: republished | nothing | blocked, revisedAtMs? }
  *   fillPressPhotoOnPublish  news/{slug} 가 발행되는 순간 · 외신 · 사진 없음 → 채움
  *
@@ -23,6 +24,7 @@ import {
   PressPhotoError,
   fillOnPublishCore,
   getRevisionCore,
+  makeBodyPhotoCore,
   listPressPhotosCore,
   republishCore,
   setPressPhotoCore,
@@ -62,6 +64,12 @@ export const setPressPhoto = onCall({ ...OPTS, memory: "1GiB", timeoutSeconds: 6
   return run(() =>
     setPressPhotoCore(req.auth!.uid, { slug: d.slug, action: d.action, photoId: d.photoId, uploadPath: d.uploadPath, credit: d.credit, placement: d.placement }, makePressPhotoDeps()),
   );
+});
+
+export const makeBodyPhoto = onCall({ ...OPTS, memory: "1GiB", timeoutSeconds: 60 }, async (req) => {
+  requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
+  const d = (req.data ?? {}) as { slug?: unknown; action?: unknown; photoId?: unknown; uploadPath?: unknown; credit?: unknown };
+  return run(() => makeBodyPhotoCore(req.auth!.uid, { slug: d.slug, action: d.action, photoId: d.photoId, uploadPath: d.uploadPath, credit: d.credit }, makePressPhotoDeps()));
 });
 
 export const getArticleRevision = onCall(OPTS, async (req) => {

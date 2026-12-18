@@ -7,11 +7,12 @@
  *   FigureForm  그림 종류(막대 · 원 · NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록) · 제목 · 설명 한 줄 · 항목 줄(이름 · 숫자 · 강조) ·
  *               꺾은선 = 가로 칸 이름 줄 + 선마다 이름 · 숫자 · 강조 · 번호 목록 = 항목 제목 · 덧붙이는 글 · 강조 · [넣기] + 실제 지면 부품 미리 보기.
  *   BandForm    머리 글자 · 제목 · 설명 한 줄 · [넣기] + 실제 지면 부품 미리 보기.
+ *   PhotoForm   NEWS-11 — [사진 고르기] · [사진 직접 넣기](출처 한 줄 필수) · [닫기]. 사진 칸 값은 서버(makeBodyPhoto)가 만든다.
  *
  * 판단(넣을 수 있는지 · 상한 · 세 언어 자리)은 lib/news/deskInsert. 이 파일은 그리기와 입력만.
  * 닫기: 새로 넣는 칸은 그 자리의 ＋를 다시 누르면 닫힌다 · 고치는 칸은 그림 · 띠를 다시 누르면 닫힌다(새 문구 없이).
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import {
   addFigurePoint,
@@ -35,13 +36,19 @@ import {
   type InfographicChart,
 } from "@/lib/news/infographic";
 import type { MessageKey } from "@/lib/i18n/messages";
-import type { HeroBlock } from "@/lib/news/articleDoc";
+import type { HeroBlock, PhotoBlock } from "@/lib/news/articleDoc";
+import { photoFolderKey, validateCredit } from "@/lib/news/articlePhoto";
+import { photoBlockFor } from "@/lib/news/deskInsert";
+import { errorToastText } from "@/lib/news/deskState";
+import { listPressPhotos, makeBodyPhoto, uploadPressPhotoTemp, type PhotoPickerData } from "@/lib/news/newsClient";
+import { showToast } from "@/lib/toast";
+import { PressPhotoPicker } from "./PressPhotoPicker";
 import { Infographic } from "@/components/news/Infographic";
 import { SummaryBand } from "@/components/news/SummaryBand";
 import newsTokens from "@/components/news/news.module.css";
 import styles from "./newsdesk.module.css";
 
-export type InsertKind = "paragraph" | "infographic" | "band";
+export type InsertKind = "paragraph" | "infographic" | "band" | "photo";
 
 /** NEWS-8 — 고르기 줄 · 입력 칸 오른쪽 끝 [닫기](대표 승인 2026-12-15 §5 2번). */
 function CloseButton({ onClose }: { onClose: () => void }): JSX.Element {
@@ -58,7 +65,7 @@ export function InsertMenu({
   onPick,
   onClose,
 }: {
-  kinds: { infographic: boolean; band: boolean };
+  kinds: { infographic: boolean; band: boolean; photo: boolean };
   onPick: (k: InsertKind) => void;
   /** NEWS-8 — [닫기](글은 그대로). */
   onClose: () => void;
@@ -81,6 +88,7 @@ export function InsertMenu({
         {opt("paragraph", t("newsdesk.insert.paragraph"), true)}
         {opt("infographic", t("newsdesk.insert.infographic"), kinds.infographic)}
         {opt("band", t("newsdesk.insert.band"), kinds.band)}
+        {opt("photo", t("newsdesk.insert.photo"), kinds.photo)}
         <CloseButton onClose={onClose} />
       </div>
       {!kinds.infographic ? (
@@ -356,6 +364,112 @@ export function BandForm({ keep, onInsert, onClose }: { keep?: HeroBlock; onInse
         <div className={`${newsTokens.tokens} ${styles.insertPreview}`} data-testid="band-preview">
           <SummaryBand block={{ type: "hero", kicker: form.kicker.trim(), title: form.title.trim(), subtitle: form.subtitle.trim() }} />
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * NEWS-11 — ＋ → 사진(원장 D-167). 고른 사진 · 직접 넣은 사진을 서버가 사진 칸 값으로 만들어 주면 그 조각 바로 아래에 넣는다.
+ * 문구는 모두 기존 승인 문구(사진 고르기 · 사진 직접 넣기 · 사진 출처 칸 · 출처 필수 안내 · 닫기).
+ */
+export function PhotoForm({ slug, onInsert, onClose }: { slug: string; onInsert: (b: PhotoBlock) => void; onClose: () => void }): JSX.Element {
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  const [credit, setCredit] = useState("");
+  const [creditError, setCreditError] = useState(false);
+  const [picker, setPicker] = useState<PhotoPickerData | null>(null);
+  const [folderKey, setFolderKey] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function run(fn: () => Promise<void>): Promise<void> {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      console.error("[PhotoForm]", e);
+      const code = (e as { details?: { code?: unknown } } | null)?.details?.code;
+      if (code === "photo-credit-required") setCreditError(true);
+      else showToast(errorToastText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const openPicker = () =>
+    run(async () => {
+      const data = await listPressPhotos(slug);
+      setFolderKey(data.initialFolder ? photoFolderKey(data.initialFolder) : null);
+      setPicker(data);
+    });
+  const pick = (photoId: string) =>
+    run(async () => {
+      onInsert(photoBlockFor(await makeBodyPhoto(slug, "pick", { photoId })));
+    });
+  function startUpload(): void {
+    if (!validateCredit(credit)) {
+      setCreditError(true);
+      return;
+    }
+    fileRef.current?.click();
+  }
+  const onFile = (file: File | undefined) => {
+    if (!file) return;
+    void run(async () => {
+      const uploadPath = await uploadPressPhotoTemp(file);
+      onInsert(photoBlockFor(await makeBodyPhoto(slug, "upload", { uploadPath, credit })));
+    });
+  };
+
+  return (
+    <div className={styles.insertForm} data-testid="photo-form">
+      <div className={styles.insertOpts}>
+        <button type="button" className={`${styles.btn} ${styles.small}`} onClick={openPicker} disabled={busy} data-testid="body-photo-choose">
+          {t("newsdesk.photo.choose")}
+        </button>
+        <button type="button" className={`${styles.btn} ${styles.small}`} onClick={startUpload} disabled={busy} data-testid="body-photo-upload">
+          {t("newsdesk.photo.upload")}
+        </button>
+        <CloseButton onClose={onClose} />
+      </div>
+      <label className={styles.photoCreditRow}>
+        <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
+        <input
+          className={styles.input}
+          value={credit}
+          maxLength={200}
+          onChange={(e) => {
+            setCredit(e.target.value);
+            setCreditError(false);
+          }}
+          data-testid="body-photo-credit-input"
+        />
+      </label>
+      {creditError ? (
+        <div className={styles.warnLine} role="alert" data-testid="body-photo-credit-error">
+          {t("newsdesk.photo.creditRequired")}
+        </div>
+      ) : null}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        data-testid="body-photo-file"
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {picker ? (
+        <PressPhotoPicker
+          data={picker}
+          folderKey={folderKey}
+          currentPhotoId={null}
+          busy={busy}
+          onFolder={setFolderKey}
+          onPick={pick}
+          onClose={() => setPicker(null)}
+        />
       ) : null}
     </div>
   );
