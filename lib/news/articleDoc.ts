@@ -334,7 +334,7 @@ export interface ArticleDoc {
 
 /** 생성 뒤 검사 경고 한 칸 — rule 금지 낱말 · 틀린 숫자 · 비정본 비율 이름 · 순위를 정한다는 비율 / field "title" · "subhead" · "body.N". */
 export interface ArticleCheckWarning {
-  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch";
+  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo";
   lang: Lang;
   field: string;
   match: string;

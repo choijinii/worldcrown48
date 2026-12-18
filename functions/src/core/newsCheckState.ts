@@ -12,7 +12,7 @@
  * "같은 경고" = 검사 종류 · 언어 · 자리 · 걸린 말이 모두 같은 것(warningKey). 이미 푼 같은 경고로는 다시 잠그지 않는다.
  */
 import type { LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
-import { checkDraftText, type CheckWarning } from "./newsCheck";
+import { checkBodyPhotos, checkDraftText, type CheckWarning } from "./newsCheck";
 
 export interface CheckedText {
   title: LocalizedText;
@@ -66,22 +66,28 @@ function clearedKeys(d: Doc): Set<string> {
   return new Set(list.map(warningKey));
 }
 
-/** 지금 글을 검사한 결과 칸(풀린 경고는 잠그지 않는다). */
-export function checkPatchFor(d: Doc): CheckPatch {
+/** NEWS-11 — 사진 빨강(rule "photo")은 [경고 풀기]로 풀리지 않는다: 출처 없는 · 남의 · 내린 사진은 발행되지 않는다. */
+const unclearable = (w: CheckWarning) => w.rule === "photo";
+
+/**
+ * 지금 글을 검사한 결과 칸(풀린 경고는 잠그지 않는다 · 사진 빨강은 늘 잠근다).
+ * missingPhotoIds = 본문 사진 가운데 폴더 기록이 없는(내린) 사진 id — 트리거가 Firestore 에서 읽어 넘긴다(없으면 빈 것).
+ */
+export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new Set()): CheckPatch {
   const text = textOf(d);
-  const checkWarnings = checkDraftText(text);
+  const checkWarnings = [...checkDraftText(text), ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: text.body }, missingPhotoIds)];
   const cleared = clearedKeys(d);
-  return { checkWarnings, checkedText: text, checkBlocked: checkWarnings.some((w) => !cleared.has(warningKey(w))) };
+  return { checkWarnings, checkedText: text, checkBlocked: checkWarnings.some((w) => unclearable(w) || !cleared.has(warningKey(w))) };
 }
 
 /** 저장 뒤 다시 검사 — 글이 검사한 글과 같으면 null(쓰지 않음). 상태(status)는 절대 건드리지 않는다. */
-export function recheckPatch(d: Doc): CheckPatch | null {
+export function recheckPatch(d: Doc, missingPhotoIds?: ReadonlySet<string>): CheckPatch | null {
   if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText)) return null;
-  return checkPatchFor(d);
+  return checkPatchFor(d, missingPhotoIds);
 }
 
 export type ClearPlan =
-  | { ok: true; cleared: CheckWarning[]; patch: { clearedWarnings: ClearedWarning[]; checkBlocked: false } }
+  | { ok: true; cleared: CheckWarning[]; patch: { clearedWarnings: ClearedWarning[]; checkBlocked: boolean } }
   | { ok: false; code: "not-found" | "check-pending" };
 
 /**
@@ -94,11 +100,11 @@ export function planClearWarnings(d: Doc | undefined, uid: string, nowMs: number
   const before = Array.isArray(d.clearedWarnings) ? (d.clearedWarnings as ClearedWarning[]) : [];
   const have = new Set(before.map(warningKey));
   const current = Array.isArray(d.checkWarnings) ? (d.checkWarnings as CheckWarning[]) : [];
-  const cleared = current.filter((w) => !have.has(warningKey(w)));
+  const cleared = current.filter((w) => !unclearable(w) && !have.has(warningKey(w)));
   const strip = (w: CheckWarning): CheckWarning => ({ rule: w.rule, lang: w.lang, field: w.field, match: w.match });
   return {
     ok: true,
     cleared: cleared.map(strip),
-    patch: { clearedWarnings: [...before, ...cleared.map((w) => ({ ...strip(w), by: uid, at: nowMs }))], checkBlocked: false },
+    patch: { clearedWarnings: [...before, ...cleared.map((w) => ({ ...strip(w), by: uid, at: nowMs }))], checkBlocked: current.some(unclearable) },
   };
 }

@@ -89,3 +89,63 @@ describe("planClearWarnings — [경고 풀기]", () => {
     expect(planClearWarnings(undefined, "op", 1)).toEqual({ ok: false, code: "not-found" });
   });
 });
+
+// ── NEWS-11 — 본문 사진 빨강 rule "photo"(원장 D-167) · [경고 풀기]로 풀리지 않는다 ──
+import { PHOTO_WARNING_MATCH, bodyFolderPhotoIds, checkBodyPhotos } from "../core/newsCheck";
+
+const SLUG = "20261218-abcdef";
+const st = (path: string) => `https://firebasestorage.googleapis.com/v0/b/worldcrown48.firebasestorage.app/o/${encodeURIComponent(path)}?alt=media&v=1`;
+const folderCc = { url: st("news-default/kpop/chart/_d/kpop_chart_a.jpg"), author: "A", licenseName: "CC BY 2.0", licenseUrl: "", sourcePageUrl: "", isDefault: true, kind: "folder", photoId: "kpop_chart_a", keyword: "chart" };
+const folderCredit = { url: st("news-default/kpop/라이징스타2027/유사랑_이즈나/_d/x.jpg"), author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", photoId: "kpop_라이징스타2027~유사랑_이즈나_x", credit: "팬페이지 A" };
+const upload = { url: st(`news-photos/articles/${SLUG}/1.jpg`), author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "upload", credit: "연합뉴스", storagePath: `news-photos/articles/${SLUG}/1.jpg` };
+const withPhoto = (photo: Record<string, unknown>) => {
+  const b = (lead: string, close: string) => [{ type: "lead", text: lead }, { type: "photo", photo }, { type: "closer", text: close }] as unknown as ArticleBlock[];
+  return { ko: b("첫 문장", "끝 문장"), en: b("first", "last"), es: b("primera", "final") };
+};
+
+describe("checkBodyPhotos — 출처 빈칸 · 우리 Storage 밖 · 내린 사진", () => {
+  it("정상 세 가지(폴더 CC · 폴더 출처 글 · 이 기사 자리 직접 넣기) → 0", () => {
+    for (const p of [folderCc, folderCredit, upload]) expect(checkBodyPhotos({ slug: SLUG, body: withPhoto(p) }, new Set())).toEqual([]);
+  });
+  it("출처 빈칸 — 판마다 빨강 한 줄 · field body.1 · match = 출처 칸 이름", () => {
+    for (const p of [{ ...folderCc, licenseName: "" }, { ...folderCredit, credit: " " }, { ...upload, credit: "" }]) {
+      const w = checkBodyPhotos({ slug: SLUG, body: withPhoto(p) }, new Set());
+      expect(w).toEqual(["ko", "en", "es"].map((lang) => ({ rule: "photo", lang, field: "body.1", match: PHOTO_WARNING_MATCH })));
+    }
+    expect(PHOTO_WARNING_MATCH).toBe("사진 출처 (작가 · 사이트)");
+  });
+  it("다른 기사 자리 · 바깥 주소 · 내린 폴더 사진 → 빨강", () => {
+    expect(checkBodyPhotos({ slug: SLUG, body: withPhoto({ ...upload, url: st("news-photos/articles/20261201-zzzzzz/1.jpg") }) }, new Set())).toHaveLength(3);
+    expect(checkBodyPhotos({ slug: SLUG, body: withPhoto({ ...upload, url: "https://example.com/a.jpg" }) }, new Set())).toHaveLength(3);
+    expect(checkBodyPhotos({ slug: SLUG, body: withPhoto(folderCc) }, new Set(["kpop_chart_a"]))).toHaveLength(3);
+  });
+  it("bodyFolderPhotoIds — 세 판의 폴더 사진 id(겹침 없이)", () => {
+    expect(bodyFolderPhotoIds(withPhoto(folderCc))).toEqual(["kpop_chart_a"]);
+    expect(bodyFolderPhotoIds(withPhoto(upload))).toEqual([]);
+  });
+});
+
+describe("recheckPatch · planClearWarnings — 사진 빨강은 풀리지 않는다", () => {
+  const photoDoc = (photo: Record<string, unknown>) => ({ slug: SLUG, status: "draft", title: L("제목", "title", "título"), subhead: L("", "", ""), body: withPhoto(photo) });
+  it("출처 빈 사진이 있으면 잠김 · 내린 사진 id 를 넘기면 잠김", () => {
+    expect(recheckPatch(photoDoc({ ...upload, credit: "" }))!.checkBlocked).toBe(true);
+    expect(recheckPatch(photoDoc(folderCc))!.checkWarnings).toEqual([]);
+    expect(recheckPatch(photoDoc(folderCc))!.checkBlocked).toBe(false);
+    expect(recheckPatch(photoDoc(folderCc), new Set(["kpop_chart_a"]))!.checkBlocked).toBe(true);
+  });
+  it("[경고 풀기]를 해도 사진 빨강은 풀린 목록에 들지 않고 잠김 그대로", () => {
+    const d = photoDoc({ ...upload, credit: "" });
+    const p = recheckPatch(d)!;
+    const plan = planClearWarnings({ ...d, ...p }, "admin", 1);
+    expect(plan.ok).toBe(true);
+    if (plan.ok) {
+      expect(plan.cleared).toEqual([]);
+      expect(plan.patch.checkBlocked).toBe(true);
+    }
+  });
+  it("이미 풀린 목록에 같은 사진 경고가 있어도 잠김(옛 기록으로 풀리지 않게)", () => {
+    const d = photoDoc({ ...upload, credit: "" });
+    const w = { rule: "photo", lang: "ko", field: "body.1", match: PHOTO_WARNING_MATCH, by: "x", at: 1 };
+    expect(recheckPatch({ ...d, clearedWarnings: [w] })!.checkBlocked).toBe(true);
+  });
+});

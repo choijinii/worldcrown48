@@ -25,7 +25,7 @@ import {
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
 import { figureDataNumbers, figureShownNumbers, figureTexts } from "../_news/infographic";
 
-export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch";
+export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo";
 
 /** 초안 문서 checkWarnings[] 한 칸 — A줄 newsdesk 탭이 이 모양을 읽는다. */
 export interface CheckWarning {
@@ -374,6 +374,63 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
     (d.body?.[lang] ?? []).forEach((b, i) => {
       const { prose, labels } = blockTexts(b);
       scan(lang, `body.${i}`, prose, labels);
+    });
+  }
+  return out;
+}
+
+// ── NEWS-11 본문 사진(원장 D-167) — 빨강 rule "photo" · [경고 풀기]로 풀리지 않는다(newsCheckState) ──
+
+/** 편집기 빨강 줄의 걸린 말 = 기존 승인 문구 "사진 출처 칸" 이름(newsdesk.photo.creditLabel ko · 새 문구 없음). */
+export const PHOTO_WARNING_MATCH = "사진 출처 (작가 · 사이트)";
+
+/** 공개 주소(`…/v0/b/{bucket}/o/{경로}?alt=media`)의 Storage 경로. 그 모양이 아니면 null. */
+function storagePathOf(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  const m = /^https?:\/\/[^/]+\/v0\/b\/[^/]+\/o\/([^?#]+)/.exec(url.trim());
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+}
+
+type BodyPhoto = { url?: unknown; kind?: unknown; licenseName?: unknown; credit?: unknown; photoId?: unknown };
+const filled = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+
+function photoOk(slug: string, p: BodyPhoto, missing: ReadonlySet<string>): boolean {
+  const path = storagePathOf(p.url);
+  if (!path || path.includes("..")) return false;
+  const ours = path.startsWith("news-default/") || path.startsWith(`news-photos/articles/${slug}/`);
+  if (!ours) return false;
+  // 출처 — 직접 넣은 사진 · 출처 글 폴더 사진 = credit · CC 폴더 사진 = 라이선스 이름.
+  const credited = p.kind === "upload" ? filled(p.credit) : filled(p.licenseName) || filled(p.credit);
+  if (!credited) return false;
+  if (typeof p.photoId === "string" && missing.has(p.photoId)) return false;
+  return true;
+}
+
+/** 세 판 본문 사진 가운데 폴더 사진의 id(겹침 없이) — 검사 트리거가 내린 사진인지 Firestore 에서 한 번에 읽는다. */
+export function bodyFolderPhotoIds(body: LocalizedBlocks): string[] {
+  const out = new Set<string>();
+  for (const lang of LANGS) {
+    for (const b of body?.[lang] ?? []) {
+      const p = (b as { type?: string; photo?: BodyPhoto }).type === "photo" ? (b as { photo?: BodyPhoto }).photo : undefined;
+      if (p && p.kind === "folder" && typeof p.photoId === "string") out.add(p.photoId);
+    }
+  }
+  return [...out];
+}
+
+/** 본문 사진마다 — 출처 빈칸 · 우리 Storage(폴더 사진 자리 · 이 기사 자리) 밖 · 내린 사진이면 판마다 빨강 한 줄. */
+export function checkBodyPhotos(d: { slug: string; body: LocalizedBlocks }, missingPhotoIds: ReadonlySet<string>): CheckWarning[] {
+  const out: CheckWarning[] = [];
+  for (const lang of LANGS) {
+    (d.body?.[lang] ?? []).forEach((b, i) => {
+      if ((b as { type?: string }).type !== "photo") return;
+      const p = ((b as { photo?: BodyPhoto }).photo ?? {}) as BodyPhoto;
+      if (!photoOk(d.slug, p, missingPhotoIds)) out.push({ rule: "photo", lang, field: `body.${i}`, match: PHOTO_WARNING_MATCH });
     });
   }
   return out;

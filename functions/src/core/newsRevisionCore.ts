@@ -9,7 +9,7 @@
  */
 import { REVISION_CHECK_FIELDS, REVISION_TEXT_FIELDS, hasTextRevision, revisionSavePlan, revisionWorkDoc } from "../_news/articleRevision";
 import { validateBlocks, type ArticleBlock } from "../_news/articleDoc";
-import { INFOGRAPHIC_MAX_PER_ARTICLE, SUMMARY_BAND_MAX_PER_ARTICLE } from "../_news/infographic";
+import { BODY_PHOTO_MAX_PER_ARTICLE, INFOGRAPHIC_MAX_PER_ARTICLE, SUMMARY_BAND_MAX_PER_ARTICLE } from "../_news/infographic";
 import { recheckPatch } from "./newsCheckState";
 import { runProofCheck, type ProofRunDeps } from "./newsProofCore";
 import { FIGURE_AUTO_FIELD, runFigureTranslate, type FigureTranslateDeps } from "./newsFigureTranslateCore";
@@ -43,7 +43,12 @@ export function parseRevisionInput(data: unknown): { slug: string; text: Revisio
   for (const l of LANGS) {
     const bs = body[l] as ArticleBlock[];
     if (!validateBlocks(bs).ok) throw new RevisionError("bad-request");
-    if (count(bs, "infographic") > INFOGRAPHIC_MAX_PER_ARTICLE || count(bs, "hero") > SUMMARY_BAND_MAX_PER_ARTICLE) throw new RevisionError("bad-request");
+    if (
+      count(bs, "infographic") > INFOGRAPHIC_MAX_PER_ARTICLE ||
+      count(bs, "hero") > SUMMARY_BAND_MAX_PER_ARTICLE ||
+      count(bs, "photo") > BODY_PHOTO_MAX_PER_ARTICLE // NEWS-11
+    )
+      throw new RevisionError("bad-request");
   }
   return {
     slug,
@@ -89,14 +94,14 @@ export async function revisionCheckStep(
   article: Doc | null,
   revisionBefore: Doc | null,
   revisionAfter: Doc | null,
-  deps: { figure: FigureTranslateDeps; proof: ProofRunDeps },
+  deps: { figure: FigureTranslateDeps; proof: ProofRunDeps; missingPhotoIds?: (body: unknown) => Promise<Set<string>> },
 ): Promise<RevisionCheckStep> {
   if (!article || article.status !== "published" || !hasTextRevision(revisionAfter)) return null;
   const work = revisionWorkDoc(article, revisionAfter);
   const before = hasTextRevision(revisionBefore) ? revisionWorkDoc(article, revisionBefore) : article;
   const translated = await runFigureTranslate(before, work, deps.figure);
   if (translated) return { kind: "translate", patch: { body: translated.body, [FIGURE_AUTO_FIELD]: translated.figureAuto } };
-  const red = recheckPatch(work);
+  const red = recheckPatch(work, deps.missingPhotoIds ? await deps.missingPhotoIds(work.body) : undefined);
   let proof = null;
   try {
     proof = await runProofCheck(work, deps.proof);
