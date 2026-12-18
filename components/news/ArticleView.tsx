@@ -80,6 +80,9 @@ function Block({ block, sectionLabel }: { block: ArticleBlock; sectionLabel: str
       );
     case "closer":
       return <p className={page.closer}>{block.text}</p>;
+    case "photo":
+      // NEWS-11 — 본문 사진(원장 D-167): 가운데 · 본문 폭 · 아래 "사진: {출처}" 줄. 옆 사진이 있으면 그 아래에서(FLOWING 밖).
+      return <ArticleBodyPhoto photo={block.photo} />;
     default:
       return null;
   }
@@ -91,15 +94,22 @@ const OUT = { target: "_blank", rel: "noopener nofollow" } as const;
  * 기사 사진 + 그 아래 표기(PRESS-1 PR 3 · 설계 5-4). 폴더 사진(기본 그림) = 안내 글 + "사진: {작가} · {라이선스}"
  * (작가 → 원본 페이지 · 라이선스 → 라이선스 주소). 직접 넣은 사진 = "사진: {출처}" 만. 사진은 자르지 않는다.
  */
+/** NEWS-11 — 본문 사진 한 장(지면 · 뉴스데스크 편집기 지면이 같이 쓴다). 첫 사진과 같은 부품 · 늘 가운데. */
+export function ArticleBodyPhoto({ photo }: { photo: ArticlePhoto }): JSX.Element {
+  return <ArticlePhotoFigure photo={photo} alt="" placement="center" testId="article-body-photo" />;
+}
+
 function ArticlePhotoFigure({
   photo,
   alt,
   placement,
   onSize,
+  testId = "article-photo",
 }: {
   photo: ArticlePhoto;
   alt: string;
   placement: PhotoPlacement;
+  testId?: string;
   /** NEWS-9 — 폭 · 높이가 저장 안 된 옛 사진은 읽은 뒤 잰다(그때 한 번 자리가 정해진다). */
   onSize?: (s: PhotoSize) => void;
 }): JSX.Element {
@@ -116,7 +126,7 @@ function ArticlePhotoFigure({
   }, [photo.url]); // eslint-disable-line react-hooks/exhaustive-deps
   const side = placement === "left" ? styles.photoLeft : placement === "right" ? styles.photoRight : "";
   return (
-    <figure className={`${styles.photo} ${side}`} data-testid="article-photo" data-placement={placement}>
+    <figure className={`${styles.photo} ${side}`} data-testid={testId} data-placement={placement}>
       <img ref={imgRef} className={styles.photoImg} src={photo.url} alt={alt} onLoad={(e) => report(e.currentTarget)} />
       <figcaption className={styles.photoCap}>
         {cap.note ? <span data-testid="photo-note">{t("news.article.photoNote")}</span> : null}

@@ -246,7 +246,7 @@ for (const vp of [
     await expect(paper.getByTestId("edit-subhead")).toHaveValue("본편은 7일 오후 공개");
     await expect(paper.getByTestId("press-photo-box")).toContainText("첫 그림");
     await expect(paper.getByTestId("press-photo-choose")).toHaveText("사진 고르기");
-    await expect(paper.getByTestId("press-photo-change")).toHaveText("사진 바꾸기");
+    await expect(paper.getByTestId("press-photo-change")).toHaveCount(0); // NEWS-11 — [사진 바꾸기] 없앰
     await expect(paper.getByTestId("press-photo-upload")).toHaveText("사진 직접 넣기");
     await expect(paper.getByTestId("edit-block")).toHaveCount(6);
     expect(await paper.getByTestId("block-tag").evaluateAll((els) => els.map((e) => e.getAttribute("data-tag")))).toEqual(["lead", "data", "second", "kick", "closer"]);

@@ -6,9 +6,10 @@
  * 사진 목록 위에 "사진 폴더" 선택 칸을 둔다. 선택 칸에는 사진이 있는 모든 폴더(기사 분야 먼저 · 다른 분야도)가 있고,
  * 고른 폴더의 사진만 그린다. 처음 여는 폴더(기사 키워드 폴더)와 폴더 순서는 서버가 정한다 — 여기는 그리기만 한다.
  * 옛 서버 답(폴더 목록 없음)이면 선택 칸 없이 받은 사진을 모두 그린다.
+ * NEWS-11 — 겹친 폴더는 "라이징스타2027 / 유사랑_이즈나" 처럼 보인다(photoFolderLabel). 본문 사진 넣기(PhotoForm)도 이 창을 쓴다.
  */
 import { useT } from "@/lib/i18n/useT";
-import { photoFolderKey } from "@/lib/news/articlePhoto";
+import { photoFolderKey, photoFolderLabel } from "@/lib/news/articlePhoto";
 import type { PhotoPickerData } from "@/lib/news/newsClient";
 import styles from "./newsdesk.module.css";
 
@@ -51,7 +52,7 @@ export function PressPhotoPicker({
           <select className={styles.select} value={folderKey ?? ""} onChange={(e) => onFolder(e.target.value)} disabled={busy} data-testid="press-photo-folder">
             {folders.map((f) => (
               <option key={photoFolderKey(f)} value={photoFolderKey(f)}>
-                {`${f.category} / ${f.keyword} (${f.count})`}
+                {`${f.category} / ${photoFolderLabel(f.keyword)} (${f.count})`}
               </option>
             ))}
           </select>
