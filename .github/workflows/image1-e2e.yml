@@ -147,13 +147,13 @@ jobs:
           NEWS_DRAFT_AI: 'on'
         run: bash scripts/e2e-emulator.sh e2e/emulator/news4-pr4b-doc-editor.spec.ts
 
-      # NEWS-7 ② — 그림 · 요약 띠 글자 자동 번역(원장 D-160). 저장 뒤 서버 번역이 AI 를 불러 이 단계만 켠다(가짜 AI 9313 · [발행]은 누르지 않는다).
-      - name: Emulator E2E — NEWS-7 그림 글자 번역 (e2e/emulator/news7-figure-translate.spec.ts)
+      # NEWS-10 — 번역은 발행 직전에 한 번(원장 D-168 · 저장 때 그림 글자 번역 NEWS-7 ② 는 없앰). [발행] · [다시 발행]이 번역 AI 를 불러 이 단계만 켠다(가짜 AI 9313 · 에뮬레이터에서만 누른다).
+      - name: Emulator E2E — NEWS-10 발행 때 번역 (e2e/emulator/news10-translate-on-publish.spec.ts)
         env:
           CI: '1'
           SKIP_BUILD: '1'
           NEWS_DRAFT_AI: 'on'
-        run: bash scripts/e2e-emulator.sh e2e/emulator/news7-figure-translate.spec.ts
+        run: bash scripts/e2e-emulator.sh e2e/emulator/news10-translate-on-publish.spec.ts
 
       # NEWS-7 ③ — 발행된 기사의 글 · 그림 고친 판(D-133 덧붙임). 고친 글 검사(번역 · 노랑)가 AI 를 불러 이 단계만 켠다(가짜 AI 9313 · 에뮬레이터에서만 [다시 발행]).
       - name: Emulator E2E — NEWS-7 글 고친 판 (e2e/emulator/news7-revision-text.spec.ts)

@@ -112,9 +112,10 @@ describe("news write — admin claim만", () => {
     );
   });
 
-  it("allows an admin-claim operator to publish", async () => {
+  // NEWS-10(원장 D-168) — 발행은 서버 콜러블 publishNewsArticle 만. 관리자도 브라우저로는 못 한다.
+  it("DENIES an admin-claim operator publishing from the browser (callable-only · NEWS-10)", async () => {
     const db = testEnv.authenticatedContext("op-uid", { admin: true }).firestore();
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(db, "news/20260722-drf001"), { status: "published" }),
     );
   });

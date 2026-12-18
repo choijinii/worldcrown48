@@ -15,7 +15,7 @@ import { TEMPLATE_REAPPLY_MAX, type ArticleBlock, type ArticleSource, type Draft
 import { checkPatchFor } from "./newsCheckState";
 import { parseNewsDraftReply } from "./newsDraftAssembly";
 import { TIO_KIND_SKILLS, buildTioPrompt, type NewsKind, type NewsPolicyLine } from "./tioKnowledge";
-import { translateArticleCore } from "./translateArticleCore";
+import { koOnly } from "../_news/translateOnPublish";
 import { keepDeskFigures } from "../_news/deskKeep";
 
 export type ReapplyErrorCode = "not-found" | "not-draft" | "reapply-limit";
@@ -117,21 +117,16 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
     deps.logError("reapplyNewsTemplate: news policy read failed — without policy lines", e);
   }
   const parsed = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article: article!, policyLines })));
-  // NEWS-5 — 지금 판에 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 번역 전에 버린다.
+  // NEWS-5 — 지금 판에 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 버린다.
   const oldBody = (article!.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
   const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero" || b?.type === "photo");
   const body = kind === "press" || keeps ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body;
-  const failed: string[] = [];
-  const t = await translateArticleCore(
-    { title: parsed.title, subhead: parsed.subhead, body, sourceLang: "ko", names: seedOf(article!)?.names },
-    { createMessage: deps.createMessage, logError: deps.logError, onFallback: (l) => failed.push(l) },
-  );
-  // 번역이 실패한 언어는 원문(한국어)으로 채워져 온다 — 그대로 저장하면 멀쩡하던 판을 덮는다. 저장하지 않고 횟수도 쓰지 않는다.
-  if (failed.length > 0) throw new Error(`reapply: translation failed (${failed.join(",")})`);
+  // NEWS-10(원장 D-168) — 번역하지 않는다: 한국어 판만(영어 · 스페인어는 [발행] 때 한 번).
+  const t = koOnly({ title: { ko: parsed.title, en: "", es: "" }, subhead: { ko: parsed.subhead, en: "", es: "" }, body: { ko: body, en: [], es: [] } });
   const text: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks } = {
     title: t.title,
     subhead: t.subhead,
-    body: keepDeskFigures(oldBody, t.body as LocalizedBlocks),
+    body: koOnly({ ...t, body: keepDeskFigures(oldBody, t.body as LocalizedBlocks) }).body,
   };
   await deps.update(slug, { ...text, templateApplyCount: count, ...checkPatchFor({ ...article!, ...text }) }, { prevCount: count - 1 });
   return { slug, count };

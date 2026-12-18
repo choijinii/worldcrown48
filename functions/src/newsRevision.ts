@@ -25,7 +25,6 @@ import {
   type RevisionStoreDeps,
 } from "./core/newsRevisionCore";
 import { proofDeps } from "./newsProof";
-import { figureTranslateDeps } from "./newsFigureTranslate";
 
 const REVISIONS_COLLECTION = "news_revisions"; // core/pressPhotoStore 와 같은 이름(사진 고친 판과 한 문서)
 const news = (slug: string) => adminDb.doc(`news/${slug}`);
@@ -87,7 +86,7 @@ export const onNewsRevisionCheck = onDocumentWritten({ document: `${REVISIONS_CO
     articleSnap.exists ? (articleSnap.data() as Record<string, unknown>) : null,
     event.data?.before?.exists ? (event.data.before.data() as Record<string, unknown>) : null,
     after.data() as Record<string, unknown>,
-    { figure: figureTranslateDeps(apiKey), proof: proofDeps(apiKey), missingPhotoIds: missingBodyPhotoIds },
+    { proof: proofDeps(apiKey), missingPhotoIds: missingBodyPhotoIds },
   );
   if (!step) return;
   try {

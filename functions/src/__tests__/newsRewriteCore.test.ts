@@ -114,7 +114,10 @@ describe("rewriteNewsDraftCore — 새 초안 + 옛 초안 보관", () => {
     const ko = (doc.body as Record<string, { type: string }[]>).ko.map((b) => b.type);
     expect(ko).toContain("infographic");
     expect(ko).toContain("hero");
-    expect((doc.body as Record<string, { type: string }[]>).en.map((b) => b.type)).toEqual(ko);
+    // NEWS-10(D-168) — 새 초안은 한국어만 · 번역 호출 없음
+    expect((doc.body as Record<string, { type: string }[]>).en).toEqual([]);
+    expect((doc.title as Record<string, string>).es).toBe("");
+    expect(f.prompts.filter((p) => /\((en|es)\)/.test(p))).toHaveLength(0);
     expect(doc).not.toHaveProperty("proofItems");
     expect(doc).not.toHaveProperty("templateApplyCount");
     expect(doc).toHaveProperty("checkedText");
@@ -126,16 +129,10 @@ describe("rewriteNewsDraftCore — 새 초안 + 옛 초안 보관", () => {
     await expect(rewriteNewsDraftCore("20261215-a1b2c3", "x", f.d)).rejects.toThrow(new NewsRewriteError("rewrite-limit"));
     expect(f.d.createMessage).not.toHaveBeenCalled();
   });
-  it("번역이 실패하면 저장하지 않는다(옛 초안 그대로)", async () => {
-    const f = deps(draft());
-    f.d.createMessage = vi.fn(async (p: string) => (/번역/.test(p) ? "깨진 답" : fakeAi(p)));
-    await expect(rewriteNewsDraftCore("20261215-a1b2c3", "x", f.d)).rejects.toThrow();
-    expect(f.saved).toHaveLength(0);
-  });
 });
 
 describe("NEWS-11 — 직접 넣은 본문 사진은 새 초안 자리로 파일을 복사한다(빨강 '남의 자리'가 안 뜨게)", () => {
-  it("upload 본문 사진은 새 slug 자리 · 세 판의 같은 사진은 한 번만 복사 · 폴더 사진은 그대로", async () => {
+  it("upload 본문 사진은 새 slug 자리 · 한 번만 복사 · 폴더 사진은 그대로(NEWS-10 — 새 초안은 한국어 판만)", async () => {
     const up = { url: "https://img.test/news-photos/articles/old/1.jpg", thumbUrl: "https://img.test/t.jpg", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "upload", credit: "c", storagePath: "news-photos/articles/20261214-aaaaaa/1.jpg" };
     const folder = { url: "https://img.test/news-default/kpop/x/_d/a.jpg", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", credit: "f", photoId: "kpop_x_a" };
     const withPhotos = (l: string) => [
@@ -154,9 +151,8 @@ describe("NEWS-11 — 직접 넣은 본문 사진은 새 초안 자리로 파일
     await rewriteNewsDraftCore("20261214-aaaaaa", "고쳐 주세요", w.d);
     expect(copied).toEqual(["news-photos/articles/20261214-aaaaaa/1.jpg>20261215-ffffff"]);
     const body = w.saved[0].doc.body as Record<string, { type: string; photo?: { storagePath?: string; photoId?: string } }[]>;
-    for (const l of ["ko", "en", "es"]) {
-      const ph = body[l].filter((b) => b.type === "photo");
-      expect(ph.map((b) => b.photo?.storagePath ?? b.photo?.photoId)).toEqual(["news-photos/articles/20261215-ffffff/c.jpg", "kpop_x_a"]);
-    }
+    const ph = body.ko.filter((b) => b.type === "photo");
+    expect(ph.map((b) => b.photo?.storagePath ?? b.photo?.photoId)).toEqual(["news-photos/articles/20261215-ffffff/c.jpg", "kpop_x_a"]);
+    expect(body.en).toEqual([]);
   });
 });

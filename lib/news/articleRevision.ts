@@ -27,6 +27,8 @@ export const REVISION_CHECK_FIELDS = [
   "proofBlocked",
   "proofStatus",
   "figureAuto",
+  // NEWS-10(D-168) — 마지막 번역에 쓴 한국어([다시 발행] 앞 단계가 고친 판에 적고 · 다시 발행 때 지면으로 옮긴다).
+  "translatedKo",
 ] as const;
 
 export type RepublishPlan =
@@ -87,15 +89,16 @@ export function revisionSavePlan(article: Record<string, unknown> | null, text: 
 }
 
 /**
- * [다시 발행] 판단. 막는 조건은 firestore.rules `newsPublishPassed()` 와 같다 —
- * checkBlocked · proofBlocked 가 둘 다 false 일 때만 통과(검사 전 = 칸이 없음 = 막힘).
+ * [다시 발행] 판단 — checkBlocked 가 false 일 때만 통과(검사 전 = 칸이 없음 = 막힘).
+ * NEWS-10(원장 D-168) — 노랑(proofBlocked)은 막지 않는다. 글 고친 판의 checkBlocked 는 [다시 발행] 앞 단계
+ * (prepareRepublishCore)가 번역 뒤 세 판으로 검사해 적은 것이다.
  */
 export function republishPlan(article: Record<string, unknown> | null, revision: Record<string, unknown> | null): RepublishPlan {
   if (!article || article.status !== "published") return { outcome: "not-published" };
   if (!revision || !hasRevision(revision)) return { outcome: "nothing" };
   // 글 고친 판이면 그 글의 검사(고친 판 칸)를 본다 — 검사한 글이 지금 글과 같아야 한다(저장 직후 · 다시 검사 전이면 막힘).
   const gate = hasTextRevision(revision) ? revisionWorkDoc(article, revision) : article;
-  if (gate.checkBlocked !== false || gate.proofBlocked !== false) return { outcome: "blocked" };
+  if (gate.checkBlocked !== false) return { outcome: "blocked" };
   if (hasTextRevision(revision) && !same(gate.checkedText, textOf(gate))) return { outcome: "blocked" };
 
   const patch: Record<string, unknown> = {};

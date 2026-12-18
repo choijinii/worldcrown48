@@ -68,19 +68,21 @@ describe("usageOf", () => {
 });
 
 describe("parsePressReply", () => {
-  it("3언어 · 출처 · 키워드를 읽는다(JSON 앞뒤 글은 무시)", () => {
+  it("NEWS-10 — 한국어 판 · 출처 · 키워드를 읽는다(영어 · 스페인어가 와도 버린다 · JSON 앞뒤 글은 무시)", () => {
     const r = parsePressReply(`여기 있습니다\n${JSON.stringify(good)}\n끝`);
-    expect(r.title).toEqual({ ko: "ko 제목", en: "en 제목", es: "es 제목" });
-    expect(r.body.es[2]).toEqual({ type: "closer", text: "es 끝 한 줄" });
+    expect(r.title).toEqual({ ko: "ko 제목", en: "", es: "" });
+    expect(r.body.ko[2]).toMatchObject({ type: "closer" });
+    expect(r.body.es).toEqual([]);
     expect(r.sources).toEqual(good.sources);
     expect(r.photoKeyword).toBe("chart");
   });
 
-  it("JSON 이 아니면 · 한 언어라도 비면 · 뼈대(훅 → 사실 → 끝 한 줄)가 아니면 PressReplyError", () => {
+  it("JSON 이 아니면 · 한국어 판이 비면 · 뼈대(훅 → 사실 → 끝 한 줄)가 아니면 PressReplyError · 영어 판이 없어도 된다", () => {
+    expect(parsePressReply(JSON.stringify({ ...good, en: undefined, es: undefined })).title.ko).toBe("ko 제목");
     const bad = [
       "글만 있음",
-      JSON.stringify({ ...good, en: { ...good.en, title: "" } }),
-      JSON.stringify({ ...good, es: undefined }),
+      JSON.stringify({ ...good, ko: { ...good.ko, title: "" } }),
+      JSON.stringify({ ...good, ko: undefined }),
       JSON.stringify({ ...good, ko: { ...good.ko, blocks: [{ type: "paragraph", text: "x" }] } }),
       JSON.stringify({ ...good, ko: { ...good.ko, blocks: [{ type: "lead", text: "x" }, { type: "stats", items: [{ n: "1", l: "x" }] }, { type: "closer", text: "y" }] } }),
     ];

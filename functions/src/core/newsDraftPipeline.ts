@@ -4,9 +4,9 @@
  *
  * Injected-dep (createMessage) so it is node-env unit-tested with no network:
  *   1. Haiku draft (source language) → parseNewsDraftReply
- *   2. translate the source article into the other two languages (Option A,
- *      translateArticleCore — per-language, resilient fallback + logError)
- *   3. buildLocalizedArticleDraft → a 3-language DRAFT (status:'draft' hard-coded)
+ *   2. NEWS-10(원장 D-168) — 번역하지 않는다: 초안은 한국어만(영어 · 스페인어 칸은 빈 글).
+ *      번역은 [발행] 때 publishNewsArticle 이 그 순간의 한국어로 한 번(translateArticleCore).
+ *   3. buildLocalizedArticleDraft → a DRAFT (status:'draft' hard-coded)
  *
  * The whole pipeline can only ever yield a draft — that is the code-level proof
  * behind "자동 발행 0건" (AC 1): no source (event/cron/callable) reaches published.
@@ -19,9 +19,9 @@ import {
   type DraftSeed,
   type Evidence,
   type Lang,
+  type LocalizedBlocks,
 } from "../_news/articleDoc";
 import { parseNewsDraftReply } from "./newsDraftAssembly";
-import { translateArticleCore } from "./translateArticleCore";
 import { checkPatchFor } from "./newsCheckState";
 
 export interface AssembleDeps {
@@ -55,17 +55,13 @@ export async function assembleLocalizedDraft(
   // 이미 발행된 옛 기사의 지면 보여 주기는 그대로(ArticleView).
   const parsed = { ...raw, body: raw.body.filter((b) => b.type !== "stats" && b.type !== "matchups") };
 
-  // 2. Translate into the other two languages (source slot untouched).
-  const translated = await translateArticleCore(
-    {
-      title: parsed.title,
-      subhead: parsed.subhead,
-      body: parsed.body,
-      sourceLang: args.sourceLang,
-      names: args.names,
-    },
-    { createMessage: deps.createMessage, logError: deps.logError },
-  );
+  // 2. NEWS-10 — 번역 없음. 원문 언어 판만 채운다(그 밖은 빈 글 · 빈 본문).
+  const emptyText = { ko: "", en: "", es: "" };
+  const translated = {
+    title: { ...emptyText, [args.sourceLang]: parsed.title },
+    subhead: { ...emptyText, [args.sourceLang]: parsed.subhead },
+    body: { ko: [], en: [], es: [], [args.sourceLang]: parsed.body } as LocalizedBlocks,
+  };
 
   // 3. Build the 3-language DRAFT. status is hard-coded to 'draft' inside.
   const draft = buildLocalizedArticleDraft({
@@ -79,7 +75,7 @@ export async function assembleLocalizedDraft(
     evidence: args.evidence,
     tournamentId: args.tournamentId,
   });
-  // 4. NEWS-1 5층 생성 뒤 검사 — 번역까지 끝난 3언어를 본다. 상태(draft)는 그대로.
+  // 4. NEWS-1 5층 생성 뒤 검사 — 한국어 판(빈 판은 검사할 것이 없다). 상태(draft)는 그대로.
   //    NEWS-2 결정 J — 검사한 글(checkedText)과 잠금(checkBlocked)도 함께 적는다: 경고가 남으면 발행 규칙이 막는다.
   return {
     ...draft,

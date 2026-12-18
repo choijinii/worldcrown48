@@ -99,8 +99,10 @@ describe("buildPressPrompt", () => {
     expect(p).toMatch(/default/);
   });
 
-  it("3언어(ko · en · es) JSON 과 출처(검색 결과 주소만)를 요구한다", () => {
-    for (const k of ['"ko"', '"en"', '"es"', '"sources"', '"photoKeyword"']) expect(p).toContain(k);
+  it("NEWS-10 — 한국어(ko) JSON 하나와 출처(검색 결과 주소만)를 요구한다 · 영어 · 스페인어 판은 쓰지 않게", () => {
+    for (const k of ['"ko"', '"sources"', '"photoKeyword"']) expect(p).toContain(k);
+    for (const k of ['"en"', '"es"']) expect(p).not.toContain(k);
+    expect(p).toContain("한국어로만 쓴다");
     expect(p).toMatch(/검색 결과/);
   });
 
@@ -151,8 +153,8 @@ describe("buildPressPrompt — 길이 1,500자 · 7~8단락(PR 2a)", () => {
     for (const p of [daily, rewrite]) expect(p).toContain(NO_FABRICATION);
   });
 
-  it("쓰기 한도 = 16,000 토큰(세 언어가 잘리지 않게)", () => {
-    expect(PRESS_MAX_TOKENS).toBe(16_000);
+  it("쓰기 한도 = 8,000 토큰(NEWS-10 — 한국어 하나 · 세 언어 때 16,000)", () => {
+    expect(PRESS_MAX_TOKENS).toBe(8_000);
   });
 });
 

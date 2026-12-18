@@ -9,6 +9,7 @@
  */
 import { PRESS_REWRITE_MAX, PRESS_TOPIC_MAX, isValidArticleCategory, type ArticleCategory, type ArticleSource, type LocalizedBlocks } from "../_news/articleDoc";
 import { keepDeskFigures } from "../_news/deskKeep";
+import { koOnly } from "../_news/translateOnPublish";
 import { carryBodyUploads } from "./pressPhotoCore";
 import { generatePressDraft, type PressDeps, type PressResult, type PressRewrite } from "./pressDraftCore";
 import { PRESS_TOPIC_EVIDENCE_LABEL, pressCategoryLabel } from "./pressPrompt";
@@ -115,7 +116,8 @@ export async function rewritePressDraftCore(slug: string, note: unknown, deps: R
     ? async (d) =>
         deps.saveDraft({
           ...d,
-          body: await carryBodyUploads(keepDeskFigures(oldBody, d.body as LocalizedBlocks), String(d.slug), deps.copyUploadFiles),
+          // NEWS-10 — 남긴 그림 · 띠 · 사진도 한국어 판만(옛 초안의 영어 · 스페인어 조각을 새 초안에 싣지 않는다).
+          body: await carryBodyUploads(koOnly({ title: d.title as never, subhead: d.subhead as never, body: keepDeskFigures(oldBody, d.body as LocalizedBlocks) }).body, String(d.slug), deps.copyUploadFiles),
         } as typeof d)
     : deps.saveDraft;
   const r = await generatePressDraft(category, { ...deps, saveDraft }, { rewrite, ...(topic ? { topic } : {}) });

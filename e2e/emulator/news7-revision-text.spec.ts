@@ -4,7 +4,7 @@
  *
  *   ① 발행된 기사에서 제목을 고치고 그림을 넣어 [저장] → 고친 판(news_revisions)에만 적힘 · 지면(기사 문서 · 기사 페이지)은 옛 판 그대로
  *   ② 고친 글에 빨강 → 편집기 경고 · [다시 발행] 꺼짐 · 이유 줄 · [경고 풀기]는 고친 판의 경고만 푼다(지면 기사 칸 그대로)
- *   ③ 고쳐서 빨강 0 · 노랑 0 → [다시 발행] 켜짐 → 누르면(에뮬레이터에서만) 지면에 새 제목 · 그림(영어 · 스페인어 옮긴 글자) · "고친 시각" · 고친 판 지워짐
+ *   ③ 고쳐서 빨강 0 → [다시 발행] 켜짐 → 누르면(에뮬레이터에서만) 한국어가 바뀌었으니 번역(NEWS-10 · D-168) → 지면에 새 제목 · 그림(영어 · 스페인어 옮긴 글자) · "고친 시각" · 고친 판 지워짐
  *   ④ 지면과 같은 글로 되돌려 저장하면 고친 판의 글이 지워지고 [다시 발행]이 꺼진다
  *
  * 실서비스의 [발행] · [다시 발행] · [경고 풀기] · [초안 만들기]는 누르지 않는다(이 시험은 에뮬레이터만).
@@ -14,7 +14,7 @@ import { mkdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { clickRepublish, collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
+import { clickRepublish, collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, fakeArticleTranslation, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
 
 const AI_ON = (process.env.NEWS_DRAFT_AI ?? "").trim().toLowerCase() === "on";
 const AI_PORT = 9313;
@@ -26,6 +26,8 @@ test.skip(!AI_ON, "그림 글자 번역 · 노랑 검사가 AI 를 부른다 —
 
 function reply(prompt: string, system: string): string {
   if (prompt.includes("교정 기자") || system.includes("교정 기자")) return JSON.stringify({ items: [] });
+  const t = fakeArticleTranslation(prompt);
+  if (t) return t;
   if (prompt.includes("그림(차트 · 목록)과 요약 띠")) {
     const lines = prompt.trim().split("\n");
     const srcs = JSON.parse(lines[lines.length - 1]) as string[];
@@ -171,17 +173,16 @@ for (const vp of [
     expect(art.checkBlocked).toBe(false);
     expect(((await revision(slug).get()).get("clearedWarnings") as unknown[]).length).toBeGreaterThan(0);
 
-    // ③ 빨강 없는 글로 고치고 그림을 넣어 저장 → 그림 글자는 영어 · 스페인어로 옮겨짐 · 검사 통과
+    // ③ 빨강 없는 글로 고치고 그림을 넣어 저장 → 검사 통과(NEWS-10 — 저장 때 번역은 없다 · [다시 발행] 때 한 번)
     await page.getByTestId("edit-title").fill("엔트리 A 812점으로 다시 1위");
     await blockAt(page, 1).getByTestId("para-add").click();
     await page.getByTestId("insert-infographic").click();
     await fillBar(page.getByTestId("figure-form"));
     await page.getByTestId("figure-form").getByTestId("insert-do").click();
     await save(page);
-    rev = await revisionChecked(slug, (r) => (r.body as Body).en.some((b) => b.title === "EN:상위 2개 엔트리 점수"));
+    rev = await revisionChecked(slug, (r) => (r.body as Body).ko.some((b) => b.title === "상위 2개 엔트리 점수"));
     expect(rev.checkBlocked).toBe(false);
     expect(rev.proofBlocked).toBe(false);
-    expect((rev.body as Body).es[2]).toMatchObject({ chart: "bar", title: "ES:상위 2개 엔트리 점수", items: [{ label: "ES:엔트리 A", value: 812, highlight: true }, { label: "ES:엔트리 B", value: 640 }] });
     // 지면 — 기사 문서도 기사 페이지도 옛 판
     const live = (await news(slug).get()).data()!;
     expect(live.title).toEqual(OLD_TITLE);
@@ -207,6 +208,8 @@ for (const vp of [
     expect(after.status).toBe("published");
     expect(after.revisedAt).toBeTruthy();
     expect((after.body as Body).en[2]).toMatchObject({ title: "EN:상위 2개 엔트리 점수" });
+    expect((after.body as Body).es[2]).toMatchObject({ chart: "bar", title: "ES:상위 2개 엔트리 점수", items: [{ label: "ES:엔트리 A", value: 812, highlight: true }, { label: "ES:엔트리 B", value: 640 }] });
+    expect(after.translatedKo).toMatchObject({ title: "엔트리 A 812점으로 다시 1위" });
     // 옮긴 뒤 저장 트리거가 글을 다시 옮기거나 검사 칸을 바꾸지 않는다
     await new Promise((r) => setTimeout(r, 3_000));
     const settled = (await news(slug).get()).data()!;
@@ -215,7 +218,7 @@ for (const vp of [
     await expect(page.getByTestId("republish-article")).toBeDisabled();
     for (const l of ["ko", "en"] as const) {
       await page.goto(`/news/${slug}?lang=${l}`);
-      await expect(page.locator("h1")).toHaveText(l === "ko" ? "엔트리 A 812점으로 다시 1위" : OLD_TITLE.en, { timeout: 30_000 });
+      await expect(page.locator("h1")).toHaveText(l === "ko" ? "엔트리 A 812점으로 다시 1위" : "EN:엔트리 A 812점으로 다시 1위", { timeout: 30_000 });
       await expect(page.getByTestId("article-infographic")).toContainText(l === "ko" ? "상위 2개 엔트리 점수" : "EN:상위 2개 엔트리 점수");
       await expect(page.getByTestId("revised-at")).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/republished-${l}-${vp.name}.png`, fullPage: true });

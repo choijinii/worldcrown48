@@ -1,15 +1,15 @@
 /**
  * PROOF-FIX-1 — 발행된 기사를 열어도 노랑 칸이 보이고, [다시 발행]이 막히면 이유가 보인다 (에뮬레이터 · 바깥 사이트를 부르지 않는다).
- * 원장 D-126(노랑 = [제안대로 고치기] · [그대로 두기]) · D-133(빨강 0 · 노랑 처리 끝이어야 [다시 발행]).
+ * 원장 D-126(노랑 = [제안대로 고치기] · [그대로 두기]) · D-168(NEWS-10 — 노랑은 발행 · [다시 발행]을 막지 않는다 · 빨강만).
  *
  *   A 발행된 외신 기사 + 남은 노랑 2줄
  *     ① 편집기를 열면 노랑 칸 2줄(언어 · 원문 → 제안 · 이유 · 단추 둘)
- *     ② 사진을 고르면 고친 판이 생기지만 [다시 발행]은 꺼져 있고 이유 줄이 보인다(KO · EN · ES)
- *     ③ [제안대로 고치기] → 서버가 글을 고침 · 줄이 사라짐 · 아직 한 줄 남아 그대로 막힘
- *     ④ [그대로 두기] → 노랑 칸이 사라짐 · 이유 줄 사라짐 · [다시 발행] 켜짐
+ *     ② 사진을 고르면 고친 판이 생기고 노랑이 남아도 [다시 발행]이 켜진다 · 이유 줄 없음(단추 글자 KO · EN · ES)
+ *     ③ [제안대로 고치기] → 서버가 글을 고침 · 줄이 사라짐
+ *     ④ [그대로 두기] → 노랑 칸이 사라짐
  *     ⑤ [다시 발행] → 지면에 사진 + 고친 시각
- *   B 화면은 통과로 봤는데 서버가 거절(blocked) → 이유 줄이 보인다(말없이 지나가지 않는다)
- *   C 초안 — 노랑이 남으면 [발행] 꺼짐 · [그대로 두기] 뒤 켜짐
+ *   B 화면은 통과로 봤는데 서버가 빨강으로 거절(blocked) → 이유 줄이 보인다(말없이 지나가지 않는다)
+ *   C 초안 — 노랑이 남아도 [발행] 켜짐 → 발행
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { Timestamp } from "firebase-admin/firestore";
@@ -51,7 +51,7 @@ const Y_KO = yellow("ko", "title", "음반  소식", "음반 소식", "이중 �
 const Y_EN = yellow("en", "body.1", "welcomed it", "welcomed it warmly", "원문과 뜻이 달라짐.");
 
 /** 검사가 끝난 외신 기사 한 건 — 서버가 다시 검사하지 않도록 검사한 글(checkedText · proofCheckedText)을 지금 글과 같게 심는다. */
-async function seedPress(slug: string, status: "published" | "draft", proof: { items: unknown[]; blocked: boolean }) {
+async function seedPress(slug: string, status: "published" | "draft", proof: { items: unknown[]; blocked: boolean }, checkBlocked = false) {
   await news(slug).set({
     slug,
     status,
@@ -65,7 +65,7 @@ async function seedPress(slug: string, status: "published" | "draft", proof: { i
     evidence: { asOf: "", stats: [] },
     checkWarnings: [],
     checkedText: TEXT,
-    checkBlocked: false,
+    checkBlocked,
     proofItems: proof.items,
     proofCheckedText: { ko: langText("ko"), en: langText("en"), es: langText("es") },
     proofBlocked: proof.blocked,
@@ -142,31 +142,31 @@ test("A 발행된 기사 — 노랑 칸 · 막힌 이유(KO · EN · ES) · 고�
   await expect(page.getByTestId("republish-blocked")).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/A1-proof-box-published.png`, fullPage: true });
 
-  // ② 사진을 고르면 고친 판이 생긴다 — 노랑이 남아 [다시 발행]은 꺼진 채, 이유 줄이 보인다
+  // ② 사진을 고르면 고친 판이 생긴다 — 노랑이 남아도 [다시 발행]이 켜진다 · 이유 줄 없음(NEWS-10 · D-168)
   await page.getByTestId("press-photo-choose").click();
   await page.getByTestId(`press-photo-pick-${photo.id}`).click();
   await expect(page.getByTestId("press-photo-thumb")).toHaveAttribute("data-photo-id", photo.id);
-  await expect(page.getByTestId("republish-article")).toBeDisabled();
-  await expect(page.getByTestId("republish-blocked")).toHaveText(COPY.ko.blocked);
+  await expect(page.getByTestId("republish-article")).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByTestId("republish-blocked")).toHaveCount(0);
   expect((await news(slug).get()).get("photo") ?? null).toBeNull();
   for (const lang of LANGS) {
     await openDesk(page, slug, lang);
-    await expect(page.getByTestId("republish-blocked")).toHaveText(COPY[lang].blocked, { timeout: 30_000 });
+    await expect(page.getByTestId("republish-article")).toBeEnabled({ timeout: 30_000 });
+    await expect(page.getByTestId("republish-blocked")).toHaveCount(0);
     await expect(page.getByTestId("proof-fix").first()).toHaveText(COPY[lang].fix);
     await expect(page.getByTestId("proof-keep").first()).toHaveText(COPY[lang].keep);
-    await page.screenshot({ path: `${SHOTS}/A2-blocked-${lang}.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/A2-yellow-open-${lang}.png`, fullPage: true });
   }
 
-  // ③ [제안대로 고치기] — 서버가 글을 고치고 그 줄이 사라진다. 한 줄이 남아 아직 막혀 있다.
+  // ③ [제안대로 고치기] — 서버가 글을 고치고 그 줄이 사라진다.
   await openDesk(page, slug);
   await ko.getByTestId("proof-fix").click();
   await expect.poll(async () => (await news(slug).get()).get("title.ko"), { timeout: 20_000 }).toBe("새 음반 소식");
   await expect(rows).toHaveCount(1, { timeout: 30_000 });
   await expect(page.getByTestId("edit-title")).toHaveValue("새 음반 소식");
-  await expect(page.getByTestId("republish-article")).toBeDisabled();
-  await expect(page.getByTestId("republish-blocked")).toHaveText(COPY.ko.blocked);
+  await expect(page.getByTestId("republish-article")).toBeEnabled();
 
-  // ④ [그대로 두기] — 글은 그대로 · 노랑 칸과 이유 줄이 사라지고 [다시 발행]이 켜진다
+  // ④ [그대로 두기] — 글은 그대로 · 노랑 칸이 사라진다
   await en.getByTestId("proof-keep").click();
   await expect.poll(async () => (await news(slug).get()).get("proofBlocked"), { timeout: 20_000 }).toBe(false);
   expect((await news(slug).get()).get("body.en")[1].text).toBe("Fans welcomed it.");
@@ -190,8 +190,8 @@ test("B 서버가 [다시 발행]을 거절하면 이유 줄이 보인다", asyn
   const errors = collectConsoleErrors(page);
   const slug = "proof-fix-b";
   const photo = await seedPhoto("b", "02.jpg");
-  // 화면이 볼 노랑 줄은 없는데 서버 칸은 막혀 있다 — 화면은 단추를 켜고, 서버가 blocked 로 거절한다.
-  await seedPress(slug, "published", { items: [], blocked: true });
+  // 화면이 볼 빨강 줄은 없는데 서버 칸(checkBlocked)은 막혀 있다 — 화면은 단추를 켜고, 서버가 blocked 로 거절한다.
+  await seedPress(slug, "published", { items: [], blocked: false }, true);
   await openDesk(page, slug);
   await page.getByTestId("press-photo-choose").click();
   await page.getByTestId(`press-photo-pick-${photo.id}`).click();
@@ -205,15 +205,13 @@ test("B 서버가 [다시 발행]을 거절하면 이유 줄이 보인다", asyn
   expect(errors).toEqual([]);
 });
 
-test("C 초안 — 노랑이 남으면 [발행] 꺼짐 · [그대로 두기] 뒤 켜짐", async ({ page }) => {
+test("C 초안 — 노랑이 남아도 [발행] 켜짐 → 발행(NEWS-10 · D-168)", async ({ page }) => {
   const errors = collectConsoleErrors(page);
-  const slug = "proof-fix-c";
-  await seedPress(slug, "draft", { items: [Y_EN], blocked: true });
+  const slug = "20261218-proofc"; // 발행 콜러블은 진짜 기사 이름 모양(날짜-6자)만 받는다(NEWS-10)
+  await seedPress(slug, "draft", { items: [Y_KO], blocked: true });
   await openDesk(page, slug);
   await expect(page.getByTestId("proof-item")).toHaveCount(1);
-  await expect(page.getByTestId("publish-article")).toBeDisabled();
-  await page.getByTestId("proof-keep").click();
-  await expect(page.getByTestId("editor-proof")).toHaveCount(0);
+  await expect(page.getByTestId("publish-article")).toHaveText("발행 — 노랑 1 남음");
   await expect(page.getByTestId("publish-article")).toBeEnabled({ timeout: 30_000 });
   await page.getByTestId("publish-article").click();
   await expect.poll(async () => (await news(slug).get()).get("status"), { timeout: 20_000 }).toBe("published");

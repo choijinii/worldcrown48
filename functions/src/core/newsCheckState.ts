@@ -13,6 +13,12 @@
  */
 import type { LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
 import { checkBodyPhotos, checkDraftText, type CheckWarning } from "./newsCheck";
+import { koOnly } from "../_news/translateOnPublish";
+
+/** NEWS-10(D-168) — koOnly = 저장 뒤 검사: 경고는 한국어 판만 본다(옛 번역이 [발행]을 잠그지 않게). 검사한 글(checkedText)은 세 판 그대로. */
+export interface CheckOptions {
+  koOnly?: boolean;
+}
 
 export interface CheckedText {
   title: LocalizedText;
@@ -73,17 +79,18 @@ const unclearable = (w: CheckWarning) => w.rule === "photo";
  * 지금 글을 검사한 결과 칸(풀린 경고는 잠그지 않는다 · 사진 빨강은 늘 잠근다).
  * missingPhotoIds = 본문 사진 가운데 폴더 기록이 없는(내린) 사진 id — 트리거가 Firestore 에서 읽어 넘긴다(없으면 빈 것).
  */
-export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new Set()): CheckPatch {
+export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new Set(), opts: CheckOptions = {}): CheckPatch {
   const text = textOf(d);
-  const checkWarnings = [...checkDraftText(text), ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: text.body }, missingPhotoIds)];
+  const seen = opts.koOnly ? koOnly(text) : text;
+  const checkWarnings = [...checkDraftText(seen), ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: seen.body }, missingPhotoIds)];
   const cleared = clearedKeys(d);
   return { checkWarnings, checkedText: text, checkBlocked: checkWarnings.some((w) => unclearable(w) || !cleared.has(warningKey(w))) };
 }
 
 /** 저장 뒤 다시 검사 — 글이 검사한 글과 같으면 null(쓰지 않음). 상태(status)는 절대 건드리지 않는다. */
-export function recheckPatch(d: Doc, missingPhotoIds?: ReadonlySet<string>): CheckPatch | null {
+export function recheckPatch(d: Doc, missingPhotoIds?: ReadonlySet<string>, opts: CheckOptions = {}): CheckPatch | null {
   if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText)) return null;
-  return checkPatchFor(d, missingPhotoIds);
+  return checkPatchFor(d, missingPhotoIds, opts);
 }
 
 export type ClearPlan =

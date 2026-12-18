@@ -47,15 +47,15 @@ describe("assembleLocalizedDraft — draft-only + origin 기록 (AC 1)", () => {
     expect(doc.tournamentId).toBe("t1");
   });
 
-  it("lands 3-language (source authored + en/es translated)", async () => {
-    const doc = await assembleLocalizedDraft(args, {
-      createMessage: vi.fn(fakeMessage),
-    });
+  it("NEWS-10(D-168) — 한국어만 · 번역 호출 0번(영어 · 스페인어는 [발행] 때)", async () => {
+    const createMessage = vi.fn(fakeMessage);
+    const doc = await assembleLocalizedDraft(args, { createMessage });
     expect(doc.title.ko).toBe("여름 차트가 움직였다");
-    expect(doc.title.en).toBe("T-en");
-    expect(doc.title.es).toBe("T-es");
+    expect(doc.title.en).toBe("");
+    expect(doc.title.es).toBe("");
     expect(doc.body.ko[0]).toEqual({ type: "lead", text: "지난주 순위는 세 번 바뀌었다." });
-    expect((doc.body.en[0] as { text: string }).text).toBe("lead-en");
+    expect(doc.body.en).toEqual([]);
+    expect(createMessage).toHaveBeenCalledTimes(1);
   });
 
   it("carries the evidence snapshot into the doc", async () => {
@@ -66,21 +66,13 @@ describe("assembleLocalizedDraft — draft-only + origin 기록 (AC 1)", () => {
     expect(doc.evidence.asOf).toBe("2026-07-22 08:00 KST");
   });
 
-  // NAME-I18N-1 (원장 D-61) — 이름 표가 번역 호출까지 닿아야 en·es 기사가 공식 철자를 쓴다.
-  it("names 를 en·es 번역 호출에 넘긴다", async () => {
-    const seen: string[] = [];
-    await assembleLocalizedDraft(
-      { ...args, names: [{ ko: "뉴진스", en: "NewJeans" }] },
-      {
-        createMessage: vi.fn(async (p: string) => {
-          seen.push(p);
-          return fakeMessage(p);
-        }),
-      },
+  // NAME-I18N-1 (원장 D-61) — 이름 표는 초안의 재료 칸(draftSeed.names)에 남는다 — [발행] 때 번역이 읽는다(NEWS-10).
+  it("names 를 재료 칸에 남긴다(발행 때 번역이 읽음)", async () => {
+    const doc = await assembleLocalizedDraft(
+      { ...args, names: [{ ko: "뉴진스", en: "NewJeans" }], seed: { kind: "result", data: "x" } },
+      { createMessage: vi.fn(fakeMessage) },
     );
-    const translates = seen.filter((p) => /번역/.test(p) && /\((en|es)\)/.test(p));
-    expect(translates).toHaveLength(2);
-    for (const p of translates) expect(p).toContain("뉴진스 → NewJeans");
+    expect((doc as { draftSeed?: { names?: unknown } }).draftSeed?.names).toEqual([{ ko: "뉴진스", en: "NewJeans" }]);
   });
 
   it("throws when the draft reply has no usable blocks", async () => {

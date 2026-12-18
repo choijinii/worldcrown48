@@ -339,11 +339,20 @@ export async function getRevisionCore(slug: unknown, deps: PressPhotoDeps): Prom
   return view(c, c.current, await deps.listPhotos(c.category), c.pending);
 }
 
+/**
+ * NEWS-10(원장 D-168) — prepare = [다시 발행] 앞 단계(글 고친 판이면 한국어 비교 · 번역 → 세 판 빨강 검사를 고친 판에 ·
+ * newsPublishCore.prepareRepublishCore). 번역이 실패하거나 그 사이 고친 판이 바뀌면 옮기지 않는다.
+ */
 export async function republishCore(
   slugIn: unknown,
   deps: PressPhotoDeps,
-): Promise<{ outcome: "republished" | "nothing" | "blocked"; revisedAtMs?: number }> {
+  prepare?: (slug: string) => Promise<"ready" | "nothing" | "translate-failed" | "changed">,
+): Promise<{ outcome: "republished" | "nothing" | "blocked" | "translate-failed" | "changed"; revisedAtMs?: number }> {
   const slug = parseSlug(slugIn);
+  if (prepare) {
+    const p = await prepare(slug);
+    if (p === "translate-failed" || p === "changed") return { outcome: p };
+  }
   const { plan, revisedAtMs } = await deps.applyRepublish(slug);
   if (plan.outcome === "not-published") throw new PressPhotoError("not-published");
   if (plan.outcome !== "republish") return { outcome: plan.outcome };

@@ -20,7 +20,6 @@ import {
   onSnapshot,
   orderBy,
   query,
-  serverTimestamp,
   updateDoc,
   where,
   setDoc,
@@ -84,15 +83,20 @@ export async function getArticleBySlug(slug: string): Promise<ArticleRecord | nu
   return snap.exists() ? toRecord(snap.id, snap.data()) : null;
 }
 
-/** draft → published (stamps publishedAt). Guarded by canTransition. */
-export async function publishArticle(article: ArticleRecord): Promise<void> {
+/** NEWS-10(원장 D-168) — [발행] 콜러블의 결과. */
+export type PublishOutcome = "published" | "blocked" | "translate-failed" | "changed" | "not-draft" | "not-found";
+
+/**
+ * 초안 · 내린 기사 → 발행. NEWS-10(원장 D-168): 서버 콜러블 publishNewsArticle 한 번 — 한국어가 마지막 번역 뒤 바뀌었으면
+ * 영어 · 스페인어로 번역 → 세 판 빨강 검사 → 빨강 0 이면 발행(blocked = 번역본에서 빨강 · 번역은 저장됨).
+ * 브라우저가 상태를 직접 바꾸는 길은 규칙이 닫았다.
+ */
+export async function publishArticle(article: ArticleRecord): Promise<PublishOutcome> {
   if (!canTransition(article.status, "published")) {
     throw new Error(`cannot publish from ${article.status}`);
   }
-  await updateDoc(doc(getDb(), "news", article.slug), {
-    status: "published",
-    publishedAt: serverTimestamp(),
-  });
+  const c = httpsCallable<{ slug: string }, { outcome: PublishOutcome }>(getFunctionsInstance(), "publishNewsArticle");
+  return (await c({ slug: article.slug })).data.outcome;
 }
 
 /** published → archived (내리기). */
@@ -261,7 +265,7 @@ export async function getArticleRevision(slug: string): Promise<PhotoView> {
   return (await c({ slug })).data;
 }
 
-export type RepublishOutcome = "republished" | "nothing" | "blocked";
+export type RepublishOutcome = "republished" | "nothing" | "blocked" | "translate-failed" | "changed";
 /** [다시 발행] — 빨강 0 · 노랑 처리 끝이면 고친 판이 지면으로 나간다. */
 export async function republishArticle(slug: string): Promise<{ outcome: RepublishOutcome; revisedAtMs?: number }> {
   const c = httpsCallable<{ slug: string }, { outcome: RepublishOutcome; revisedAtMs?: number }>(getFunctionsInstance(), "republishArticle");

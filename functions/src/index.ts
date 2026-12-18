@@ -241,3 +241,4 @@ export { scheduleVideoGoneCheck } from "./scheduleVideoGoneCheck"; // 매일 06:
 export { autoSourceImages } from "./autoSourceImages";
 // BETA-PASS-1 — 1차 베타 명단 로그인 통과증. 비밀 BETA_PASS_SECRET(Vercel env 와 같은 값).
 export { betaPass } from "./betaPass";
+export { publishNewsArticle } from "./newsPublish"; // NEWS-10(원장 D-168) [발행] — 한국어가 바뀌었으면 번역 → 세 판 빨강 → 발행

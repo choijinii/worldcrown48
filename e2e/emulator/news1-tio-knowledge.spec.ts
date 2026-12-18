@@ -139,14 +139,16 @@ test("① 편집 방침 저장 → 개막 초안 지시문에 그 줄 · ② 틀
   expect(draftPrompt).toContain("35. 시험 대회(이름에 E2E 등)는 기사로 쓰지 않는다.");
   expect(draftPrompt).toContain(`- ${POLICY_TEXT}`);
 
-  // ② 초안 문서 — 상태 draft · checkWarnings 에 셋 다
+  // ② 초안 문서 — 상태 draft · checkWarnings 에 한국어 경고
   const doc = (await db().collection("news").doc(slug).get()).data() as {
     status: string;
     checkWarnings: { rule: string; lang: string; field: string; match: string }[];
   };
   expect(doc.status).toBe("draft");
   const keys = doc.checkWarnings.map((w) => `${w.rule}:${w.lang}:${w.field}:${w.match}`);
-  expect(keys).toEqual(expect.arrayContaining(["forbidden_word:ko:title:전쟁", "forbidden_word:ko:subhead:투표", "forbidden_word:en:title:war"]));
+  // NEWS-10(D-168) — 초안은 한국어만 · 검사도 한국어 판(영어 "war"는 발행 때 번역 뒤에 본다)
+  expect(keys).toEqual(expect.arrayContaining(["forbidden_word:ko:title:전쟁", "forbidden_word:ko:subhead:투표"]));
+  expect(doc.checkWarnings.every((w) => w.lang === "ko")).toBe(true);
   expect(doc.checkWarnings.some((w) => w.rule === "wrong_number" && w.match.includes("16"))).toBe(true);
 });
 

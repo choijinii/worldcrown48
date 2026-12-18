@@ -51,9 +51,9 @@ describe("republishPlan", () => {
     expect(republishPlan(published(), null)).toEqual({ outcome: "nothing" });
     expect(republishPlan(published(), { slug: "s" })).toEqual({ outcome: "nothing" });
   });
-  it("빨강이 남았거나 · 노랑 처리가 안 끝났거나 · 검사 전이면 blocked", () => {
+  it("빨강이 남았거나 · 검사 전이면 blocked · 노랑은 막지 않는다(NEWS-10 · D-168)", () => {
     expect(republishPlan(published({ checkBlocked: true }), { photo: folderPhoto })).toEqual({ outcome: "blocked" });
-    expect(republishPlan(published({ proofBlocked: true }), { photo: folderPhoto })).toEqual({ outcome: "blocked" });
+    expect(republishPlan(published({ proofBlocked: true }), { photo: folderPhoto }).outcome).toBe("republish");
     expect(republishPlan({ status: "published" }, { photo: folderPhoto })).toEqual({ outcome: "blocked" });
   });
   it("통과면 고친 판의 칸을 옮긴다", () => {
@@ -108,7 +108,7 @@ describe("hasTextRevision · revisionWorkDoc", () => {
   it("검사 칸 목록", () => {
     expect(REVISION_CHECK_FIELDS).toEqual([
       "checkWarnings", "checkedText", "checkBlocked", "clearedWarnings",
-      "proofItems", "proofCheckedText", "proofKept", "proofBlocked", "proofStatus", "figureAuto",
+      "proofItems", "proofCheckedText", "proofKept", "proofBlocked", "proofStatus", "figureAuto", "translatedKo",
     ]);
   });
 });
@@ -133,9 +133,9 @@ describe("republishPlan — 글 고친 판", () => {
     if (plan.outcome !== "republish") throw new Error();
     expect(plan.patch).toMatchObject({ ...newText, checkedText: newText, checkBlocked: false, proofBlocked: false, figureAuto: { en: ["x"], es: [] } });
   });
-  it("고친 판에 빨강이 남았거나 노랑이 열렸거나 검사 전이면 blocked", () => {
+  it("고친 판에 빨강이 남았거나 검사 전이면 blocked · 노랑이 열려도 다시 발행(NEWS-10)", () => {
     expect(republishPlan(live(), checked({ checkBlocked: true }))).toEqual({ outcome: "blocked" });
-    expect(republishPlan(live(), checked({ proofBlocked: true }))).toEqual({ outcome: "blocked" });
+    expect(republishPlan(live(), checked({ proofBlocked: true })).outcome).toBe("republish");
     // 검사한 글이 지금 글과 다름(저장 직후 · 다시 검사 전)
     expect(republishPlan(live(), checked({ checkedText: { ...newText, title: L("더 옛 글") } }))).toEqual({ outcome: "blocked" });
   });
