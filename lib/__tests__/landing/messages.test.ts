@@ -77,7 +77,7 @@ const APPROVED: Record<string, Row> = {
     es: "Entra directo al duelo que te guste",
   },
   "landing.deadlineLabel": { ko: "마감", en: "Closes", es: "Cierra" },
-  "landing.beta.deadline": { ko: "12월 20일(일)까지", en: "Dec 20 (Sun)", es: "20 dic (dom)" },
+  "landing.beta.deadline": { ko: "12월 30일(수)까지", en: "Dec 30 (Wed)", es: "30 dic (mié)" },
   "landing.prereg.deadline": { ko: "12월 9일(수)까지", en: "Dec 9 (Wed)", es: "9 dic (mié)" },
   "landing.emailLabel": { ko: "이메일 주소", en: "Email address", es: "Correo electrónico" },
   "landing.beta.submit": { ko: "2차 베타 신청", en: "2nd Beta Sign-up", es: "Inscripción Beta 2" },

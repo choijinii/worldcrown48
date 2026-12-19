@@ -16,8 +16,8 @@ export function landingPhase(env: CurtainEnv, nowMs: number): LandingPhase {
   return nowMs < curtainLaunchAtMs(env) ? "pre" : "post";
 }
 
-/** 2차 베타 모집 마감 — 12/20(일) 23:59 KST. 닫는 시점은 대표가 정한다(환경 변수로만 바꾼다). */
-export const BETA2_CLOSE_AT_DEFAULT_MS = Date.parse("2026-12-20T23:59:59+09:00");
+/** 2차 베타 모집 마감 — 12/30(수) 23:59 KST(원장 D-169 · 원래 12/20 에서 10일 밀림). 닫는 시점은 대표가 정한다(환경 변수로만 바꾼다). */
+export const BETA2_CLOSE_AT_DEFAULT_MS = Date.parse("2026-12-30T23:59:59+09:00");
 
 export function beta2CloseAtMs(env: LandingEnv): number {
   const parsed = env.BETA2_CLOSE_AT ? Date.parse(env.BETA2_CLOSE_AT) : NaN;
