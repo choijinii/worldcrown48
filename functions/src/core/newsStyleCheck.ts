@@ -72,5 +72,5 @@ export function findPlainEndings(d: Record<string, unknown>): ProofFinding[] {
   return out;
 }
 
-/** 노랑 이유 줄 — 새 화면 문구는 대표 승인 뒤에만(지금은 비움 · 편집기는 빈 이유 줄을 그리지 않는다). */
-export const STYLE_PROOF_REASON = "";
+/** 노랑 이유 줄 — 관리자 화면 한국어 한 줄(대표 승인 2026-12-19). */
+export const STYLE_PROOF_REASON = "기사 본문 문장은 '-습니다'로 끝냅니다";

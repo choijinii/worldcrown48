@@ -1,7 +1,7 @@
 /**
  * 통합 — 원장 D-155 보충(대표 결정 2026-12-19): 한국어 본문의 "-다." 문장 끝 노랑.
  * 서버 코드 검사(newsStyleCheck — mergeProof 가 노랑 칸에 그대로 넣는 줄)가 만든 노랑을 편집기가 그대로 그린다:
- *   · 한국어 노랑 줄 = 원문 "올랐다." → 제안 "올랐습니다." · 이유 줄 없음(새 문구 없음)
+ *   · 한국어 노랑 줄 = 원문 "올랐다." → 제안 "올랐습니다." · 이유 줄 "기사 본문 문장은 '-습니다'로 끝냅니다"(대표 승인 2026-12-19)
  *   · [제안대로 고치기] · [그대로 두기] 단추
  *   · 노랑이 남아도 [발행]은 켜짐(D-168 — 노랑은 발행을 막지 않음)
  */
@@ -45,14 +45,14 @@ function editorWith(ko: string) {
 }
 
 describe("편집기 — '-다.' 문장 끝 노랑", () => {
-  it("한국어 노랑 한 줄 · 원문 → 제안 · 이유 줄 없음 · 두 단추", () => {
+  it("한국어 노랑 한 줄 · 원문 → 제안 · 이유 줄 · 두 단추", () => {
     const root = editorWith("이즈나가 첫 차트 1위에 올랐다. 팬들이 모였습니다.");
     const rows = all(root, "proof-item");
     expect(rows).toHaveLength(1);
     expect(text(all(rows[0], "proof-lang")[0])).toBe("KO");
     expect(text(all(rows[0], "proof-original")[0])).toBe("올랐다.");
     expect(text(all(rows[0], "proof-suggestion")[0])).toBe("올랐습니다.");
-    expect(all(rows[0], "proof-reason")).toHaveLength(0);
+    expect(text(all(rows[0], "proof-reason")[0])).toBe("기사 본문 문장은 '-습니다'로 끝냅니다");
     expect(all(rows[0], "proof-fix")).toHaveLength(1);
     expect(all(rows[0], "proof-keep")).toHaveLength(1);
   });

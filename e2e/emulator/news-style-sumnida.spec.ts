@@ -3,7 +3,7 @@
  * 발행 전 검사 노랑: 한국어 본문에 "-다."로 끝난 문장이 있으면 노랑(코드 검사 · AI 꺼진 시험 서버에서도) · 발행은 막지 않음(D-168).
  * 에뮬레이터 · 바깥 사이트를 부르지 않는다. 실서비스의 [발행] · [다시 발행]은 누르지 않는다.
  *
- *   ① 초안 — 저장하면 서버가 "-다." 문장 끝마다 노랑 한 줄(원문 → "-습니다" 제안 · 이유 줄 없음) · [발행] 켜짐("노랑 n 남음")
+ *   ① 초안 — 저장하면 서버가 "-다." 문장 끝마다 노랑 한 줄(원문 → "-습니다" 제안 · 이유 줄 "기사 본문 문장은 '-습니다'로 끝냅니다") · [발행] 켜짐("노랑 n 남음")
  *   ② [제안대로 고치기] → 본문이 "-습니다"로 · 그 줄이 사라짐 · [그대로 두기] → 노랑 칸이 사라짐
  *   ③ 발행된 기사 — 본문 문단을 "-다."로 고쳐 [저장] → 고친 판(news_revisions)에 노랑 · 지면 기사는 그대로
  */
@@ -77,7 +77,7 @@ test("① ② 초안 — '-다.' 노랑 · [발행] 켜짐 · 고치기 · 그�
   await expect(lead.getByTestId("proof-lang")).toHaveText("KO");
   await expect(lead.getByTestId("proof-original")).toHaveText("올랐다.");
   await expect(lead.getByTestId("proof-suggestion")).toHaveText("올랐습니다.");
-  await expect(lead.getByTestId("proof-reason")).toHaveCount(0);
+  await expect(lead.getByTestId("proof-reason")).toHaveText("기사 본문 문장은 '-습니다'로 끝냅니다");
   await expect(closer.getByTestId("proof-suggestion")).toHaveText("기다려집니다.");
   // 노랑은 발행을 막지 않는다(D-168) — 단추는 켜져 있고 남은 수를 보인다(기존 문구)
   const publish = page.getByTestId("publish-article");

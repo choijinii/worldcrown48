@@ -4,7 +4,7 @@
  * (발행은 막지 않음 — D-168). 제목 · 부제는 보지 않는다.
  */
 import { describe, expect, it } from "vitest";
-import { findPlainEndings, politeEnding } from "../core/newsStyleCheck";
+import { STYLE_PROOF_REASON, findPlainEndings, politeEnding } from "../core/newsStyleCheck";
 import { mergeProof, planProofResolve, runProofCheck } from "../core/newsProofCore";
 import type { ArticleBlock } from "../_news/articleDoc";
 
@@ -34,6 +34,10 @@ describe("politeEnding — '-다' 낱말을 '-습니다 · -ㅂ니다'로", () =
   });
 });
 
+describe("이유 줄", () => {
+  it("대표 승인 문구", () => expect(STYLE_PROOF_REASON).toBe("기사 본문 문장은 '-습니다'로 끝냅니다"));
+});
+
 describe("findPlainEndings — 한국어 본문의 '-다.' 문장", () => {
   it("리드 · 문단 · 클로저에서 '-다.'로 끝난 문장을 문장마다 하나씩 잡는다", () => {
     const d = doc([
@@ -42,10 +46,10 @@ describe("findPlainEndings — 한국어 본문의 '-다.' 문장", () => {
       { type: "closer", text: "다음 발표가 기다려진다." },
     ]);
     expect(findPlainEndings(d)).toEqual([
-      { lang: "ko", field: "body.0", original: "올랐다.", suggestion: "올랐습니다.", reason: "" },
-      { lang: "ko", field: "body.1", original: "812점이다.", suggestion: "812점입니다.", reason: "" },
-      { lang: "ko", field: "body.1", original: "높았다.", suggestion: "높았습니다.", reason: "" },
-      { lang: "ko", field: "body.2", original: "기다려진다.", suggestion: "기다려집니다.", reason: "" },
+      { lang: "ko", field: "body.0", original: "올랐다.", suggestion: "올랐습니다.", reason: STYLE_PROOF_REASON },
+      { lang: "ko", field: "body.1", original: "812점이다.", suggestion: "812점입니다.", reason: STYLE_PROOF_REASON },
+      { lang: "ko", field: "body.1", original: "높았다.", suggestion: "높았습니다.", reason: STYLE_PROOF_REASON },
+      { lang: "ko", field: "body.2", original: "기다려진다.", suggestion: "기다려집니다.", reason: STYLE_PROOF_REASON },
     ]);
   });
   it("'-습니다 · -ㅂ니다'로 끝난 문장 · 문장 가운데 '다' · 따옴표 안 '-다'(문장 끝 아님)는 잡지 않는다", () => {
@@ -57,7 +61,7 @@ describe("findPlainEndings — 한국어 본문의 '-다.' 문장", () => {
   });
   it("문장 끝 '다.' 뒤에 닫는 따옴표 · 괄호가 와도 잡는다", () => {
     const d = doc([{ type: "paragraph", text: "한 팬은 \"끝까지 함께한다.\" 라고 남겼습니다." }]);
-    expect(findPlainEndings(d)).toEqual([{ lang: "ko", field: "body.0", original: "함께한다.", suggestion: "함께합니다.", reason: "" }]);
+    expect(findPlainEndings(d)).toEqual([{ lang: "ko", field: "body.0", original: "함께한다.", suggestion: "함께합니다.", reason: STYLE_PROOF_REASON }]);
   });
   it("요약 띠 설명 · 인포그래픽 설명(제목 아래 · 그림 아래 · 목록 글)을 본다 · 요약 띠 머리 글자 · 제목 · 그림 제목 · 항목 이름은 보지 않는다", () => {
     const d = doc([
