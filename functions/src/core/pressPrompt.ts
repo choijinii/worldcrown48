@@ -70,12 +70,15 @@ const PRESS_OUTPUT_SPEC = [
   "{",
   '  "ko": { "title": string, "subhead": string, "blocks": Block[] },',
   '  "sources": [ { "outlet": 매체 이름, "title": 기사 제목, "url": 주소 } ],',
-  '  "photoKeyword": string',
+  '  "photoKeyword": string,',
+  '  "names": [ { "ko": 한글 이름, "official": 공식 영문 표기 } ]',
   "}",
   "Block 은 이 순서로만: 맨 앞 lead 1개 → paragraph 5~7개 → 맨 끝 closer 1개.",
   '  { "type":"lead", "text": 훅 } · { "type":"paragraph", "text": 사실 } · { "type":"closer", "text": 끝 한 줄 }',
   "한국어로만 쓴다(영어 · 스페인어 판은 쓰지 않는다 — 발행 때 따로 번역한다). 고유명사는 영문 원형 그대로 둔다.",
   '"sources" 에는 이번에 웹 검색 결과로 실제로 읽은 기사의 주소만 넣는다. 검색 결과에 없던 주소를 지어내지 않는다.',
+  '"names" 에는 기사에 나온 사람 · 그룹 · 채널 · 작품 이름의 공식 영문 표기를 읽은 출처에 나온 그대로 넣는다(발행 때 번역이 이 철자를 쓴다).',
+  "  읽은 출처에 영문 표기가 없으면 넣지 않는다. 한글 이름을 소리 나는 대로 만들지 않는다.",
 ].join("\n");
 
 /** 원장 D-153 — 초안 근거 칸에 남기는 주제 줄의 이름(승인 문구 "주제와 방향"). 다시 쓰기는 이 줄을 읽어 주제를 이어 간다. */

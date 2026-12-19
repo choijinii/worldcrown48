@@ -238,6 +238,7 @@ export async function generatePressDraft(
         category,
         sources,
         photoKeyword: parsed.photoKeyword,
+        names: parsed.names,
         rewriteCount: opts.rewrite?.count ?? 0,
         ...(opts.rewrite ? { rewriteOf: opts.rewrite.of, rewriteNote: opts.rewrite.note } : {}),
         ...(opts.rewrite && parsed.rewriteReply ? { rewriteReply: parsed.rewriteReply } : {}),

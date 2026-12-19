@@ -130,6 +130,8 @@ export interface PressFields {
   rewriteNote?: string;
   /** NEWS-4 PR 4a — TIO 답(다시 쓰기일 때만). */
   rewriteReply?: string;
+  /** 2026-12-19 이름 고침 — TIO 가 읽은 출처의 공식 영문 이름(문서 칸 sourceNames · 발행 때 번역이 쓴다). */
+  names?: { ko: string; en: string }[];
 }
 
 const HTTP_URL_RE = /^https?:\/\/[^\s]+$/i;
@@ -315,6 +317,8 @@ export interface ArticleDoc {
   rewriteNote?: string;
   /** NEWS-4 PR 4a — TIO 답: 다시 쓰기에서 무엇을 어떻게 고쳤는지 한국어 한두 줄(서버만 씀 · 새 초안에 남는다). */
   rewriteReply?: string;
+  /** 2026-12-19 이름 고침 — 외신이 읽은 출처의 공식 영문 이름(서버만 씀 · 발행 때 번역이 쓴다). */
+  sourceNames?: { ko: string; en: string }[];
   /** NEWS-4 PR 4a — 처음 재료(서버만 씀). */
   draftSeed?: DraftSeed;
   /** NEWS-4 PR 4a — [템플릿 다시 적용]을 누른 횟수 0~3(서버만 씀). */
@@ -370,6 +374,8 @@ function pressFieldsFor(origin: ArticleOrigin, press: PressFields | undefined): 
   }
   if (press.rewriteNote !== undefined) out.rewriteNote = String(press.rewriteNote).trim();
   if (typeof press.rewriteReply === "string" && press.rewriteReply.trim()) out.rewriteReply = press.rewriteReply.trim();
+  const names = (press.names ?? []).filter((n) => typeof n?.ko === "string" && typeof n?.en === "string" && n.ko.trim() && n.en.trim());
+  if (names.length > 0) out.sourceNames = names.map((n) => ({ ko: n.ko.trim(), en: n.en.trim() }));
   return out;
 }
 

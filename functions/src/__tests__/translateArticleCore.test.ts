@@ -298,3 +298,60 @@ describe("translateArticleCore — NEWS-6 새 모양", () => {
     expect(out.body.en[2]).toEqual({ ...list, title: "Sum-en", items: [{ label: "First-en", text: "812 pts-en", highlight: true }, { label: "둘째" }] });
   });
 });
+
+/**
+ * 2026-12-19 실측 — 20261210-d138a6 를 다시 번역하자 리센느 → Lisenne · Lisne, 원이 → Wonyi, 채널 이름
+ * '안녕하세요원이입니다잘부탁드립니다' → "Hola, soy Wonyi" 로 망가졌다. 이름은 공식 영문 표기(이름 표 · 직전 판)를 쓰고,
+ * 소리 나는 대로 옮기거나 뜻으로 풀지 않는다.
+ */
+describe("buildArticleTranslatePrompt — 고유명사 규칙 · 공식 영문 이름 · 직전 판", () => {
+  const body: ArticleBlock[] = [{ type: "lead", text: "리센느 원이의 채널 '안녕하세요원이입니다잘부탁드립니다'가 1위에 올랐습니다." }];
+  const names = [
+    { ko: "리센느", en: "RESCENE" },
+    { ko: "원이", en: "Won-i" },
+  ];
+  const previous = {
+    en: {
+      title: "'안녕하세요원이입니다잘부탁드립니다' Named Top Korean YouTube Creator of 2026",
+      subhead: "YouTube ranked RESCENE member Won-i's personal channel first",
+      body: [{ type: "lead", text: "The channel belongs to Won-i, a member of RESCENE." }] as ArticleBlock[],
+    },
+  };
+
+  it.each(["en", "es"] as const)("%s — 리센느 → RESCENE · 원이 → Won-i 가 이름 표에 실린다", (target) => {
+    const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", names }, target);
+    expect(p).toContain("리센느 → RESCENE");
+    expect(p).toContain("원이 → Won-i");
+  });
+
+  it.each(["en", "es"] as const)("%s — 고유명사를 소리 나는 대로 옮기거나 뜻으로 풀지 않는다는 줄이 언제나 실린다", (target) => {
+    const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko" }, target);
+    expect(p).toContain("고유명사를 소리 나는 대로 옮기거나 뜻으로 풀지 않는다");
+  });
+
+  it("ko 로 옮길 때는 고유명사 줄 · 직전 판을 싣지 않는다", () => {
+    const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "en", names, previous }, "ko");
+    expect(p).not.toContain("고유명사를 소리 나는 대로");
+    expect(p).not.toContain("직전 판");
+  });
+
+  it.each(["en", "es"] as const)("%s — 직전 영어 판이 이름 철자 참고로 실린다(스페인어 판이 없으면 영어 판)", (target) => {
+    const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous }, target);
+    expect(p).toContain("직전 판");
+    expect(p).toContain("The channel belongs to Won-i, a member of RESCENE.");
+  });
+
+  it("스페인어 직전 판이 있으면 스페인어 번역에는 그 판이 실린다", () => {
+    const es = { title: "T-es", subhead: "S-es", body: [{ type: "lead", text: "El canal de Won-i (RESCENE)." }] as ArticleBlock[] };
+    const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous: { ...previous, es } }, "es");
+    expect(p).toContain("El canal de Won-i (RESCENE).");
+    expect(p).not.toContain("The channel belongs to Won-i");
+  });
+
+  it("직전 판의 사진 조각 · 숫자 칸은 싣지 않는다(글자만)", () => {
+    const prev = { en: { title: "T", subhead: "S", body: [{ type: "photo", photo: { photoId: "p9", url: "https://x/secret.jpg", credit: "c" } }, { type: "lead", text: "Lead." }] as unknown as ArticleBlock[] } };
+    const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous: prev }, "en");
+    expect(p).toContain("Lead.");
+    expect(p).not.toContain("secret.jpg");
+  });
+});

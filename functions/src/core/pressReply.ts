@@ -66,6 +66,28 @@ export interface ParsedPressReply {
   photoKeyword: unknown;
   /** NEWS-4 PR 4a — TIO 답(다시 쓰기일 때만 온다 · 300자에서 자름). 없으면 undefined. */
   rewriteReply?: string;
+  /** 2026-12-19 이름 고침 — 읽은 출처의 공식 영문 이름(발행 때 번역이 쓴다). 없으면 빈 목록. */
+  names: { ko: string; en: string }[];
+}
+
+/** 이름 표 상한 — 40줄 · 한 칸 80자. */
+export const PRESS_NAMES_MAX = 40;
+const NAME_CHARS_MAX = 80;
+function namesOf(v: unknown): { ko: string; en: string }[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: { ko: string; en: string }[] = [];
+  for (const n of v) {
+    const ko = typeof n?.ko === "string" ? n.ko.trim().slice(0, NAME_CHARS_MAX) : "";
+    // 지시문의 칸 이름은 "official"("en" 은 영어 판으로 읽힐 수 있어 쓰지 않는다) · "en" 으로 와도 받는다.
+    const raw = typeof n?.official === "string" ? n.official : n?.en;
+    const en = typeof raw === "string" ? raw.trim().slice(0, NAME_CHARS_MAX) : "";
+    if (!ko || !en || seen.has(ko)) continue;
+    seen.add(ko);
+    out.push({ ko, en });
+    if (out.length >= PRESS_NAMES_MAX) break;
+  }
+  return out;
 }
 
 /** TIO 답 상한 — "한국어 한두 줄". */
@@ -120,6 +142,7 @@ export function parsePressReply(text: string): ParsedPressReply {
     body,
     sources: Array.isArray(obj.sources) ? obj.sources : [],
     photoKeyword: obj.photoKeyword,
+    names: namesOf(obj.names),
     ...(rewriteReplyOf(obj.rewriteReply) ? { rewriteReply: rewriteReplyOf(obj.rewriteReply) } : {}),
   };
 }

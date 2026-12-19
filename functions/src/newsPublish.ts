@@ -35,7 +35,7 @@ export function publishCoreDeps(apiKey: string | undefined): PublishCoreDeps {
       if (!apiKey) return null;
       const failed: string[] = [];
       const t = await translateArticleCore(
-        { title: input.title, subhead: input.subhead, body: input.body as ArticleBlock[], sourceLang: "ko", names: input.names },
+        { title: input.title, subhead: input.subhead, body: input.body as ArticleBlock[], sourceLang: "ko", names: input.names, previous: input.previous },
         { createMessage: makeNewsCreateMessage(apiKey), logError: (m, e) => logger.error(m, e), onFallback: (l) => failed.push(l) },
       );
       // 실패한 언어는 한국어로 채워져 온다 — 그대로 발행하면 영어 지면에 한국어가 나간다. 발행하지 않는다.

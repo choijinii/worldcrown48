@@ -49,11 +49,33 @@ export function translationBase(article: Doc, revision?: Doc | null): KoText | n
   return null;
 }
 
-/** 번역할지 — 기준이 없거나 · 지금 한국어가 기준과 다르거나 · 영어 · 스페인어 제목이 비었으면(빈 판으로 나가지 않게). */
+const isPhoto = (b: ArticleBlock) => b.type === "photo";
+/** 번역 대상 글만 — 사진 조각(데이터 · 번역하지 않음)은 뺀다. */
+const wordsOf = (t: KoText) => ({ title: t.title, subhead: t.subhead, body: t.body.filter((b) => !isPhoto(b)) });
+
+/**
+ * 다른 언어 판을 한국어 판의 사진 자리에 맞춘다 — 그 판의 글 조각은 차례 그대로 두고, 사진 조각은 한국어 판의 자리 · 값으로.
+ * 글 조각의 수 · 종류가 한국어 판과 어긋나면 null(맞출 수 없음 → 번역해야 한다).
+ */
+export function photoSynced(ko: ArticleBlock[], other: ArticleBlock[]): ArticleBlock[] | null {
+  const words = other.filter((b) => !isPhoto(b));
+  const koWords = ko.filter((b) => !isPhoto(b));
+  if (words.length !== koWords.length || words.some((b, i) => b.type !== koWords[i].type)) return null;
+  let i = 0;
+  return ko.map((b) => (isPhoto(b) ? b : words[i++]));
+}
+
+/**
+ * 번역할지 — 기준이 없거나 · 지금 한국어 글자가 기준과 다르거나 · 영어 · 스페인어 제목이 비었거나(빈 판으로 나가지 않게) ·
+ * 영어 · 스페인어 판을 한국어 판에 맞출 수 없으면. 사진만 넣고 · 바꾸고 · 뺀 것은 번역 사유가 아니다(2026-12-19 실측 — 원장 D-168 보충).
+ */
 export function needsTranslation(work: Doc, base: KoText | null): boolean {
   const t = (work.title ?? {}) as Partial<LocalizedText>;
   if (!(t.en ?? "").trim() || !(t.es ?? "").trim()) return true;
-  return !base || !same(koText(work), base);
+  if (!base || !same(wordsOf(koText(work)), wordsOf(base))) return true;
+  const body = (work.body ?? {}) as Partial<LocalizedBlocks>;
+  const ko = body.ko ?? [];
+  return photoSynced(ko, body.en ?? []) === null || photoSynced(ko, body.es ?? []) === null;
 }
 
 /** 한국어만 — 영어 · 스페인어는 빈 글 · 빈 본문(초안 만드는 길). */

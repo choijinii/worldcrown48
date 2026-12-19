@@ -16,7 +16,7 @@ import { mkdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, expectNoForbiddenWords, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
+import { collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, expectNoForbiddenWords, fakeArticleTranslation, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
 
 const AI_ON = (process.env.NEWS_DRAFT_AI ?? "").trim().toLowerCase() === "on";
 const AI_PORT = 9313;
@@ -28,10 +28,9 @@ test.skip(!AI_ON, "노랑 검사 · [템플릿 다시 적용]이 AI 를 부른�
 
 function reply(prompt: string, system: string): string {
   if (prompt.includes("교정 기자") || system.includes("교정 기자")) return JSON.stringify({ items: [] });
-  if (/번역/.test(prompt) && /\((en|es)\)/.test(prompt)) {
-    const l = prompt.includes("(en)") ? "en" : "es";
-    return JSON.stringify({ title: `T-${l}`, subhead: `S-${l}`, body: [{ type: "lead", text: `812 fans ${l}` }, { type: "paragraph", text: `640 590 ${l}` }, { type: "closer", text: `c-${l}` }] });
-  }
+  // NEWS-10(원장 D-168) — 번역은 [발행] · [다시 발행] 때 한 번 · 원문 조각 그대로 "EN:" · "ES:" 를 붙여 돌려준다(조각 수 · 종류 같게).
+  const t = fakeArticleTranslation(prompt);
+  if (t) return t;
   return JSON.stringify({
     title: "다시 쓴 제목",
     subhead: "다시 쓴 부제",
@@ -367,25 +366,16 @@ for (const vp of [
     await form.getByTestId("insert-do").click();
     await expect(blockAt(page, 2).getByTestId("article-infographic")).toContainText("5주 점수 흐름");
 
-    // 영어 판 — 같은 자리 · 같은 숫자(글자는 그 판에서 고친다)
+    // NEWS-10(원장 D-168) — 초안의 영어 판은 고치지 않는다: 발행할 때 한국어 최종본(넣은 그림 포함)으로 번역된다.
     await page.getByTestId("lang-tab-en").click();
-    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
-    await blockAt(page, 2).getByTestId("edit-figure").click();
-    form = page.getByTestId("figure-form");
-    await form.getByTestId("figure-title").fill("Five-week trend");
-    for (let j = 0; j < 5; j++) await form.getByTestId("figure-point").nth(j).fill(`W${j + 1}`);
-    await form.getByTestId("insert-do").click();
-    await blockAt(page, 4).getByTestId("edit-figure").click();
-    form = page.getByTestId("figure-form");
-    await form.getByTestId("figure-item").nth(1).getByTestId("figure-item-label").fill("The gap to second is 172");
-    await form.getByTestId("insert-do").click();
+    await expect(page.getByTestId("translate-on-publish-note")).toHaveText("발행할 때 한국어 최종본으로 번역됩니다");
     await page.getByTestId("lang-tab-ko").click();
     await page.screenshot({ path: `${SHOTS}/inserted-${vp.name}.png`, fullPage: true });
 
     await saveAndSettle(page, slug);
     const d = (await news(slug).get()).data()!;
     const b = d.body as Body;
-    for (const l of ["ko", "en", "es"] as const) {
+    for (const l of ["ko"] as const) {
       expect(b[l].map((x) => x.type), l).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
       expect(b[l][2]).toMatchObject({
         chart: "line",
@@ -398,11 +388,9 @@ for (const vp of [
       expect((b[l][2].points as string[]).length).toBe(5);
       expect(b[l][4]).toMatchObject({ chart: "list", items: [{ highlight: true }, {}, {}] });
     }
-    expect(b.en[2]).toMatchObject({ title: "Five-week trend", points: ["W1", "W2", "W3", "W4", "W5"], series: [{ label: "엔트리 B" }, { label: "엔트리 C" }, { label: "엔트리 A" }] });
     expect(b.ko[2]).toMatchObject({ title: "5주 점수 흐름", points: ["1주", "2주", "3주", "4주", "5주"] });
-    expect((b.en[4].items as { label: string }[])[1].label).toBe("The gap to second is 172");
     expect((b.ko[4].items as { label: string }[])[1].label).toBe("2위와의 차이는 172점입니다");
-    // 서버 검사 통과 — 꺾은선 가운데 점(520 · 565 …)은 글에 없어도 되고, 세 언어 점 숫자는 같다
+    // 서버 검사 통과 — 꺾은선 가운데 점(520 · 565 …)은 글에 없어도 된다(저장 뒤 검사는 한국어 판 — NEWS-10)
     expect(d.checkWarnings).toEqual([]);
     expect(d.checkBlocked).toBe(false);
     await expect(page.getByTestId("publish-article")).toBeEnabled({ timeout: 30_000 });
@@ -541,10 +529,10 @@ test("③ [템플릿 다시 적용] 뒤에도 새 모양(꺾은선 · 번호 목
   // 새 글은 리드 · 문단 · 클로저 셋 — 옛 그림 둘은 같은 글 조각 뒤 자리로(둘째는 클로저 앞)
   expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "infographic", "closer"]);
   const b = (await news(slug).get()).data()!.body as Body;
-  for (const l of ["ko", "en", "es"] as const) {
-    expect(b[l].filter((x) => x.type === "infographic").map((x) => x.chart), l).toEqual(["line", "list"]);
-  }
-  expect(b.en[2]).toMatchObject({ chart: "line", points: ["W1", "W2"], series: [{ values: [520, 812], highlight: true }] });
+  expect(b.ko.filter((x) => x.type === "infographic").map((x) => x.chart)).toEqual(["line", "list"]);
+  // NEWS-10(원장 D-168) — [템플릿 다시 적용]도 한국어만 쓴다 · 영어 · 스페인어는 [발행] 때 한국어 최종본으로 번역한다.
+  expect(b.en).toEqual([]);
+  expect(b.es).toEqual([]);
   await page.screenshot({ path: `${SHOTS}/reapply-1440.png`, fullPage: true });
 });
 

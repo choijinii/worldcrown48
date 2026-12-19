@@ -121,6 +121,7 @@ describe("규칙 — 서버만 쓰는 새 칸 셋", () => {
     templateApplyCount: 3,
     draftSeed: { kind: "result", data: "근거" },
     rewriteReply: "고쳤습니다",
+    sourceNames: [{ ko: "리센느", en: "RESCENE" }],
   };
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -131,6 +132,7 @@ describe("규칙 — 서버만 쓰는 새 칸 셋", () => {
     ["templateApplyCount", 0],
     ["draftSeed", { kind: "result", data: "바꾼 재료" }],
     ["rewriteReply", "바꾼 답"],
+    ["sourceNames", [{ ko: "리센느", en: "Lisenne" }]],
   ])("관리자 브라우저가 %s 를 바꾸지 못한다", async (key, value) => {
     const admin = testEnv.authenticatedContext("op-uid", { admin: true }).firestore();
     await assertFails(updateDoc(doc(admin, "news/20261211-drf001"), { [key]: value }));
