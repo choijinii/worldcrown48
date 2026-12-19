@@ -173,4 +173,58 @@ describe("prepareRepublishCore — [다시 발행] 앞 단계(고친 판에 번�
     expect(a.writes).toHaveLength(0);
     expect(await prepareRepublishCore("s1", rf(live(), t, { writeOk: false }).deps)).toBe("changed");
   });
+
+  /**
+   * 2026-12-19 실측(20261210-d138a6) — translatedKo 가 없던 옛 외신에 본문 사진 한 장만 넣고 [다시 발행] → 전부 다시 번역되어
+   * 대표가 넣은 스페인어 제목이 덮이고 RESCENE → Lisenne · Won-i → Wonyi 로 망가졌다.
+   */
+  const photo = { type: "photo", photo: { photoId: "p1", url: "u", credit: "c" } };
+  const twoKo = [{ type: "lead", text: "리센느 원이의 채널이 1위입니다." }, { type: "closer", text: "끝입니다." }];
+  const oldPress = (): Doc => ({
+    status: "published",
+    origin: "cron_press",
+    title: L("안녕하세요원이입니다, 1위", "'안녕하세요원이입니다잘부탁드립니다' Named Top", "'안녕하세요원이입니다잘부탁드립니다', el canal más popular"),
+    subhead: L("부제", "RESCENE member Won-i", "Won-i de RESCENE"),
+    body: { ko: twoKo, en: [{ type: "lead", text: "RESCENE's Won-i is first." }, { type: "closer", text: "End." }], es: [{ type: "lead", text: "Won-i de RESCENE es primera." }, { type: "closer", text: "Fin." }] },
+    press: { category: "creator", sources: [] },
+  });
+  it("옛 기사(기록 없음)에 사진만 넣은 고친 판 — 번역 0번 · 대표가 넣은 영어 · 스페인어 그대로", async () => {
+    const a = oldPress();
+    const b = a.body as { ko: unknown[]; en: unknown[]; es: unknown[] };
+    const r = rf(a, { title: a.title, subhead: a.subhead, body: { ko: [b.ko[0], photo, b.ko[1]], en: [b.en[0], photo, b.en[1]], es: [b.es[0], photo, b.es[1]] } });
+    expect(await prepareRepublishCore("s1", r.deps)).toBe("ready");
+    expect(r.calls).toHaveLength(0);
+    expect((r.writes[0].title as Doc).es).toBe("'안녕하세요원이입니다잘부탁드립니다', el canal más popular");
+    expect((r.writes[0].body as Doc).en).toEqual([b.en[0], photo, b.en[1]]);
+  });
+  it("사진이 한국어 판에만 있으면 번역하지 않고 영어 · 스페인어 판의 같은 자리에 넣는다", async () => {
+    const a = oldPress();
+    const b = a.body as { ko: unknown[]; en: unknown[]; es: unknown[] };
+    const r = rf(a, { title: a.title, subhead: a.subhead, body: { ko: [b.ko[0], photo, b.ko[1]], en: b.en, es: b.es } });
+    expect(await prepareRepublishCore("s1", r.deps)).toBe("ready");
+    expect(r.calls).toHaveLength(0);
+    expect((r.writes[0].body as Doc).es).toEqual([b.es[0], photo, b.es[1]]);
+  });
+  it("한국어를 실제로 고쳐 다시 번역할 때 — 이름 표(외신 sourceNames + 엔트리) · 직전 영어 · 스페인어 판을 번역에 넘긴다", async () => {
+    const a = { ...oldPress(), sourceNames: [{ ko: "리센느", en: "RESCENE" }, { ko: "원이", en: "Won-i" }] };
+    const b = a.body as { ko: unknown[]; en: unknown[]; es: unknown[] };
+    const r = rf(a, { title: a.title, subhead: a.subhead, body: { ko: [{ type: "lead", text: "리센느 원이의 채널이 1위에 올랐습니다." }, b.ko[1]], en: b.en, es: b.es } });
+    expect(await prepareRepublishCore("s1", r.deps)).toBe("ready");
+    expect(r.calls).toHaveLength(1);
+    const input = r.calls[0] as { names: unknown; previous: { en: { title: string; body: unknown[] }; es: { title: string } } };
+    expect(input.names).toEqual([{ ko: "리센느", en: "RESCENE" }, { ko: "원이", en: "Won-i" }]);
+    expect(input.previous.en.title).toBe("'안녕하세요원이입니다잘부탁드립니다' Named Top");
+    expect(input.previous.en.body).toEqual(b.en);
+    expect(input.previous.es.title).toBe("'안녕하세요원이입니다잘부탁드립니다', el canal más popular");
+  });
+});
+
+describe("publishNewsCore — 이름 표 합치기 · 빈 직전 판", () => {
+  it("엔트리 이름 표와 외신 이름 표를 합친다(같은 한글 이름은 한 번) · 영어 · 스페인어가 빈 초안은 직전 판을 넘기지 않는다", async () => {
+    const f = fake(draft({ sourceNames: [{ ko: "가수 A", en: "SINGER A" }, { ko: "리센느", en: "RESCENE" }] }));
+    await publishNewsCore("s1", f.deps);
+    const input = f.calls[0].input as { names: unknown; previous?: unknown };
+    expect(input.names).toEqual([{ ko: "가수 A", en: "Singer A" }, { ko: "리센느", en: "RESCENE" }]);
+    expect(input.previous).toBeUndefined();
+  });
 });

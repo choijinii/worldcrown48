@@ -136,6 +136,13 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
     ]);
   });
 
+  it("TIO 가 준 공식 영문 이름 표를 초안 sourceNames 에 남긴다(발행 때 번역이 쓴다 · 2026-12-19 이름 고침)", async () => {
+    const f = fake({ responses: [aiResponse(reply({ names: [{ ko: "리센느", en: "RESCENE" }, { ko: "원이", en: "Won-i" }] })), aiResponse(reply())] });
+    await runDailyPress(f.deps);
+    expect(f.saved[0].sourceNames).toEqual([{ ko: "리센느", en: "RESCENE" }, { ko: "원이", en: "Won-i" }]);
+    expect(f.saved[1].sourceNames).toBeUndefined();
+  });
+
   it("검색 상한 6 을 도구에 넘긴다", async () => {
     const f = fake();
     await runDailyPress(f.deps);

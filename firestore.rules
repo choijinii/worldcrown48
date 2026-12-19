@@ -599,6 +599,8 @@ service cloud.firestore {
               // NEWS-4 PR 4a(원장 D-137) — 처음 재료 · [템플릿 다시 적용] 횟수 · TIO 답도 서버(자동 초안 길 ·
               // reapplyNewsTemplate · rewritePressDraft)만 쓴다. 브라우저가 횟수를 0 으로 돌리면 3번 상한이 무의미.
               'draftSeed', 'templateApplyCount', 'rewriteReply',
+              // 2026-12-19 이름 고침 — 외신이 읽은 출처의 공식 영문 이름(발행 때 번역이 쓴다)도 서버만.
+              'sourceNames',
               // NEWS-10(원장 D-168) — 마지막 번역에 쓴 한국어(publishNewsArticle · [다시 발행]만 쓴다).
               'translatedKo'];
     }

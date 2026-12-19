@@ -13,11 +13,11 @@
  * 실서비스의 [발행] · [다시 발행] · [경고 풀기] · [초안 만들기]는 누르지 않는다(이 시험은 에뮬레이터만).
  * `NEWS_DRAFT_AI=on bash scripts/e2e-emulator.sh e2e/emulator/news10-translate-on-publish.spec.ts` 로만 돈다.
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { Timestamp } from "firebase-admin/firestore";
 import { expect, test, type Page } from "@playwright/test";
-import { collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, fakeArticleTranslation, resetEmulators, seedCategories, signInAsAdmin } from "./helpers";
+import { FIXTURE_48, adminApp, collectConsoleErrors, db, dismissConsent, expectNoConsoleErrors, fakeArticleTranslation, resetEmulators, seedCategories, signInAsAdmin, storageUrl } from "./helpers";
 
 const AI_ON = (process.env.NEWS_DRAFT_AI ?? "").trim().toLowerCase() === "on";
 const AI_PORT = 9313;
@@ -28,7 +28,7 @@ let ai: Server;
 test.skip(!AI_ON, "발행 때 번역 · 노랑 검사가 AI 를 부른다 — NEWS_DRAFT_AI=on 으로만 돈다");
 
 /** 시험마다 바꾸는 가짜 AI 상태 — 번역 횟수 · 번역본에서 숫자 빼기 · 노랑 한 줄. */
-const fake = { translations: 0, dropNumbers: false, yellow: false };
+const fake = { translations: 0, dropNumbers: false, yellow: false, prompts: [] as string[] };
 const STOPPED = "번역본에서 고칠 곳이 나와 발행을 멈췄습니다";
 const NOTE = "발행할 때 한국어 최종본으로 번역됩니다";
 const TRANSLATING = "번역 중…";
@@ -43,6 +43,7 @@ function reply(prompt: string, system: string): string {
   const t = fakeArticleTranslation(prompt, { dropNumbers: fake.dropNumbers });
   if (t) {
     fake.translations += 1;
+    fake.prompts.push(prompt);
     return t;
   }
   return JSON.stringify({ items: [] });
@@ -72,7 +73,7 @@ test.afterAll(async () => {
   if (ai) await new Promise<void>((r) => ai.close(() => r()));
 });
 test.beforeEach(async () => {
-  Object.assign(fake, { translations: 0, dropNumbers: false, yellow: false });
+  Object.assign(fake, { translations: 0, dropNumbers: false, yellow: false, prompts: [] });
   await resetEmulators();
   await seedCategories();
 });
@@ -271,3 +272,91 @@ test("③ [다시 발행]도 같은 길 — 한국어를 고쳐 저장 → 번�
   await page.screenshot({ path: `${SHOTS}/republished-en.png`, fullPage: true });
   await expectNoConsoleErrors(errors);
 });
+
+/**
+ * ④ 2026-12-19 실측(20261210-d138a6) — translatedKo 가 없던 옛 외신에 본문 사진 한 장만 넣고 [다시 발행]하자 전부 다시 번역되어
+ * 대표가 넣은 스페인어 제목이 덮이고 RESCENE → Lisenne · Won-i → Wonyi 로 망가졌다.
+ * 고친 뒤: 사진만 넣은 [다시 발행]은 번역 0번 · 영어 · 스페인어 그대로. 한국어를 실제로 고치면 번역하되, 외신 이름 표(sourceNames) ·
+ * 직전 영어 판 · 고유명사 규칙이 번역 요청에 실린다.
+ */
+test("④ 옛 외신(기록 없음) — 사진만 넣은 [다시 발행]은 번역 0번 · 한국어를 고치면 이름 표 · 직전 판을 실어 번역", async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = collectConsoleErrors(page);
+  const slug = "20261210-n10old";
+  const ES_TITLE = "'안녕하세요원이입니다잘부탁드립니다', el canal de YouTube más popular de Corea en 2026";
+  const lead = (t: string): Block => ({ type: "lead", text: t });
+  const closer = (t: string): Block => ({ type: "closer", text: t });
+  const body: Body = {
+    ko: [lead("리센느 원이의 채널이 1위에 올랐습니다."), closer("순위는 한 사람의 이름으로 완성됐습니다.")],
+    en: [lead("RESCENE member Won-i's channel ranked first."), closer("The ranking was completed in one name.")],
+    es: [lead("El canal de Won-i de RESCENE ocupó el primer lugar."), closer("La clasificación se completó con un nombre.")],
+  };
+  await news(slug).set({
+    slug,
+    status: "published",
+    template: "column",
+    origin: "cron_press",
+    category: "creator",
+    photoKeyword: "default",
+    sources: [{ outlet: "시험 매체", title: "리센느 원이", url: "https://example.com/a", readAt: "2026-12-10" }],
+    sourceNames: [{ ko: "리센느", en: "RESCENE" }, { ko: "원이", en: "Won-i" }],
+    rewriteCount: 0,
+    evidence: { asOf: "2026-12-10 09:00 KST", stats: [] },
+    createdAt: Timestamp.fromMillis(Date.now() - 86_400_000),
+    publishedAt: Timestamp.fromMillis(Date.now() - 80_000_000),
+    title: { ko: "안녕하세요원이입니다, 2026년 한국 유튜브 1위", en: "'안녕하세요원이입니다잘부탁드립니다' Named Top Korean YouTube Creator of 2026", es: ES_TITLE },
+    subhead: { ko: "리센느 원이의 개인 채널이 1위에 올랐습니다", en: "RESCENE member Won-i's channel ranked first", es: "El canal de Won-i de RESCENE fue el primero" },
+    body,
+  });
+  await checked(slug, news, false);
+
+  // 대표가 ＋로 본문 사진 한 장을 넣고 저장한 고친 판(세 판 같은 자리) — 편집기와 같은 모양을 바로 넣는다.
+  const photoPath = `news-photos/articles/${slug}/body-1.jpg`;
+  await adminApp().storage().bucket().file(photoPath).save(readFileSync(FIXTURE_48[0]), { contentType: "image/jpeg", resumable: false });
+  const photo: Block = {
+    type: "photo",
+    photo: { url: storageUrl(photoPath), kind: "upload", credit: "시험 작가", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false },
+  };
+  const withPhoto = (b: Block[]) => [b[0], photo, b[1]];
+  const live = (await news(slug).get()).data()!;
+  await revision(slug).set({ slug, title: live.title, subhead: live.subhead, body: { ko: withPhoto(body.ko), en: withPhoto(body.en), es: withPhoto(body.es) }, updatedAt: Timestamp.now() });
+  await checked(slug, revision, false);
+
+  await openDesk(page, slug, "published");
+  const rbtn = page.getByTestId("republish-article");
+  await expect(rbtn).toBeEnabled({ timeout: 30_000 });
+  await rbtn.click();
+  await expect.poll(async () => ((await news(slug).get()).get("body") as Body).en.length, { timeout: 60_000 }).toBe(3);
+  expect(fake.translations).toBe(0);
+  const a1 = (await news(slug).get()).data()!;
+  expect((a1.title as { es: string }).es).toBe(ES_TITLE);
+  expect((a1.body as Body).en).toEqual(withPhoto(body.en));
+  await page.goto(`/news/${slug}?lang=es`);
+  await expect(page.locator("h1")).toHaveText(ES_TITLE, { timeout: 30_000 });
+  await page.screenshot({ path: `${SHOTS}/old-press-photo-only-es.png`, fullPage: true });
+
+  // 한국어를 실제로 고친 고친 판 → [다시 발행] → 번역 2번 · 요청마다 이름 표 · 직전 판 · 고유명사 규칙
+  await revision(slug).set({
+    slug,
+    title: a1.title,
+    subhead: a1.subhead,
+    body: { ...(a1.body as Body), ko: [lead("리센느 원이의 채널이 올해 1위에 올랐습니다."), photo, (a1.body as Body).ko[2]] },
+    updatedAt: Timestamp.now(),
+  });
+  await checked(slug, revision, false);
+  await openDesk(page, slug, "published");
+  await expect(rbtn).toBeEnabled({ timeout: 30_000 });
+  await rbtn.click();
+  await expect.poll(async () => ((await news(slug).get()).get("body") as Body).en[0].text, { timeout: 60_000 }).toBe("EN:리센느 원이의 채널이 올해 1위에 올랐습니다.");
+  expect(fake.translations).toBe(2);
+  for (const p of fake.prompts) {
+    expect(p).toContain("고유명사를 소리 나는 대로 옮기거나 뜻으로 풀지 않는다");
+    expect(p).toContain("리센느 → RESCENE");
+    expect(p).toContain("원이 → Won-i");
+    expect(p).toContain("직전 판");
+  }
+  expect(fake.prompts.find((p) => p.includes("(es)로"))).toContain("El canal de Won-i de RESCENE ocupó el primer lugar.");
+  expect(fake.prompts.find((p) => p.includes("(en)로"))).toContain("RESCENE member Won-i's channel ranked first.");
+  await expectNoConsoleErrors(errors);
+});
+

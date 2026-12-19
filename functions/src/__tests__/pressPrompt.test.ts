@@ -232,3 +232,12 @@ describe("주제와 방향 한 줄(D-153)", () => {
     for (const line of ban) expect(p).toContain(line);
   });
 });
+
+describe("buildPressPrompt — 이름 표(2026-12-19 이름 고침)", () => {
+  it("출력 칸에 names(읽은 출처의 공식 영문 표기)가 있고, 소리 나는 대로 만들지 말라는 줄이 있다", () => {
+    const p = buildPressPrompt({ category: "creator", todayKst: "2026-12-19", policyLines: [] });
+    expect(p).toContain('"names": [ { "ko": 한글 이름, "official": 공식 영문 표기 } ]');
+    expect(p).toContain("읽은 출처에 영문 표기가 없으면 넣지 않는다");
+    expect(p).toContain("소리 나는 대로 만들지 않는다");
+  });
+});

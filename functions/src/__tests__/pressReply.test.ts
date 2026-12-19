@@ -134,3 +134,37 @@ describe("filterSources", () => {
     expect(filterSources([null, { url: 5 }, { url: "javascript:x" }] as unknown[], allowed, "2026-11-27")).toEqual([]);
   });
 });
+
+/** 2026-12-19 이름 고침 — TIO 가 읽은 출처의 공식 영문 이름(리센느 → RESCENE · 원이 → Won-i)을 함께 받는다. */
+describe("parsePressReply — 이름 표(names)", () => {
+  it("한글 · 영문이 다 있는 줄만 · 같은 한글 이름은 한 번 · 앞뒤 빈칸 정리", () => {
+    const r = parsePressReply(
+      JSON.stringify({
+        ...good,
+        names: [
+          { ko: " 리센느 ", official: " RESCENE " },
+          { ko: "원이", en: "Won-i" },
+          { ko: "원이", en: "Wonyi" },
+          { ko: "", en: "X" },
+          { ko: "빈영문", en: "" },
+          "깨진 줄",
+        ],
+      }),
+    );
+    expect(r.names).toEqual([
+      { ko: "리센느", en: "RESCENE" },
+      { ko: "원이", en: "Won-i" },
+    ]);
+  });
+  it("names 가 없거나 배열이 아니면 빈 목록", () => {
+    expect(parsePressReply(JSON.stringify(good)).names).toEqual([]);
+    expect(parsePressReply(JSON.stringify({ ...good, names: "RESCENE" })).names).toEqual([]);
+  });
+  it("40줄 · 한 칸 80자에서 자른다", () => {
+    const many = Array.from({ length: 50 }, (_, i) => ({ ko: `이름${i}`, en: `Name${i}` }));
+    const r = parsePressReply(JSON.stringify({ ...good, names: [...many, { ko: "긴", en: "x".repeat(200) }] }));
+    expect(r.names).toHaveLength(40);
+    const r2 = parsePressReply(JSON.stringify({ ...good, names: [{ ko: "긴", en: "x".repeat(200) }] }));
+    expect(r2.names[0].en).toHaveLength(80);
+  });
+});

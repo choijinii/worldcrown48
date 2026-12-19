@@ -132,7 +132,8 @@ test("② [템플릿 다시 적용] — 같은 초안 · 3번까지 · 4번째 �
     expect(r.result).toEqual({ slug, count: n });
     const d = (await news(slug).get()).data()!;
     expect(d.title.ko).toBe(`다시 쓴 제목 ${n}`);
-    expect(d.title.en).toBe("T-en");
+    // NEWS-10(원장 D-168) — 초안은 한국어만 · 영어 · 스페인어는 [발행] 때 번역한다(다시 적용도 비워 둔다).
+    expect(d.title.en).toBe("");
     expect(d.templateApplyCount).toBe(n);
     expect(d.status).toBe("draft");
     // 처음 재료 · 근거는 그대로.

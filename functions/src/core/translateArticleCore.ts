@@ -100,6 +100,11 @@ export interface TranslateArticleInput {
    * 발음 옮겨 적기 대신 공식 철자로 쓰게 한다. 없거나 비면 프롬프트는 지금과 같다.
    */
   names?: { ko: string; en: string }[];
+  /**
+   * 직전 판(2026-12-19 이름 고침) — 다시 번역할 때 이름 철자를 이 판에 맞춘다. 대상 언어 판이 없으면 영어 판.
+   * 글자만 싣는다(사진 · 숫자 칸 없음).
+   */
+  previous?: Partial<Record<"en" | "es", { title: string; subhead: string; body: ArticleBlock[] }>>;
 }
 
 export interface TranslateArticleDeps {
@@ -125,10 +130,52 @@ const LANG_NAME: Record<Lang, string> = {
 function nameGlossaryLines(names: TranslateArticleInput["names"], target: Lang): string[] {
   if (target === "ko" || !names || names.length === 0) return [];
   return [
-    "엔트리(Contestant) 이름 표기 — 번역문에서는 오른쪽 공식 철자를 그대로 쓴다:",
+    "이름 표기(엔트리 · 기사에 나온 이름) — 번역문에서는 오른쪽 공식 철자를 그대로 쓴다:",
     ...names.map((n) => `  - ${n.ko} → ${n.en}`),
     "",
   ];
+}
+
+/**
+ * 고유명사 규칙(2026-12-19 실측 — 리센느 → Lisenne · 원이 → Wonyi · 채널 이름을 뜻으로 풀어 "Hola, soy Wonyi").
+ * en · es 로 옮길 때 언제나. 끝에 빈 줄 하나.
+ */
+export const PROPER_NOUN_RULE = "고유명사를 소리 나는 대로 옮기거나 뜻으로 풀지 않는다";
+function properNounLines(target: Lang): string[] {
+  if (target === "ko") return [];
+  return [
+    `고유명사(사람 · 그룹 · 채널 · 작품 · 매체 이름) — ${PROPER_NOUN_RULE}.`,
+    "  이름 표의 철자 → 직전 판의 철자 → 원문 글자 그대로, 이 차례로 쓴다.",
+    "  한글 이름을 들리는 대로 로마자로 적지 않고, 채널 이름 · 작품 제목을 번역하지 않는다.",
+    "",
+  ];
+}
+
+/** 직전 판 글자만 — 사진 · 숫자 칸은 빼고 글 조각의 글자. */
+function previousTexts(b: ArticleBlock): string[] {
+  switch (b.type) {
+    case "lead":
+    case "paragraph":
+    case "closer":
+      return [b.text];
+    case "hero":
+      return [b.kicker, b.title, b.subtitle];
+    case "stats":
+      return b.items.map((i) => i.l);
+    case "matchups":
+      return [b.note];
+    case "infographic":
+      return [b.title, b.desc ?? "", b.note ?? ""];
+    default:
+      return [];
+  }
+}
+function previousLines(previous: TranslateArticleInput["previous"], target: Lang): string[] {
+  if (target === "ko" || !previous) return [];
+  const p = (target === "es" ? previous.es : undefined) ?? previous.en;
+  if (!p || !String(p.title ?? "").trim()) return [];
+  const texts = [p.title, p.subhead, ...(p.body ?? []).flatMap(previousTexts)].map((t) => String(t ?? "").trim()).filter(Boolean);
+  return ["직전 판(이름 철자는 이 판을 따른다 · 글은 새 원문대로 옮긴다):", ...texts.map((t) => `  ${JSON.stringify(t)}`), ""];
 }
 
 /**
@@ -163,7 +210,9 @@ export function buildArticleTranslatePrompt(
     // 이 블록이 없으면 ko "팬"이 es 에서 "aficionados"로 흐른다 (2026-08-08 실측).
     TRANSLATION_GLOSSARY,
     "",
+    ...properNounLines(target),
     ...nameGlossaryLines(input.names, target),
+    ...previousLines(input.previous, target),
     ...chartTermLines(target),
     `제목: ${JSON.stringify(input.title)}`,
     `부제: ${JSON.stringify(input.subhead)}`,
