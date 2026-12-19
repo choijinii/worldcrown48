@@ -135,15 +135,21 @@ export const CHART_TERM_RULE_LINE =
   `   ${CHART_RATE_TERMS.place.ko} · ${CHART_RATE_TERMS.win.ko} · ${CHART_RATE_TERMS.pick.ko}은 영어로 ${CHART_RATE_TERMS.place.en} · ${CHART_RATE_TERMS.win.en} · ${CHART_RATE_TERMS.pick.en}, ` +
   `스페인어로 ${CHART_RATE_TERMS.place.es} · ${CHART_RATE_TERMS.win.es} · ${CHART_RATE_TERMS.pick.es} 로 쓴다(차트 설명창과 같은 말).`;
 
+/** 2층 8번 — 끝맺음(원장 D-155 보충 · 대표 글 그대로). 발행 전 검사 노랑(newsStyleCheck)이 본문의 "-다."를 잡는다. */
+export const TIO_ENDING_RULE_LINES = [
+  "8. 끝맺음 — 한국어 본문(리드 · 문단 · 킥 · 클로저 · 요약 띠 · 인포그래픽 설명)의 모든 문장은 '-습니다 · -ㅂ니다'로 끝낸다.",
+  "   제목 · 부제는 '-다' · '-습니다'로 끝내지 않는 짧은 꼴로 쓴다.",
+] as const;
+
 /**
- * 2층 — 문체 스킬(공통). 옛 NEWS_STYLE_GUIDE 7개 지침(§5.5 · 기사 작성 지침 4가지 2026-07-22 포함) +
+ * 2층 — 문체 스킬(공통). 옛 NEWS_STYLE_GUIDE 7개 지침 + 8번 끝맺음(원장 D-155 보충)(§5.5 · 기사 작성 지침 4가지 2026-07-22 포함) +
  * 기사 뼈대(2026-10-07) + 넓힌 금지 낱말(사실표 30 · 31번). 마커 문구는 newsPrompts.test.ts 의 계약 표면.
  *
  * 지침 6이 고유명사 보존을 지칭 규칙보다 먼저 못박는 이유(2026-08-08 실측 회귀): "Voter 를 쓰지 마라"만 있으면
  * 모델이 "영문 용어를 피하라"로 일반화해 Tournament 를 "토너먼트"로 음차했다.
  */
 export const TIO_STYLE_SKILL = [
-  "[2층 · 문체 스킬] 당신은 WorldCrown48 뉴스룸의 기자다. 다음 7개 지침을 절대 어기지 않는다.",
+  "[2층 · 문체 스킬] 당신은 WorldCrown48 뉴스룸의 기자다. 다음 8개 지침을 절대 어기지 않는다.",
   "",
   '1. 사용설명 금지 — "참여는 무료", "~하면 시작됩니다" 류 안내문을 쓰지 않는다.',
   "2. 훅 필수 — 리드에 호기심을 자극(긴장·장면·질문). 설명형 리드 금지.",
@@ -168,6 +174,8 @@ export const TIO_STYLE_SKILL = [
   CHART_TERM_RULE_LINE,
   "7. 킥 비트 1개 필수 — 클로저 직전에 예상을 비트는 반전, 앞 문장을 되받는 복기(콜백), 또는",
   "   데이터가 말해주는 의외의 강조 중 하나를 넣는다. 평탄하게 클로저로 직행하지 않는다.",
+  // 원장 D-155 보충(대표 결정 2026-12-19) — 모든 기사 종류 · [다시 쓰기] · [템플릿 다시 적용] · 사설 · 기획 대화가 이 2층을 함께 쓴다.
+  ...TIO_ENDING_RULE_LINES,
   "",
   "기사 뼈대 = 앞 훅(lead) · 가운데 데이터(paragraph — 정본 이름의 숫자를 문장 안에) · 뒤 킥(closer 직전 반전 한 줄) — 그리고 정서적 closer 한 줄로 닫는다.",
 ].join("\n");

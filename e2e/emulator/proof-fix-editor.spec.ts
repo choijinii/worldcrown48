@@ -32,7 +32,8 @@ const TEXT = {
   title: { ko: "새 음반  소식", en: "New album news", es: "Noticias del nuevo álbum" },
   subhead: { ko: "", en: "", es: "" },
   body: {
-    ko: [{ type: "lead", text: "새 음반이 나왔다." }, { type: "paragraph", text: "팬들이 반겼다." }],
+    // 원장 D-155 보충 — 한국어 본문은 "-습니다"(다시 검사 때 "-다." 노랑이 더 생기지 않게)
+    ko: [{ type: "lead", text: "새 음반이 나왔습니다." }, { type: "paragraph", text: "팬들이 반겼습니다." }],
     en: [{ type: "lead", text: "A new album is out." }, { type: "paragraph", text: "Fans welcomed it." }],
     es: [{ type: "lead", text: "Salió un nuevo álbum." }, { type: "paragraph", text: "Los fans lo recibieron bien." }],
   },

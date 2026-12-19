@@ -13,6 +13,7 @@
 import type { ArticleBlock, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
 import { sameValue } from "./newsCheckState";
 import { figureTexts, mapFigureText } from "../_news/infographic";
+import { findPlainEndings } from "./newsStyleCheck";
 
 export const PROOF_DAILY_LIMIT = 200;
 export const PROOF_USAGE_COLLECTION = "news_proof_usage";
@@ -125,7 +126,10 @@ export function mergeProof(d: Doc, langs: Lang[], findings: ProofFinding[] | nul
   const kept = new Set((Array.isArray(d.proofKept) ? d.proofKept : []) as string[]);
   const checked = { ...((d.proofCheckedText ?? {}) as Partial<Record<Lang, LangText>>) };
   for (const l of langs) checked[l] = langText(d, l);
-  const fresh: ProofItem[] = (findings ?? []).map((f) => ({
+  // 원장 D-155 보충 — 한국어 판을 다시 볼 때 "-다." 문장 끝 노랑(코드 · AI 실패 · 꺼짐과 상관없이)을 더한다. 같은 노랑은 하나.
+  const all = [...(findings ?? []), ...(langs.includes("ko") ? findPlainEndings(d) : [])];
+  const unique = [...new Map(all.map((f) => [proofItemId(f), f] as const)).values()];
+  const fresh: ProofItem[] = unique.map((f) => ({
     ...f,
     id: proofItemId(f),
     state: kept.has(keptKey(f)) ? "kept" : "open",
