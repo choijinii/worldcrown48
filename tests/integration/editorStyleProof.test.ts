@@ -1,6 +1,6 @@
 /**
  * 통합 — 원장 D-155 보충(대표 결정 2026-12-19): 한국어 본문의 "-다." 문장 끝 노랑.
- * 서버 노랑 합치기(mergeProof · 코드 검사 newsStyleCheck)가 만든 노랑을 편집기가 그대로 그린다:
+ * 서버 코드 검사(newsStyleCheck — mergeProof 가 노랑 칸에 그대로 넣는 줄)가 만든 노랑을 편집기가 그대로 그린다:
  *   · 한국어 노랑 줄 = 원문 "올랐다." → 제안 "올랐습니다." · 이유 줄 없음(새 문구 없음)
  *   · [제안대로 고치기] · [그대로 두기] 단추
  *   · 노랑이 남아도 [발행]은 켜짐(D-168 — 노랑은 발행을 막지 않음)
@@ -12,7 +12,8 @@ import { parseFragment } from "parse5";
 import { ArticleEditor } from "@/components/admin/newsdesk/ArticleEditor";
 import { I18nProvider } from "@/lib/i18n";
 import { toArticleRecord } from "@/lib/news/articleRecord";
-import { mergeProof } from "../../functions/src/core/newsProofCore";
+// 서버 노랑 찾기(코드 검사)만 부른다 — mergeProof 는 빌드 때 만드는 functions/src/_news 를 불러 CI 통합 판에 없다.
+import { findPlainEndings } from "../../functions/src/core/newsStyleCheck";
 
 type Node = { nodeName: string; value?: string; attrs?: { name: string; value: string }[]; childNodes?: Node[] };
 const attr = (n: Node, k: string) => n.attrs?.find((a) => a.name === k)?.value;
@@ -36,7 +37,8 @@ function editorWith(ko: string) {
     checkBlocked: false,
     checkWarnings: [],
   };
-  const proof = mergeProof(base, ["ko"], null, 1);
+  const items = findPlainEndings(base).map((f) => ({ ...f, id: `${f.lang}|${f.field}|${f.original}|${f.suggestion}`, state: "open" }));
+  const proof = { proofItems: items, proofBlocked: items.length > 0, proofStatus: "unavailable" };
   const r = toArticleRecord("20261219-styl01", { ...base, ...proof, checkedText: { title: base.title, subhead: base.subhead, body: base.body } });
   const html = renderToStaticMarkup(createElement(I18nProvider, { initialLang: "ko" }, createElement(ArticleEditor, { article: r, limited: false, onSelect: () => {} })));
   return parseFragment(html) as unknown as Node;
