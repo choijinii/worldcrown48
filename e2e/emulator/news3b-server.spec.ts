@@ -94,21 +94,30 @@ test("① 노랑 — 잠김 → [그대로 두기] 풀림 · [제안대로 고�
   await expect.poll(async () => (await news(slug).get()).get("proofStatus"), { timeout: 30_000 }).toBe("done");
   const d1 = (await news(slug).get()).data()!;
   expect(d1.proofBlocked).toBe(true);
-  const item = (d1.proofItems as ProofItem[]).find((i) => i.lang === "ko")!;
+  const item = (d1.proofItems as ProofItem[]).find((i) => i.lang === "ko" && i.original === "골랐다")!;
   expect(item).toMatchObject({ original: "골랐다", suggestion: "골랐습니다", state: "open" });
+  // 원장 D-155 보충 — 코드 검사가 "-다." 문장 끝("골랐다." · "기다려진다.")도 노랑으로 적는다(AI 노랑과 따로)
+  const styles = (d1.proofItems as ProofItem[]).filter((i) => i.original.endsWith("다."));
+  expect(styles.map((i) => [i.original, i.suggestion, i.state])).toEqual([
+    ["골랐다.", "골랐습니다.", "open"],
+    ["기다려진다.", "기다려집니다.", "open"],
+  ]);
 
   // [그대로 두기]
   const keep = await call("resolveNewsProof", { slug, itemId: item.id, action: "keep" });
   expect(keep.ok).toBe(true);
-  const d2 = (await news(slug).get()).data()!;
+  let d2 = (await news(slug).get()).data()!;
+  expect(d2.proofBlocked).toBe(true); // "-다." 노랑이 아직 남음
+  expect((d2.proofItems as ProofItem[]).find((i) => i.id === item.id)).toMatchObject({ state: "kept", by: ADMIN_UID });
+  for (const st of styles) expect((await call("resolveNewsProof", { slug, itemId: st.id, action: "keep" })).ok).toBe(true);
+  d2 = (await news(slug).get()).data()!;
   expect(d2.proofBlocked).toBe(false);
-  expect((d2.proofItems as ProofItem[])[0]).toMatchObject({ state: "kept", by: ADMIN_UID });
   expect((await call("resolveNewsProof", { slug, itemId: item.id, action: "keep" })).error?.details?.code).toBe("already-resolved");
 
   // 새 초안 → [제안대로 고치기] · all
   const s2 = await openDraft("n3b-p2");
   await expect.poll(async () => (await news(s2).get()).get("proofStatus"), { timeout: 30_000 }).toBe("done");
-  const it2 = ((await news(s2).get()).get("proofItems") as ProofItem[]).find((i) => i.lang === "ko")!;
+  const it2 = ((await news(s2).get()).get("proofItems") as ProofItem[]).find((i) => i.lang === "ko" && i.original === "골랐다")!;
   const fix = await call("resolveNewsProof", { slug: s2, itemId: it2.id, action: "fix", all: true });
   expect(fix.ok, JSON.stringify(fix.error)).toBe(true);
   const body = (await news(s2).get()).get("body") as { ko: { text: string }[] };
