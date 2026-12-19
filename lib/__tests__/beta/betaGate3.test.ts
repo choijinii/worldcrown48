@@ -72,9 +72,9 @@ describe("큰 안내 창 문구 — 대표 승인본(설계 그림 §3 표 + 같
       es: "Hazte beta tester de la 2.ª fase",
     },
     "betaGate.intro": {
-      ko: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 20일까지 모집합니다.",
-      en: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 20.",
-      es: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 20 de diciembre.",
+      ko: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 30일까지 모집합니다.",
+      en: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 30.",
+      es: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 30 de diciembre.",
     },
     "betaGate.whyLabel": {
       ko: "왜 로그인이 필요한가요",

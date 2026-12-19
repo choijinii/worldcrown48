@@ -399,7 +399,7 @@ test.describe("설문 링크", () => {
     await expectSurveyLink(page.getByTestId("beta2-survey-button"), "① 마감 줄 아래 [설문 참여하기]");
     // [설문 참여하기]는 마감 줄 아래 · 노란 신청 버튼보다 작다.
     const btn = (await page.getByTestId("beta2-survey-button").boundingBox())!;
-    const deadline = (await page.locator("#beta").getByText("12월 20일(일)까지").boundingBox())!;
+    const deadline = (await page.locator("#beta").getByText("12월 30일(수)까지").boundingBox())!;
     const submit = (await page.getByTestId("beta2-submit").boundingBox())!;
     expect(btn.y).toBeGreaterThan(deadline.y);
     expect(btn.height).toBeLessThan(submit.height);

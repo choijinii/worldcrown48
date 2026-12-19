@@ -273,10 +273,15 @@ describe("LANDING-1 — /apply 는 신청 박스로 바로 간다", () => {
   });
 
   it("2차 베타가 닫힌 뒤(런칭 뒤)에는 조각 없이 첫 화면으로", async () => {
-    vi.setSystemTime(new Date("2026-12-21T00:00:00+09:00"));
+    vi.setSystemTime(new Date("2026-12-31T00:00:00+09:00"));
     const res = await middleware(req(`/apply${Q}`));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(`https://worldcrown48.com/${Q}`);
+  });
+
+  it("옛 마감(12/20) 다음 날에도 신청 박스로 간다 — 마감이 12/30 으로 늘었다(원장 D-169)", async () => {
+    vi.setSystemTime(new Date("2026-12-21T00:00:00+09:00"));
+    expect((await middleware(req("/apply"))).headers.get("location")).toBe("https://worldcrown48.com/#beta");
   });
 
   it("2차 베타만 닫힌 런칭 전에는 사전 등록 박스로", async () => {

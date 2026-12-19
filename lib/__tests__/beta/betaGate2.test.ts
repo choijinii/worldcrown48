@@ -52,16 +52,18 @@ describe("2차 베타 설문 주소", () => {
 });
 
 describe("showRunSurvey — 완주 화면의 [설문 참여하기]는 2차 베타 모집이 끝나기 전까지만", () => {
-  const CLOSE = BETA2_CLOSE_AT_DEFAULT_MS; // 2026-12-20 23:59:59 KST
+  const CLOSE = BETA2_CLOSE_AT_DEFAULT_MS; // 2026-12-30 23:59:59 KST
 
   it("마감 전 · 마감 순간까지는 보인다", () => {
     expect(showRunSurvey(CLOSE, Date.parse("2026-12-07T12:00:00+09:00"))).toBe(true);
+    // 옛 마감(12/20) 다음 날에도 보인다 — 마감이 12/30 으로 늘었다(원장 D-169).
+    expect(showRunSurvey(CLOSE, Date.parse("2026-12-21T00:00:00+09:00"))).toBe(true);
     expect(showRunSurvey(CLOSE, CLOSE)).toBe(true);
   });
 
   it("마감이 지나면 사라진다", () => {
     expect(showRunSurvey(CLOSE, CLOSE + 1)).toBe(false);
-    expect(showRunSurvey(CLOSE, Date.parse("2026-12-21T00:00:00+09:00"))).toBe(false);
+    expect(showRunSurvey(CLOSE, Date.parse("2026-12-31T00:00:00+09:00"))).toBe(false);
   });
 });
 

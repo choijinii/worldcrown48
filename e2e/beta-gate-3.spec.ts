@@ -41,7 +41,7 @@ mkdirSync(SHOTS, { recursive: true });
 const COPY = {
   ko: {
     title: "2차 베타 테스터가 되어 주세요",
-    intro: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 20일까지 모집합니다.",
+    intro: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 30일까지 모집합니다.",
     perksLabel: "테스터 특권",
     perks: ["전 세계 200개 한정 네이비 크라운 배지", "팬이 만드는 대회가 열리면 가장 먼저 내 대회 만들기", "앞으로 선보일 두 가지 기능의 특권"],
     whyLabel: "왜 로그인이 필요한가요",
@@ -56,7 +56,7 @@ const COPY = {
   },
   en: {
     title: "Become a 2nd beta tester",
-    intro: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 20.",
+    intro: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 30.",
     perksLabel: "Tester perks",
     perks: [
       "The Navy Crown badge — only 200 worldwide",
@@ -75,7 +75,7 @@ const COPY = {
   },
   es: {
     title: "Hazte beta tester de la 2.ª fase",
-    intro: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 20 de diciembre.",
+    intro: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 30 de diciembre.",
     perksLabel: "Ventajas de tester",
     perks: [
       "La insignia Corona Marino — solo 200 en el mundo",

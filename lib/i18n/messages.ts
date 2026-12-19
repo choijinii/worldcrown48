@@ -190,7 +190,7 @@ export const MESSAGES = {
     es: "Entra directo al duelo que te guste",
   },
   "landing.deadlineLabel": { ko: "마감", en: "Closes", es: "Cierra" },
-  "landing.beta.deadline": { ko: "12월 20일(일)까지", en: "Dec 20 (Sun)", es: "20 dic (dom)" },
+  "landing.beta.deadline": { ko: "12월 30일(수)까지", en: "Dec 30 (Wed)", es: "30 dic (mié)" },
   "landing.prereg.deadline": { ko: "12월 9일(수)까지", en: "Dec 9 (Wed)", es: "9 dic (mié)" },
   "landing.emailLabel": { ko: "이메일 주소", en: "Email address", es: "Correo electrónico" },
   "landing.beta.submit": { ko: "2차 베타 신청", en: "2nd Beta Sign-up", es: "Inscripción Beta 2" },
@@ -241,9 +241,9 @@ export const MESSAGES = {
     es: "Hazte beta tester de la 2.ª fase",
   },
   "betaGate.intro": {
-    ko: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 20일까지 모집합니다.",
-    en: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 20.",
-    es: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 20 de diciembre.",
+    ko: "월크48을 가장 먼저 써 보고, 솔직한 의견을 들려주시는 팬이에요. 12월 30일까지 모집합니다.",
+    en: "Beta testers are the first fans to try WorldCrown48 and tell us honestly what they think. Open until December 30.",
+    es: "Los beta testers son los primeros fans en probar WorldCrown48 y contarnos con sinceridad qué opinan. Abierto hasta el 30 de diciembre.",
   },
   "betaGate.whyLabel": {
     ko: "왜 로그인이 필요한가요",

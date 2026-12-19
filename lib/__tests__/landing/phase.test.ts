@@ -37,8 +37,8 @@ describe("landingPhase — 런칭 시각(기존 curtainLaunchAtMs) 하나로 가
 });
 
 describe("2차 베타 마감 — BETA2_CLOSE_AT", () => {
-  it("기본값 = 12/20(일) 23:59:59 KST", () => {
-    expect(BETA2_CLOSE_AT_DEFAULT_MS).toBe(at("2026-12-20T23:59:59+09:00"));
+  it("기본값 = 12/30(수) 23:59:59 KST", () => {
+    expect(BETA2_CLOSE_AT_DEFAULT_MS).toBe(at("2026-12-30T23:59:59+09:00"));
     expect(beta2CloseAtMs({})).toBe(BETA2_CLOSE_AT_DEFAULT_MS);
   });
 

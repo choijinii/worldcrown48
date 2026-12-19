@@ -232,6 +232,29 @@ test.describe("런칭 뒤", () => {
     await expect(page.locator("#beta")).toBeInViewport();
   });
 
+  // BETA-DATE-1 — 2차 베타 마감 12/30(원장 D-169). 박스와 안내 창에 새 날짜가 보이고 옛 날짜(12/20)는 화면 어디에도 없다.
+  for (const [lang, deadline, intro] of [
+    ["ko", "12월 30일(수)까지", "12월 30일까지 모집합니다."],
+    ["en", "Dec 30 (Wed)", "Open until December 30."],
+    ["es", "30 dic (mié)", "Abierto hasta el 30 de diciembre."],
+  ] as const) {
+    test(`/apply · ${lang} — 2차 베타 마감이 12월 30일 · 안내 창도 같은 날 · 옛 날짜 없음`, async ({ page }) => {
+      const OLD = /12월 20일|Dec(ember)? 20\b|\b20 (de )?dic/i;
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(`${POST}/apply?lang=${lang}`);
+      expect(new URL(page.url()).hash).toBe("#beta");
+      await expect(page.locator("#beta").getByText(deadline, { exact: true })).toBeVisible();
+      expect(await page.locator("body").innerText()).not.toMatch(OLD);
+      await page.locator("#beta").scrollIntoViewIfNeeded();
+      await shot(page, `beta-date-box-${lang}-1440`);
+      await page.getByTestId("beta2-survey-button").click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText(intro);
+      expect(await page.locator("body").innerText()).not.toMatch(OLD);
+      await shot(page, `beta-date-modal-${lang}-1440`);
+    });
+  }
+
   test("⑫ 2차 베타 신청이 런칭 뒤에도 저장된다", async ({ page }) => {
     await page.goto(`${POST}/?lang=en`);
     await expect(page.locator("#beta .wl-retention")).toHaveText(
