@@ -127,6 +127,10 @@ async function openStage(page: Page, url: string): Promise<void> {
   const intro = page.getByTestId("arena-intro");
   if (await intro.isVisible()) await page.getByTestId("arena-intro-start").click();
   await expect(intro).toHaveCount(0);
+  // [시작]을 누른 마우스가 칸 위에 남으면 그 칸이 '보는 중'이 되고 옆 칸은 채도가 낮아진다(의도된 표시) —
+  // 띠 색을 재기 전에 마우스를 무대 밖으로 옮겨 두 칸 모두 원래 색으로 둔다.
+  await page.mouse.move(2, 2);
+  await expect(page.locator('[data-testid^="stage-box-"][data-dimmed="true"]')).toHaveCount(0);
 }
 
 /** 두 칸 = 같은 크기 정사각형. */
@@ -200,7 +204,9 @@ test("② 휴대폰 390×844 — A안(좌우 나란히 · 이름 버튼 바로 �
   // B안 — 위아래
   await openStage(page, "/arena/imgSq2?lang=ko&imgStage=stack");
   await expect(stage).toHaveAttribute("data-stage-arrange", "stack");
+  // 처음부터 B안으로 그린다 — A안 크기(177)를 거치지 않는다.
   const b = await expectSquarePair(page);
+  expect(b.w).toBeGreaterThan(177);
   const top = await rect(page.getByTestId("stage-box-L"));
   const bottom = await rect(page.getByTestId("stage-box-R"));
   expect(bottom.y).toBeGreaterThanOrEqual(top.y + top.height - 1);
