@@ -621,6 +621,11 @@
   padding: 12px 0;
 }
 
+/* 휴대폰 가로 매치 — 이름 버튼 사이 틈을 칸 사이 틈(42 · LANDSCAPE_GAP)과 같게 → 버튼 폭 = 칸 폭. */
+.page[data-stage-shape="square"][data-stage-mode="landscape"]:not(.final) .names {
+  gap: 42px;
+}
+
 /* 결승 휴대폰 세로 — 이름 버튼 아래 출처 글자 한 줄 자리(22 · stageLayout FINAL_PORTRAIT_NAME). */
 .final.page[data-stage-shape="square"][data-stage-mode="portrait"] .finalStack {
   padding-bottom: 22px;

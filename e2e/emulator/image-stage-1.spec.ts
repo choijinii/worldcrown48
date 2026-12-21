@@ -229,6 +229,12 @@ test("② 휴대폰 390×844 — A안(좌우 나란히 · 이름 버튼 바로 �
   await openStage(page, "/arena/imgSq2?lang=ko");
   await expect(page.getByTestId("split-stage")).toHaveAttribute("data-stage-mode", "landscape");
   await expectSquarePair(page);
+  for (const [side, btnId] of [["L", "vote-left"], ["R", "vote-right"]] as const) {
+    const box = await rect(page.getByTestId(`stage-box-${side}`));
+    const btn = await rect(page.getByTestId(btnId));
+    expect(Math.abs(btn.x - box.x), `가로 ${side} 이름 버튼이 칸 바로 아래`).toBeLessThanOrEqual(1);
+    expect(Math.abs(btn.width - box.width)).toBeLessThanOrEqual(1);
+  }
   await expectWholePhoto(page.getByTestId("stage-box-R"));
   await page.screenshot({ path: shot("stage-844x390.png") });
   await expectNoForbiddenWords(page);
