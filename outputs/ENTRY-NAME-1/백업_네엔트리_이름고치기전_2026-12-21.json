@@ -1,0 +1,109 @@
+{
+ "readAt": "2026-12-21T05:34:07.741Z",
+ "docs": {
+  "zO45HkfAcpQ9UvzLtAtY": {
+   "updateTime": "2026-11-26T10:05:04.011Z",
+   "data": {
+    "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+    "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+    "order": 22,
+    "name": "장리인",
+    "nationality": "KR",
+    "affiliation": "IVE",
+    "imageSearchKeyword": "IVE Leeseo stage performance",
+    "media": {
+     "type": "embed",
+     "embed": {
+      "videoId": "VKzo2DV9-1A",
+      "start": 60,
+      "end": 75,
+      "sourceUrl": "https://www.youtube.com/watch?v=VKzo2DV9-1A&t=60s"
+     }
+    },
+    "nameI18n": {
+     "ko": "장리인",
+     "en": "",
+     "es": ""
+    }
+   }
+  },
+  "IWfOlBHOWhh9JNmQvI3V": {
+   "updateTime": "2026-11-26T10:05:04.011Z",
+   "data": {
+    "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+    "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+    "order": 35,
+    "name": "성훈",
+    "nationality": "KR",
+    "affiliation": "ATEEZ",
+    "imageSearchKeyword": "ATEEZ Seonghwa stage performance",
+    "media": {
+     "type": "embed",
+     "embed": {
+      "videoId": "3MIkK4ujCTo",
+      "start": 60,
+      "end": 75,
+      "sourceUrl": "https://www.youtube.com/watch?v=3MIkK4ujCTo&t=60s"
+     }
+    },
+    "nameI18n": {
+     "ko": "성훈",
+     "en": "",
+     "es": ""
+    }
+   }
+  },
+  "c21VmIVLSmRKeI9b3gnv": {
+   "updateTime": "2026-11-26T10:05:04.011Z",
+   "data": {
+    "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+    "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+    "order": 39,
+    "name": "윤기",
+    "nationality": "KR",
+    "affiliation": "ENHYPEN",
+    "imageSearchKeyword": "ENHYPEN Jungwon stage performance",
+    "media": {
+     "type": "embed",
+     "embed": {
+      "videoId": "Q7Q9nVn0QLY",
+      "start": 60,
+      "end": 75,
+      "sourceUrl": "https://www.youtube.com/watch?v=Q7Q9nVn0QLY&t=60s"
+     }
+    },
+    "nameI18n": {
+     "ko": "윤기",
+     "en": "",
+     "es": ""
+    }
+   }
+  },
+  "oHrBu2RGsaesghZHUw3g": {
+   "updateTime": "2026-12-21T01:57:33.688Z",
+   "data": {
+    "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+    "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+    "order": 44,
+    "name": "은상",
+    "nationality": "KR",
+    "affiliation": "THE BOYZ",
+    "imageSearchKeyword": "THE BOYZ Eric stage performance",
+    "media": {
+     "type": "embed",
+     "embed": {
+      "videoId": "TdYvs41Djvw",
+      "start": 60,
+      "end": 75,
+      "sourceUrl": "https://www.youtube.com/watch?v=TdYvs41Djvw&t=60s"
+     }
+    },
+    "nameI18n": {
+     "ko": "은상",
+     "en": "Eunsang",
+     "es": "Eunsang"
+    }
+   }
+  }
+ }
+}
