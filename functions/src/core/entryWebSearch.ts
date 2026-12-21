@@ -60,12 +60,12 @@ export function cleanSnippetText(v: unknown, max: number): string {
 }
 
 /** Brave /res/v1/web/search 응답 → 위 3개의 제목 · 요약(주소는 넘기지 않는다). */
-export function parseBraveWeb(json: unknown): WebSnippet[] {
+export function parseBraveWeb(json: unknown, max: number = WEB_SEARCH.COUNT): WebSnippet[] {
   const results = (json as { web?: { results?: unknown } } | null)?.web?.results;
   if (!Array.isArray(results)) return [];
   const out: WebSnippet[] = [];
   for (const r of results) {
-    if (out.length >= WEB_SEARCH.COUNT) break;
+    if (out.length >= max) break;
     if (!r || typeof r !== "object") continue;
     const title = cleanSnippetText((r as { title?: unknown }).title, WEB_SEARCH.TITLE_MAX);
     const description = cleanSnippetText((r as { description?: unknown }).description, WEB_SEARCH.SNIPPET_MAX);
