@@ -65,22 +65,26 @@ export async function clickRepublish(page: Page): Promise<void> {
   await settled;
 }
 
-/** 뉴스데스크 머리의 "오늘 자동 초안" 읽기(getNewsSettings)를 늦추는 시간 — 끝나기 전에 페이지를 떠나면 반드시 드러나게. */
+/** 뉴스데스크 머리의 두 읽기("오늘 자동 초안" · "이번 달 외신 금액")를 늦추는 시간 — 끝나기 전에 페이지를 떠나면 반드시 드러나게. */
 export const DESK_SETTINGS_READ_DELAY_MS = 2000;
 
 /**
- * 뉴스데스크가 부르는 getNewsSettings(머리의 "오늘 자동 초안" 칸 — getAutoDraftStatus)를 지켜본다.
+ * 뉴스데스크 머리가 함께 부르는 두 서버 기능을 지켜본다 — getNewsSettings("오늘 자동 초안" 칸 · 화면 함수 이름은
+ * getAutoDraftStatus)와 getPressUsage("이번 달 외신 금액" 칸).
  *
- * 뉴스데스크는 처음 열릴 때, 그리고 대기함 기사 수가 바뀔 때마다 이 서버 기능을 다시 부른다. 시험이 서버로 초안을
+ * 뉴스데스크는 처음 열릴 때, 그리고 대기함 기사 수가 바뀔 때마다 이 둘을 한꺼번에 다시 부른다. 시험이 서버로 초안을
  * 만들면(열린 대기함 0 → 1건) 곧바로 다시 부르는데, 그 답을 기다리지 않고 page.goto 하면 떠나는 페이지의 요청이
- * 끊겨(net::ERR_ABORTED) Firebase 가 "[NewsDesk] getAutoDraftStatus FirebaseError: internal" 을 콘솔 오류로 찍는다
- * (press2-desk-screen ① 이 가끔 깨진 원인 · 2026-12-14 늦춤 재현으로 확정). 그 틈을 늘 드러나게 답을 일부러 늦추고,
- *   · idle()            — 지금 가는 중인 요청이 하나도 없을 때까지 기다린다(페이지를 떠나기 전).
- *   · started()         — 지금까지 시작된 요청 수.
- *   · idleAfter(n)      — 시작된 요청이 n 개를 넘은 뒤(새로 부른 것까지) 모두 답을 받을 때까지 기다린다.
+ * 끊겨(net::ERR_ABORTED) Firebase 가 "[NewsDesk] getAutoDraftStatus FirebaseError: internal"(또는 getPressUsage)을
+ * 콘솔 오류로 찍는다(press2-desk-screen ① 이 가끔 깨진 원인 · 2026-12-14 늦춤 재현으로 확정 · FLAKY-3(2026-12-22)에서
+ * getPressUsage 만 4초 늦추면 10번 중 10번 깨지는 것을 보고 함께 기다리게 함). 그 틈을 늘 드러나게 두 답을 일부러 늦추고,
+ *   · idle()            — 두 읽기 중 지금 가는 중인 요청이 하나도 없을 때까지 기다린다(페이지를 떠나기 전).
+ *   · started()         — 지금까지 시작된 "오늘 자동 초안" 읽기 수(다시 읽기가 시작됐다는 신호).
+ *   · idleAfter(n)      — 그 수가 n 개를 넘은 뒤(새로 부른 것까지) 두 읽기가 모두 답을 받을 때까지 기다린다.
  */
 export async function watchDeskSettingsReads(page: Page) {
-  const isRead = (url: string) => /\/getNewsSettings$/.test(new URL(url).pathname);
+  const pathOf = (url: string) => new URL(url).pathname;
+  const isSettings = (url: string) => /\/getNewsSettings$/.test(pathOf(url));
+  const isRead = (url: string) => /\/(getNewsSettings|getPressUsage)$/.test(pathOf(url));
   let started = 0;
   let inFlight = 0;
   await page.route((url) => isRead(url.href), async (route) => {
@@ -89,7 +93,7 @@ export async function watchDeskSettingsReads(page: Page) {
   });
   page.on("request", (r) => {
     if (isRead(r.url()) && r.method() === "POST") {
-      started += 1;
+      if (isSettings(r.url())) started += 1;
       inFlight += 1;
     }
   });
