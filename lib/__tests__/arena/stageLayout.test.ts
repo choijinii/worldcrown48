@@ -192,3 +192,106 @@ describe("bannerPush — 버튼 아래 한 줄이 배너를 덮지 않게 배너
     expect(bannerPush({ noteBottom: null, bannerTop: 726, currentPush: 20 })).toBe(0);
   });
 });
+
+// ── IMAGE-STAGE-1 (대표 2026-12-21) — 이미지 대회 = 같은 크기 정사각형 칸 · 확대 없음 ───────────
+describe("이미지 대회 정사각형 칸 (IMAGE-STAGE-1)", () => {
+  const sq = { shape: "square" as const };
+  const same = (l: ReturnType<typeof computeStageLayout>) => {
+    expect(l.shape).toBe("square");
+    expect(l.base.w).toBe(l.base.h);
+    expect(l.big).toEqual(l.base);
+    expect(l.small).toEqual(l.base);
+  };
+
+  it("데스크톱 1440×900 — 두 칸 맞붙임 · 첫 화면 높이에 맞춘 565 정사각형", () => {
+    const l = computeStageLayout({ width: 1440, height: 900, top: 190 }, sq);
+    same(l);
+    expect(l.base.w).toBe(565);
+    expect(l.frameW).toBe(2 * 565 + 40);
+    expect(l.rowH).toBe(565);
+    expect(l.slotH).toBe(565 + 130);
+  });
+
+  it("데스크톱 넓고 높으면 폭 몫(640)이 한도", () => {
+    expect(computeStageLayout({ width: 1440, height: 1400, top: 190 }, sq).base.w).toBe(640);
+  });
+
+  it("휴대폰 세로 기본 = 좌우 나란히(side) — 390 폭에서 178 · 틈 10", () => {
+    const l = computeStageLayout({ width: 390, height: 844, top: 210 }, sq);
+    same(l);
+    expect(l.arrange).toBe("side");
+    expect(l.direction).toBe("row");
+    expect(l.base.w).toBe(178);
+    expect(l.frameW).toBe(366);
+    expect(l.rowH).toBe(178);
+  });
+
+  it("휴대폰 세로 stack(B안) — 위아래 · 남은 높이를 둘로 나눈 크기", () => {
+    const l = computeStageLayout({ width: 390, height: 844, top: 210 }, { shape: "square", arrange: "stack" });
+    same(l);
+    expect(l.arrange).toBe("stack");
+    expect(l.direction).toBe("column");
+    expect(l.base.w).toBe(255);
+    expect(l.rowH).toBe(510);
+  });
+
+  it("휴대폰 가로 844×390 — 두 칸 나란히 · 높이에 맞춤", () => {
+    const l = computeStageLayout({ width: 844, height: 390, top: 50 }, sq);
+    same(l);
+    expect(l.base.w).toBe(274);
+    expect(l.frameW).toBe(2 * 274 + 42);
+  });
+
+  it("아주 작은 화면에서도 한 변 120 아래로 줄지 않는다", () => {
+    expect(computeStageLayout({ width: 1024, height: 400, top: 190 }, sq).base.w).toBe(120);
+    expect(computeStageLayout({ width: 260, height: 500, top: 210 }, sq).base.w).toBe(120);
+    expect(computeStageLayout({ width: 390, height: 500, top: 210 }, { shape: "square", arrange: "stack" }).base.w).toBe(120);
+  });
+
+  it("결승 데스크톱 — 세 칸 정사각형 · 매치 무대 자리 높이와 맞춤", () => {
+    const l = computeFinalLayout({ width: 1440, height: 900, top: 190 }, sq);
+    same(l);
+    expect(l.base.w).toBe(426);
+    expect(l.frameW).toBe(3 * 426 + 40);
+    expect(l.slotH).toBe(565 + 130);
+  });
+
+  it("결승 휴대폰 세로 side — 위 두 칸 + 아래 한 칸, 매치와 같은 178", () => {
+    const l = computeFinalLayout({ width: 390, height: 844, top: 160 }, sq);
+    same(l);
+    expect(l.arrange).toBe("side");
+    expect(l.base.w).toBe(178);
+    expect(l.slotH).toBe(2 * (178 + 48) + 38);
+  });
+
+  it("결승 휴대폰 세로 stack — 세 칸 위아래 · 높이에 맞춤", () => {
+    const l = computeFinalLayout({ width: 390, height: 844, top: 160 }, { shape: "square", arrange: "stack" });
+    same(l);
+    expect(l.base.w).toBe(167);
+  });
+
+  it("결승 휴대폰 가로 — 세 칸 맞붙임", () => {
+    const l = computeFinalLayout({ width: 844, height: 390, top: 50 }, sq);
+    same(l);
+    expect(l.base.w).toBe(273);
+    expect(l.frameW).toBe(3 * 273);
+  });
+
+  it("영상 대회(wide · 옵션 없음)는 예전과 똑같다", () => {
+    for (const input of [
+      { width: 1440, height: 900, top: 190 },
+      { width: 390, height: 844, top: 210 },
+      { width: 844, height: 390, top: 50 },
+    ]) {
+      const { shape, arrange, ...plain } = computeStageLayout(input);
+      const { shape: s2, arrange: a2, ...wide } = computeStageLayout(input, { shape: "wide" });
+      expect(shape).toBe("wide");
+      expect(s2).toBe("wide");
+      expect(arrange).toBeUndefined();
+      expect(a2).toBeUndefined();
+      expect(wide).toEqual(plain);
+      expect(plain.base.w).not.toBe(plain.base.h);
+      expect(computeFinalLayout(input, { shape: "wide" })).toEqual(computeFinalLayout(input));
+    }
+  });
+});
