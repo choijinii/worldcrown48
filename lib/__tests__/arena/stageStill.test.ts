@@ -45,11 +45,10 @@ const nameBtn = (media: ContestantMedia | undefined) =>
   );
 
 describe("무대 — 그림 엔트리", () => {
-  it("정지 그림 · focusY 위치 · 재생기 없음(눌러도)", () => {
+  it("정지 그림 · 재생기 없음(눌러도)", () => {
     const html = box(imageMedia("url"));
     expect(html).toContain('data-testid="stage-still"');
     expect(html).toContain(`src="${IMG_URL.replace(/&/g, "&amp;")}"`);
-    expect(html).toContain("object-position:50% 25%");
     expect(html).not.toContain('data-testid="stage-player"');
     expect(html).not.toContain("ytimg.com");
   });
@@ -70,5 +69,21 @@ describe("무대 — 그림 엔트리", () => {
   });
   it("아무것도 없으면 이니셜(지금 그대로)", () => {
     expect(box(undefined)).not.toContain('data-testid="stage-still"');
+  });
+  // IMAGE-STAGE-1 (대표 2026-12-21) — 사진은 잘리지 않게 통째로. 빈 곳은 같은 사진을 흐리게 깔아 채운다.
+  it("그림 두 장 — 뒤 흐린 같은 사진(꾸밈 · 읽지 않음) + 앞 통째로(자르는 위치 없음)", () => {
+    const html = box(imageMedia("url"), false);
+    const src = `src="${IMG_URL.replace(/&/g, "&amp;")}"`;
+    expect(html).toContain('data-testid="stage-still-blur"');
+    expect(html.split(src).length - 1).toBe(2);
+    expect(html).toMatch(/<img[^>]*data-testid="stage-still-blur"[^>]*aria-hidden="true"|<img[^>]*aria-hidden="true"[^>]*data-testid="stage-still-blur"/);
+    // 앞 그림은 cover 로 자르지 않는다 — 세로 기준점(focusY)으로 자를 위치를 정하지 않는다.
+    expect(html).not.toContain("object-position");
+    expect(html.indexOf("stage-still-blur")).toBeLessThan(html.indexOf('data-testid="stage-still"'));
+  });
+  it("내려진 그림은 두 장 모두 없고 이니셜", () => {
+    const down = { ...imageMedia("url"), takedown: { at: 1, reason: "r" } } as unknown as ContestantMedia;
+    const html = box(down, false);
+    expect(html).not.toContain("stage-still");
   });
 });

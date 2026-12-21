@@ -28,7 +28,7 @@ describe("isImageTournament", () => {
     expect(isImageTournament({}, [{}, {}])).toBe(false);
   });
   it("내려진 그림 엔트리도 그림 엔트리로 센다 — 내려도 칸 모양은 그대로", () => {
-    const down = { ...img, takenDown: { at: 1, reason: "r" } } as unknown as ContestantMedia;
+    const down = { ...img, takedown: { at: 1, reason: "r" } } as unknown as ContestantMedia;
     expect(isImageTournament({}, [{ media: down }])).toBe(true);
   });
 });

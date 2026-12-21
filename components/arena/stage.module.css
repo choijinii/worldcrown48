@@ -242,6 +242,21 @@
   object-fit: cover;
 }
 
+/* IMAGE-STAGE-1 — 그림 엔트리: 뒤 = 같은 사진 흐림(칸을 꽉 채움) · 앞 = 사진 통째로(자르지 않음).
+   흐림은 칸 밖으로 번지지 않게 조금 키우고, 칸(.box overflow hidden)이 가장자리를 자른다. */
+.poster img.stillBlur {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  filter: blur(var(--arena-still-blur, 18px)) brightness(0.7);
+  transform: scale(1.15);
+}
+
+.poster img.stillFit {
+  position: relative;
+  object-fit: contain;
+}
+
 .initial {
   position: absolute;
   inset: 0;
