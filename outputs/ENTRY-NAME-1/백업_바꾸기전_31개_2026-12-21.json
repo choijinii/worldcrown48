@@ -1,0 +1,377 @@
+{
+ "readAt": "2026-12-21T01:57:18.406Z",
+ "docs": [
+  {
+   "id": "KADq2AqdIm5sNRQFLbn5",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 1,
+   "name": "방탄소년단",
+   "nameI18n": {
+    "ko": "방탄소년단",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "PWUDLKpB7qXbZm8NBnw7",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 2,
+   "name": "블랙핑크",
+   "nameI18n": {
+    "ko": "블랙핑크",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "mFMrs993jORXpsOZ4CAy",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 5,
+   "name": "소녀시대",
+   "nameI18n": {
+    "ko": "소녀시대",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "794wgM0AmslDhjAsIgVH",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 15,
+   "name": "있지",
+   "nameI18n": {
+    "ko": "있지",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "5ZoaqVf0EO1HtG4VFoWc",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 17,
+   "name": "에이핑크",
+   "nameI18n": {
+    "ko": "에이핑크",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "ij2q9zp1R6JOtOA76Iqx",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 18,
+   "name": "여자친구",
+   "nameI18n": {
+    "ko": "여자친구",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "WXaCvEoQ9o08ClIdR2kR",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 19,
+   "name": "오마이걸",
+   "nameI18n": {
+    "ko": "오마이걸",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "ysNIiDQmbPBuYn6ivEpx",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 21,
+   "name": "갓세븐",
+   "nameI18n": {
+    "ko": "갓세븐",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "edekAdFRjjkj6GTvUaLX",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 25,
+   "name": "동방신기",
+   "nameI18n": {
+    "ko": "동방신기",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "cf8bIErnWfW7qhD1FYWO",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 27,
+   "name": "투애니원",
+   "nameI18n": {
+    "ko": "투애니원",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "OUSeZyb3OTA5wdhlP0ck",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 30,
+   "name": "애프터스쿨",
+   "nameI18n": {
+    "ko": "애프터스쿨",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-12-20T20:00:08.406047Z"
+  },
+  {
+   "id": "ogpZI7oicX6L5bI5p1id",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 37,
+   "name": "투모로우바이투게더",
+   "nameI18n": {
+    "ko": "투모로우바이투게더",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "uERClk7QhTo2VRIPqWRu",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 38,
+   "name": "엔시티",
+   "nameI18n": {
+    "ko": "엔시티",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "rlZXSiqtO9h8suxl3UH9",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 39,
+   "name": "엔시티 드림",
+   "nameI18n": {
+    "ko": "엔시티 드림",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "GpzjZvFotL1QnPSxnm2E",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 40,
+   "name": "엔시티 127",
+   "nameI18n": {
+    "ko": "엔시티 127",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:07:34.727119Z"
+  },
+  {
+   "id": "MgN7sFjVvs0XlQyyYq8c",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 47,
+   "name": "드림캐쳐",
+   "nameI18n": {
+    "ko": "드림캐쳐",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-12-20T20:00:08.406047Z"
+  },
+  {
+   "id": "BdVcPVsjjIzdXCe3VWzp",
+   "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+   "order": 48,
+   "name": "프로미스나인",
+   "nameI18n": {
+    "ko": "프로미스나인",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-12-20T20:00:08.406047Z"
+  },
+  {
+   "id": "SsLEXNClWvXXrCBP9xdn",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 9,
+   "name": "뉴진스 해린",
+   "nameI18n": {
+    "ko": "뉴진스 해린",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "5FZ7cE8MhqwNsTKnZbfi",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 10,
+   "name": "뉴진스 민지",
+   "nameI18n": {
+    "ko": "뉴진스 민지",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "YEttSHIriYXYaN3KGmps",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 11,
+   "name": "뉴진스 다니엘",
+   "nameI18n": {
+    "ko": "뉴진스 다니엘",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "zO45HkfAcpQ9UvzLtAtY",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 22,
+   "name": "장리인",
+   "nameI18n": {
+    "ko": "장리인",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "IWfOlBHOWhh9JNmQvI3V",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 35,
+   "name": "성훈",
+   "nameI18n": {
+    "ko": "성훈",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "yKnq5I01xPrFCvDPMuA1",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 36,
+   "name": "홍중",
+   "nameI18n": {
+    "ko": "홍중",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "c21VmIVLSmRKeI9b3gnv",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 39,
+   "name": "윤기",
+   "nameI18n": {
+    "ko": "윤기",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "oHrBu2RGsaesghZHUw3g",
+   "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+   "order": 44,
+   "name": "은상",
+   "nameI18n": {
+    "ko": "은상",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:04.010895Z"
+  },
+  {
+   "id": "ltMUveiQDj99vAE5wqX2",
+   "tournamentId": "OvXFybCuEUxXQZQCls9G",
+   "order": 9,
+   "name": "임영웅",
+   "nameI18n": {
+    "ko": "임영웅",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:51.580287Z"
+  },
+  {
+   "id": "zQ2Ox0T1FdovoFZ6PcWS",
+   "tournamentId": "OvXFybCuEUxXQZQCls9G",
+   "order": 11,
+   "name": "지드래곤",
+   "nameI18n": {
+    "ko": "지드래곤",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-12-20T20:00:08.406047Z"
+  },
+  {
+   "id": "hxEyITzbqqkSc4vxTJPy",
+   "tournamentId": "OvXFybCuEUxXQZQCls9G",
+   "order": 18,
+   "name": "리노",
+   "nameI18n": {
+    "ko": "리노",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:51.580287Z"
+  },
+  {
+   "id": "gj8diRh2fnkvDHYfwNos",
+   "tournamentId": "OvXFybCuEUxXQZQCls9G",
+   "order": 32,
+   "name": "디에잇",
+   "nameI18n": {
+    "ko": "디에잇",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:51.580287Z"
+  },
+  {
+   "id": "TxlWonMCpzFgM8LzNHaM",
+   "tournamentId": "OvXFybCuEUxXQZQCls9G",
+   "order": 35,
+   "name": "유노윤호",
+   "nameI18n": {
+    "ko": "유노윤호",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-11-26T10:05:51.580287Z"
+  },
+  {
+   "id": "a8wqKawljHzUFsy2VuD3",
+   "tournamentId": "tuINHUkLVJOrQQCTXzmW",
+   "order": 3,
+   "name": "Nana 및 Vespera Dance",
+   "nameI18n": {
+    "ko": "Nana 및 Vespera Dance",
+    "en": "",
+    "es": ""
+   },
+   "updateTime": "2026-12-13T18:31:20.109695Z"
+  }
+ ]
+}
