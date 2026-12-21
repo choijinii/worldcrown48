@@ -293,7 +293,9 @@ function squareLayout(
   }
 
   if (mode === "portrait") {
-    const sideS = clampSquare((input.width - PORTRAIT_PAGE_PAD - SQUARE_SIDE_GAP) / 2);
+    // 프레임 테두리(위아래·양옆 1px)도 자리 안에 든다 — 390 폭: (390 − 24 − 2 − 10) / 2 = 177.
+    const sideS = clampSquare((input.width - PORTRAIT_PAGE_PAD - FRAME_BORDER - SQUARE_SIDE_GAP) / 2);
+    const sideFrameW = 2 * sideS + SQUARE_SIDE_GAP + FRAME_BORDER;
     if (cells === 2) {
       if (arrange === "side") {
         return {
@@ -302,7 +304,7 @@ function squareLayout(
           direction: "row",
           ...fill(sideS),
           rowH: sideS,
-          frameW: 2 * sideS + SQUARE_SIDE_GAP,
+          frameW: sideFrameW,
           slotH: sideS + PORTRAIT_NAMES,
         };
       }
@@ -325,7 +327,7 @@ function squareLayout(
         direction: "row",
         ...fill(sideS),
         rowH: 2 * (sideS + FINAL_PORTRAIT_NAME),
-        frameW: 2 * sideS + SQUARE_SIDE_GAP,
+        frameW: sideFrameW,
         slotH: 2 * (sideS + FINAL_PORTRAIT_NAME) + FINAL_PORTRAIT_FOOT,
       };
     }

@@ -216,14 +216,14 @@ describe("이미지 대회 정사각형 칸 (IMAGE-STAGE-1)", () => {
     expect(computeStageLayout({ width: 1440, height: 1400, top: 190 }, sq).base.w).toBe(640);
   });
 
-  it("휴대폰 세로 기본 = 좌우 나란히(side) — 390 폭에서 178 · 틈 10", () => {
+  it("휴대폰 세로 기본 = 좌우 나란히(side) — 390 폭에서 177 · 틈 10 · 프레임 테두리 2 포함 366", () => {
     const l = computeStageLayout({ width: 390, height: 844, top: 210 }, sq);
     same(l);
     expect(l.arrange).toBe("side");
     expect(l.direction).toBe("row");
-    expect(l.base.w).toBe(178);
+    expect(l.base.w).toBe(177);
     expect(l.frameW).toBe(366);
-    expect(l.rowH).toBe(178);
+    expect(l.rowH).toBe(177);
   });
 
   it("휴대폰 세로 stack(B안) — 위아래 · 남은 높이를 둘로 나눈 크기", () => {
@@ -256,12 +256,13 @@ describe("이미지 대회 정사각형 칸 (IMAGE-STAGE-1)", () => {
     expect(l.slotH).toBe(565 + 130);
   });
 
-  it("결승 휴대폰 세로 side — 위 두 칸 + 아래 한 칸, 매치와 같은 178", () => {
+  it("결승 휴대폰 세로 side — 위 두 칸 + 아래 한 칸, 매치와 같은 177", () => {
     const l = computeFinalLayout({ width: 390, height: 844, top: 160 }, sq);
     same(l);
     expect(l.arrange).toBe("side");
-    expect(l.base.w).toBe(178);
-    expect(l.slotH).toBe(2 * (178 + 48) + 38);
+    expect(l.base.w).toBe(177);
+    expect(l.frameW).toBe(366);
+    expect(l.slotH).toBe(2 * (177 + 48) + 38);
   });
 
   it("결승 휴대폰 세로 stack — 세 칸 위아래 · 높이에 맞춤", () => {

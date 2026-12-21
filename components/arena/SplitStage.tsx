@@ -37,6 +37,7 @@ import {
 } from "@/lib/arena/fullscreenGate";
 import { bannerPush, stageBoxSize } from "@/lib/arena/stageLayout";
 import { useStageViewport } from "@/lib/arena/useStageViewport";
+import { useImageStageArrange } from "@/lib/arena/useImageStageArrange";
 import { bannerVariant } from "@/lib/banner/bannerVariant";
 import { BannerSlot } from "@/components/layout/BannerSlot";
 import { ArenaIntroModal } from "./ArenaIntroModal";
@@ -57,6 +58,8 @@ interface SplitStageProps {
   soundKey?: string | null;
   /** 배너 기본 공지(비로그인)의 로그인 화면. */
   onSignIn?: () => void;
+  /** IMAGE-STAGE-1 — 이미지 대회면 같은 크기 정사각형 칸 · 확대 없음 · 사진 통째로. 영상 대회는 false. */
+  imageStage?: boolean;
 }
 
 /**
@@ -100,12 +103,15 @@ export function SplitStage({
   onSignIn,
   errorNote,
   soundKey = null,
+  imageStage = false,
 }: SplitStageProps): JSX.Element {
   const { t } = useT();
   const [status, dispatch] = useReducer(reduceStage, initialStage);
   const frameRef = useRef<HTMLDivElement>(null);
   const onOrient = useCallback(() => dispatch({ type: "orient" }), []);
-  const { mode, layout } = useStageViewport(frameRef, onOrient);
+  const arrange = useImageStageArrange();
+  const shape = imageStage ? "square" : "wide";
+  const { mode, layout } = useStageViewport(frameRef, onOrient, { shape, arrange });
 
   // ── 모바일 가로 첫 탭 전체화면 (원장 "D-17 · 바뀜 2026-09-20") ──────────────
   // 판정은 lib/arena/fullscreenGate(순수). 여기서는 **팬의 탭 안에서 동기적으로** 부른다 —
@@ -250,6 +256,8 @@ export function SplitStage({
       data-stage-ready={layout !== null}
       data-stage-status={status}
       data-testid="split-stage"
+      data-stage-shape={shape}
+      data-stage-arrange={imageStage && mode === "portrait" ? arrange : undefined}
       style={stageVars}
       onPointerDownCapture={onStagePointerDown}
     >

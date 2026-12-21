@@ -19,8 +19,10 @@ import {
   computeStageLayout,
   pickViewportHeight,
   stageMode,
+  type PortraitArrange,
   type StageLayout,
   type StageMode,
+  type StageShape,
 } from "@/lib/arena/stageLayout";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -43,13 +45,16 @@ export function useStageViewport(
   frameRef: RefObject<HTMLElement>,
   onOrient?: () => void,
   /** 칸 수 — 매치 2(기본) · 결승 3(D-06). 3이면 같은 프레임을 셋으로 나눈다. */
-  options?: { cells?: 2 | 3 },
+  /** IMAGE-STAGE-1 — shape: 이미지 대회 = square · arrange: 휴대폰 세로 A(side)/B(stack). */
+  options?: { cells?: 2 | 3; shape?: StageShape; arrange?: PortraitArrange },
 ): { mode: StageMode; layout: StageLayout | null } {
   // 서버 HTML 과 첫 클라이언트 렌더는 같아야 한다(hydration) — 둘 다 desktop 으로 시작하고,
   // 그리기 전(layout effect)에 실제 배치로 바꾼다. 폰에서 데스크톱 배치가 번쩍이지 않는다.
   const [mode, setMode] = useState<StageMode>("desktop");
   const [layout, setLayout] = useState<StageLayout | null>(null);
   const cells = options?.cells ?? 2;
+  const shape = options?.shape ?? "wide";
+  const arrange = options?.arrange;
 
   const measure = useCallback(() => {
     const el = frameRef.current;
@@ -57,8 +62,8 @@ export function useStageViewport(
     const top = el.getBoundingClientRect().top + window.scrollY;
     const { width, height } = readViewport();
     const compute = cells === 3 ? computeFinalLayout : computeStageLayout;
-    setLayout(compute({ width, height, top }));
-  }, [frameRef, cells]);
+    setLayout(compute({ width, height, top }, { shape, arrange }));
+  }, [frameRef, cells, shape, arrange]);
 
   // 화면 크기·방향 변화 → 배치 다시 계산.
   useEffect(() => {

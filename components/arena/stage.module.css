@@ -606,6 +606,37 @@
   font-size: 11px;
 }
 
+/* ── IMAGE-STAGE-1 (대표 2026-12-21) — 이미지 대회 정사각형 칸 ─────────────────── */
+/* 칸 크기는 lib/arena/stageLayout(square)이 넣는다. 휴대폰 세로 A안(side) = 두 칸 나란히 · 틈 10 ·
+   이름 버튼은 각 칸 바로 아래 같은 폭(SQUARE_SIDE_GAP 과 같은 값). B안(stack)은 지금 세로 배치(위아래)를 그대로 쓴다. */
+.page[data-stage-mode="portrait"][data-stage-arrange="side"] .boxes {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+
+.page[data-stage-mode="portrait"][data-stage-arrange="side"] .names {
+  gap: 10px;
+  padding: 12px 0;
+}
+
+/* 결승 A안 — 위 두 칸 나란히 + 아래 한 칸 가운데. */
+.finalGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 10px;
+}
+
+.finalGrid .finalStack {
+  width: var(--stage-square);
+}
+
+.finalGrid .finalStack .nameCell {
+  padding: 4px 0 !important;
+}
+
 /* reduced-motion 에서 자동 넘김을 대신하는 버튼 (아트보드 18 · 27). */
 .advanceButton {
   margin-top: 18px;

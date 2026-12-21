@@ -53,6 +53,7 @@ import { isFinalRound, type RoundIndex } from "@/lib/arena/roundConfig";
 import { useRoundTransition } from "@/lib/arena/useRoundTransition";
 import { SplitStage } from "@/components/arena/SplitStage";
 import { FinalStage } from "@/components/arena/FinalStage";
+import { isImageTournament } from "@/lib/arena/stageShape";
 import { RoundTransition } from "@/components/arena/RoundTransition";
 import {
   NO_DISMISSED_ROUND,
@@ -550,6 +551,8 @@ export default function ArenaPage(): JSX.Element {
   // 보였다가 바뀌고, 그때 누른 선택이 버려지거나 사라질 대진의 엔트리로 저장된다(lib/arena/arenaScreen).
   if (isBracketPending(seed)) return <Center>{t("arena.load.loading")}</Center>;
 
+  // IMAGE-STAGE-1 — 이미지 대회면 무대 칸이 같은 크기 정사각형(대회 종류 먼저, 없으면 엔트리로 판단).
+  const imageStage = isImageTournament(tournament, contestants);
   const match = selectCurrentMatch(state);
   const round = selectCurrentRound(state);
   if (!match || !tournament) return <Center>…</Center>;
@@ -569,6 +572,7 @@ export default function ArenaPage(): JSX.Element {
           onSignIn={() => setModal("vote")}
           errorNote={voteError}
           soundKey={stageSoundKey(tournamentId, runIndex)}
+          imageStage={imageStage}
         />
         {loginModal}
       </div>
@@ -596,6 +600,7 @@ export default function ArenaPage(): JSX.Element {
           onSignIn={() => setModal("vote")}
           errorNote={voteError}
           soundKey={stageSoundKey(tournamentId, runIndex)}
+          imageStage={imageStage}
         />
         {loginModal}
       </div>
