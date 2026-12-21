@@ -288,7 +288,8 @@ test("① 이미지 대회 [그림 내리기] → 60초 안에 무대 · 표지 
   const n = await enterStage(fan, id);
   const target = contestantIds[n - 1];
   const label = `엔트리${String(n).padStart(2, "0")}`;
-  await expect(fan.getByTestId("stage-box-L").getByTestId("stage-poster").locator("img")).toHaveAttribute("src", new RegExp(`imgT1%2F${n - 1}\\.jpg`));
+  // IMAGE-STAGE-1 — 그림 칸은 그림 두 장(뒤 흐린 같은 사진 + 앞 통째로). 앞 그림(stage-still)을 본다.
+  await expect(fan.getByTestId("stage-box-L").getByTestId("stage-still")).toHaveAttribute("src", new RegExp(`imgT1%2F${n - 1}\\.jpg`));
   await fan.screenshot({ path: shot("img-stage-before.png") });
 
   // 표지 A = 그 엔트리 · 차트 1위 = 그 엔트리 · 관리자의 크라운 카드 Champion = 그 엔트리

@@ -621,6 +621,11 @@
   padding: 12px 0;
 }
 
+/* 결승 휴대폰 세로 — 이름 버튼 아래 출처 글자 한 줄 자리(22 · stageLayout FINAL_PORTRAIT_NAME). */
+.final.page[data-stage-shape="square"][data-stage-mode="portrait"] .finalStack {
+  padding-bottom: 22px;
+}
+
 /* 결승 A안 — 위 두 칸 나란히 + 아래 한 칸 가운데. */
 .finalGrid {
   display: flex;

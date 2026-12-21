@@ -135,6 +135,16 @@ async function openStage(page: Page, url: string): Promise<void> {
 
 /** 두 칸 = 같은 크기 정사각형. */
 async function expectSquarePair(page: Page): Promise<{ w: number }> {
+  // 메뉴가 숨거나(휴대폰 가로) 글꼴이 늦게 오면 무대를 다시 재고, 칸은 새 크기로 0.3초 움직인다 — 멈춘 뒤 잰다.
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await Promise.all(["L", "R"].map((s) => rect(page.getByTestId(`stage-box-${s}`)))));
+      const stable = now === last;
+      last = now;
+      return stable;
+    }, { intervals: [350], timeout: 10_000 })
+    .toBe(true);
   const l = await rect(page.getByTestId("stage-box-L"));
   const r = await rect(page.getByTestId("stage-box-R"));
   expect(Math.abs(l.width - l.height)).toBeLessThanOrEqual(1);
@@ -276,6 +286,17 @@ test("③ 결승 세 칸 — 1440 정사각형 맞붙임 · 390 A안 위 두 칸
   expect(r.y).toBeGreaterThan(l.y + l.height);
   expect(Math.abs(r.x + r.width / 2 - 195)).toBeLessThanOrEqual(2);
   for (const s of sides) await expectWholePhoto(page.getByTestId(`stage-box-${s}`));
+  // 이름 버튼 아래 출처 글자가 아래 칸 · 맨 아래 안내 한 줄과 겹치지 않는다(2026-12-21 캡처에서 겹쳤다).
+  const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const foot = await rect(final.locator("p").last());
+  const others = [...(await Promise.all(sides.map((s) => rect(page.getByTestId(`stage-box-${s}`))))), foot];
+  const sources = page.getByTestId("stage-source");
+  await expect(sources).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const src = await rect(sources.nth(i));
+    for (const o of others) expect(overlap(src, o), `출처 ${i} 가 겹침`).toBe(false);
+  }
   await page.screenshot({ path: shot("final-390x844-A.png"), fullPage: true });
   await expectNoForbiddenWords(page);
 });

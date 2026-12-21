@@ -258,8 +258,12 @@ const PORTRAIT_PAGE_PAD = 24;
 const PORTRAIT_NAMES = 90;
 /** 휴대폰 세로 "가로로 돌리면…" 한 줄(위 12 + 글자). */
 const PORTRAIT_HINT = 34;
-/** 결승 휴대폰 세로 — 칸마다 이름 버튼(40 + 위아래 4) · 맨 아래 한 줄 36 + 테두리 2. */
-const FINAL_PORTRAIT_NAME = 48;
+/**
+ * 결승 휴대폰 세로 — 칸마다 이름 버튼(40 + 위아래 4) 48 + 출처 글자 한 줄 22(그림 엔트리 · 이름 버튼 아래) ·
+ * 맨 아래 한 줄 36 + 테두리 2. 출처 자리가 없으면 출처 글자가 아래 칸 · 맨 아래 한 줄과 겹친다(2026-12-21 캡처).
+ * CSS `.page[data-stage-shape="square"] .finalStack` 의 아래 여백 22 와 같은 값.
+ */
+const FINAL_PORTRAIT_NAME = 48 + 22;
 const FINAL_PORTRAIT_FOOT = 38;
 /** 휴대폰 가로 이름 버튼 줄. */
 const LANDSCAPE_NAMES = 66;

@@ -262,13 +262,14 @@ describe("이미지 대회 정사각형 칸 (IMAGE-STAGE-1)", () => {
     expect(l.arrange).toBe("side");
     expect(l.base.w).toBe(177);
     expect(l.frameW).toBe(366);
-    expect(l.slotH).toBe(2 * (177 + 48) + 38);
+    // 칸마다 이름 버튼 48 + 출처 글자 한 줄 22(겹치지 않게 · 2026-12-21 캡처).
+    expect(l.slotH).toBe(2 * (177 + 70) + 38);
   });
 
   it("결승 휴대폰 세로 stack — 세 칸 위아래 · 높이에 맞춤", () => {
     const l = computeFinalLayout({ width: 390, height: 844, top: 160 }, { shape: "square", arrange: "stack" });
     same(l);
-    expect(l.base.w).toBe(167);
+    expect(l.base.w).toBe(145);
   });
 
   it("결승 휴대폰 가로 — 세 칸 맞붙임", () => {
