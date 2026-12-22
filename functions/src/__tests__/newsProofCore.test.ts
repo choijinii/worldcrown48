@@ -218,3 +218,35 @@ describe("NEWS-6 — 노랑 · 새 모양", () => {
     expect(r2.ok && r2.patch.body!.en[1]).toEqual({ ...list, items: [{ label: "가수 A 1위", text: "812 points", highlight: true }, { label: "둘째" }] });
   });
 });
+
+// ── TIOZ-CHECK-1(2026-12-22) — 노랑 지시문에 [TIOZ 사실 확인] 장 ───────────────────────────────
+describe("TIOZ-CHECK-1 — 사실 확인 장", () => {
+  const base = { title: { ko: "제목", en: "", es: "" }, subhead: { ko: "부제", en: "", es: "" }, body: { ko: [{ type: "lead", text: "본문입니다." }], en: [], es: [] } };
+  const OLD = "당신은 WorldCrown48 뉴스데스크의 교정 기자다. 아래 기사 판을 읽고 고칠 곳만 찾는다.\n찾을 것: 맞춤법 · 띄어쓰기 · 철자 · 문법, 그리고 번역 판(en · es)이 한국어 원문과 뜻이 달라진 곳.\n찾지 말 것: 문체 취향 · 더 좋은 표현 제안 · 고유명사(엔트리 · 대회 이름 · WorldCrown48 · Tournament · Contestant · Match · Champion · Crown Score)의 표기.\noriginal 은 글에 있는 그대로의 짧은 부분(한 낱말 ~ 한 구절), suggestion 은 그 자리에 들어갈 바른 글.\n\n[한국어 원문 — 뜻 비교 기준]\ntitle: 제목\nsubhead: 부제\nbody.0: 본문입니다.\n\n[검사할 판 · 한국어 (ko)]\ntitle: 제목\nsubhead: 부제\nbody.0: 본문입니다.\n\n출력은 JSON 하나로만: { \"items\": [{ \"lang\": \"ko\"|\"en\"|\"es\", \"field\": \"title\"|\"subhead\"|\"body.N\", \"original\": string, \"suggestion\": string, \"reason\": string }] }\n고칠 곳이 없으면 { \"items\": [] }. JSON 외 텍스트 금지.";
+  it("facts 도 근거 글도 없는 기사(옛 기사) — 지시문이 글자까지 그대로", () => {
+    expect(buildProofPrompt(base, ["ko"])).toBe(OLD);
+    expect(buildProofPrompt({ ...base, draftSeed: { kind: "column", data: "  " , facts: [] } }, ["ko"])).toBe(OLD);
+  });
+  it("facts 가 있으면 사실 확인 장 · 사실 줄 · 근거 글이 들어간다", () => {
+    const d = {
+      ...base,
+      draftSeed: { kind: "streak", data: "근거 데이터 (기준시각 X):\n  - 1위 ULINE DANCE Crown Score 700", facts: ['장기 1위: "ULINE DANCE" — 차트 발표 14번 연속 1위 = 7일'] },
+    };
+    const p = buildProofPrompt(d, ["ko"]);
+    expect(p).toContain("[TIOZ 사실 확인]");
+    expect(p).toContain('장기 1위: "ULINE DANCE" — 차트 발표 14번 연속 1위 = 7일');
+    expect(p).toContain("1위 ULINE DANCE Crown Score 700");
+    expect(p).toContain("분명히 어긋날 때만");
+    expect(p).toContain("자료에 없는 사실은 틀렸다고 하지 않는다");
+    expect(p).toContain("다른 대회로 읽히는");
+    expect(p).toContain("줄여 쓴 것");
+    // 옛 지시문 줄은 그대로 남는다(찾지 말 것 · 답 모양)
+    for (const line of OLD.split("\n").filter((l: string) => l.startsWith("찾지 말 것") || l.startsWith("출력은"))) expect(p).toContain(line);
+  });
+  it("근거 글만 있는 초안(facts 없는 옛 자동 초안)도 사실 확인 장을 받는다", () => {
+    const p = buildProofPrompt({ ...base, draftSeed: { kind: "result", data: "근거 데이터: 1위 A Crown Score 812" } }, ["ko"]);
+    expect(p).toContain("[TIOZ 사실 확인]");
+    expect(p).toContain("1위 A Crown Score 812");
+    expect(p).not.toContain("[확인할 사실]");
+  });
+});

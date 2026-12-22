@@ -75,6 +75,30 @@ function render(t: LangText): string {
 
 const LANG_NAME: Record<Lang, string> = { ko: "한국어", en: "English", es: "Español" };
 
+/**
+ * TIOZ-CHECK-1(2026-12-22) — [TIOZ 사실 확인] 장. 재료 = 초안의 사실 줄(draftSeed.facts) + 처음 근거 글(draftSeed.data).
+ * 둘 다 없는 기사(옛 기사 · 손 초안 · 외신)는 빈 목록 → 지시문이 지금 글자 그대로. AI 부름 수 · 모델은 그대로(같은 한 번 안에서).
+ * 외신은 저장된 자료로 확인할 것이 거의 없어 이번 범위가 아니다(웹 검색 없음).
+ */
+export function factCheckLines(d: Doc): string[] {
+  const seed = (d.draftSeed ?? {}) as { data?: unknown; facts?: unknown };
+  const facts = Array.isArray(seed.facts) ? seed.facts.filter((f): f is string => typeof f === "string" && f.trim() !== "") : [];
+  const data = typeof seed.data === "string" ? seed.data.trim() : "";
+  if (facts.length === 0 && !data) return [];
+  return [
+    "[TIOZ 사실 확인] 위 맞춤법과 함께, 기사 글이 아래 준 자료와 어긋나는 곳도 찾는다.",
+    "- 기간: 연속 횟수와 날 · 주 · 달이 맞는가. 차트는 하루 2번 발표한다 — 발표 횟수를 주 · 달로 바꿔 쓰면 틀린다.",
+    "- 날짜: 시작 · 마감 · 발표일이 자료와 같은가.",
+    "- 순위와 점수: 순위 · Crown Score · 비율이 자료와 같은가.",
+    "- 대회 이름: 엔트리 이름을 대회 이름처럼 쓰거나 다른 대회 이름으로 쓰지 않았는가. 대회 이름을 줄여 쓴 것 · 표기 취향은 틀린 것이 아니다(위 '찾지 말 것' 그대로) — 다른 대회로 읽히는 잘못만 적는다.",
+    "- 준 자료와 분명히 어긋날 때만 적는다. 자료에 없는 사실은 틀렸다고 하지 않는다.",
+    "- reason 에는 근거를 한 문장으로 쓴다(어느 자료 줄과 어긋나는지). suggestion 은 그 자리에 그대로 들어갈 글이다.",
+    "",
+    ...(facts.length > 0 ? ["[확인할 사실]", ...facts.map((f) => `- ${f}`), ""] : []),
+    ...(data ? ["[근거 데이터 — 초안을 쓸 때 준 자료]", data, ""] : []),
+  ];
+}
+
 /** AI 지시 — 그 판들의 글(검사 대상) + 한국어 원문(뜻 비교 기준) + 답 모양. */
 export function buildProofPrompt(d: Doc, langs: Lang[]): string {
   return [
@@ -87,6 +111,7 @@ export function buildProofPrompt(d: Doc, langs: Lang[]): string {
     render(langText(d, "ko")),
     "",
     ...langs.flatMap((l) => [`[검사할 판 · ${LANG_NAME[l]} (${l})]`, render(langText(d, l)), ""]),
+    ...factCheckLines(d),
     '출력은 JSON 하나로만: { "items": [{ "lang": "ko"|"en"|"es", "field": "title"|"subhead"|"body.N", "original": string, "suggestion": string, "reason": string }] }',
     "고칠 곳이 없으면 { \"items\": [] }. JSON 외 텍스트 금지.",
   ].join("\n");
