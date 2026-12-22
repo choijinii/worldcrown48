@@ -38,6 +38,15 @@ describe("buildDraftFacts", () => {
       "대회 마감일(KST): 2026-12-26",
     ]);
   });
+  it("시작일(대회 문서 createdAt — Timestamp 또는 ms) · 마감일 차례", () => {
+    const ts = { toMillis: () => KST("2026-12-14") + 3_600_000 };
+    expect(buildDraftFacts({ tournament: { ...uline, createdAt: ts } })).toEqual([
+      '대회 공식 이름: 한국어 "러브 옵션" · 영어 "Love Options" · 스페인어 "Opciones de amor"',
+      "대회 시작일(KST): 2026-12-14",
+      "대회 마감일(KST): 2026-12-26",
+    ]);
+    expect(buildDraftFacts({ tournament: { title: "x", createdAt: KST("2026-12-14") } })).toContain("대회 시작일(KST): 2026-12-14");
+  });
   it("영어 · 스페인어 이름이 비면 그 언어는 적지 않는다 · 마감이 없으면 마감 줄 없음", () => {
     expect(buildDraftFacts({ tournament: { title: "러브 옵션", deadlineMs: null } })).toEqual(['대회 공식 이름: 한국어 "러브 옵션"']);
   });

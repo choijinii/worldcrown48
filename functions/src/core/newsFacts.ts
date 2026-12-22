@@ -1,7 +1,8 @@
 /**
  * newsFacts — TIOZ-CHECK-1(2026-12-22): 노랑 검사가 맞대 볼 사실 줄. 초안의 서버 칸 draftSeed.facts 에 남는다(화면 없음).
  *
- *   대회가 있는 기사: 대회 공식 이름(ko · en · es — titleI18n) · 마감일(KST).
+ *   대회가 있는 기사: 대회 공식 이름(ko · en · es — titleI18n) · 시작일(대회 문서 createdAt = Lab 발행 시각) · 마감일(KST).
+ *   (TIOZ 스킬 "대회가 열린 날보다 긴 기간은 있을 수 없다" — 시작일이 그 확인의 재료다.)
  *   장기 1위 · 1위 독주: 연속 발표 횟수 · 그것을 날로 바꾼 값(차트는 하루 2번 발표) · 1위 이름 · 독주면 점수 차이.
  *   순위와 점수는 draftSeed.data(근거 줄)에 이미 있어 여기서 다시 만들지 않는다.
  *
@@ -31,8 +32,15 @@ function kstDay(ms: number): string {
   return new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
 }
 
+/** 숫자 ms 또는 Firestore Timestamp(toMillis) → ms. 그 밖은 null. */
+function msOf(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  const f = (v as { toMillis?: () => number } | null | undefined)?.toMillis;
+  return typeof f === "function" ? f.call(v) : null;
+}
+
 export interface DraftFactsArgs {
-  tournament?: { title?: unknown; titleI18n?: unknown; deadlineMs?: number | null };
+  tournament?: { title?: unknown; titleI18n?: unknown; deadlineMs?: number | null; createdAt?: unknown };
   streak?: { name: string; count: number };
   runaway?: { name: string; count: number; gap: number; threshold: number };
 }
@@ -44,6 +52,8 @@ export function buildDraftFacts(args: DraftFactsArgs): string[] {
     const parts = [`한국어 "${names.ko}"`, ...(names.en ? [`영어 "${names.en}"`] : []), ...(names.es ? [`스페인어 "${names.es}"`] : [])];
     out.push(`대회 공식 이름: ${parts.join(" · ")}`);
   }
+  const start = msOf(args.tournament?.createdAt);
+  if (start !== null) out.push(`대회 시작일(KST): ${kstDay(start)}`);
   const deadline = args.tournament?.deadlineMs;
   if (typeof deadline === "number") out.push(`대회 마감일(KST): ${kstDay(deadline)}`);
   if (args.streak) {
