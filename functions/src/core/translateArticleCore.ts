@@ -158,7 +158,9 @@ function properNounLines(target: Lang): string[] {
  */
 export const UNIT_RULE = "횟수와 기간의 단위를 바꾸지 않는다(발표 14회는 14주가 아니다)";
 function unitLines(target: Lang): string[] {
-  return target === "ko" ? [] : [`숫자 — ${UNIT_RULE}.`, ""];
+  // 진짜 AI 측정(2026-12-22 · Haiku 4.5 · ULINE 글 3번씩) — 위 규칙만으로는 제목 "14회 연속"이 영어 2/3 · 스페인어 3/3 "weeks · semanas".
+  // 횟수 낱말(times · veces)을 함께 적으면 6/6 지켜졌다.
+  return target === "ko" ? [] : [`숫자 — ${UNIT_RULE}. '회 · 번'은 횟수로 옮긴다(times · veces) — 원문에 없는 주 · 달 · 일로 바꾸지 않는다.`, ""];
 }
 
 /** 직전 판 글자만 — 사진 · 숫자 칸은 빼고 글 조각의 글자. */
