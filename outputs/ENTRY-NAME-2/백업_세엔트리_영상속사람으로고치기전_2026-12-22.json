@@ -1,0 +1,71 @@
+{
+ "Hr0BnmyGPbfLPRMkLFbD": {
+  "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 14,
+  "name": "지원",
+  "nationality": "KR",
+  "affiliation": "NMIXX",
+  "imageSearchKeyword": "NMIXX Jiwoo stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "GN5NYP754dA",
+    "start": 60,
+    "end": 75,
+    "sourceUrl": "https://www.youtube.com/watch?v=GN5NYP754dA&t=60s"
+   }
+  },
+  "nameI18n": {
+   "ko": "지원",
+   "en": "Jiwon",
+   "es": "Jiwon"
+  }
+ },
+ "aHSpxNWqaJAzqHKdWlVX": {
+  "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 25,
+  "name": "웅기",
+  "nationality": "KR",
+  "affiliation": "RIIZE",
+  "imageSearchKeyword": "RIIZE Wonbin stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "rJFdcC1a7w8",
+    "start": 60,
+    "end": 75,
+    "sourceUrl": "https://www.youtube.com/watch?v=rJFdcC1a7w8&t=60s"
+   }
+  },
+  "nameI18n": {
+   "ko": "웅기",
+   "en": "Woonggi",
+   "es": "Woonggi"
+  }
+ },
+ "zXZtOacZHYvCIWOGZWn2": {
+  "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 43,
+  "name": "현석",
+  "nationality": "KR",
+  "affiliation": "THE BOYZ",
+  "imageSearchKeyword": "THE BOYZ Hyunjae stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "ZoRFlYHBaiY",
+    "start": 60,
+    "end": 75,
+    "sourceUrl": "https://www.youtube.com/watch?v=ZoRFlYHBaiY&t=60s"
+   }
+  },
+  "nameI18n": {
+   "ko": "현석",
+   "en": "Hyeonseok",
+   "es": "Hyeonseok"
+  }
+ }
+}
