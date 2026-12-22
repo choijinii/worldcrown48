@@ -34,6 +34,7 @@ import {
 } from "@/lib/arena/stageState";
 import { stageBoxSize } from "@/lib/arena/stageLayout";
 import { useStageViewport } from "@/lib/arena/useStageViewport";
+import { useImageStageArrange } from "@/lib/arena/useImageStageArrange";
 import { bannerVariant } from "@/lib/banner/bannerVariant";
 import { BannerSlot } from "@/components/layout/BannerSlot";
 import { StageBox, StageNameButton } from "./StageSide";
@@ -49,6 +50,8 @@ interface FinalStageProps {
   /** STAGE-FIX-1 — 이 판을 가리키는 이름(소리: 팬이 끄면 이 판 동안 무음). */
   soundKey?: string | null;
   onSignIn?: () => void;
+  /** IMAGE-STAGE-1 — 이미지 대회면 같은 크기 정사각형 세 칸 · 확대 없음 · 사진 통째로. */
+  imageStage?: boolean;
 }
 
 /** 칸 자리 ↔ 상태 머신의 키. 모바일 세로에서는 위·가운데·아래. */
@@ -82,12 +85,17 @@ export function FinalStage({
   onSignIn,
   errorNote,
   soundKey = null,
+  imageStage = false,
 }: FinalStageProps): JSX.Element {
   const { t } = useT();
   const [status, dispatch] = useReducer(reduceStage, initialStage);
   const frameRef = useRef<HTMLDivElement>(null);
   const onOrient = useCallback(() => dispatch({ type: "orient" }), []);
-  const { mode, layout } = useStageViewport(frameRef, onOrient, { cells: 3 });
+  const arrange = useImageStageArrange();
+  const shape = imageStage ? "square" : "wide";
+  const { mode, layout } = useStageViewport(frameRef, onOrient, { cells: 3, shape, arrange });
+  // 이미지 대회 휴대폰 세로 A안 — 위 두 칸 나란히 + 아래 한 칸 가운데(칸마다 바로 아래 이름 버튼).
+  const sideGrid = imageStage && mode === "portrait" && arrange === "side";
 
   // 가로 첫 탭 전체화면 — 매치 무대와 같은 규칙(PR 2a · 원장 D-17 바뀜 09-20).
   const requestedRef = useRef(false);
@@ -167,6 +175,7 @@ export function FinalStage({
         "--stage-frame-w": `${layout.frameW}px`,
         "--stage-row-h": `${layout.rowH}px`,
         "--stage-slot-h": `${layout.slotH}px`,
+        "--stage-square": `${layout.base.w}px`,
       } as React.CSSProperties)
     : undefined;
 
@@ -213,6 +222,8 @@ export function FinalStage({
       data-stage-status={status}
       data-stage-cells="3"
       data-testid="final-stage"
+      data-stage-shape={shape}
+      data-stage-arrange={imageStage && mode === "portrait" ? arrange : undefined}
       style={stageVars}
       onPointerDownCapture={onStagePointerDown}
     >
@@ -230,13 +241,15 @@ export function FinalStage({
           aria-busy={loading || picked !== null}
         >
           {mode === "portrait" ? (
-            // 세로는 칸마다 상자 바로 아래 버튼 (시안 22).
-            shown.map((c, i) => (
-              <div key={c.id} className={styles.finalStack}>
-                {boxOf(c, SIDES[i])}
-                {nameOf(c, SIDES[i])}
-              </div>
-            ))
+            // 세로는 칸마다 상자 바로 아래 버튼 (시안 22). 이미지 대회 A안은 위 두 칸 + 아래 한 칸(finalGrid).
+            <div className={sideGrid ? styles.finalGrid : undefined}>
+              {shown.map((c, i) => (
+                <div key={c.id} className={styles.finalStack}>
+                  {boxOf(c, SIDES[i])}
+                  {nameOf(c, SIDES[i])}
+                </div>
+              ))}
+            </div>
           ) : (
             <>
               <div className={styles.boxes}>

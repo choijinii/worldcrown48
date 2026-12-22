@@ -56,8 +56,26 @@ export interface StageBox {
 
 const box = (w: number): StageBox => ({ w, h: Math.round((w * 9) / 16) });
 
+/** IMAGE-STAGE-1 — 칸 모양. 영상 대회 = wide(16:9) · 이미지 대회 = square(같은 크기 정사각형 · 확대 없음). */
+export type StageShape = "wide" | "square";
+/** 이미지 대회 휴대폰 세로 배치 — side = A안(좌우 나란히) · stack = B안(위아래). */
+export type PortraitArrange = "side" | "stack";
+/**
+ * 이미지 대회 휴대폰 세로의 기본 배치 (대표 2026-12-21: 우선 A안). B안으로 바꾸려면 이 한 줄을 "stack" 으로.
+ * 미리 보기에서 비교할 때는 주소 뒤 `?imgStage=stack` · `?imgStage=side` (lib/arena/stageShape).
+ */
+export const IMAGE_PORTRAIT_ARRANGE: PortraitArrange = "side";
+
+export interface StageLayoutOptions {
+  shape?: StageShape;
+  arrange?: PortraitArrange;
+}
+
 export interface StageLayout {
   cells: 2 | 3;
+  shape: StageShape;
+  /** 이미지 대회 휴대폰 세로에서만 있다. */
+  arrange?: PortraitArrange;
   mode: StageMode;
   direction: "row" | "column";
   /** 아무도 포커스되지 않은 상자. */
@@ -111,11 +129,15 @@ function frameSlotH(rowH: number, extra = 0): number {
   return 2 * FRAME_PAD + FRAME_BORDER + rowH + NAME_GAP + NAME_H + extra;
 }
 
-export function computeStageLayout(input: {
-  width: number;
-  height: number;
-  top: number;
-}): StageLayout {
+export function computeStageLayout(
+  input: { width: number; height: number; top: number },
+  opts: StageLayoutOptions = {},
+): StageLayout {
+  if (opts.shape === "square") return squareLayout(input, 2, opts.arrange ?? IMAGE_PORTRAIT_ARRANGE);
+  return { shape: "wide", ...wideStageLayout(input) };
+}
+
+function wideStageLayout(input: { width: number; height: number; top: number }): Omit<StageLayout, "shape"> {
   const mode = stageMode(input.width, input.height);
   if (mode === "desktop") {
     const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + FOLD_GAP;
@@ -153,7 +175,7 @@ export function computeStageLayout(input: {
   return landscape(input, 2);
 }
 
-function landscape(input: { width: number; height: number }, cells: 2 | 3): StageLayout {
+function landscape(input: { width: number; height: number }, cells: 2 | 3): Omit<StageLayout, "shape"> {
   const scale = input.width / 844;
   const bigW = Math.max(MIN_PLAYING_W, Math.round(366 * scale));
   const big = box(bigW);
@@ -178,11 +200,15 @@ function landscape(input: { width: number; height: number }, cells: 2 | 3): Stag
 }
 
 /** THE FINAL — 같은 프레임 폭에 세 칸 (D-06 · D-76). */
-export function computeFinalLayout(input: {
-  width: number;
-  height: number;
-  top: number;
-}): StageLayout {
+export function computeFinalLayout(
+  input: { width: number; height: number; top: number },
+  opts: StageLayoutOptions = {},
+): StageLayout {
+  if (opts.shape === "square") return squareLayout(input, 3, opts.arrange ?? IMAGE_PORTRAIT_ARRANGE);
+  return { shape: "wide", ...wideFinalLayout(input) };
+}
+
+function wideFinalLayout(input: { width: number; height: number; top: number }): Omit<StageLayout, "shape"> {
   const mode = stageMode(input.width, input.height);
   if (mode === "desktop") {
     const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + FINAL_FOOT + FOLD_GAP;
@@ -200,7 +226,7 @@ export function computeFinalLayout(input: {
       rowH: big.h,
       frameW: row + 2 * FRAME_PAD,
       // 배너를 매치와 같은 자리에 둔다(시안) — 같은 화면의 매치 무대 자리 높이에 맞추고, 프레임이 낮은 만큼 위가 빈다.
-      slotH: Math.max(frameSlotH(big.h, FINAL_FOOT), computeStageLayout(input).slotH),
+      slotH: Math.max(frameSlotH(big.h, FINAL_FOOT), wideStageLayout(input).slotH),
     };
   }
   if (mode === "portrait") {
@@ -220,6 +246,120 @@ export function computeFinalLayout(input: {
     };
   }
   return landscape(input, 3);
+}
+
+// ── IMAGE-STAGE-1 (대표 2026-12-21) — 이미지 대회 정사각형 칸 ───────────────────────────────
+/** 정사각형 한 변 하한 — 포스터 하한 120(정책 III.C.1). 이미지 대회에는 재생기가 없다. */
+const SQUARE_MIN = 120;
+/** 휴대폰 세로 A안 — 두 칸 사이 틈 · 무대 양옆 여백(.page padding 12) 합. */
+export const SQUARE_SIDE_GAP = 10;
+const PORTRAIT_PAGE_PAD = 24;
+/** 휴대폰 세로 이름 버튼 줄(위아래 12 + 버튼 64) + 프레임 테두리 2. */
+const PORTRAIT_NAMES = 90;
+/** 휴대폰 세로 "가로로 돌리면…" 한 줄(위 12 + 글자). */
+const PORTRAIT_HINT = 34;
+/**
+ * 결승 휴대폰 세로 — 칸마다 이름 버튼(40 + 위아래 4) 48 + 출처 글자 한 줄 22(그림 엔트리 · 이름 버튼 아래) ·
+ * 맨 아래 한 줄 36 + 테두리 2. 출처 자리가 없으면 출처 글자가 아래 칸 · 맨 아래 한 줄과 겹친다(2026-12-21 캡처).
+ * CSS `.page[data-stage-shape="square"] .finalStack` 의 아래 여백 22 와 같은 값.
+ */
+const FINAL_PORTRAIT_NAME = 48 + 22;
+const FINAL_PORTRAIT_FOOT = 38;
+/** 휴대폰 가로 이름 버튼 줄. */
+const LANDSCAPE_NAMES = 66;
+
+const square = (s: number): StageBox => ({ w: s, h: s });
+const clampSquare = (s: number): number => Math.max(SQUARE_MIN, Math.floor(s));
+
+function squareLayout(
+  input: { width: number; height: number; top: number },
+  cells: 2 | 3,
+  arrange: PortraitArrange,
+): StageLayout {
+  const mode = stageMode(input.width, input.height);
+  const base = { cells, shape: "square" as const, mode };
+  const fill = (s: number) => ({ base: square(s), big: square(s), small: square(s) });
+
+  if (mode === "desktop") {
+    const foot = cells === 3 ? FINAL_FOOT : 0;
+    const chrome = 2 * FRAME_PAD + FRAME_BORDER + NAME_GAP + NAME_H + foot + FOLD_GAP;
+    const byWidth = Math.min(DESKTOP_ROW, input.width - 2 * DESKTOP_SIDE - 2 * FRAME_PAD) / cells;
+    const s = clampSquare(Math.min(byWidth, input.height - input.top - chrome));
+    const matchSlot = cells === 3 ? squareLayout(input, 2, arrange).slotH : 0;
+    return {
+      ...base,
+      direction: "row",
+      ...fill(s),
+      rowH: s,
+      frameW: cells * s + 2 * FRAME_PAD,
+      slotH: Math.max(frameSlotH(s, foot), matchSlot),
+    };
+  }
+
+  if (mode === "portrait") {
+    // 프레임 테두리(위아래·양옆 1px)도 자리 안에 든다 — 390 폭: (390 − 24 − 2 − 10) / 2 = 177.
+    const sideS = clampSquare((input.width - PORTRAIT_PAGE_PAD - FRAME_BORDER - SQUARE_SIDE_GAP) / 2);
+    const sideFrameW = 2 * sideS + SQUARE_SIDE_GAP + FRAME_BORDER;
+    if (cells === 2) {
+      if (arrange === "side") {
+        return {
+          ...base,
+          arrange,
+          direction: "row",
+          ...fill(sideS),
+          rowH: sideS,
+          frameW: sideFrameW,
+          slotH: sideS + PORTRAIT_NAMES,
+        };
+      }
+      const avail = input.height - input.top - PORTRAIT_NAMES - PORTRAIT_HINT;
+      const s = clampSquare(Math.min(input.width - 26, avail / 2));
+      return {
+        ...base,
+        arrange,
+        direction: "column",
+        ...fill(s),
+        rowH: 2 * s,
+        frameW: Math.max(s + 2, input.width - PORTRAIT_PAGE_PAD),
+        slotH: 2 * s + PORTRAIT_NAMES,
+      };
+    }
+    if (arrange === "side") {
+      return {
+        ...base,
+        arrange,
+        direction: "row",
+        ...fill(sideS),
+        rowH: 2 * (sideS + FINAL_PORTRAIT_NAME),
+        frameW: sideFrameW,
+        slotH: 2 * (sideS + FINAL_PORTRAIT_NAME) + FINAL_PORTRAIT_FOOT,
+      };
+    }
+    const avail = input.height - input.top - 3 * FINAL_PORTRAIT_NAME - FINAL_PORTRAIT_FOOT;
+    const s = clampSquare(Math.min(input.width - 26, avail / 3));
+    return {
+      ...base,
+      arrange,
+      direction: "column",
+      ...fill(s),
+      rowH: 3 * (s + FINAL_PORTRAIT_NAME),
+      frameW: Math.max(s + 2, input.width - PORTRAIT_PAGE_PAD),
+      slotH: 3 * (s + FINAL_PORTRAIT_NAME) + FINAL_PORTRAIT_FOOT,
+    };
+  }
+
+  // 휴대폰 가로 — 매치 두 칸 틈 42 · 결승 세 칸 맞붙임.
+  const gap = cells === 2 ? LANDSCAPE_GAP : 0;
+  const byWidth = (input.width - PORTRAIT_PAGE_PAD - gap) / cells;
+  const s = clampSquare(Math.min(byWidth, input.height - input.top - LANDSCAPE_NAMES));
+  return {
+    ...base,
+    direction: "row",
+    ...fill(s),
+    rowH: s,
+    frameW: cells * s + gap,
+    slotH: s + LANDSCAPE_NAMES,
+  };
 }
 
 /**

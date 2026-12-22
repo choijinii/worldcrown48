@@ -242,6 +242,21 @@
   object-fit: cover;
 }
 
+/* IMAGE-STAGE-1 — 그림 엔트리: 뒤 = 같은 사진 흐림(칸을 꽉 채움) · 앞 = 사진 통째로(자르지 않음).
+   흐림은 칸 밖으로 번지지 않게 조금 키우고, 칸(.box overflow hidden)이 가장자리를 자른다. */
+.poster img.stillBlur {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  filter: blur(var(--arena-still-blur, 18px)) brightness(0.7);
+  transform: scale(1.15);
+}
+
+.poster img.stillFit {
+  position: relative;
+  object-fit: contain;
+}
+
 .initial {
   position: absolute;
   inset: 0;
@@ -589,6 +604,47 @@
 .page[data-stage-mode="portrait"] .finalFoot {
   margin: 8px 0;
   font-size: 11px;
+}
+
+/* ── IMAGE-STAGE-1 (대표 2026-12-21) — 이미지 대회 정사각형 칸 ─────────────────── */
+/* 칸 크기는 lib/arena/stageLayout(square)이 넣는다. 휴대폰 세로 A안(side) = 두 칸 나란히 · 틈 10 ·
+   이름 버튼은 각 칸 바로 아래 같은 폭(SQUARE_SIDE_GAP 과 같은 값). B안(stack)은 지금 세로 배치(위아래)를 그대로 쓴다. */
+.page[data-stage-mode="portrait"][data-stage-arrange="side"] .boxes {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+}
+
+.page[data-stage-mode="portrait"][data-stage-arrange="side"] .names {
+  gap: 10px;
+  padding: 12px 0;
+}
+
+/* 휴대폰 가로 매치 — 이름 버튼 사이 틈을 칸 사이 틈(42 · LANDSCAPE_GAP)과 같게 → 버튼 폭 = 칸 폭. */
+.page[data-stage-shape="square"][data-stage-mode="landscape"]:not(.final) .names {
+  gap: 42px;
+}
+
+/* 결승 휴대폰 세로 — 이름 버튼 아래 출처 글자 한 줄 자리(22 · stageLayout FINAL_PORTRAIT_NAME). */
+.final.page[data-stage-shape="square"][data-stage-mode="portrait"] .finalStack {
+  padding-bottom: 22px;
+}
+
+/* 결승 A안 — 위 두 칸 나란히 + 아래 한 칸 가운데. */
+.finalGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 10px;
+}
+
+.finalGrid .finalStack {
+  width: var(--stage-square);
+}
+
+.finalGrid .finalStack .nameCell {
+  padding: 4px 0 !important;
 }
 
 /* reduced-motion 에서 자동 넘김을 대신하는 버튼 (아트보드 18 · 27). */

@@ -162,14 +162,20 @@ export function StageBox({
           data-testid="stage-poster"
         >
           {still ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={still.url}
-              alt=""
-              data-testid="stage-still"
-              {...HIGH_PRIORITY}
-              style={{ objectPosition: `50% ${still.focusY}%` }}
-            />
+            // IMAGE-STAGE-1 (대표 2026-12-21) — 사진을 자르지 않는다. 앞 그림은 통째로(contain), 남는 빈 곳은
+            // 뒤에 깐 같은 사진(흐림)이 채운다. 세로 사진은 높이에 맞고 좌우, 가로 사진은 너비에 맞고 위아래가 빈다.
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={still.url} alt="" aria-hidden="true" className={styles.stillBlur} data-testid="stage-still-blur" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={still.url}
+                alt=""
+                className={styles.stillFit}
+                data-testid="stage-still"
+                {...HIGH_PRIORITY}
+              />
+            </>
           ) : posterSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
