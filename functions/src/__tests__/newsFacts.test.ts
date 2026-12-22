@@ -62,6 +62,13 @@ describe("buildDraftFacts", () => {
     const f = buildDraftFacts({ runaway: { name: "B", count: 4, gap: 132, threshold: 100 } });
     expect(f).toEqual(['1위 독주: "B" — 2위와 Crown Score 100점 이상 차이를 차트 발표 4번 연속 = 2일 · 지금 차이 132점']);
   });
+  it("읽어 온 차트 사진 수(상한)에 닿은 연속은 '이상'으로 적는다 — 실제 연속이 더 길 수 있다", () => {
+    expect(buildDraftFacts({ streak: { name: "A", count: 14, atLeast: true } })).toEqual(['장기 1위: "A" — 차트 발표 14번 이상 연속 1위 = 7일 이상(차트는 하루 2번 발표한다 · 발표 횟수는 주 · 달이 아니다)']);
+    expect(buildDraftFacts({ runaway: { name: "B", count: 14, gap: 120, threshold: 100, atLeast: true } })).toEqual(['1위 독주: "B" — 2위와 Crown Score 100점 이상 차이를 차트 발표 14번 이상 연속 = 7일 이상 · 지금 차이 120점']);
+  });
+  it("마감 값이 숫자가 아니면(NaN) 마감 줄을 건너뛴다", () => {
+    expect(buildDraftFacts({ tournament: { title: "x", deadlineMs: Number.NaN } })).toEqual(['대회 공식 이름: 한국어 "x"']);
+  });
   it("아무것도 없으면 빈 목록", () => {
     expect(buildDraftFacts({})).toEqual([]);
   });

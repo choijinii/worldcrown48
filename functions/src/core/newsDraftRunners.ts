@@ -266,7 +266,9 @@ const INTERIM_ORIGIN = { streak: "event_streak", runaway: "event_runaway" } as c
  * 재료(digest)는 지금 차트에서 다시 읽는다. 차트 뒤 크론과 대기 줄 크론이 함께 쓴다.
  */
 async function planInterim(id: string, data: Doc, deps: AfterChartDeps, settings: InterimSettings, topics: NewsTopics) {
-  const gens = await deps.loadArchiveGens(id, Math.max(settings.streakPublishes, settings.runawayPublishes));
+  // TIOZ-CHECK-1 — 한 장 더 읽는다: 연속이 상한에서 딱 끝났는지(정확히 14번) 더 이어졌는지(14번 이상)를 가려 사실 줄에 적는다.
+  // 판정(decideInterim)은 ">=" 라 그대로다.
+  const gens = await deps.loadArchiveGens(id, Math.max(settings.streakPublishes, settings.runawayPublishes) + 1);
   const decided = decideInterim(gens, settings);
   const keys = await deps.existingDraftKeys(id);
   const streak = topics.streak && !newsDraftExists(keys, "event_streak", id) ? decided.streak : null;
@@ -276,7 +278,7 @@ async function planInterim(id: string, data: Doc, deps: AfterChartDeps, settings
   const meta = { id, title: String(data.title ?? ""), category: String(data.category ?? ""), totalContestants: Number(data.totalContestants ?? 48) };
   const runsTotal = runsTotalFromCache(cacheData);
   const digest = buildResultDigest({ meta, rankings: rankingsOf(cacheData), asOf: deps.stamp(deps.nowMs()), runsTotal });
-  return { streak, runaway, meta, digest, fans: runsTotal ?? 0, deadlineMs: toMs(data.tournamentDeadline), doc: data };
+  return { streak, runaway, meta, digest, fans: runsTotal ?? 0, deadlineMs: toMs(data.tournamentDeadline), doc: data, loaded: gens.length };
 }
 
 async function writeInterim(
@@ -309,8 +311,8 @@ async function writeInterim(
         facts: buildDraftFacts({
           tournament: { ...plan.doc, deadlineMs },
           ...(kind === "streak"
-            ? { streak: { name: plan.streak!.name, count: plan.streak!.count } }
-            : { runaway: { name: plan.runaway!.name, count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap } }),
+            ? { streak: { name: plan.streak!.name, count: plan.streak!.count, atLeast: plan.streak!.count >= plan.loaded } }
+            : { runaway: { name: plan.runaway!.name, count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, atLeast: plan.runaway!.count >= plan.loaded } }),
         }),
       },
     },

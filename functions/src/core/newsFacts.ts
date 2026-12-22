@@ -41,8 +41,9 @@ function msOf(v: unknown): number | null {
 
 export interface DraftFactsArgs {
   tournament?: { title?: unknown; titleI18n?: unknown; deadlineMs?: number | null; createdAt?: unknown };
-  streak?: { name: string; count: number };
-  runaway?: { name: string; count: number; gap: number; threshold: number };
+  /** atLeast = 읽어 온 차트 사진 모두에서 이어졌다(상한에 닿음) — 실제 연속은 더 길 수 있어 "이상"으로 적는다. */
+  streak?: { name: string; count: number; atLeast?: boolean };
+  runaway?: { name: string; count: number; gap: number; threshold: number; atLeast?: boolean };
 }
 
 export function buildDraftFacts(args: DraftFactsArgs): string[] {
@@ -55,14 +56,16 @@ export function buildDraftFacts(args: DraftFactsArgs): string[] {
   const start = msOf(args.tournament?.createdAt);
   if (start !== null) out.push(`대회 시작일(KST): ${kstDay(start)}`);
   const deadline = args.tournament?.deadlineMs;
-  if (typeof deadline === "number") out.push(`대회 마감일(KST): ${kstDay(deadline)}`);
+  if (typeof deadline === "number" && Number.isFinite(deadline)) out.push(`대회 마감일(KST): ${kstDay(deadline)}`);
   if (args.streak) {
-    const { name, count } = args.streak;
-    out.push(`장기 1위: "${name}" — 차트 발표 ${count}번 연속 1위 = ${streakDays(count)}일(차트는 하루 2번 발표한다 · 발표 횟수는 주 · 달이 아니다)`);
+    const { name, count, atLeast } = args.streak;
+    const more = atLeast ? " 이상" : "";
+    out.push(`장기 1위: "${name}" — 차트 발표 ${count}번${more} 연속 1위 = ${streakDays(count)}일${more}(차트는 하루 2번 발표한다 · 발표 횟수는 주 · 달이 아니다)`);
   }
   if (args.runaway) {
-    const { name, count, gap, threshold } = args.runaway;
-    out.push(`1위 독주: "${name}" — 2위와 Crown Score ${threshold}점 이상 차이를 차트 발표 ${count}번 연속 = ${streakDays(count)}일 · 지금 차이 ${gap}점`);
+    const { name, count, gap, threshold, atLeast } = args.runaway;
+    const more = atLeast ? " 이상" : "";
+    out.push(`1위 독주: "${name}" — 2위와 Crown Score ${threshold}점 이상 차이를 차트 발표 ${count}번${more} 연속 = ${streakDays(count)}일${more} · 지금 차이 ${gap}점`);
   }
   return out;
 }
