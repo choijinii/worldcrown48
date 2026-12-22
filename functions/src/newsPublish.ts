@@ -20,6 +20,7 @@ import { sameValue } from "./core/newsCheckState";
 import { prepareRepublishCore, publishNewsCore, type PublishCoreDeps, type Text3 } from "./core/newsPublishCore";
 import { translateArticleCore } from "./core/translateArticleCore";
 import { makeNewsCreateMessage } from "./newsShared";
+import { tournamentNames } from "./core/newsFacts";
 
 type Doc = Record<string, unknown>;
 const news = (slug: string) => adminDb.doc(`news/${slug}`);
@@ -46,6 +47,8 @@ export function publishCoreDeps(apiKey: string | undefined): PublishCoreDeps {
       return t as unknown as Text3;
     },
     missingPhotoIds: missingBodyPhotoIds,
+    // TIOZ-CHECK-1 — 기사 대회의 공식 이름(en · es)을 번역 이름표 맨 앞에. 문서 한 번 읽기(번역할 때만).
+    loadTournamentNames: async (tid) => tournamentNames((await adminDb.doc(`tournaments/${tid}`).get()).data()),
   };
 }
 

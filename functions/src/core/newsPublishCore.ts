@@ -25,8 +25,8 @@ export interface TranslateInput {
   title: string;
   subhead: string;
   body: ArticleBlock[];
-  /** 공식 영문 이름 표 — 엔트리(draftSeed.names) + 외신이 읽은 출처의 이름(sourceNames). */
-  names?: { ko: string; en: string }[];
+  /** 공식 이름 표 — 대회(TIOZ-CHECK-1 · en · es) + 엔트리(draftSeed.names) + 외신이 읽은 출처의 이름(sourceNames). */
+  names?: { ko: string; en: string; es?: string }[];
   /** 직전 영어 · 스페인어 판(이름 철자 참고). 빈 판은 없음. */
   previous?: Partial<Record<"en" | "es", PrevText>>;
 }
@@ -35,6 +35,11 @@ export interface PublishCoreDeps {
   /** 한국어 → 세 판(한국어 그대로). 한 언어라도 실패하면 null. */
   translate(input: TranslateInput): Promise<Text3 | null>;
   missingPhotoIds(body: unknown): Promise<Set<string>>;
+  /**
+   * TIOZ-CHECK-1(2026-12-22) — 기사 대회의 공식 이름(대회 문서 titleI18n). 이름표 맨 앞에 넣어 영어 · 스페인어 판이
+   * 대회 이름을 뜻으로 옮기지 않게 한다('Love Options' → 'Love Conditions' · 20261221-d80ba3). 없으면 지금처럼.
+   */
+  loadTournamentNames?(tournamentId: string): Promise<LocalizedText | null>;
 }
 export interface PublishStoreDeps extends PublishCoreDeps {
   getArticle(slug: string): Promise<Doc | null>;
@@ -50,13 +55,25 @@ export interface RepublishPrepDeps extends PublishCoreDeps {
 export type PublishOutcome = "published" | "blocked" | "translate-failed" | "changed" | "not-draft" | "not-found";
 
 const textOf = (d: Doc): Text3 => ({ title: d.title as LocalizedText, subhead: d.subhead as LocalizedText, body: d.body as LocalizedBlocks });
-type Name = { ko: string; en: string };
+type Name = { ko: string; en: string; es?: string };
 const nameList = (v: unknown): Name[] =>
   Array.isArray(v) ? (v as Name[]).filter((n) => typeof n?.ko === "string" && typeof n?.en === "string" && n.ko.trim() && n.en.trim()) : [];
-/** 엔트리 이름 표가 먼저 · 외신 이름 표를 뒤에(같은 한글 이름은 앞의 것). */
-const namesOf = (d: Doc) => {
+/** 기사의 대회 공식 이름(영어 이름이 있을 때만) — 읽기가 실패하면 없이 간다(번역은 그대로). */
+async function tournamentNameOf(d: Doc, deps: PublishCoreDeps): Promise<Name[]> {
+  const tid = typeof d.tournamentId === "string" ? d.tournamentId.trim() : "";
+  if (!tid || !deps.loadTournamentNames) return [];
+  try {
+    const n = await deps.loadTournamentNames(tid);
+    if (!n || !n.ko?.trim() || !n.en?.trim()) return [];
+    return [{ ko: n.ko.trim(), en: n.en.trim(), ...(n.es?.trim() ? { es: n.es.trim() } : {}) }];
+  } catch {
+    return [];
+  }
+}
+/** 대회 이름이 맨 앞 · 엔트리 이름 표 · 외신 이름 표를 뒤에(같은 한글 이름은 앞의 것). */
+const namesOf = (d: Doc, tournament: Name[] = []) => {
   const seen = new Set<string>();
-  const out = [...nameList((d.draftSeed as { names?: unknown } | undefined)?.names), ...nameList(d.sourceNames)].filter(
+  const out = [...tournament, ...nameList((d.draftSeed as { names?: unknown } | undefined)?.names), ...nameList(d.sourceNames)].filter(
     (n) => !seen.has(n.ko.trim()) && !!seen.add(n.ko.trim()),
   );
   return out.length > 0 ? out : undefined;
@@ -77,7 +94,7 @@ async function translateAndCheck(slug: string, work: Doc, base: ReturnType<typeo
   if (deps.aiOn && needsTranslation(work, base)) {
     const ko = koText(work);
     const previous = previousOf(text);
-    const t = await deps.translate({ ...ko, names: namesOf(work), ...(previous ? { previous } : {}) });
+    const t = await deps.translate({ ...ko, names: namesOf(work, await tournamentNameOf(work, deps)), ...(previous ? { previous } : {}) });
     if (!t) return "translate-failed";
     // 한국어 판은 언제나 대표가 쓴 그대로.
     text = { title: { ...t.title, ko: ko.title }, subhead: { ...t.subhead, ko: ko.subhead }, body: { ...t.body, ko: ko.body } };

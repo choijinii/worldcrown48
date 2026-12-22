@@ -228,3 +228,35 @@ describe("publishNewsCore — 이름 표 합치기 · 빈 직전 판", () => {
     expect(input.previous).toBeUndefined();
   });
 });
+
+// ── TIOZ-CHECK-1(2026-12-22) — 발행 때 대회 공식 이름(en · es)을 이름표 맨 앞에 ─────────────────────
+describe("publishNewsCore — 대회 공식 이름", () => {
+  const LOVE = { ko: "러브 옵션", en: "Love Options", es: "Opciones de amor" };
+  it("tournamentId 가 있으면 대회 문서에서 읽은 이름이 이름표 맨 앞(facts 없는 옛 기사도)", async () => {
+    const f = fake(draft({ tournamentId: "t1" }));
+    const asked: string[] = [];
+    const deps = { ...f.deps, loadTournamentNames: async (tid: string) => (asked.push(tid), LOVE) };
+    expect(await publishNewsCore("s1", deps)).toEqual({ outcome: "published" });
+    expect(asked).toEqual(["t1"]);
+    expect((f.calls[0].input as { names: unknown }).names).toEqual([LOVE, { ko: "가수 A", en: "Singer A" }]);
+  });
+  it("영어 이름이 빈 대회는 넣지 않는다 · 읽기가 실패해도 이름 없이 발행한다", async () => {
+    const f1 = fake(draft({ tournamentId: "t1" }));
+    await publishNewsCore("s1", { ...f1.deps, loadTournamentNames: async () => ({ ko: "러브 옵션", en: "", es: "" }) });
+    expect((f1.calls[0].input as { names: unknown }).names).toEqual([{ ko: "가수 A", en: "Singer A" }]);
+    const f2 = fake(draft({ tournamentId: "t1" }));
+    expect(await publishNewsCore("s1", { ...f2.deps, loadTournamentNames: async () => { throw new Error("down"); } })).toEqual({ outcome: "published" });
+    expect((f2.calls[0].input as { names: unknown }).names).toEqual([{ ko: "가수 A", en: "Singer A" }]);
+  });
+  it("대회 이름과 같은 한글 엔트리 이름은 대회 쪽 하나", async () => {
+    const f = fake(draft({ tournamentId: "t1", draftSeed: { kind: "streak", data: "x", names: [{ ko: "러브 옵션", en: "LOVE OPTION" }] } }));
+    await publishNewsCore("s1", { ...f.deps, loadTournamentNames: async () => LOVE });
+    expect((f.calls[0].input as { names: unknown }).names).toEqual([LOVE]);
+  });
+  it("tournamentId 가 없으면 읽지 않는다", async () => {
+    const f = fake(draft());
+    let n = 0;
+    await publishNewsCore("s1", { ...f.deps, loadTournamentNames: async () => (n++, LOVE) });
+    expect(n).toBe(0);
+  });
+});
