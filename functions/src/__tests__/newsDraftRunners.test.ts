@@ -503,3 +503,42 @@ describe("runAfterChart — 한 번에 여러 대회를 볼 때 가치 순서대
     expect(out.deferred).toEqual(["streak:mid"]);
   });
 });
+
+// ── TIOZ-CHECK-1(2026-12-22) — 노랑 검사가 맞대 볼 사실 줄이 초안 재료(draftSeed.facts)에 남는다 ──────────
+describe("TIOZ-CHECK-1 — draftSeed.facts", () => {
+  const facts = (w: unknown) => ((w as { draftSeed?: { facts?: string[] } }).draftSeed?.facts ?? []);
+  const named = { titleI18n: { ko: "K-pop의 전설이 될 최고의 무대!", en: "The Legendary K-pop Stage", es: "El escenario legendario del K-pop" } };
+  it("장기 1위 — 대회 공식 이름 세 언어 · 마감일 · 14번 = 7일", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: { ...open, ...named } }], gens: Array(14).fill(g("c1", 520, 500)) });
+    await runAfterChart(x.deps);
+    const f = facts(x.written[0]);
+    expect(f[0]).toBe('대회 공식 이름: 한국어 "K-pop의 전설이 될 최고의 무대!" · 영어 "The Legendary K-pop Stage" · 스페인어 "El escenario legendario del K-pop"');
+    expect(f[1]).toMatch(/^대회 마감일\(KST\): 2027-01-0[45]$/);
+    // 읽어 온 차트 사진 14장 모두 1위 — 그보다 앞 기록이 없어 실제 연속은 더 길 수 있다 → "이상"
+    expect(f[2]).toContain('장기 1위: "방탄소년단" — 차트 발표 14번 이상 연속 1위 = 7일 이상');
+  });
+  it("장기 1위 — 15번째 사진은 다른 1위 → 정확히 14번 = 7일 · 사진은 상한보다 한 장 더 읽는다", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: open }], gens: [...Array(14).fill(g("c1", 520, 500)), g("c2", 520, 500)] });
+    const asked: number[] = [];
+    const load = x.deps.loadArchiveGens;
+    x.deps.loadArchiveGens = async (tid: string, n: number) => (asked.push(n), load(tid, n));
+    await runAfterChart(x.deps);
+    expect(asked).toEqual([15]);
+    expect(facts(x.written[0])).toContain('장기 1위: "방탄소년단" — 차트 발표 14번 연속 1위 = 7일(차트는 하루 2번 발표한다 · 발표 횟수는 주 · 달이 아니다)');
+  });
+  it("1위 독주 — 연속 횟수 · 날 · 지금 차이(상한보다 짧은 연속은 그대로)", async () => {
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: open }], gens: [...Array(4).fill(g("c1", 640, 500)), g("c2", 500, 499)] });
+    await runAfterChart(x.deps);
+    const w = x.written.find((d) => d.origin === "event_runaway");
+    expect(facts(w)).toContain('1위 독주: "방탄소년단" — 2위와 Crown Score 100점 이상 차이를 차트 발표 4번 연속 = 2일 · 지금 차이 140점');
+  });
+  it("개막 · 결과 초안에도 대회 이름 줄", async () => {
+    const b = base();
+    await runOpenDraft("t1", { ...real, ...named }, { ...b, existingDraftKeys: async () => [] });
+    expect(facts(b.written[0])[0]).toContain('영어 "The Legendary K-pop Stage"');
+    const x = afterChartDeps({ tournaments: [{ id: "t1", data: { ...closed, ...named } }] });
+    await runAfterChart(x.deps);
+    const r = x.written.find((d) => d.origin === "event_deadline");
+    expect(facts(r)[0]).toContain('스페인어 "El escenario legendario del K-pop"');
+  });
+});

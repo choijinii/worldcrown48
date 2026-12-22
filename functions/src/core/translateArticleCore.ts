@@ -99,7 +99,7 @@ export interface TranslateArticleInput {
    * NAME-I18N-1 (원장 D-61) — 엔트리 이름 표(한글 → 공식 영어). en·es 번역문이 이름을
    * 발음 옮겨 적기 대신 공식 철자로 쓰게 한다. 없거나 비면 프롬프트는 지금과 같다.
    */
-  names?: { ko: string; en: string }[];
+  names?: { ko: string; en: string; es?: string }[];
   /**
    * 직전 판(2026-12-19 이름 고침) — 다시 번역할 때 이름 철자를 이 판에 맞춘다. 대상 언어 판이 없으면 영어 판.
    * 글자만 싣는다(사진 · 숫자 칸 없음).
@@ -131,7 +131,8 @@ function nameGlossaryLines(names: TranslateArticleInput["names"], target: Lang):
   if (target === "ko" || !names || names.length === 0) return [];
   return [
     "이름 표기(엔트리 · 기사에 나온 이름) — 번역문에서는 오른쪽 공식 철자를 그대로 쓴다:",
-    ...names.map((n) => `  - ${n.ko} → ${n.en}`),
+    // TIOZ-CHECK-1 — 스페인어 공식 이름이 있으면 스페인어 판은 그것(대회 titleI18n.es) · 없으면 영어 공식 이름.
+    ...names.map((n) => `  - ${n.ko} → ${target === "es" && n.es?.trim() ? n.es : n.en}`),
     "",
   ];
 }
@@ -149,6 +150,17 @@ function properNounLines(target: Lang): string[] {
     "  한글 이름을 들리는 대로 로마자로 적지 않고, 채널 이름 · 작품 제목을 번역하지 않는다.",
     "",
   ];
+}
+
+/**
+ * TIOZ-CHECK-1(2026-12-22) — 20261221-d80ba3: 차트 발표 14번(7일)이 "14 Consecutive Weeks" · "14 semanas" 로 옮겨졌다.
+ * en · es 로 옮길 때 언제나. 끝에 빈 줄 하나.
+ */
+export const UNIT_RULE = "횟수와 기간의 단위를 바꾸지 않는다(발표 14회는 14주가 아니다)";
+function unitLines(target: Lang): string[] {
+  // 진짜 AI 측정(2026-12-22 · Haiku 4.5 · ULINE 글 3번씩) — 위 규칙만으로는 제목 "14회 연속"이 영어 2/3 · 스페인어 3/3 "weeks · semanas".
+  // 횟수 낱말(times · veces)을 함께 적으면 6/6 지켜졌다.
+  return target === "ko" ? [] : [`숫자 — ${UNIT_RULE}. '회 · 번'은 횟수로 옮긴다(times · veces) — 원문에 없는 주 · 달 · 일로 바꾸지 않는다.`, ""];
 }
 
 /** 직전 판 글자만 — 사진 · 숫자 칸은 빼고 글 조각의 글자. */
@@ -211,6 +223,7 @@ export function buildArticleTranslatePrompt(
     TRANSLATION_GLOSSARY,
     "",
     ...properNounLines(target),
+    ...unitLines(target),
     ...nameGlossaryLines(input.names, target),
     ...previousLines(input.previous, target),
     ...chartTermLines(target),

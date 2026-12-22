@@ -156,3 +156,12 @@ describe("NEWS-11 — 직접 넣은 본문 사진은 새 초안 자리로 파일
     expect(body.en).toEqual([]);
   });
 });
+
+describe("TIOZ-CHECK-1 — [다시 쓰기]를 지나도 사실 줄(draftSeed.facts)이 남는다", () => {
+  it("새 초안의 draftSeed.facts = 옛 초안 그대로", async () => {
+    const facts = ['대회 공식 이름: 한국어 "러브 옵션" · 영어 "Love Options"', '장기 1위: "A" — 차트 발표 14번 연속 1위 = 7일'];
+    const f = deps(draft({ draftSeed: { kind: "streak", data: "근거 데이터: 1위 A", facts } }));
+    await rewriteNewsDraftCore("20261215-a1b2c3", "리드를 짧게", f.d);
+    expect((f.saved[0].doc.draftSeed as { facts?: string[] }).facts).toEqual(facts);
+  });
+});

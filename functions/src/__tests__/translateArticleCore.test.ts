@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   translateArticleCore,
   buildArticleTranslatePrompt,
+  UNIT_RULE,
   type ArticleBlock,
 } from "../core/translateArticleCore";
 import {
@@ -353,5 +354,26 @@ describe("buildArticleTranslatePrompt — 고유명사 규칙 · 공식 영문 �
     const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous: prev }, "en");
     expect(p).toContain("Lead.");
     expect(p).not.toContain("secret.jpg");
+  });
+});
+
+// ── TIOZ-CHECK-1(2026-12-22) — 대회 공식 이름(스페인어 칸) · 횟수와 기간 단위 ──────────────────────
+describe("buildArticleTranslatePrompt — TIOZ-CHECK-1", () => {
+  const body = [{ type: "lead" as const, text: "본문" }];
+  const names = [{ ko: "러브 옵션", en: "Love Options", es: "Opciones de amor" }, { ko: "뉴진스", en: "NewJeans" }];
+  const p = (target: "en" | "es" | "ko", sourceLang: "ko" | "en" = "ko") =>
+    buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang, names }, target);
+  it("스페인어 판은 스페인어 공식 이름을 쓴다 · 없으면 영어 공식 이름", () => {
+    expect(p("es")).toContain("  - 러브 옵션 → Opciones de amor");
+    expect(p("es")).toContain("  - 뉴진스 → NewJeans");
+    expect(p("en")).toContain("  - 러브 옵션 → Love Options");
+  });
+  it("영어 · 스페인어 지시문에 횟수와 기간 단위 줄 · 한국어로 옮길 때는 없다", () => {
+    expect(p("en")).toContain(UNIT_RULE);
+    expect(p("es")).toContain(UNIT_RULE);
+    expect(UNIT_RULE).toBe("횟수와 기간의 단위를 바꾸지 않는다(발표 14회는 14주가 아니다)");
+    expect(p("ko", "en")).not.toContain(UNIT_RULE);
+    // 진짜 AI 측정(2026-12-22) — 위 한 줄만으로는 제목 "14회 연속"이 "14 semanas" 로 나왔다(6번 중 5번). 횟수 낱말을 함께 적는다.
+    expect(p("es")).toContain("숫자 — 횟수와 기간의 단위를 바꾸지 않는다(발표 14회는 14주가 아니다). '회 · 번'은 횟수로 옮긴다(times · veces) — 원문에 없는 주 · 달 · 일로 바꾸지 않는다.");
   });
 });
