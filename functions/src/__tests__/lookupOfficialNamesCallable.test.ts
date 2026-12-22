@@ -29,7 +29,7 @@ describe("parseLookupEntries", () => {
       { name: "장리인", nameSource: "ai", affiliation: "IVE", imageSearchKeyword: "IVE Leeseo" },
       { name: "x".repeat(300), nameSource: "hacker" },
     ]);
-    expect(a).toEqual({ name: "장리인", affiliation: "IVE", imageSearchKeyword: "IVE Leeseo", videoTitle: "", nameSource: "ai" });
+    expect(a).toEqual({ name: "장리인", affiliation: "IVE", imageSearchKeyword: "IVE Leeseo", videoTitle: "", nameSource: "ai", currentEn: "" });
     expect(b.nameSource).toBe("manual");
     expect(b.name).toHaveLength(100);
   });

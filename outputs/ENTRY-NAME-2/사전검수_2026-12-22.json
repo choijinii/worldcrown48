@@ -1,0 +1,4660 @@
+{
+ "summary": {
+  "candidates": 327,
+  "searched": 327,
+  "ok": 284,
+  "otherPerson": 0,
+  "romanized": 0,
+  "noEvidence": 43,
+  "dictionaryRows": 282,
+  "haikuTokens": {
+   "input": 177964,
+   "output": 22985
+  },
+  "usd": {
+   "search": 1.635,
+   "ai": 0.2929
+  }
+ },
+ "results": [
+  {
+   "cand": {
+    "ko": "조슈아",
+    "en": "Joshua",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Joshua",
+   "legalEn": "Joshua Hong"
+  },
+  {
+   "cand": {
+    "ko": "Sungkang (성강)",
+    "en": "SUNGKANG",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "허윤진",
+    "en": "Huh Yunjin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Huh Yunjin",
+   "legalEn": "Jennifer Huh"
+  },
+  {
+   "cand": {
+    "ko": "카즈하",
+    "en": "Kazuha",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Kazuha",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "지수",
+    "en": "Jisoo",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jisoo",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Wonho (원호)",
+    "en": "WONHO",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "WONHO",
+   "legalEn": "Lee Ho-seok"
+  },
+  {
+   "cand": {
+    "ko": "원희",
+    "en": "Wonhee",
+    "affiliation": "ILLIT"
+   },
+   "verdict": "ok",
+   "official": "Wonhee",
+   "legalEn": "Lee Won Hee"
+  },
+  {
+   "cand": {
+    "ko": "민니",
+    "en": "Minnie",
+    "affiliation": "(G)I-DLE"
+   },
+   "verdict": "ok",
+   "official": "Minnie",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "마크",
+    "en": "Mark",
+    "affiliation": "NCT"
+   },
+   "verdict": "ok",
+   "official": "Mark",
+   "legalEn": "Mark Lee"
+  },
+  {
+   "cand": {
+    "ko": "뉴진스",
+    "en": "NewJeans",
+    "affiliation": "HYBE Labels"
+   },
+   "verdict": "ok",
+   "official": "NewJeans",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "위너",
+    "en": "WINNER",
+    "affiliation": "YG Entertainment"
+   },
+   "verdict": "ok",
+   "official": "WINNER",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "정채연 (Chaeyeon)",
+    "en": "Chaeyeon",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Chaeyeon",
+   "legalEn": "Jung Chaeyeon"
+  },
+  {
+   "cand": {
+    "ko": "홀리뱅",
+    "en": "HOLY BANG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "HOLY BANG",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "선미",
+    "en": "Sunmi",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Sunmi",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "티아라",
+    "en": "T-ara",
+    "affiliation": "MBK Entertainment"
+   },
+   "verdict": "ok",
+   "official": "T-ara",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "윈터 (Winter)",
+    "en": "Winter",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Winter",
+   "legalEn": "Kim Min Jeong"
+  },
+  {
+   "cand": {
+    "ko": "지젤 (Giselle)",
+    "en": "Giselle",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Giselle",
+   "legalEn": "内永 枝利"
+  },
+  {
+   "cand": {
+    "ko": "상원",
+    "en": "Sangwon",
+    "affiliation": "알파드라이브원"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "휘인",
+    "en": "Wheein",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Wheein",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "다현",
+    "en": "Dahyun",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Dahyun",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "슈가",
+    "en": "SUGA",
+    "affiliation": "BTS"
+   },
+   "verdict": "ok",
+   "official": "SUGA",
+   "legalEn": "Min Yoon-gi"
+  },
+  {
+   "cand": {
+    "ko": "유사랑",
+    "en": "Yusarang",
+    "affiliation": "이즈나"
+   },
+   "verdict": "ok",
+   "official": "Yusarang",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "에이나",
+    "en": "Eina",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "Hyunjin (현진)",
+    "en": "HYUNJIN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "HYUNJIN",
+   "legalEn": "Hwang Hyun-jin"
+  },
+  {
+   "cand": {
+    "ko": "청하",
+    "en": "Chungha",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Chungha",
+   "legalEn": "Kim Chan-mi"
+  },
+  {
+   "cand": {
+    "ko": "Rocky (라키)",
+    "en": "ROCKY",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "ROCKY",
+   "legalEn": "Park Min-hyuk"
+  },
+  {
+   "cand": {
+    "ko": "뉴진스 민지",
+    "en": "NewJeans Minji",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "해찬",
+    "en": "Haechan",
+    "affiliation": "NCT DREAM"
+   },
+   "verdict": "ok",
+   "official": "Haechan",
+   "legalEn": "Lee Dong Hyeok"
+  },
+  {
+   "cand": {
+    "ko": "준",
+    "en": "Jun",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Jun",
+   "legalEn": "Wén Jùnhuī"
+  },
+  {
+   "cand": {
+    "ko": "모모",
+    "en": "Momo",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Momo",
+   "legalEn": "Hirai Momo"
+  },
+  {
+   "cand": {
+    "ko": "에이핑크",
+    "en": "Apink",
+    "affiliation": "IST Entertainment"
+   },
+   "verdict": "ok",
+   "official": "Apink",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "도훈",
+    "en": "Dohun",
+    "affiliation": "투어스"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "지민",
+    "en": "Jimin",
+    "affiliation": "BTS"
+   },
+   "verdict": "ok",
+   "official": "Jimin",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "보이넥스트도어",
+    "en": "BOYNEXTDOOR",
+    "affiliation": "KOZ Entertainment"
+   },
+   "verdict": "ok",
+   "official": "BOYNEXTDOOR",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "온유 (Onew)",
+    "en": "Onew",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Onew",
+   "legalEn": "Lee Jin-ki"
+  },
+  {
+   "cand": {
+    "ko": "Hoshi (호시)",
+    "en": "HOSHI",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "HOSHI",
+   "legalEn": "Kwon Soon-young"
+  },
+  {
+   "cand": {
+    "ko": "있지",
+    "en": "ITZY",
+    "affiliation": "JYP Entertainment"
+   },
+   "verdict": "ok",
+   "official": "ITZY",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "해린",
+    "en": "Haerin",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "ok",
+   "official": "Haerin",
+   "legalEn": "Kang Haerin"
+  },
+  {
+   "cand": {
+    "ko": "민지",
+    "en": "Minji",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Minji",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "레이디비",
+    "en": "Lady B",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Lady B",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "조이",
+    "en": "Joy",
+    "affiliation": "Red Velvet"
+   },
+   "verdict": "ok",
+   "official": "Joy",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "아이브",
+    "en": "IVE",
+    "affiliation": "Starship Entertainment"
+   },
+   "verdict": "ok",
+   "official": "IVE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "마마무",
+    "en": "MAMAMOO",
+    "affiliation": "RBW"
+   },
+   "verdict": "ok",
+   "official": "MAMAMOO",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "강다니엘",
+    "en": "Kang Daniel",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Kang Daniel",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "모카",
+    "en": "Moka",
+    "affiliation": "아일릿"
+   },
+   "verdict": "ok",
+   "official": "Moka",
+   "legalEn": "Sakai Moka"
+  },
+  {
+   "cand": {
+    "ko": "호시",
+    "en": "Hoshi",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Hoshi",
+   "legalEn": "Kwon Soonyoung"
+  },
+  {
+   "cand": {
+    "ko": "마이",
+    "en": "Mai",
+    "affiliation": "이즈나"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "Hongjoong (홍중)",
+    "en": "HONGJOONG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "HONGJOONG",
+   "legalEn": "Kim Hong-joong"
+  },
+  {
+   "cand": {
+    "ko": "예온",
+    "en": "Yeon",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Yeon",
+   "legalEn": "Kim Na-yeon"
+  },
+  {
+   "cand": {
+    "ko": "현진",
+    "en": "Hyunjin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Hyunjin",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "혜인",
+    "en": "Hyein",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Hyein",
+   "legalEn": "Lee Hyein"
+  },
+  {
+   "cand": {
+    "ko": "로제 (Rosé)",
+    "en": "Rosé",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Rosé",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Minho (민호)",
+    "en": "MINHO",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "MINHO",
+   "legalEn": "Choi Min Ho"
+  },
+  {
+   "cand": {
+    "ko": "이안",
+    "en": "Ian",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Ian",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "프로미스나인",
+    "en": "fromis_9",
+    "affiliation": "Pledis Entertainment"
+   },
+   "verdict": "ok",
+   "official": "fromis_9",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Shownu (셔누)",
+    "en": "SHOWNU",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "SHOWNU",
+   "legalEn": "Son Hyunwoo"
+  },
+  {
+   "cand": {
+    "ko": "채원 (Chaewon)",
+    "en": "Chaewon",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Chaewon",
+   "legalEn": "Kim Chaewon"
+  },
+  {
+   "cand": {
+    "ko": "제이홉",
+    "en": "j-hope",
+    "affiliation": "BTS"
+   },
+   "verdict": "ok",
+   "official": "j-hope",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "한",
+    "en": "Han",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Han",
+   "legalEn": "Han Ji Sung"
+  },
+  {
+   "cand": {
+    "ko": "솔라",
+    "en": "Solar",
+    "affiliation": "MAMAMOO"
+   },
+   "verdict": "ok",
+   "official": "Solar",
+   "legalEn": "Kim Yong-sun"
+  },
+  {
+   "cand": {
+    "ko": "아이엔",
+    "en": "I.N",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "I.N",
+   "legalEn": "Yang Jeong In"
+  },
+  {
+   "cand": {
+    "ko": "마크",
+    "en": "Mark",
+    "affiliation": "NCT 127"
+   },
+   "verdict": "ok",
+   "official": "Mark",
+   "legalEn": "Mark Lee"
+  },
+  {
+   "cand": {
+    "ko": "이영지",
+    "en": "Yi Young-ji",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "승관",
+    "en": "Seungkwan",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Seungkwan",
+   "legalEn": "Boo Seung-kwan"
+  },
+  {
+   "cand": {
+    "ko": "오아",
+    "en": "Oa",
+    "affiliation": "A2O LITE"
+   },
+   "verdict": "ok",
+   "official": "Oa",
+   "legalEn": "Olivia Angel"
+  },
+  {
+   "cand": {
+    "ko": "지수 (JISOO)",
+    "en": "Jisoo",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jisoo",
+   "legalEn": "Kim Ji Soo"
+  },
+  {
+   "cand": {
+    "ko": "원이",
+    "en": "Won-yi",
+    "affiliation": "리센느"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "사쿠라",
+    "en": "Sakura",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Sakura",
+   "legalEn": "Kim Yoonah"
+  },
+  {
+   "cand": {
+    "ko": "서희",
+    "en": "Seohee",
+    "affiliation": "튜이드"
+   },
+   "verdict": "ok",
+   "official": "Seohee",
+   "legalEn": "Park Seo-hee"
+  },
+  {
+   "cand": {
+    "ko": "Yugyeom (유겸)",
+    "en": "YUGYEOM",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "YUGYEOM",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "뷔",
+    "en": "V",
+    "affiliation": "BTS"
+   },
+   "verdict": "ok",
+   "official": "V",
+   "legalEn": "Kim Taehyung"
+  },
+  {
+   "cand": {
+    "ko": "백현 (Baekhyun)",
+    "en": "Baekhyun",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Baekhyun",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "트와이스",
+    "en": "TWICE",
+    "affiliation": "JYP Entertainment"
+   },
+   "verdict": "ok",
+   "official": "TWICE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "김채원",
+    "en": "Chaewon",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Chaewon",
+   "legalEn": "Kim Chaewon"
+  },
+  {
+   "cand": {
+    "ko": "엔시티 127",
+    "en": "NCT 127",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "NCT 127",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "베베",
+    "en": "BEBE",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "BEBE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Mingi (민기)",
+    "en": "MINGI",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "MINGI",
+   "legalEn": "Song Mingi"
+  },
+  {
+   "cand": {
+    "ko": "미나미",
+    "en": "Minami",
+    "affiliation": "리센느"
+   },
+   "verdict": "ok",
+   "official": "Minami",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "르세라핌",
+    "en": "LE SSERAFIM",
+    "affiliation": "HYBE Labels"
+   },
+   "verdict": "ok",
+   "official": "LE SSERAFIM",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "안유진",
+    "en": "An Yujin",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "An Yujin",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Mark (마크)",
+    "en": "Mark",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Mark",
+   "legalEn": "Mark Lee"
+  },
+  {
+   "cand": {
+    "ko": "메모리즈크루",
+    "en": "Memories Crew",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Memories Crew",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "지원",
+    "en": "Jiwon",
+    "affiliation": "NMIXX"
+   },
+   "verdict": "ok",
+   "official": "Jiwon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "재현",
+    "en": "Jaehyun",
+    "affiliation": "NCT 127"
+   },
+   "verdict": "ok",
+   "official": "Jaehyun",
+   "legalEn": "Jeong Yun-o"
+  },
+  {
+   "cand": {
+    "ko": "다혜",
+    "en": "Dahye",
+    "affiliation": "베스티"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "재민",
+    "en": "Jaemin",
+    "affiliation": "NCT DREAM"
+   },
+   "verdict": "ok",
+   "official": "Jaemin",
+   "legalEn": "Na Jae Min"
+  },
+  {
+   "cand": {
+    "ko": "성화",
+    "en": "Seonghwa",
+    "affiliation": "ATEEZ"
+   },
+   "verdict": "ok",
+   "official": "Seonghwa",
+   "legalEn": "Park Seong-hwa"
+  },
+  {
+   "cand": {
+    "ko": "우지",
+    "en": "Woozi",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Woozi",
+   "legalEn": "Lee Ji Hoon"
+  },
+  {
+   "cand": {
+    "ko": "천러",
+    "en": "Chenle",
+    "affiliation": "NCT DREAM"
+   },
+   "verdict": "ok",
+   "official": "Chenle",
+   "legalEn": "Zhong Chenle"
+  },
+  {
+   "cand": {
+    "ko": "예지 (Yeji)",
+    "en": "Yeji",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Yeji",
+   "legalEn": "Hwang Yeji"
+  },
+  {
+   "cand": {
+    "ko": "화사",
+    "en": "Hwasa",
+    "affiliation": "MAMAMOO"
+   },
+   "verdict": "ok",
+   "official": "Hwasa",
+   "legalEn": "Ahn Hyejin"
+  },
+  {
+   "cand": {
+    "ko": "리사 (Lisa)",
+    "en": "Lisa",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Lisa",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "유하",
+    "en": "Yuha",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Yuha",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "라이즈",
+    "en": "RIIZE",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "RIIZE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "방탄소년단",
+    "en": "BTS",
+    "affiliation": "HYBE Labels"
+   },
+   "verdict": "ok",
+   "official": "BTS",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "창빈",
+    "en": "Changbin",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Changbin",
+   "legalEn": "Seo Chang-bin"
+  },
+  {
+   "cand": {
+    "ko": "최립우",
+    "en": "Choi Lip-woo",
+    "affiliation": "FLARE U"
+   },
+   "verdict": "ok",
+   "official": "Choi Lip-woo",
+   "legalEn": "Chuei Li-yu"
+  },
+  {
+   "cand": {
+    "ko": "설윤",
+    "en": "Sullyoon",
+    "affiliation": "NMIXX"
+   },
+   "verdict": "ok",
+   "official": "Sullyoon",
+   "legalEn": "Seol Yoon A"
+  },
+  {
+   "cand": {
+    "ko": "레드벨벳",
+    "en": "Red Velvet",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "Red Velvet",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "건호",
+    "en": "Gunho",
+    "affiliation": "코르티스"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "성시경",
+    "en": "Sung Si-kyung",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Sung Si-kyung",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "지훈",
+    "en": "Jihun",
+    "affiliation": "투어스"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "윈터",
+    "en": "Winter",
+    "affiliation": "에스파"
+   },
+   "verdict": "ok",
+   "official": "Winter",
+   "legalEn": "Kim Minjeong"
+  },
+  {
+   "cand": {
+    "ko": "포미닛",
+    "en": "4MINUTE",
+    "affiliation": "Cube Entertainment"
+   },
+   "verdict": "ok",
+   "official": "4MINUTE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "주은",
+    "en": "Jueun",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Jueun",
+   "legalEn": "Kim Jueun"
+  },
+  {
+   "cand": {
+    "ko": "드림캐쳐",
+    "en": "Dreamcatcher",
+    "affiliation": "Dreamcatcher Company"
+   },
+   "verdict": "ok",
+   "official": "Dreamcatcher",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "산",
+    "en": "San",
+    "affiliation": "ATEEZ"
+   },
+   "verdict": "ok",
+   "official": "San",
+   "legalEn": "Choi San"
+  },
+  {
+   "cand": {
+    "ko": "김태래",
+    "en": "Kim Taerae",
+    "affiliation": "ZEROBASEONE"
+   },
+   "verdict": "ok",
+   "official": "Kim Taerae",
+   "legalEn": "Kim Tae Rae"
+  },
+  {
+   "cand": {
+    "ko": "우기",
+    "en": "Yuqi",
+    "affiliation": "(G)I-DLE"
+   },
+   "verdict": "ok",
+   "official": "Yuqi",
+   "legalEn": "Song Yuqi"
+  },
+  {
+   "cand": {
+    "ko": "지젤",
+    "en": "Giselle",
+    "affiliation": "aespa"
+   },
+   "verdict": "ok",
+   "official": "Giselle",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "솔라",
+    "en": "Solar",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Solar",
+   "legalEn": "Kim Yong-sun"
+  },
+  {
+   "cand": {
+    "ko": "진 (Jin)",
+    "en": "Jin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jin",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "은채",
+    "en": "Eunchae",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Eunchae",
+   "legalEn": "Hong Eunchae"
+  },
+  {
+   "cand": {
+    "ko": "희승",
+    "en": "Heeseung",
+    "affiliation": "ENHYPEN"
+   },
+   "verdict": "ok",
+   "official": "Heeseung",
+   "legalEn": "Lee Hee-seung"
+  },
+  {
+   "cand": {
+    "ko": "슈가 (Suga)",
+    "en": "Suga",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Suga",
+   "legalEn": "Min Yoongi"
+  },
+  {
+   "cand": {
+    "ko": "펠릭스",
+    "en": "Felix",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "제로베이스원",
+    "en": "ZeroBaseOne",
+    "affiliation": "WAKEONE"
+   },
+   "verdict": "ok",
+   "official": "ZeroBaseOne",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "애프터스쿨",
+    "en": "After School",
+    "affiliation": "Pledis Entertainment"
+   },
+   "verdict": "ok",
+   "official": "After School",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "진",
+    "en": "Jin",
+    "affiliation": "BTS"
+   },
+   "verdict": "ok",
+   "official": "Jin",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Kai (카이)",
+    "en": "KAI",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "닝닝",
+    "en": "Ningning",
+    "affiliation": "aespa"
+   },
+   "verdict": "ok",
+   "official": "Ningning",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "성한빈",
+    "en": "Sunghanbin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Sunghanbin",
+   "legalEn": "Sung Han-bin"
+  },
+  {
+   "cand": {
+    "ko": "전소연",
+    "en": "Soyeon",
+    "affiliation": "(G)I-DLE"
+   },
+   "verdict": "ok",
+   "official": "Soyeon",
+   "legalEn": "Jeon Soyeon"
+  },
+  {
+   "cand": {
+    "ko": "유지",
+    "en": "Yuji",
+    "affiliation": "베스티"
+   },
+   "verdict": "ok",
+   "official": "Yuji",
+   "legalEn": "Jung Yuji"
+  },
+  {
+   "cand": {
+    "ko": "블랙핑크",
+    "en": "BLACKPINK",
+    "affiliation": "YG Entertainment"
+   },
+   "verdict": "ok",
+   "official": "BLACKPINK",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "이한결",
+    "en": "Lee Han-gyeol",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "태연",
+    "en": "Taeyeon",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Taeyeon",
+   "legalEn": "Kim Taeyeon"
+  },
+  {
+   "cand": {
+    "ko": "윈터",
+    "en": "Winter",
+    "affiliation": "aespa"
+   },
+   "verdict": "ok",
+   "official": "Winter",
+   "legalEn": "Kim Minjeong"
+  },
+  {
+   "cand": {
+    "ko": "Yeosang (여상)",
+    "en": "YEOSANG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "YEOSANG",
+   "legalEn": "Kang Yeo-sang"
+  },
+  {
+   "cand": {
+    "ko": "현진",
+    "en": "Hyunjin",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Hyunjin",
+   "legalEn": "Hwang Hyun-jin"
+  },
+  {
+   "cand": {
+    "ko": "정국 (Jungkook)",
+    "en": "Jungkook",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jungkook",
+   "legalEn": "Jung Kook"
+  },
+  {
+   "cand": {
+    "ko": "태양",
+    "en": "Taeyang",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Taeyang",
+   "legalEn": "Dong Young Bae"
+  },
+  {
+   "cand": {
+    "ko": "Eunkwang (은광)",
+    "en": "EUNKWANG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "EUNKWANG",
+   "legalEn": "Seo Eun Kwang"
+  },
+  {
+   "cand": {
+    "ko": "민주",
+    "en": "Minju",
+    "affiliation": "아일릿"
+   },
+   "verdict": "ok",
+   "official": "Minju",
+   "legalEn": "Park Minju"
+  },
+  {
+   "cand": {
+    "ko": "주훈",
+    "en": "Juhoon",
+    "affiliation": "코르티스"
+   },
+   "verdict": "ok",
+   "official": "Juhoon",
+   "legalEn": "Kim Ju-hoon"
+  },
+  {
+   "cand": {
+    "ko": "리오",
+    "en": "Rio",
+    "affiliation": "알파드라이브원"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "런쥔",
+    "en": "Renjun",
+    "affiliation": "NCT DREAM"
+   },
+   "verdict": "ok",
+   "official": "Renjun",
+   "legalEn": "Huang Renjun"
+  },
+  {
+   "cand": {
+    "ko": "설윤",
+    "en": "Sullyoon",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Sullyoon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Lay Zhang (레이)",
+    "en": "Lay",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Lay",
+   "legalEn": "Zhang Yixing"
+  },
+  {
+   "cand": {
+    "ko": "카라",
+    "en": "KARA",
+    "affiliation": "DSP Media"
+   },
+   "verdict": "ok",
+   "official": "KARA",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "지민 (Jimin)",
+    "en": "Jimin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jimin",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "원희",
+    "en": "Wonhee",
+    "affiliation": "아일릿"
+   },
+   "verdict": "ok",
+   "official": "Wonhee",
+   "legalEn": "Lee Wonhee"
+  },
+  {
+   "cand": {
+    "ko": "Shotaro (쇼타로)",
+    "en": "Shotaro",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Shotaro",
+   "legalEn": "Osaki Shotaro"
+  },
+  {
+   "cand": {
+    "ko": "Bambam (뱀뱀)",
+    "en": "BamBam",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "BamBam",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "뉴진스 해린",
+    "en": "NewJeans Haerin",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "코카앤버터",
+    "en": "Coca n Butter",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Coca n Butter",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "온유",
+    "en": "Onew",
+    "affiliation": "SHINee"
+   },
+   "verdict": "ok",
+   "official": "Onew",
+   "legalEn": "Lee Jin-ki"
+  },
+  {
+   "cand": {
+    "ko": "원더걸스",
+    "en": "Wonder Girls",
+    "affiliation": "JYP Entertainment"
+   },
+   "verdict": "ok",
+   "official": "Wonder Girls",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "엑시드",
+    "en": "EXID",
+    "affiliation": "Banana Culture Entertainment"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "유노윤호",
+    "en": "U-Know Yunho",
+    "affiliation": "동방신기"
+   },
+   "verdict": "ok",
+   "official": "U-Know Yunho",
+   "legalEn": "Jung Yun Ho"
+  },
+  {
+   "cand": {
+    "ko": "카리나 (Karina)",
+    "en": "Karina",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Karina",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "씨스타",
+    "en": "SISTAR",
+    "affiliation": "Starship Entertainment"
+   },
+   "verdict": "ok",
+   "official": "SISTAR",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "에반",
+    "en": "Evan",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Evan",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "카르멘",
+    "en": "Carmen",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Carmen",
+   "legalEn": "Nyoman Ayu Carmenita"
+  },
+  {
+   "cand": {
+    "ko": "펜타곤",
+    "en": "PENTAGON",
+    "affiliation": "Cube Entertainment"
+   },
+   "verdict": "ok",
+   "official": "PENTAGON",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "사쿠라 (Sakura)",
+    "en": "Sakura",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Sakura",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "채령 (Chaeryeong)",
+    "en": "Chaeryeong",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Chaeryeong",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "라치카",
+    "en": "RACHIKA",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "아이린",
+    "en": "Irene",
+    "affiliation": "Red Velvet"
+   },
+   "verdict": "ok",
+   "official": "Irene",
+   "legalEn": "Bae Ju-hyun"
+  },
+  {
+   "cand": {
+    "ko": "성현",
+    "en": "Seonghyun",
+    "affiliation": "코르티스"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "오마이걸",
+    "en": "OH MY GIRL",
+    "affiliation": "WM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "OH MY GIRL",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "키",
+    "en": "Key",
+    "affiliation": "SHINee"
+   },
+   "verdict": "ok",
+   "official": "Key",
+   "legalEn": "Kim Kibum"
+  },
+  {
+   "cand": {
+    "ko": "슈화",
+    "en": "Shuhua",
+    "affiliation": "(G)I-DLE"
+   },
+   "verdict": "ok",
+   "official": "Shuhua",
+   "legalEn": "Yeh Shuhua"
+  },
+  {
+   "cand": {
+    "ko": "승민",
+    "en": "Seungmin",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Seungmin",
+   "legalEn": "Kim Seung-Min"
+  },
+  {
+   "cand": {
+    "ko": "Ten (텐)",
+    "en": "TEN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "TEN",
+   "legalEn": "Chittaphon Leechaiyapornkul"
+  },
+  {
+   "cand": {
+    "ko": "문별",
+    "en": "Moonbyul",
+    "affiliation": "MAMAMOO"
+   },
+   "verdict": "ok",
+   "official": "Moonbyul",
+   "legalEn": "Moon Byul-yi"
+  },
+  {
+   "cand": {
+    "ko": "더보이즈",
+    "en": "THE BOYZ",
+    "affiliation": "IST Entertainment"
+   },
+   "verdict": "ok",
+   "official": "THE BOYZ",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "뉴진스 다니엘",
+    "en": "NewJeans Danielle",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "Taeyong (태용)",
+    "en": "TAEYONG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "TAEYONG",
+   "legalEn": "Lee Tae Yong"
+  },
+  {
+   "cand": {
+    "ko": "나연",
+    "en": "Nayeon",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Nayeon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "백현",
+    "en": "Baekhyun",
+    "affiliation": "EXO"
+   },
+   "verdict": "ok",
+   "official": "Baekhyun",
+   "legalEn": "Byun Baek-hyun"
+  },
+  {
+   "cand": {
+    "ko": "하니",
+    "en": "Hanni",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "ok",
+   "official": "Hanni",
+   "legalEn": "Hanni Pham"
+  },
+  {
+   "cand": {
+    "ko": "슬기",
+    "en": "Seulgi",
+    "affiliation": "Red Velvet"
+   },
+   "verdict": "ok",
+   "official": "Seulgi",
+   "legalEn": "Kang Seul Gi"
+  },
+  {
+   "cand": {
+    "ko": "지효",
+    "en": "Jihyo",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Jihyo",
+   "legalEn": "Park Ji-hyo"
+  },
+  {
+   "cand": {
+    "ko": "지우",
+    "en": "Jiwoo",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Jiwoo",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "웅기",
+    "en": "Woonggi",
+    "affiliation": "RIIZE"
+   },
+   "verdict": "ok",
+   "official": "Woonggi",
+   "legalEn": "Cha Woong Ki"
+  },
+  {
+   "cand": {
+    "ko": "카즈하 (Kazuha)",
+    "en": "Kazuha",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Kazuha",
+   "legalEn": "Nakamura Kazuha"
+  },
+  {
+   "cand": {
+    "ko": "정국",
+    "en": "Jungkook",
+    "affiliation": "BTS"
+   },
+   "verdict": "ok",
+   "official": "Jungkook",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Jungkook (정국)",
+    "en": "Jungkook",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "미나",
+    "en": "Mina",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Mina",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "방찬",
+    "en": "Bang Chan",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Bang Chan",
+   "legalEn": "Christopher Chahn Bahng"
+  },
+  {
+   "cand": {
+    "ko": "Joohoney (주헌)",
+    "en": "JOOHONEY",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "도영",
+    "en": "Doyoung",
+    "affiliation": "NCT 127"
+   },
+   "verdict": "ok",
+   "official": "Doyoung",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "샤이니",
+    "en": "SHINee",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "SHINee",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "민호",
+    "en": "Minho",
+    "affiliation": "SHINee"
+   },
+   "verdict": "ok",
+   "official": "Minho",
+   "legalEn": "Choi Min Ho"
+  },
+  {
+   "cand": {
+    "ko": "안나",
+    "en": "Anna",
+    "affiliation": "미야오"
+   },
+   "verdict": "ok",
+   "official": "Anna",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Wonwoo (원우)",
+    "en": "WONWOO",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "준서",
+    "en": "Junseo",
+    "affiliation": "알파드라이브원"
+   },
+   "verdict": "ok",
+   "official": "Junseo",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "정원",
+    "en": "Jungwon",
+    "affiliation": "ENHYPEN"
+   },
+   "verdict": "ok",
+   "official": "Jungwon",
+   "legalEn": "Yang Jung-won"
+  },
+  {
+   "cand": {
+    "ko": "찬열",
+    "en": "Chanyeol",
+    "affiliation": "EXO"
+   },
+   "verdict": "ok",
+   "official": "Chanyeol",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "해린",
+    "en": "Haerin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Haerin",
+   "legalEn": "Kang Haerin"
+  },
+  {
+   "cand": {
+    "ko": "투애니원",
+    "en": "2NE1",
+    "affiliation": "YG Entertainment"
+   },
+   "verdict": "ok",
+   "official": "2NE1",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "영",
+    "en": "Young",
+    "affiliation": "A2O LITE"
+   },
+   "verdict": "ok",
+   "official": "Young",
+   "legalEn": "Jeong Si-young"
+  },
+  {
+   "cand": {
+    "ko": "에이티즈",
+    "en": "ATEEZ",
+    "affiliation": "KQ Entertainment"
+   },
+   "verdict": "ok",
+   "official": "ATEEZ",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "쯔위",
+    "en": "Tzuyu",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Tzuyu",
+   "legalEn": "Chou Tzuyu"
+  },
+  {
+   "cand": {
+    "ko": "버논",
+    "en": "Vernon",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Vernon",
+   "legalEn": "Hansol Vernon Chwe"
+  },
+  {
+   "cand": {
+    "ko": "Yeonjun (연준)",
+    "en": "YEONJUN",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "Taehyun (태현)",
+    "en": "TAEHYUN",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "웬디",
+    "en": "Wendy",
+    "affiliation": "Red Velvet"
+   },
+   "verdict": "ok",
+   "official": "Wendy",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "리키",
+    "en": "Ricky",
+    "affiliation": "ZEROBASEONE"
+   },
+   "verdict": "ok",
+   "official": "Ricky",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "리브",
+    "en": "Liv",
+    "affiliation": "리센느"
+   },
+   "verdict": "ok",
+   "official": "Liv",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "니키",
+    "en": "Ni-ki",
+    "affiliation": "ENHYPEN"
+   },
+   "verdict": "ok",
+   "official": "Ni-ki",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "카이",
+    "en": "Kai",
+    "affiliation": "EXO"
+   },
+   "verdict": "ok",
+   "official": "Kai",
+   "legalEn": "Kim Jongin"
+  },
+  {
+   "cand": {
+    "ko": "동방신기",
+    "en": "TVXQ!",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "TVXQ!",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Sungchan (성찬)",
+    "en": "SUNGCHAN",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "해령",
+    "en": "Haelyeong",
+    "affiliation": "베스티"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "엑소",
+    "en": "EXO",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "EXO",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "카리나",
+    "en": "Karina",
+    "affiliation": "aespa"
+   },
+   "verdict": "ok",
+   "official": "Karina",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Kai (카이) – EXO-K",
+    "en": "KAI",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "원우",
+    "en": "Wonwoo",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Wonwoo",
+   "legalEn": "Jeon Won-woo"
+  },
+  {
+   "cand": {
+    "ko": "사나",
+    "en": "Sana",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Sana",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "닝닝 (Ningning)",
+    "en": "Ningning",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Ningning",
+   "legalEn": "Ning Yizhuo"
+  },
+  {
+   "cand": {
+    "ko": "몬스타엑스",
+    "en": "MONSTA X",
+    "affiliation": "Starship Entertainment"
+   },
+   "verdict": "ok",
+   "official": "MONSTA X",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "지성",
+    "en": "Jaesung",
+    "affiliation": "NCT"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "안유진 (Yujin)",
+    "en": "Yujin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Yujin",
+   "legalEn": "An Yu-jin"
+  },
+  {
+   "cand": {
+    "ko": "Seonghwa (성화)",
+    "en": "SEONGHWA",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "아이콘",
+    "en": "iKON",
+    "affiliation": "YG Entertainment"
+   },
+   "verdict": "ok",
+   "official": "iKON",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "빅뱅",
+    "en": "BIGBANG",
+    "affiliation": "YG Entertainment"
+   },
+   "verdict": "ok",
+   "official": "BIGBANG",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "채령",
+    "en": "Chaeryeong",
+    "affiliation": "ITZY"
+   },
+   "verdict": "ok",
+   "official": "Chaeryeong",
+   "legalEn": "Lee Chae-ryeong"
+  },
+  {
+   "cand": {
+    "ko": "디에잇",
+    "en": "THE 8",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "THE 8",
+   "legalEn": "Xu Minghao"
+  },
+  {
+   "cand": {
+    "ko": "유나",
+    "en": "Yuna",
+    "affiliation": "ITZY"
+   },
+   "verdict": "ok",
+   "official": "Yuna",
+   "legalEn": "Shin Yuna"
+  },
+  {
+   "cand": {
+    "ko": "성한빈",
+    "en": "Sung Hanbin",
+    "affiliation": "ZEROBASEONE"
+   },
+   "verdict": "ok",
+   "official": "Sung Hanbin",
+   "legalEn": "Sung Han Bin"
+  },
+  {
+   "cand": {
+    "ko": "리아",
+    "en": "Lia",
+    "affiliation": "ITZY"
+   },
+   "verdict": "ok",
+   "official": "Lia",
+   "legalEn": "Choi Jisu"
+  },
+  {
+   "cand": {
+    "ko": "V (뷔)",
+    "en": "V",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "모카",
+    "en": "Moka",
+    "affiliation": "ILLIT"
+   },
+   "verdict": "ok",
+   "official": "Moka",
+   "legalEn": "Sakai Moka"
+  },
+  {
+   "cand": {
+    "ko": "Soobin (수빈)",
+    "en": "SOOBIN",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "태민 (Taemin)",
+    "en": "Taemin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Taemin",
+   "legalEn": "Lee Tae-min"
+  },
+  {
+   "cand": {
+    "ko": "엔하이픈",
+    "en": "ENHYPEN",
+    "affiliation": "HYBE Labels"
+   },
+   "verdict": "ok",
+   "official": "ENHYPEN",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "스텔라",
+    "en": "Stella",
+    "affiliation": "하츠투하츠"
+   },
+   "verdict": "ok",
+   "official": "Stella",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "RM(진영)",
+    "en": "RM",
+    "affiliation": "GOT7"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "김채원",
+    "en": "Kim Chaewon",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Kim Chaewon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "여자친구",
+    "en": "GFRIEND",
+    "affiliation": "Source Music"
+   },
+   "verdict": "ok",
+   "official": "GFRIEND",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "태용",
+    "en": "Taeyong",
+    "affiliation": "NCT"
+   },
+   "verdict": "ok",
+   "official": "Taeyong",
+   "legalEn": "Lee Tae Yong"
+  },
+  {
+   "cand": {
+    "ko": "가을",
+    "en": "Gaeul",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "Gaeul",
+   "legalEn": "Kim Ga Eul"
+  },
+  {
+   "cand": {
+    "ko": "신유",
+    "en": "Shinyu",
+    "affiliation": "투어스"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "제임스",
+    "en": "James",
+    "affiliation": "코르티스"
+   },
+   "verdict": "ok",
+   "official": "James",
+   "legalEn": "趙雨凡"
+  },
+  {
+   "cand": {
+    "ko": "효연",
+    "en": "Hyoyeon",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Hyoyeon",
+   "legalEn": "Kim Hyo Yeon"
+  },
+  {
+   "cand": {
+    "ko": "하니",
+    "en": "Hanni",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Hanni",
+   "legalEn": "Hanni Pham"
+  },
+  {
+   "cand": {
+    "ko": "리아 (Lia)",
+    "en": "Lia",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Lia",
+   "legalEn": "Choi Ji-su"
+  },
+  {
+   "cand": {
+    "ko": "안톤",
+    "en": "Anton",
+    "affiliation": "RIIZE"
+   },
+   "verdict": "ok",
+   "official": "Anton",
+   "legalEn": "Lee Chan-young"
+  },
+  {
+   "cand": {
+    "ko": "San (산)",
+    "en": "SAN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "SAN",
+   "legalEn": "Choi San"
+  },
+  {
+   "cand": {
+    "ko": "정한",
+    "en": "Jeonghan",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Jeonghan",
+   "legalEn": "Yoon Jeong Han"
+  },
+  {
+   "cand": {
+    "ko": "제이홉 (J-Hope)",
+    "en": "J-Hope",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "J-Hope",
+   "legalEn": "Jung Ho-seok"
+  },
+  {
+   "cand": {
+    "ko": "선우",
+    "en": "Sunoo",
+    "affiliation": "ENHYPEN"
+   },
+   "verdict": "ok",
+   "official": "Sunoo",
+   "legalEn": "Kim Seon-woo"
+  },
+  {
+   "cand": {
+    "ko": "아이즈원",
+    "en": "IZ*ONE",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "IZ*ONE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "리즈",
+    "en": "Liz",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "Liz",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "오율",
+    "en": "O-yul",
+    "affiliation": "롱샷"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "임영웅",
+    "en": "Lim Young-woong",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Lim Young-woong",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Jisung (지성)",
+    "en": "JISUNG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "JISUNG",
+   "legalEn": "Park Ji Sung"
+  },
+  {
+   "cand": {
+    "ko": "Jackson Wang (잭슨 왕)",
+    "en": "Jackson Wang",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jackson Wang",
+   "legalEn": "Wang Ka-yee"
+  },
+  {
+   "cand": {
+    "ko": "장원영 (Wonyoung)",
+    "en": "Wonyoung",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Wonyoung",
+   "legalEn": "Jang Wonyoung"
+  },
+  {
+   "cand": {
+    "ko": "소녀시대",
+    "en": "Girls' Generation",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "Girls' Generation",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "혜연",
+    "en": "Hyeyeon",
+    "affiliation": "베스티"
+   },
+   "verdict": "ok",
+   "official": "Hyeyeon",
+   "legalEn": "Kang Hye-yeon"
+  },
+  {
+   "cand": {
+    "ko": "아윤",
+    "en": "Ayoon",
+    "affiliation": "A2O LITE"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "J-Hope (제이홉)",
+    "en": "j-hope",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "j-hope",
+   "legalEn": "Jung Ho-seok"
+  },
+  {
+   "cand": {
+    "ko": "예리",
+    "en": "Yeri",
+    "affiliation": "Red Velvet"
+   },
+   "verdict": "ok",
+   "official": "Yeri",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Jimin (지민)",
+    "en": "JIMIN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "JIMIN",
+   "legalEn": "Park Jimin"
+  },
+  {
+   "cand": {
+    "ko": "Karina (카리나)",
+    "en": "Karina",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Karina",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Minghao (밍하오)",
+    "en": "MINGHAO",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "MINGHAO",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "에릭",
+    "en": "Eric",
+    "affiliation": "THE BOYZ"
+   },
+   "verdict": "ok",
+   "official": "Eric",
+   "legalEn": "Sohn Young-jae"
+  },
+  {
+   "cand": {
+    "ko": "서연",
+    "en": "Seoyeon",
+    "affiliation": "튜이드"
+   },
+   "verdict": "ok",
+   "official": "Seoyeon",
+   "legalEn": "Park Seoyeon"
+  },
+  {
+   "cand": {
+    "ko": "지성",
+    "en": "Jisung",
+    "affiliation": "NCT DREAM"
+   },
+   "verdict": "ok",
+   "official": "Jisung",
+   "legalEn": "Park Ji Sung"
+  },
+  {
+   "cand": {
+    "ko": "지유",
+    "en": "Jiyu",
+    "affiliation": "키키"
+   },
+   "verdict": "ok",
+   "official": "Jiyu",
+   "legalEn": "Seo Jiyu"
+  },
+  {
+   "cand": {
+    "ko": "투모로우바이투게더",
+    "en": "TOMORROW X TOGETHER",
+    "affiliation": "HYBE Labels"
+   },
+   "verdict": "ok",
+   "official": "TOMORROW X TOGETHER",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "도겸",
+    "en": "Dokyeom",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Dokyeom",
+   "legalEn": "Lee Seok-min"
+  },
+  {
+   "cand": {
+    "ko": "하음",
+    "en": "Ha-eum",
+    "affiliation": "키키"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "케이윌",
+    "en": "K.Will",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "Felix (필릭스)",
+    "en": "Felix",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "BM (비엠)",
+    "en": "BM",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "다니엘",
+    "en": "Danielle",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Danielle",
+   "legalEn": "Danielle June Marsh"
+  },
+  {
+   "cand": {
+    "ko": "세븐틴",
+    "en": "SEVENTEEN",
+    "affiliation": "HYBE Labels"
+   },
+   "verdict": "ok",
+   "official": "SEVENTEEN",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "민규",
+    "en": "Mingyu",
+    "affiliation": "SEVENTEEN"
+   },
+   "verdict": "ok",
+   "official": "Mingyu",
+   "legalEn": "Kim Mingyu"
+  },
+  {
+   "cand": {
+    "ko": "다니엘",
+    "en": "Danielle",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "ok",
+   "official": "Danielle",
+   "legalEn": "Danielle June Marsh"
+  },
+  {
+   "cand": {
+    "ko": "김재중",
+    "en": "Kim Jaejoong",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Kim Jaejoong",
+   "legalEn": "Kim Jaejoong"
+  },
+  {
+   "cand": {
+    "ko": "슈퍼주니어",
+    "en": "Super Junior",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "Super Junior",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "제니 (Jennie)",
+    "en": "Jennie",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Jennie",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "설윤",
+    "en": "Sullyoon",
+    "affiliation": "ITZY"
+   },
+   "verdict": "ok",
+   "official": "Sullyoon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "키스오브라이프",
+    "en": "KISS OF LIFE",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "KISS OF LIFE",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "엔시티 드림",
+    "en": "NCT DREAM",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "NCT DREAM",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "리즈 (Liz)",
+    "en": "Liz",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Liz",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "정연",
+    "en": "Jeongyeon",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Jeongyeon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Yangyang (양양)",
+    "en": "YANGYANG",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "YANGYANG",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "문별",
+    "en": "Moonbyul",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Moonbyul",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "The8 (디에잇)",
+    "en": "THE8",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "THE8",
+   "legalEn": "Xu Minghao"
+  },
+  {
+   "cand": {
+    "ko": "Lee Know (리노)",
+    "en": "Lee Know",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Lee Know",
+   "legalEn": "Lee Min-ho"
+  },
+  {
+   "cand": {
+    "ko": "뷔 (V)",
+    "en": "V",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "V",
+   "legalEn": "Kim Taehyung"
+  },
+  {
+   "cand": {
+    "ko": "재현",
+    "en": "Jaehyun",
+    "affiliation": "NCT"
+   },
+   "verdict": "ok",
+   "official": "Jaehyun",
+   "legalEn": "JEONG YUNO"
+  },
+  {
+   "cand": {
+    "ko": "카리나",
+    "en": "Karina",
+    "affiliation": "에스파"
+   },
+   "verdict": "ok",
+   "official": "Karina",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Taemin (태민)",
+    "en": "TAEMIN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "TAEMIN",
+   "legalEn": "Lee Tae-min"
+  },
+  {
+   "cand": {
+    "ko": "혜인",
+    "en": "Hyein",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "ok",
+   "official": "Hyein",
+   "legalEn": "Lee Hyein"
+  },
+  {
+   "cand": {
+    "ko": "휘인",
+    "en": "Wheein",
+    "affiliation": "MAMAMOO"
+   },
+   "verdict": "ok",
+   "official": "Wheein",
+   "legalEn": "Jung Whee-in"
+  },
+  {
+   "cand": {
+    "ko": "엔시티",
+    "en": "NCT",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "NCT",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "쇼타로",
+    "en": "Shotaro",
+    "affiliation": "RIIZE"
+   },
+   "verdict": "ok",
+   "official": "Shotaro",
+   "legalEn": "Osaki Shotaro"
+  },
+  {
+   "cand": {
+    "ko": "이채연",
+    "en": "Lee Chaeyeon",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "Lee Chaeyeon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "메이",
+    "en": "May",
+    "affiliation": "리센느"
+   },
+   "verdict": "ok",
+   "official": "May",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "제나",
+    "en": "Jena",
+    "affiliation": "리센느"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "여상",
+    "en": "Yeosang",
+    "affiliation": "ATEEZ"
+   },
+   "verdict": "ok",
+   "official": "Yeosang",
+   "legalEn": "Kang Yeo-sang"
+  },
+  {
+   "cand": {
+    "ko": "류진 (Ryujin)",
+    "en": "Ryujin",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Ryujin",
+   "legalEn": "Shin Ryu-jin"
+  },
+  {
+   "cand": {
+    "ko": "Haechan (해찬)",
+    "en": "HAECHAN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "HAECHAN",
+   "legalEn": "Lee Dong-hyuck"
+  },
+  {
+   "cand": {
+    "ko": "마틴",
+    "en": "Martin",
+    "affiliation": "코르티스"
+   },
+   "verdict": "ok",
+   "official": "Martin",
+   "legalEn": "Martin Edwards"
+  },
+  {
+   "cand": {
+    "ko": "Suga (슈가)",
+    "en": "SUGA",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "SUGA",
+   "legalEn": "Min Yoon-gi"
+  },
+  {
+   "cand": {
+    "ko": "미연",
+    "en": "Miyeon",
+    "affiliation": "(G)I-DLE"
+   },
+   "verdict": "ok",
+   "official": "Miyeon",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Xiaojun (샤오쥔)",
+    "en": "XIAOJUN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "XIAOJUN",
+   "legalEn": "Xiao Dejun"
+  },
+  {
+   "cand": {
+    "ko": "민주",
+    "en": "Minju",
+    "affiliation": "ILLIT"
+   },
+   "verdict": "ok",
+   "official": "Minju",
+   "legalEn": "Park Minju"
+  },
+  {
+   "cand": {
+    "ko": "Moonbin (문빈)",
+    "en": "MOONBIN",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "MOONBIN",
+   "legalEn": "Moon Bin"
+  },
+  {
+   "cand": {
+    "ko": "채영",
+    "en": "Chaeyoung",
+    "affiliation": "TWICE"
+   },
+   "verdict": "ok",
+   "official": "Chaeyoung",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "카이 (Kai)",
+    "en": "Kai",
+    "affiliation": ""
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "Eunhyuk (은혁)",
+    "en": "EUNHYUK",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "EUNHYUK",
+   "legalEn": "Lee Hyuk Jae"
+  },
+  {
+   "cand": {
+    "ko": "에스파",
+    "en": "aespa",
+    "affiliation": "SM Entertainment"
+   },
+   "verdict": "ok",
+   "official": "aespa",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "Dino (디노)",
+    "en": "DINO",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "DINO",
+   "legalEn": "Lee Chan"
+  },
+  {
+   "cand": {
+    "ko": "화사",
+    "en": "Hwasa",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Hwasa",
+   "legalEn": "Ahn Hye-jin"
+  },
+  {
+   "cand": {
+    "ko": "홍중",
+    "en": "Hongjoong",
+    "affiliation": "ATEEZ"
+   },
+   "verdict": "ok",
+   "official": "Hongjoong",
+   "legalEn": "Kim Hong-joong"
+  },
+  {
+   "cand": {
+    "ko": "민지",
+    "en": "Minji",
+    "affiliation": "NewJeans"
+   },
+   "verdict": "ok",
+   "official": "Minji",
+   "legalEn": "Kim Minji"
+  },
+  {
+   "cand": {
+    "ko": "갓세븐",
+    "en": "GOT7",
+    "affiliation": "JYP Entertainment"
+   },
+   "verdict": "ok",
+   "official": "GOT7",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "배이",
+    "en": "Bae",
+    "affiliation": "NMIXX"
+   },
+   "verdict": "ok",
+   "official": "Bae",
+   "legalEn": "Bae Jin Sol"
+  },
+  {
+   "cand": {
+    "ko": "가을",
+    "en": "Gaeul",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Gaeul",
+   "legalEn": "Kim Ga-eul"
+  },
+  {
+   "cand": {
+    "ko": "이서",
+    "en": "Leeseo",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "Leeseo",
+   "legalEn": "Lee Hyun Seo"
+  },
+  {
+   "cand": {
+    "ko": "지드래곤",
+    "en": "G-DRAGON",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "G-DRAGON",
+   "legalEn": "Kwon Jiyong"
+  },
+  {
+   "cand": {
+    "ko": "현석",
+    "en": "Hyeonseok",
+    "affiliation": "THE BOYZ"
+   },
+   "verdict": "ok",
+   "official": "Hyeonseok",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "채령",
+    "en": "Chae-ryeong",
+    "affiliation": ""
+   },
+   "verdict": "ok",
+   "official": "Chae-ryeong",
+   "legalEn": "Chaeryeong"
+  },
+  {
+   "cand": {
+    "ko": "필릭스",
+    "en": "Felix",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Felix",
+   "legalEn": "Felix Yongbok Lee"
+  },
+  {
+   "cand": {
+    "ko": "리노",
+    "en": "Lino",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "no-evidence",
+   "official": ""
+  },
+  {
+   "cand": {
+    "ko": "리노",
+    "en": "Lee Know",
+    "affiliation": "Stray Kids"
+   },
+   "verdict": "ok",
+   "official": "Lee Know",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "장원영",
+    "en": "Jang Wonyoung",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "Jang Wonyoung",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "장원영",
+    "en": "Wonyoung",
+    "affiliation": "IVE"
+   },
+   "verdict": "ok",
+   "official": "Wonyoung",
+   "legalEn": ""
+  },
+  {
+   "cand": {
+    "ko": "허윤진",
+    "en": "Huh Yunjin",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Huh Yunjin",
+   "legalEn": "Huh Yunjin"
+  },
+  {
+   "cand": {
+    "ko": "허윤진",
+    "en": "Yunjin",
+    "affiliation": "LE SSERAFIM"
+   },
+   "verdict": "ok",
+   "official": "Yunjin",
+   "legalEn": ""
+  }
+ ],
+ "rows": [
+  {
+   "ko": "조슈아",
+   "en": "Joshua",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "허윤진",
+   "en": "Huh Yunjin",
+   "affiliation": ""
+  },
+  {
+   "ko": "카즈하",
+   "en": "Kazuha",
+   "affiliation": "LE SSERAFIM"
+  },
+  {
+   "ko": "지수",
+   "en": "Jisoo",
+   "affiliation": ""
+  },
+  {
+   "ko": "Wonho (원호)",
+   "en": "WONHO",
+   "affiliation": ""
+  },
+  {
+   "ko": "원희",
+   "en": "Wonhee",
+   "affiliation": "ILLIT"
+  },
+  {
+   "ko": "민니",
+   "en": "Minnie",
+   "affiliation": "(G)I-DLE"
+  },
+  {
+   "ko": "마크",
+   "en": "Mark",
+   "affiliation": "NCT"
+  },
+  {
+   "ko": "뉴진스",
+   "en": "NewJeans",
+   "affiliation": "HYBE Labels"
+  },
+  {
+   "ko": "위너",
+   "en": "WINNER",
+   "affiliation": "YG Entertainment"
+  },
+  {
+   "ko": "정채연 (Chaeyeon)",
+   "en": "Chaeyeon",
+   "affiliation": ""
+  },
+  {
+   "ko": "홀리뱅",
+   "en": "HOLY BANG",
+   "affiliation": ""
+  },
+  {
+   "ko": "선미",
+   "en": "Sunmi",
+   "affiliation": ""
+  },
+  {
+   "ko": "티아라",
+   "en": "T-ara",
+   "affiliation": "MBK Entertainment"
+  },
+  {
+   "ko": "윈터 (Winter)",
+   "en": "Winter",
+   "affiliation": ""
+  },
+  {
+   "ko": "지젤 (Giselle)",
+   "en": "Giselle",
+   "affiliation": ""
+  },
+  {
+   "ko": "휘인",
+   "en": "Wheein",
+   "affiliation": ""
+  },
+  {
+   "ko": "다현",
+   "en": "Dahyun",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "슈가",
+   "en": "SUGA",
+   "affiliation": "BTS"
+  },
+  {
+   "ko": "유사랑",
+   "en": "Yusarang",
+   "affiliation": "이즈나"
+  },
+  {
+   "ko": "Hyunjin (현진)",
+   "en": "HYUNJIN",
+   "affiliation": ""
+  },
+  {
+   "ko": "청하",
+   "en": "Chungha",
+   "affiliation": ""
+  },
+  {
+   "ko": "Rocky (라키)",
+   "en": "ROCKY",
+   "affiliation": ""
+  },
+  {
+   "ko": "해찬",
+   "en": "Haechan",
+   "affiliation": "NCT DREAM"
+  },
+  {
+   "ko": "준",
+   "en": "Jun",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "모모",
+   "en": "Momo",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "에이핑크",
+   "en": "Apink",
+   "affiliation": "IST Entertainment"
+  },
+  {
+   "ko": "지민",
+   "en": "Jimin",
+   "affiliation": "BTS"
+  },
+  {
+   "ko": "보이넥스트도어",
+   "en": "BOYNEXTDOOR",
+   "affiliation": "KOZ Entertainment"
+  },
+  {
+   "ko": "온유 (Onew)",
+   "en": "Onew",
+   "affiliation": ""
+  },
+  {
+   "ko": "Hoshi (호시)",
+   "en": "HOSHI",
+   "affiliation": ""
+  },
+  {
+   "ko": "있지",
+   "en": "ITZY",
+   "affiliation": "JYP Entertainment"
+  },
+  {
+   "ko": "해린",
+   "en": "Haerin",
+   "affiliation": "NewJeans"
+  },
+  {
+   "ko": "민지",
+   "en": "Minji",
+   "affiliation": ""
+  },
+  {
+   "ko": "레이디비",
+   "en": "Lady B",
+   "affiliation": ""
+  },
+  {
+   "ko": "조이",
+   "en": "Joy",
+   "affiliation": "Red Velvet"
+  },
+  {
+   "ko": "아이브",
+   "en": "IVE",
+   "affiliation": "Starship Entertainment"
+  },
+  {
+   "ko": "마마무",
+   "en": "MAMAMOO",
+   "affiliation": "RBW"
+  },
+  {
+   "ko": "강다니엘",
+   "en": "Kang Daniel",
+   "affiliation": ""
+  },
+  {
+   "ko": "모카",
+   "en": "Moka",
+   "affiliation": "아일릿"
+  },
+  {
+   "ko": "호시",
+   "en": "Hoshi",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "Hongjoong (홍중)",
+   "en": "HONGJOONG",
+   "affiliation": ""
+  },
+  {
+   "ko": "예온",
+   "en": "Yeon",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "현진",
+   "en": "Hyunjin",
+   "affiliation": ""
+  },
+  {
+   "ko": "혜인",
+   "en": "Hyein",
+   "affiliation": ""
+  },
+  {
+   "ko": "로제 (Rosé)",
+   "en": "Rosé",
+   "affiliation": ""
+  },
+  {
+   "ko": "Minho (민호)",
+   "en": "MINHO",
+   "affiliation": ""
+  },
+  {
+   "ko": "이안",
+   "en": "Ian",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "프로미스나인",
+   "en": "fromis_9",
+   "affiliation": "Pledis Entertainment"
+  },
+  {
+   "ko": "Shownu (셔누)",
+   "en": "SHOWNU",
+   "affiliation": ""
+  },
+  {
+   "ko": "채원 (Chaewon)",
+   "en": "Chaewon",
+   "affiliation": ""
+  },
+  {
+   "ko": "제이홉",
+   "en": "j-hope",
+   "affiliation": "BTS"
+  },
+  {
+   "ko": "한",
+   "en": "Han",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "솔라",
+   "en": "Solar",
+   "affiliation": "MAMAMOO"
+  },
+  {
+   "ko": "아이엔",
+   "en": "I.N",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "마크",
+   "en": "Mark",
+   "affiliation": "NCT 127"
+  },
+  {
+   "ko": "승관",
+   "en": "Seungkwan",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "오아",
+   "en": "Oa",
+   "affiliation": "A2O LITE"
+  },
+  {
+   "ko": "지수 (JISOO)",
+   "en": "Jisoo",
+   "affiliation": ""
+  },
+  {
+   "ko": "사쿠라",
+   "en": "Sakura",
+   "affiliation": "LE SSERAFIM"
+  },
+  {
+   "ko": "서희",
+   "en": "Seohee",
+   "affiliation": "튜이드"
+  },
+  {
+   "ko": "Yugyeom (유겸)",
+   "en": "YUGYEOM",
+   "affiliation": ""
+  },
+  {
+   "ko": "뷔",
+   "en": "V",
+   "affiliation": "BTS"
+  },
+  {
+   "ko": "백현 (Baekhyun)",
+   "en": "Baekhyun",
+   "affiliation": ""
+  },
+  {
+   "ko": "트와이스",
+   "en": "TWICE",
+   "affiliation": "JYP Entertainment"
+  },
+  {
+   "ko": "김채원",
+   "en": "Chaewon",
+   "affiliation": "LE SSERAFIM"
+  },
+  {
+   "ko": "엔시티 127",
+   "en": "NCT 127",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "베베",
+   "en": "BEBE",
+   "affiliation": ""
+  },
+  {
+   "ko": "Mingi (민기)",
+   "en": "MINGI",
+   "affiliation": ""
+  },
+  {
+   "ko": "미나미",
+   "en": "Minami",
+   "affiliation": "리센느"
+  },
+  {
+   "ko": "르세라핌",
+   "en": "LE SSERAFIM",
+   "affiliation": "HYBE Labels"
+  },
+  {
+   "ko": "안유진",
+   "en": "An Yujin",
+   "affiliation": "IVE"
+  },
+  {
+   "ko": "Mark (마크)",
+   "en": "Mark",
+   "affiliation": ""
+  },
+  {
+   "ko": "메모리즈크루",
+   "en": "Memories Crew",
+   "affiliation": ""
+  },
+  {
+   "ko": "지원",
+   "en": "Jiwon",
+   "affiliation": "NMIXX"
+  },
+  {
+   "ko": "재현",
+   "en": "Jaehyun",
+   "affiliation": "NCT 127"
+  },
+  {
+   "ko": "재민",
+   "en": "Jaemin",
+   "affiliation": "NCT DREAM"
+  },
+  {
+   "ko": "성화",
+   "en": "Seonghwa",
+   "affiliation": "ATEEZ"
+  },
+  {
+   "ko": "우지",
+   "en": "Woozi",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "천러",
+   "en": "Chenle",
+   "affiliation": "NCT DREAM"
+  },
+  {
+   "ko": "예지 (Yeji)",
+   "en": "Yeji",
+   "affiliation": ""
+  },
+  {
+   "ko": "화사",
+   "en": "Hwasa",
+   "affiliation": "MAMAMOO"
+  },
+  {
+   "ko": "리사 (Lisa)",
+   "en": "Lisa",
+   "affiliation": ""
+  },
+  {
+   "ko": "유하",
+   "en": "Yuha",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "라이즈",
+   "en": "RIIZE",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "방탄소년단",
+   "en": "BTS",
+   "affiliation": "HYBE Labels"
+  },
+  {
+   "ko": "창빈",
+   "en": "Changbin",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "최립우",
+   "en": "Choi Lip-woo",
+   "affiliation": "FLARE U"
+  },
+  {
+   "ko": "설윤",
+   "en": "Sullyoon",
+   "affiliation": "NMIXX"
+  },
+  {
+   "ko": "레드벨벳",
+   "en": "Red Velvet",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "성시경",
+   "en": "Sung Si-kyung",
+   "affiliation": ""
+  },
+  {
+   "ko": "윈터",
+   "en": "Winter",
+   "affiliation": "에스파"
+  },
+  {
+   "ko": "포미닛",
+   "en": "4MINUTE",
+   "affiliation": "Cube Entertainment"
+  },
+  {
+   "ko": "주은",
+   "en": "Jueun",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "드림캐쳐",
+   "en": "Dreamcatcher",
+   "affiliation": "Dreamcatcher Company"
+  },
+  {
+   "ko": "산",
+   "en": "San",
+   "affiliation": "ATEEZ"
+  },
+  {
+   "ko": "김태래",
+   "en": "Kim Taerae",
+   "affiliation": "ZEROBASEONE"
+  },
+  {
+   "ko": "우기",
+   "en": "Yuqi",
+   "affiliation": "(G)I-DLE"
+  },
+  {
+   "ko": "지젤",
+   "en": "Giselle",
+   "affiliation": "aespa"
+  },
+  {
+   "ko": "솔라",
+   "en": "Solar",
+   "affiliation": ""
+  },
+  {
+   "ko": "진 (Jin)",
+   "en": "Jin",
+   "affiliation": ""
+  },
+  {
+   "ko": "은채",
+   "en": "Eunchae",
+   "affiliation": "LE SSERAFIM"
+  },
+  {
+   "ko": "희승",
+   "en": "Heeseung",
+   "affiliation": "ENHYPEN"
+  },
+  {
+   "ko": "슈가 (Suga)",
+   "en": "Suga",
+   "affiliation": ""
+  },
+  {
+   "ko": "제로베이스원",
+   "en": "ZeroBaseOne",
+   "affiliation": "WAKEONE"
+  },
+  {
+   "ko": "애프터스쿨",
+   "en": "After School",
+   "affiliation": "Pledis Entertainment"
+  },
+  {
+   "ko": "진",
+   "en": "Jin",
+   "affiliation": "BTS"
+  },
+  {
+   "ko": "닝닝",
+   "en": "Ningning",
+   "affiliation": "aespa"
+  },
+  {
+   "ko": "성한빈",
+   "en": "Sunghanbin",
+   "affiliation": ""
+  },
+  {
+   "ko": "전소연",
+   "en": "Soyeon",
+   "affiliation": "(G)I-DLE"
+  },
+  {
+   "ko": "유지",
+   "en": "Yuji",
+   "affiliation": "베스티"
+  },
+  {
+   "ko": "블랙핑크",
+   "en": "BLACKPINK",
+   "affiliation": "YG Entertainment"
+  },
+  {
+   "ko": "태연",
+   "en": "Taeyeon",
+   "affiliation": ""
+  },
+  {
+   "ko": "윈터",
+   "en": "Winter",
+   "affiliation": "aespa"
+  },
+  {
+   "ko": "Yeosang (여상)",
+   "en": "YEOSANG",
+   "affiliation": ""
+  },
+  {
+   "ko": "현진",
+   "en": "Hyunjin",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "정국 (Jungkook)",
+   "en": "Jungkook",
+   "affiliation": ""
+  },
+  {
+   "ko": "태양",
+   "en": "Taeyang",
+   "affiliation": ""
+  },
+  {
+   "ko": "Eunkwang (은광)",
+   "en": "EUNKWANG",
+   "affiliation": ""
+  },
+  {
+   "ko": "민주",
+   "en": "Minju",
+   "affiliation": "아일릿"
+  },
+  {
+   "ko": "주훈",
+   "en": "Juhoon",
+   "affiliation": "코르티스"
+  },
+  {
+   "ko": "런쥔",
+   "en": "Renjun",
+   "affiliation": "NCT DREAM"
+  },
+  {
+   "ko": "설윤",
+   "en": "Sullyoon",
+   "affiliation": ""
+  },
+  {
+   "ko": "Lay Zhang (레이)",
+   "en": "Lay",
+   "affiliation": ""
+  },
+  {
+   "ko": "카라",
+   "en": "KARA",
+   "affiliation": "DSP Media"
+  },
+  {
+   "ko": "지민 (Jimin)",
+   "en": "Jimin",
+   "affiliation": ""
+  },
+  {
+   "ko": "원희",
+   "en": "Wonhee",
+   "affiliation": "아일릿"
+  },
+  {
+   "ko": "Shotaro (쇼타로)",
+   "en": "Shotaro",
+   "affiliation": ""
+  },
+  {
+   "ko": "Bambam (뱀뱀)",
+   "en": "BamBam",
+   "affiliation": ""
+  },
+  {
+   "ko": "코카앤버터",
+   "en": "Coca n Butter",
+   "affiliation": ""
+  },
+  {
+   "ko": "온유",
+   "en": "Onew",
+   "affiliation": "SHINee"
+  },
+  {
+   "ko": "원더걸스",
+   "en": "Wonder Girls",
+   "affiliation": "JYP Entertainment"
+  },
+  {
+   "ko": "유노윤호",
+   "en": "U-Know Yunho",
+   "affiliation": "동방신기"
+  },
+  {
+   "ko": "카리나 (Karina)",
+   "en": "Karina",
+   "affiliation": ""
+  },
+  {
+   "ko": "씨스타",
+   "en": "SISTAR",
+   "affiliation": "Starship Entertainment"
+  },
+  {
+   "ko": "에반",
+   "en": "Evan",
+   "affiliation": ""
+  },
+  {
+   "ko": "카르멘",
+   "en": "Carmen",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "펜타곤",
+   "en": "PENTAGON",
+   "affiliation": "Cube Entertainment"
+  },
+  {
+   "ko": "사쿠라 (Sakura)",
+   "en": "Sakura",
+   "affiliation": ""
+  },
+  {
+   "ko": "채령 (Chaeryeong)",
+   "en": "Chaeryeong",
+   "affiliation": ""
+  },
+  {
+   "ko": "아이린",
+   "en": "Irene",
+   "affiliation": "Red Velvet"
+  },
+  {
+   "ko": "오마이걸",
+   "en": "OH MY GIRL",
+   "affiliation": "WM Entertainment"
+  },
+  {
+   "ko": "키",
+   "en": "Key",
+   "affiliation": "SHINee"
+  },
+  {
+   "ko": "슈화",
+   "en": "Shuhua",
+   "affiliation": "(G)I-DLE"
+  },
+  {
+   "ko": "승민",
+   "en": "Seungmin",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "Ten (텐)",
+   "en": "TEN",
+   "affiliation": ""
+  },
+  {
+   "ko": "문별",
+   "en": "Moonbyul",
+   "affiliation": "MAMAMOO"
+  },
+  {
+   "ko": "더보이즈",
+   "en": "THE BOYZ",
+   "affiliation": "IST Entertainment"
+  },
+  {
+   "ko": "Taeyong (태용)",
+   "en": "TAEYONG",
+   "affiliation": ""
+  },
+  {
+   "ko": "나연",
+   "en": "Nayeon",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "백현",
+   "en": "Baekhyun",
+   "affiliation": "EXO"
+  },
+  {
+   "ko": "하니",
+   "en": "Hanni",
+   "affiliation": "NewJeans"
+  },
+  {
+   "ko": "슬기",
+   "en": "Seulgi",
+   "affiliation": "Red Velvet"
+  },
+  {
+   "ko": "지효",
+   "en": "Jihyo",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "지우",
+   "en": "Jiwoo",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "웅기",
+   "en": "Woonggi",
+   "affiliation": "RIIZE"
+  },
+  {
+   "ko": "카즈하 (Kazuha)",
+   "en": "Kazuha",
+   "affiliation": ""
+  },
+  {
+   "ko": "정국",
+   "en": "Jungkook",
+   "affiliation": "BTS"
+  },
+  {
+   "ko": "미나",
+   "en": "Mina",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "방찬",
+   "en": "Bang Chan",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "도영",
+   "en": "Doyoung",
+   "affiliation": "NCT 127"
+  },
+  {
+   "ko": "샤이니",
+   "en": "SHINee",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "민호",
+   "en": "Minho",
+   "affiliation": "SHINee"
+  },
+  {
+   "ko": "안나",
+   "en": "Anna",
+   "affiliation": "미야오"
+  },
+  {
+   "ko": "준서",
+   "en": "Junseo",
+   "affiliation": "알파드라이브원"
+  },
+  {
+   "ko": "정원",
+   "en": "Jungwon",
+   "affiliation": "ENHYPEN"
+  },
+  {
+   "ko": "찬열",
+   "en": "Chanyeol",
+   "affiliation": "EXO"
+  },
+  {
+   "ko": "해린",
+   "en": "Haerin",
+   "affiliation": ""
+  },
+  {
+   "ko": "투애니원",
+   "en": "2NE1",
+   "affiliation": "YG Entertainment"
+  },
+  {
+   "ko": "영",
+   "en": "Young",
+   "affiliation": "A2O LITE"
+  },
+  {
+   "ko": "에이티즈",
+   "en": "ATEEZ",
+   "affiliation": "KQ Entertainment"
+  },
+  {
+   "ko": "쯔위",
+   "en": "Tzuyu",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "버논",
+   "en": "Vernon",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "웬디",
+   "en": "Wendy",
+   "affiliation": "Red Velvet"
+  },
+  {
+   "ko": "리키",
+   "en": "Ricky",
+   "affiliation": "ZEROBASEONE"
+  },
+  {
+   "ko": "리브",
+   "en": "Liv",
+   "affiliation": "리센느"
+  },
+  {
+   "ko": "니키",
+   "en": "Ni-ki",
+   "affiliation": "ENHYPEN"
+  },
+  {
+   "ko": "카이",
+   "en": "Kai",
+   "affiliation": "EXO"
+  },
+  {
+   "ko": "동방신기",
+   "en": "TVXQ!",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "엑소",
+   "en": "EXO",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "카리나",
+   "en": "Karina",
+   "affiliation": "aespa"
+  },
+  {
+   "ko": "원우",
+   "en": "Wonwoo",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "사나",
+   "en": "Sana",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "닝닝 (Ningning)",
+   "en": "Ningning",
+   "affiliation": ""
+  },
+  {
+   "ko": "몬스타엑스",
+   "en": "MONSTA X",
+   "affiliation": "Starship Entertainment"
+  },
+  {
+   "ko": "안유진 (Yujin)",
+   "en": "Yujin",
+   "affiliation": ""
+  },
+  {
+   "ko": "아이콘",
+   "en": "iKON",
+   "affiliation": "YG Entertainment"
+  },
+  {
+   "ko": "빅뱅",
+   "en": "BIGBANG",
+   "affiliation": "YG Entertainment"
+  },
+  {
+   "ko": "채령",
+   "en": "Chaeryeong",
+   "affiliation": "ITZY"
+  },
+  {
+   "ko": "디에잇",
+   "en": "THE 8",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "유나",
+   "en": "Yuna",
+   "affiliation": "ITZY"
+  },
+  {
+   "ko": "성한빈",
+   "en": "Sung Hanbin",
+   "affiliation": "ZEROBASEONE"
+  },
+  {
+   "ko": "리아",
+   "en": "Lia",
+   "affiliation": "ITZY"
+  },
+  {
+   "ko": "모카",
+   "en": "Moka",
+   "affiliation": "ILLIT"
+  },
+  {
+   "ko": "태민 (Taemin)",
+   "en": "Taemin",
+   "affiliation": ""
+  },
+  {
+   "ko": "엔하이픈",
+   "en": "ENHYPEN",
+   "affiliation": "HYBE Labels"
+  },
+  {
+   "ko": "스텔라",
+   "en": "Stella",
+   "affiliation": "하츠투하츠"
+  },
+  {
+   "ko": "김채원",
+   "en": "Kim Chaewon",
+   "affiliation": ""
+  },
+  {
+   "ko": "여자친구",
+   "en": "GFRIEND",
+   "affiliation": "Source Music"
+  },
+  {
+   "ko": "태용",
+   "en": "Taeyong",
+   "affiliation": "NCT"
+  },
+  {
+   "ko": "가을",
+   "en": "Gaeul",
+   "affiliation": "IVE"
+  },
+  {
+   "ko": "제임스",
+   "en": "James",
+   "affiliation": "코르티스"
+  },
+  {
+   "ko": "효연",
+   "en": "Hyoyeon",
+   "affiliation": ""
+  },
+  {
+   "ko": "하니",
+   "en": "Hanni",
+   "affiliation": ""
+  },
+  {
+   "ko": "리아 (Lia)",
+   "en": "Lia",
+   "affiliation": ""
+  },
+  {
+   "ko": "안톤",
+   "en": "Anton",
+   "affiliation": "RIIZE"
+  },
+  {
+   "ko": "San (산)",
+   "en": "SAN",
+   "affiliation": ""
+  },
+  {
+   "ko": "정한",
+   "en": "Jeonghan",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "제이홉 (J-Hope)",
+   "en": "J-Hope",
+   "affiliation": ""
+  },
+  {
+   "ko": "선우",
+   "en": "Sunoo",
+   "affiliation": "ENHYPEN"
+  },
+  {
+   "ko": "아이즈원",
+   "en": "IZ*ONE",
+   "affiliation": ""
+  },
+  {
+   "ko": "리즈",
+   "en": "Liz",
+   "affiliation": "IVE"
+  },
+  {
+   "ko": "임영웅",
+   "en": "Lim Young-woong",
+   "affiliation": ""
+  },
+  {
+   "ko": "Jisung (지성)",
+   "en": "JISUNG",
+   "affiliation": ""
+  },
+  {
+   "ko": "Jackson Wang (잭슨 왕)",
+   "en": "Jackson Wang",
+   "affiliation": ""
+  },
+  {
+   "ko": "장원영 (Wonyoung)",
+   "en": "Wonyoung",
+   "affiliation": ""
+  },
+  {
+   "ko": "소녀시대",
+   "en": "Girls' Generation",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "혜연",
+   "en": "Hyeyeon",
+   "affiliation": "베스티"
+  },
+  {
+   "ko": "J-Hope (제이홉)",
+   "en": "j-hope",
+   "affiliation": ""
+  },
+  {
+   "ko": "예리",
+   "en": "Yeri",
+   "affiliation": "Red Velvet"
+  },
+  {
+   "ko": "Jimin (지민)",
+   "en": "JIMIN",
+   "affiliation": ""
+  },
+  {
+   "ko": "Karina (카리나)",
+   "en": "Karina",
+   "affiliation": ""
+  },
+  {
+   "ko": "Minghao (밍하오)",
+   "en": "MINGHAO",
+   "affiliation": ""
+  },
+  {
+   "ko": "에릭",
+   "en": "Eric",
+   "affiliation": "THE BOYZ"
+  },
+  {
+   "ko": "서연",
+   "en": "Seoyeon",
+   "affiliation": "튜이드"
+  },
+  {
+   "ko": "지성",
+   "en": "Jisung",
+   "affiliation": "NCT DREAM"
+  },
+  {
+   "ko": "지유",
+   "en": "Jiyu",
+   "affiliation": "키키"
+  },
+  {
+   "ko": "투모로우바이투게더",
+   "en": "TOMORROW X TOGETHER",
+   "affiliation": "HYBE Labels"
+  },
+  {
+   "ko": "도겸",
+   "en": "Dokyeom",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "다니엘",
+   "en": "Danielle",
+   "affiliation": ""
+  },
+  {
+   "ko": "세븐틴",
+   "en": "SEVENTEEN",
+   "affiliation": "HYBE Labels"
+  },
+  {
+   "ko": "민규",
+   "en": "Mingyu",
+   "affiliation": "SEVENTEEN"
+  },
+  {
+   "ko": "다니엘",
+   "en": "Danielle",
+   "affiliation": "NewJeans"
+  },
+  {
+   "ko": "김재중",
+   "en": "Kim Jaejoong",
+   "affiliation": ""
+  },
+  {
+   "ko": "슈퍼주니어",
+   "en": "Super Junior",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "제니 (Jennie)",
+   "en": "Jennie",
+   "affiliation": ""
+  },
+  {
+   "ko": "설윤",
+   "en": "Sullyoon",
+   "affiliation": "ITZY"
+  },
+  {
+   "ko": "키스오브라이프",
+   "en": "KISS OF LIFE",
+   "affiliation": ""
+  },
+  {
+   "ko": "엔시티 드림",
+   "en": "NCT DREAM",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "리즈 (Liz)",
+   "en": "Liz",
+   "affiliation": ""
+  },
+  {
+   "ko": "정연",
+   "en": "Jeongyeon",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "Yangyang (양양)",
+   "en": "YANGYANG",
+   "affiliation": ""
+  },
+  {
+   "ko": "문별",
+   "en": "Moonbyul",
+   "affiliation": ""
+  },
+  {
+   "ko": "The8 (디에잇)",
+   "en": "THE8",
+   "affiliation": ""
+  },
+  {
+   "ko": "Lee Know (리노)",
+   "en": "Lee Know",
+   "affiliation": ""
+  },
+  {
+   "ko": "뷔 (V)",
+   "en": "V",
+   "affiliation": ""
+  },
+  {
+   "ko": "재현",
+   "en": "Jaehyun",
+   "affiliation": "NCT"
+  },
+  {
+   "ko": "카리나",
+   "en": "Karina",
+   "affiliation": "에스파"
+  },
+  {
+   "ko": "Taemin (태민)",
+   "en": "TAEMIN",
+   "affiliation": ""
+  },
+  {
+   "ko": "혜인",
+   "en": "Hyein",
+   "affiliation": "NewJeans"
+  },
+  {
+   "ko": "휘인",
+   "en": "Wheein",
+   "affiliation": "MAMAMOO"
+  },
+  {
+   "ko": "엔시티",
+   "en": "NCT",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "쇼타로",
+   "en": "Shotaro",
+   "affiliation": "RIIZE"
+  },
+  {
+   "ko": "이채연",
+   "en": "Lee Chaeyeon",
+   "affiliation": "IVE"
+  },
+  {
+   "ko": "메이",
+   "en": "May",
+   "affiliation": "리센느"
+  },
+  {
+   "ko": "여상",
+   "en": "Yeosang",
+   "affiliation": "ATEEZ"
+  },
+  {
+   "ko": "류진 (Ryujin)",
+   "en": "Ryujin",
+   "affiliation": ""
+  },
+  {
+   "ko": "Haechan (해찬)",
+   "en": "HAECHAN",
+   "affiliation": ""
+  },
+  {
+   "ko": "마틴",
+   "en": "Martin",
+   "affiliation": "코르티스"
+  },
+  {
+   "ko": "Suga (슈가)",
+   "en": "SUGA",
+   "affiliation": ""
+  },
+  {
+   "ko": "미연",
+   "en": "Miyeon",
+   "affiliation": "(G)I-DLE"
+  },
+  {
+   "ko": "Xiaojun (샤오쥔)",
+   "en": "XIAOJUN",
+   "affiliation": ""
+  },
+  {
+   "ko": "민주",
+   "en": "Minju",
+   "affiliation": "ILLIT"
+  },
+  {
+   "ko": "Moonbin (문빈)",
+   "en": "MOONBIN",
+   "affiliation": ""
+  },
+  {
+   "ko": "채영",
+   "en": "Chaeyoung",
+   "affiliation": "TWICE"
+  },
+  {
+   "ko": "Eunhyuk (은혁)",
+   "en": "EUNHYUK",
+   "affiliation": ""
+  },
+  {
+   "ko": "에스파",
+   "en": "aespa",
+   "affiliation": "SM Entertainment"
+  },
+  {
+   "ko": "Dino (디노)",
+   "en": "DINO",
+   "affiliation": ""
+  },
+  {
+   "ko": "화사",
+   "en": "Hwasa",
+   "affiliation": ""
+  },
+  {
+   "ko": "홍중",
+   "en": "Hongjoong",
+   "affiliation": "ATEEZ"
+  },
+  {
+   "ko": "민지",
+   "en": "Minji",
+   "affiliation": "NewJeans"
+  },
+  {
+   "ko": "갓세븐",
+   "en": "GOT7",
+   "affiliation": "JYP Entertainment"
+  },
+  {
+   "ko": "배이",
+   "en": "Bae",
+   "affiliation": "NMIXX"
+  },
+  {
+   "ko": "가을",
+   "en": "Gaeul",
+   "affiliation": "LE SSERAFIM"
+  },
+  {
+   "ko": "이서",
+   "en": "Leeseo",
+   "affiliation": "IVE"
+  },
+  {
+   "ko": "지드래곤",
+   "en": "G-DRAGON",
+   "affiliation": ""
+  },
+  {
+   "ko": "현석",
+   "en": "Hyeonseok",
+   "affiliation": "THE BOYZ"
+  },
+  {
+   "ko": "채령",
+   "en": "Chae-ryeong",
+   "affiliation": ""
+  },
+  {
+   "ko": "필릭스",
+   "en": "Felix",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "리노",
+   "en": "Lee Know",
+   "affiliation": "Stray Kids"
+  },
+  {
+   "ko": "장원영",
+   "en": "Wonyoung",
+   "affiliation": "IVE"
+  },
+  {
+   "ko": "허윤진",
+   "en": "Yunjin",
+   "affiliation": "LE SSERAFIM"
+  }
+ ]
+}

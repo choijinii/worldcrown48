@@ -4,7 +4,7 @@
  * 편집기가 AI 채우기 직후(칸 전부)와 발행 때(빈칸만) 부른다. 칸마다 한글 · 영어 공식 이름을 근거에서 찾는다:
  * 이름 사전 → 위키데이터(그룹 단위만) → Brave 웹 검색(한국어 · 칸마다 1번) + Haiku 1번 → 맞대기. 본체 = core/officialNames/lookupCore.
  *
- *   request.data:  { entries: [{ name, affiliation?, imageSearchKeyword?, videoTitle?, nameSource: "ai"|"paste"|"manual" }], entryUnit? }
+ *   request.data:  { entries: [{ name, affiliation?, imageSearchKeyword?, videoTitle?, nameSource: "ai"|"paste"|"manual", currentEn? }], entryUnit? }
  *   returns:       { results: LookupResult[], budgetReached: boolean }
  *
  * 틀은 checkEntryRules 와 같다: requireAdmin → 분당 5 → 하루 한도 → 비밀. 웹 검색비는 따로 월 한도(config/name_lookup ·
@@ -129,6 +129,7 @@ export function parseLookupEntries(raw: unknown): LookupEntry[] {
       imageSearchKeyword: str(x.imageSearchKeyword, 200),
       videoTitle: str(x.videoTitle, 300),
       nameSource: SOURCES.has(x.nameSource as string) ? (x.nameSource as LookupEntry["nameSource"]) : "manual",
+      currentEn: str(x.currentEn, 100),
     };
   });
 }

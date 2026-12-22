@@ -8,6 +8,7 @@
  *      · 검색 2번이 이번 달 사용량에 남는다 · 검색 글은 Firestore 어디에도 없다
  *   ② 월 한도(설정 1번어치) → 1번만 검색 · 관리자 알림 한 번 · 나머지는 못 찾음
  *   ③ 관리자가 아니면 부를 수 없다
+ *   ④ 본명 · 예명 둘 다 맞음(대표 2026-12-22) — 링크로 들어온 본명(이현서)은 같은 사람 · 지금 영어 칸이 본명이면 그대로
  */
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
@@ -22,7 +23,7 @@ let ai: Server;
 const braveQueries: string[] = [];
 
 const SNIPPETS: Record<string, { title: string; description: string }[]> = {
-  "IVE Leeseo 프로필": [{ title: "Leeseo (IVE) Profile", description: `${MARK} Stage Name: Leeseo (이서) Birth Name: Lee Hyun Seo` }],
+  "IVE Leeseo 프로필": [{ title: "Leeseo (IVE) Profile", description: `${MARK} Stage Name: Leeseo (이서) Birth Name: Lee Hyun Seo (이현서)` }],
   "THE BOYZ Eric 프로필": [{ title: "에릭(더보이즈) - 나무위키", description: `${MARK} Stage Name: Eric (에릭)` }],
 };
 
@@ -46,11 +47,11 @@ test.beforeAll(async () => {
     req.on("end", () => {
       const prompt = (JSON.parse(body || "{}") as { messages?: { content: string }[] }).messages?.[0]?.content ?? "";
       // 목록의 "N. 이름" 줄과 그 아래 근거로 고른 척 — 근거에 있는 이름만.
-      const names: { i: number; ko: string; en: string }[] = [];
+      const names: { i: number; ko: string; en: string; legalKo?: string; legalEn?: string }[] = [];
       for (const block of prompt.split(/\n(?=\d+\. )/)) {
         const i = Number(block.match(/^(\d+)\. /)?.[1]);
         if (!i) continue;
-        if (block.includes("Leeseo")) names.push({ i, ko: "이서", en: "Leeseo" });
+        if (block.includes("Leeseo")) names.push({ i, ko: "이서", en: "Leeseo", legalKo: "이현서", legalEn: "Lee Hyun Seo" });
         else if (block.includes("Eric")) names.push({ i, ko: "에릭", en: "Eric" });
       }
       res.writeHead(200, { "content-type": "application/json" });
@@ -155,4 +156,18 @@ test("③ 관리자가 아니면 부를 수 없다", async () => {
   const { body } = await call({ entries: ENTRIES, entryUnit: "individual" }, "someone");
   expect(body.error?.status).toBe("PERMISSION_DENIED");
   expect(braveQueries).toHaveLength(0);
+});
+
+test("④ 본명 · 예명 둘 다 맞음 — 쓴 이름 · 지금 영어 칸이 근거의 본명이면 바꾸지 않는다", async () => {
+  const { body } = await call({
+    entries: [
+      { name: "이현서", affiliation: "IVE", imageSearchKeyword: "IVE Leeseo stage performance", nameSource: "paste" },
+      { name: "이서", affiliation: "IVE", imageSearchKeyword: "IVE Leeseo stage performance", nameSource: "ai", currentEn: "Lee Hyun-seo" },
+    ],
+    entryUnit: "individual",
+  });
+  expect(body.result!.results).toEqual([
+    { ko: "이현서", en: "Leeseo", status: "found", source: "web" },
+    { ko: "이서", en: "Lee Hyun-seo", status: "found", source: "web" },
+  ]);
 });
