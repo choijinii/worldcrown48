@@ -195,4 +195,56 @@ describe("lookupOfficialNamesCore", () => {
     );
     expect(out.results[0]).toMatchObject({ ko: "Nana 및 Vespera Dance", en: "", status: "check", reason: "kept-name" });
   });
+  // 대표 2026-12-22 — 본명과 예명은 둘 다 맞는 이름. 이미 들어 있는 이름이 둘 중 하나면 바꾸지 않는다.
+  describe("본명 · 예명 둘 다 인정", () => {
+    const WY = [{ title: "Wonyoung (IVE) Profile", description: "Stage Name: Wonyoung (원영) Birth Name: Jang Won-young (장원영)" }];
+    const pickWY = async () => JSON.stringify({ names: [{ i: 1, ko: "원영", en: "Wonyoung", legalKo: "장원영", legalEn: "Jang Won-young" }] });
+    const web = (snips: typeof WY) => async () => ({ kind: "ok" as const, snippets: snips });
+
+    it("한글 이름이 본명(장원영)이고 영어 칸이 본명(Jang Wonyoung)이면 둘 다 그대로", async () => {
+      const out = await lookupOfficialNamesCore(
+        { entries: [ai("장원영", "IVE", "IVE Wonyoung stage performance", { currentEn: "Jang Wonyoung" })], entryUnit: "individual" },
+        deps({ webSearch: web(WY), createMessage: pickWY }),
+      );
+      expect(out.results[0]).toEqual({ ko: "장원영", en: "Jang Wonyoung", status: "found", source: "web" });
+    });
+
+    it("한글 이름이 본명이고 영어 칸이 비었으면 예명 영어를 붙인다 — 한글은 바꾸지 않는다", async () => {
+      const out = await lookupOfficialNamesCore(
+        { entries: [ai("장원영", "IVE", "IVE Wonyoung stage performance")], entryUnit: "individual" },
+        deps({ webSearch: web(WY), createMessage: pickWY }),
+      );
+      expect(out.results[0]).toEqual({ ko: "장원영", en: "Wonyoung", status: "found", source: "web" });
+    });
+
+    it("영어 칸이 예명 · 본명 어느 쪽도 아니면(소리 나는 대로 적은 이름) 찾은 예명으로", async () => {
+      const out = await lookupOfficialNamesCore(
+        { entries: [ai("원영", "IVE", "IVE Wonyoung stage performance", { currentEn: "Wonyeong" })], entryUnit: "individual" },
+        deps({ webSearch: web(WY), createMessage: pickWY }),
+      );
+      expect(out.results[0]).toEqual({ ko: "원영", en: "Wonyoung", status: "found", source: "web" });
+    });
+
+    it("링크로 들어온 이름이 본명이어도 같은 사람 — 확인 필요가 아니다", async () => {
+      const out = await lookupOfficialNamesCore(
+        { entries: [{ name: "장원영", affiliation: "IVE", imageSearchKeyword: "IVE Wonyoung", nameSource: "paste" }], entryUnit: "individual" },
+        deps({ webSearch: web(WY), createMessage: pickWY }),
+      );
+      expect(out.results[0]).toEqual({ ko: "장원영", en: "Wonyoung", status: "found", source: "web" });
+    });
+
+    const pickLS = async () => JSON.stringify({ names: [{ i: 1, ko: "이서", en: "Leeseo", legalKo: "이현서", legalEn: "Lee Hyun-seo" }] });
+    const paste = { name: "이현서", affiliation: "IVE", imageSearchKeyword: "IVE Leeseo", nameSource: "paste" as const };
+
+    it("링크로 들어온 이름이 근거에 나온 본명(이현서)이면 같은 사람 — 영어 예명만 붙인다", async () => {
+      const out = await lookupOfficialNamesCore({ entries: [paste], entryUnit: "individual" }, deps({ webSearch: web(SNIP.leeseo), createMessage: pickLS }));
+      expect(out.results[0]).toEqual({ ko: "이현서", en: "Leeseo", status: "found", source: "web" });
+    });
+
+    it("근거에 없는 본명은 버린다 — 본명으로 인정하지 않는다", async () => {
+      const noLegal = [{ title: "Leeseo (IVE) Profile", description: "Stage Name: Leeseo (이서)" }];
+      const out = await lookupOfficialNamesCore({ entries: [paste], entryUnit: "individual" }, deps({ webSearch: web(noLegal), createMessage: pickLS }));
+      expect(out.results[0]).toMatchObject({ ko: "이현서", en: "", status: "check", reason: "kept-name" });
+    });
+  });
 });

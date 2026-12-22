@@ -15,7 +15,7 @@ import type { WebSearchOutcome, WebSnippet } from "../entryWebSearch";
 import { normName, personQuery, sameName } from "./nameEvidence";
 import { findInDictionary, type DictRow } from "./nameDictionary";
 import { pickWikidataName, type WikidataEntity } from "./wikidata";
-import { buildNamePickPrompt, hasPersonMaterials, matchesPerson, parseNamePick, pickBacked } from "./webPick";
+import { buildNamePickPrompt, hasPersonMaterials, keepBackedLegal, matchesPerson, namesOf, parseNamePick, pickBacked, type FoundName } from "./webPick";
 
 export type NameSource = "ai" | "paste" | "manual";
 
@@ -25,6 +25,8 @@ export interface LookupEntry {
   imageSearchKeyword?: string;
   videoTitle?: string;
   nameSource: NameSource;
+  /** 지금 영어 칸(있으면) — 찾은 예명 · 본명 중 하나와 같으면 바꾸지 않는다(대표 2026-12-22). */
+  currentEn?: string;
 }
 
 export type LookupResult =
@@ -66,26 +68,28 @@ const WEB_CONCURRENCY = 4;
 
 type Source = "dictionary" | "wikidata" | "web";
 
-function settle(e: LookupEntry, found: { ko: string; en: string }, source: Source, entryUnit: LookupInput["entryUnit"]): LookupResult {
+function settle(e: LookupEntry, found: FoundName, source: Source, entryUnit: LookupInput["entryUnit"]): LookupResult {
+  const ref = { ko: found.ko, en: found.en };
   if (!matchesPerson(found, e)) {
-    return { ko: e.name, en: "", status: "check", source, reason: "mismatch", found };
+    return { ko: e.name, en: "", status: "check", source, reason: "mismatch", found: ref };
   }
-  // 찾은 한글 이름이 쓴 이름 안에 들어 있으면(뉴진스 해린 ⊃ 해린) 같은 대상 — 한글은 쓴 대로, 영어만 붙인다.
-  const foundKo = normName(found.ko);
-  if (foundKo && normName(e.name).includes(foundKo) && !sameName(found.ko, e.name)) {
-    return { ko: e.name, en: found.en, status: "found", source };
+  // 영어 칸 — 지금 값이 예명 · 본명 중 하나면 그대로(본명 · 예명 둘 다 맞는 이름 · 대표 2026-12-22), 아니면 찾은 예명.
+  const cur = (e.currentEn ?? "").trim();
+  const en = cur && [found.en, found.legalEn ?? ""].some((n) => n && sameName(n, cur)) ? cur : found.en;
+  // 쓴 이름이 예명 · 본명 중 하나 → 같은 사람. 한글은 쓴 대로.
+  if (namesOf(found).some((n) => sameName(n, e.name))) return { ko: e.name, en, status: "found", source };
+  // 찾은 한글 이름(예명 · 본명)이 쓴 이름 안에 들어 있으면(뉴진스 해린 ⊃ 해린) 같은 대상 — 한글은 쓴 대로, 영어만 붙인다.
+  const written = normName(e.name);
+  if ([found.ko, found.legalKo ?? ""].some((n) => normName(n) !== "" && written.includes(normName(n)))) {
+    return { ko: e.name, en, status: "found", source };
   }
   // 이름 바꾸기는 AI 가 쓴 이름 + 사람 · 그룹 대회 + 맞대 볼 재료(그림 검색어 · 영상 제목)가 있을 때만.
   // '그 외'(커버 춤 · 물건 등)나 재료 없는 칸은 찾은 이름이 영상 속 대상인지 알 수 없어 바꾸지 않는다(2026-12-21 Nana 칸).
   if (e.nameSource === "ai" && entryUnit !== "other" && hasPersonMaterials(e)) {
-    const renamed = !sameName(found.ko, e.name) && !sameName(found.en, e.name);
-    return renamed
-      ? { ko: found.ko, en: found.en, status: "found", source, renamed: true, aiName: e.name }
-      : { ko: found.ko, en: found.en, status: "found", source };
+    return { ko: found.ko, en, status: "found", source, renamed: true, aiName: e.name };
   }
   // 링크 붙여넣기 · 사람이 쓴 이름 · 위에서 바꾸지 않기로 한 칸 — 덮지 않는다.
-  if (sameName(found.ko, e.name) || sameName(found.en, e.name)) return { ko: e.name, en: found.en, status: "found", source };
-  return { ko: e.name, en: "", status: "check", source, reason: "kept-name", found };
+  return { ko: e.name, en: "", status: "check", source, reason: "kept-name", found: ref };
 }
 
 const notFound = (e: LookupEntry): LookupResult => ({ ko: e.name, en: "", status: "check", source: "none", reason: "not-found" });
@@ -165,7 +169,7 @@ export async function lookupOfficialNamesCore(input: LookupInput, deps: LookupDe
         affiliation: entries[idx].affiliation,
         snippets,
       }));
-      let picks = new Map<number, { ko: string; en: string }>();
+      let picks = new Map<number, FoundName>();
       try {
         picks = parseNamePick(await deps.createMessage(buildNamePickPrompt(items)));
       } catch (err) {
@@ -173,7 +177,7 @@ export async function lookupOfficialNamesCore(input: LookupInput, deps: LookupDe
       }
       for (const [idx, snippets] of evidence) {
         const pick = picks.get(idx + 1);
-        if (pick && pickBacked(pick, snippets)) results[idx] = settle(entries[idx], pick, "web", input.entryUnit);
+        if (pick && pickBacked(pick, snippets)) results[idx] = settle(entries[idx], keepBackedLegal(pick, snippets), "web", input.entryUnit);
       }
     }
   }
