@@ -753,6 +753,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── 공식 이름 찾기 (ENTRY-NAME-2 · 원장 D-170 · 대표 승인 2026-12-21) ──────────
+    // official_names/{ko|소속} = 우리 이름 사전(대표가 확인한 한글 ↔ 영어 짝) · name_search_usage/{YYYY-MM} = 웹 검색 월 사용량 ·
+    // config/name_lookup = 월 검색비 한도(monthlyBudgetUsd · 기본 15달러). 셋 다 lookupOfficialNames 콜러블 · 스크립트(admin SDK)만
+    // 읽고 쓴다 — 사용량을 브라우저가 지우면 한도가 사라지고, 사전을 브라우저가 쓰면 근거 없는 이름이 공식 이름이 된다.
+    // 설정 칸 · 이름 언어 창의 사전 저장은 화면 PR 에서 관리자 콜러블로 연다.
+    match /official_names/{key} {
+      allow read, write: if false;
+    }
+    match /name_search_usage/{month} {
+      allow read, write: if false;
+    }
+    match /config/name_lookup {
+      allow read, write: if false;
+    }
+
     // ── default deny ───────────────────────────────────────────────
     match /{document=**} {
       allow read, write: if false;

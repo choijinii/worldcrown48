@@ -160,6 +160,7 @@ export { aiSuggestKeywords } from "./aiSuggestKeywords";
 // LAB-FIX-4 — STEP 1 [AI에게 제안 받기]: "AI에게 알려 줄 내용" 제안(Haiku).
 export { aiSuggestBrief } from "./aiSuggestBrief";
 export { checkEntryRules } from "./checkEntryRules";
+export { lookupOfficialNames } from "./lookupOfficialNames"; // ENTRY-NAME-2 (D-170) 공식 이름 찾기
 
 // B-2 The Lab — publish-time title/description translation (Haiku, 1회).
 export { translateTournamentMeta } from "./translateTournamentMeta";

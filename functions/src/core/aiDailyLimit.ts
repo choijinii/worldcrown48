@@ -49,7 +49,9 @@ export type AiCallKind =
   /** LAB-FIX-4 — [AI에게 제안 받기]: 제목 · 설명 · 카테고리 → "AI에게 알려 줄 내용" 제안. Haiku 1콜. */
   | "aiSuggestBrief"
   /** LAB-FIX-5 §3-2 — 채운 뒤 "고르는 조건" 다시 검사. Sonnet 1콜 · 고르는 조건이 있는 대회에서만. */
-  | "checkEntryRules";
+  | "checkEntryRules"
+  /** ENTRY-NAME-2 (D-170) — 공식 이름 찾기. 검색비는 따로 월 한도(searchBudget)로 묶는다 · 이것은 호출 수 폭주 방어. */
+  | "lookupOfficialNames";
 
 /**
  * 종류별 기본 상한 (LAB-EV-2 §5 B "예 20/일").
