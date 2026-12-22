@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   translateArticleCore,
   buildArticleTranslatePrompt,
+  previousNameSpellings,
   UNIT_RULE,
   type ArticleBlock,
 } from "../core/translateArticleCore";
@@ -336,23 +337,29 @@ describe("buildArticleTranslatePrompt — 고유명사 규칙 · 공식 영문 �
     expect(p).not.toContain("직전 판");
   });
 
-  it.each(["en", "es"] as const)("%s — 직전 영어 판이 이름 철자 참고로 실린다(스페인어 판이 없으면 영어 판)", (target) => {
+  // TIOZ-CHECK-2(2026-12-22) — 직전 판은 이름 철자만 싣는다(문장을 실으면 AI 가 옛 문장을 베꼈다 · 20261221-d80ba3).
+  it.each(["en", "es"] as const)("%s — 직전 영어 판의 이름 철자가 실린다(스페인어 판이 없으면 영어 판) · 문장은 싣지 않는다", (target) => {
     const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous }, target);
     expect(p).toContain("직전 판");
-    expect(p).toContain("The channel belongs to Won-i, a member of RESCENE.");
+    expect(p).toContain("RESCENE");
+    expect(p).toContain("Won-i");
+    expect(p).toContain("'안녕하세요원이입니다잘부탁드립니다'");
+    expect(p).not.toContain("The channel belongs to Won-i, a member of RESCENE.");
+    expect(p).not.toContain("Named Top Korean YouTube Creator");
   });
 
-  it("스페인어 직전 판이 있으면 스페인어 번역에는 그 판이 실린다", () => {
-    const es = { title: "T-es", subhead: "S-es", body: [{ type: "lead", text: "El canal de Won-i (RESCENE)." }] as ArticleBlock[] };
+  it("스페인어 직전 판이 있으면 스페인어 번역에는 그 판의 이름이 실린다", () => {
+    const es = { title: "T-es", subhead: "S-es", body: [{ type: "lead", text: "El canal de Won-i pertenece a Sohee (RESCENE)." }] as ArticleBlock[] };
     const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous: { ...previous, es } }, "es");
-    expect(p).toContain("El canal de Won-i (RESCENE).");
+    expect(p).toContain("Sohee");
+    expect(p).not.toContain("El canal de Won-i");
     expect(p).not.toContain("The channel belongs to Won-i");
   });
 
   it("직전 판의 사진 조각 · 숫자 칸은 싣지 않는다(글자만)", () => {
-    const prev = { en: { title: "T", subhead: "S", body: [{ type: "photo", photo: { photoId: "p9", url: "https://x/secret.jpg", credit: "c" } }, { type: "lead", text: "Lead." }] as unknown as ArticleBlock[] } };
+    const prev = { en: { title: "T", subhead: "S", body: [{ type: "photo", photo: { photoId: "p9", url: "https://x/secret.jpg", credit: "c" } }, { type: "lead", text: "Lead by Won-i." }] as unknown as ArticleBlock[] } };
     const p = buildArticleTranslatePrompt({ title: "t", subhead: "s", body, sourceLang: "ko", previous: prev }, "en");
-    expect(p).toContain("Lead.");
+    expect(p).toContain("Won-i");
     expect(p).not.toContain("secret.jpg");
   });
 });
@@ -375,5 +382,82 @@ describe("buildArticleTranslatePrompt — TIOZ-CHECK-1", () => {
     expect(p("ko", "en")).not.toContain(UNIT_RULE);
     // 진짜 AI 측정(2026-12-22) — 위 한 줄만으로는 제목 "14회 연속"이 "14 semanas" 로 나왔다(6번 중 5번). 횟수 낱말을 함께 적는다.
     expect(p("es")).toContain("숫자 — 횟수와 기간의 단위를 바꾸지 않는다(발표 14회는 14주가 아니다). '회 · 번'은 횟수로 옮긴다(times · veces) — 원문에 없는 주 · 달 · 일로 바꾸지 않는다.");
+  });
+});
+
+// ── TIOZ-CHECK-2(2026-12-22) — 직전 판은 이름 철자만 ────────────────────────────────────────
+/**
+ * 20261221-d80ba3: 한국어를 "일주일 동안"으로 고쳐 [다시 발행]했는데 영어 · 스페인어가 직전 판의 "14 Consecutive Weeks" ·
+ * "For over two weeks" · 'Love Conditions' 를 그대로 베꼈다(진짜 AI 10번 중 10번 · 직전 판 글 전체가 지시문에 실렸다).
+ */
+describe("previousNameSpellings — 직전 판에서 이름 철자만 뽑는다", () => {
+  const uline = {
+    title: "14 Consecutive Weeks at No. 1, ULINE DANCE's Time",
+    subhead: "In BESTIE's 'Love Conditions' Cover Dance Tournament, fans keep choosing ULINE DANCE",
+    body: [
+      { type: "lead", text: "For over two weeks, one Contestant has held the top of the chart. In the WorldCrown48 'ULINE DANCE' Tournament, ULINE DANCE held No. 1 for 14 weeks straight." },
+      { type: "paragraph", text: "In BESTIE's 'Love Conditions' cover dance Tournament, ULINE DANCE recorded a Crown Score of 482, ahead of ariscool and IAM." },
+      { type: "infographic", chart: "bar", title: "Crown Score of the Top 3", items: [{ label: "ULINE DANCE", value: 482 }] },
+    ] as ArticleBlock[],
+  };
+  const official = ["A Comeback After 13 Years! BESTIE 'Love Options' Cover Dance Championship 48"];
+  const got = previousNameSpellings(uline, official);
+  it("옛 기간 · 숫자 · 문장은 들어가지 않는다", () => {
+    const all = got.join(" | ");
+    expect(all).not.toMatch(/weeks?|two|14|Consecutive|For over/i);
+    expect(all).not.toContain("held");
+  });
+  it("공식 이름표와 어긋나는 직전 판 이름('Love Conditions')은 빠진다 · 공식 이름표가 이긴다", () => {
+    expect(got.join(" | ")).not.toContain("Love Conditions");
+  });
+  it("이름은 남는다 · 공식 이름표 안에 이미 있는 이름(BESTIE)은 겹쳐 싣지 않는다", () => {
+    expect(got).toEqual(expect.arrayContaining(["WorldCrown48", "IAM"]));
+    expect(got).not.toContain("BESTIE");
+  });
+  it("공식 이름표의 낱말을 쓰면서 다른 철자(대회 이름 일부를 옮긴 말)는 빠진다", () => {
+    const n = previousNameSpellings({ title: "T", subhead: "", body: [{ type: "paragraph", text: "It is the Bestie Cover Dance event for Won-i." }] as ArticleBlock[] }, official);
+    expect(n).toEqual(["Won-i"]);
+  });
+  it("스페인어 — 뜻으로 옮긴 따옴표 글('Condiciones del amor')은 이름 철자가 아니라 빠진다", () => {
+    const n = previousNameSpellings({ title: "T", subhead: "", body: [{ type: "paragraph", text: "En el torneo 'Condiciones del amor' de BESTIE, ganó RESCENE." }] as ArticleBlock[] }, ["¡Regreso tras 13 años! Campeonato de Cover Dance 'Love Options' de BESTIE 48"]);
+    expect(n).toEqual(["RESCENE"]);
+  });
+  it("문장 첫머리 대문자 낱말도 바로 뒤가 이름이면 한 이름으로(Kim Sun-tae cheered.)", () => {
+    const n = previousNameSpellings({ title: "T", subhead: "", body: [{ type: "lead", text: "It rained. Kim Sun-tae cheered too. For fans, it was big." }] as ArticleBlock[] }, []);
+    expect(n).toEqual(["Kim Sun-tae"]);
+  });
+  it("한국어 원문에 글자 그대로 있는 로마자 이름은 뺀다 · 한글 이름은 남긴다", () => {
+    const prev = { title: "T", subhead: "", body: [{ type: "paragraph", text: "ULINE DANCE met Won-i at '개과천선 서인영'." }] as ArticleBlock[] };
+    const n = previousNameSpellings(prev, [], "ULINE DANCE와 원이가 '개과천선 서인영'에서 만났다.");
+    expect(n).toEqual(["'개과천선 서인영'", "Won-i"]);
+  });
+  it("D-168 보충 사례 — RESCENE · Won-i · 한글 채널 이름은 남는다", () => {
+    const d138 = {
+      title: "'안녕하세요원이입니다잘부탁드립니다' Named Top Korean YouTube Creator of 2026",
+      subhead: "YouTube ranked RESCENE member Won-i's personal channel first",
+      body: [
+        { type: "lead", text: "In the top creator category, '안녕하세요원이입니다잘부탁드립니다' took first place, followed by Kim Sun-tae. The channel belongs to Won-i, a member of RESCENE." },
+      ] as ArticleBlock[],
+    };
+    const n = previousNameSpellings(d138, []);
+    expect(n).toEqual(expect.arrayContaining(["RESCENE", "Won-i", "'안녕하세요원이입니다잘부탁드립니다'", "Kim Sun-tae"]));
+    expect(n.join(" | ")).not.toMatch(/Named Top|took first place|belongs/);
+  });
+  it("지시문 — 직전 판 줄은 이름 목록 한 줄 · 이름표가 이긴다는 말", () => {
+    const p = buildArticleTranslatePrompt(
+      { title: "t", subhead: "s", body: [{ type: "lead", text: "본문" }], sourceLang: "ko", names: [{ ko: "x", en: official[0] }], previous: { en: uline } },
+      "en",
+    );
+    expect(p).toContain("직전 판에 쓰인 이름 철자");
+    expect(p).not.toContain("For over two weeks");
+    expect(p).not.toContain("14 Consecutive Weeks");
+    expect(p).not.toContain("Love Conditions");
+  });
+  it("뽑을 이름이 없으면 직전 판 줄이 없다", () => {
+    const p = buildArticleTranslatePrompt(
+      { title: "t", subhead: "s", body: [{ type: "lead", text: "본문" }], sourceLang: "ko", previous: { en: { title: "Hello there", subhead: "", body: [{ type: "lead", text: "it is fine." }] as ArticleBlock[] } } },
+      "en",
+    );
+    expect(p).not.toContain("직전 판에 쓰인 이름 철자");
   });
 });

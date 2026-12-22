@@ -182,12 +182,107 @@ function previousTexts(b: ArticleBlock): string[] {
       return [];
   }
 }
-function previousLines(previous: TranslateArticleInput["previous"], target: Lang): string[] {
+
+/**
+ * TIOZ-CHECK-2(2026-12-22) — 직전 판은 이름 철자만 싣는다. 글 전체를 실었더니 AI 가 한국어가 바뀐 문단에서도 옛 문장을
+ * 베꼈다(20261221-d80ba3: "14 Consecutive Weeks" · "For over two weeks" · 'Love Conditions' — 진짜 AI 10번 중 10번).
+ *
+ * 뽑는 것(로마자 이름이 한국어 원문에 글자 그대로 있으면 도울 것이 없어 뺀다 · 한글 이름은 '그대로 쓰라'는 신호라 남긴다):
+ *   ① 한글이 든 따옴표 안 글 — 원문 글자 그대로 쓰는 이름('안녕하세요원이입니다잘부탁드립니다'). 뜻으로 옮긴 따옴표 글
+ *      ('Love Conditions' · 'Condiciones del amor')은 이름 철자가 아니라 번역이라 뺀다.
+ *   ② 리드 · 문단 · 맺음 문장 속의 이름 낱말 — 대문자가 둘 이상이거나 숫자 · 붙임표가 든 낱말(RESCENE · Won-i) ·
+ *      문장 첫머리가 아닌 대문자 낱말(Kim Sun-tae), 이어진 것은 한 이름으로. 제목 · 부제 · 그림 제목은 낱말마다 대문자라 보지 않는다.
+ * 빼는 것: 기간 낱말(week · day · month · semana · día · mes)이 든 것 · 차트 낱말 · 공식 이름표 철자 안에 이미 있는 것 ·
+ *   공식 이름표 철자와 4글자 넘는 낱말을 함께 쓰면서 그 철자와 다른 것("Bestie Cover Dance" — 공식 이름표가 이긴다).
+ */
+const TIME_WORD = /\b(weeks?|days?|months?|years?|semanas?|d[ií]as?|mes(es)?|años?)\b/i;
+const COMMON = new Set([
+  "chart", "charts", "tournament", "tournaments", "contestant", "contestants", "champion", "crown", "score", "crown score", "fan", "fans",
+  "pick", "rate", "placement", "match", "matches", "round", "no", "i", "the", "a", "an", "tasa", "puntuación", "ronda",
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+  "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]);
+const QUOTED = /'([^']{2,60})'|"([^"]{2,60})"|‘([^’]{2,60})’|“([^”]{2,60})”|«([^»]{2,60})»/g;
+const HANGUL = /[\u3131-\uD79D]/;
+const wordsOf4 = (t: string) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4);
+const strip = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+const nameLike = (w: string, first: boolean) =>
+  (w.match(/\p{Lu}/gu)?.length ?? 0) >= 2 || (/\p{Lu}/u.test(w) && /[\d-]/.test(w)) || (!first && /^\p{Lu}/u.test(w));
+
+export function previousNameSpellings(
+  p: { title: string; subhead: string; body: ArticleBlock[] },
+  official: readonly string[],
+  source = "",
+): string[] {
+  // 소유격 's 는 따옴표가 아니다(BESTIE's 'Love Conditions').
+  const unS = (t: unknown) => String(t ?? "").replace(/(\p{L}|\p{N})['’]s\b/gu, "$1");
+  const sentences = (p.body ?? []).filter((b) => b.type === "lead" || b.type === "paragraph" || b.type === "closer").flatMap(previousTexts).map(unS);
+  const quotedFrom = [unS(p.title), unS(p.subhead), ...(p.body ?? []).flatMap(previousTexts).map(unS)];
+  const src = source.toLowerCase();
+  const off = official.map((o) => o.toLowerCase());
+  const out: string[] = [];
+  const add = (c: string, shown = c) => {
+    const v = c.trim();
+    const lv = v.toLowerCase();
+    if (!v || TIME_WORD.test(v) || COMMON.has(lv) || out.includes(shown) || (!HANGUL.test(v) && src.includes(lv))) return;
+    if (off.some((o) => o.includes(lv) || (wordsOf4(v).some((w) => wordsOf4(o).includes(w)) && !o.includes(lv)))) return;
+    out.push(shown);
+  };
+  for (const t of quotedFrom) {
+    for (const m of t.matchAll(QUOTED)) {
+      const q = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5] ?? "").trim();
+      if (HANGUL.test(q)) add(q, `'${q}'`);
+    }
+  }
+  for (const t of sentences) {
+    for (const sentence of t.replace(QUOTED, " ").split(/(?<=[.!?¡¿])\s+|[·,;:()]/)) {
+      let run: string[] = [];
+      const flush = () => {
+        if (run.length) add(run.join(" "));
+        run = [];
+      };
+      // 문장 첫 낱말은 대문자여도 이름인지 모른다 — 바로 뒤 낱말이 이름이면 함께 한 이름으로(Kim Sun-tae).
+      let opener = "";
+      sentence
+        .split(/\s+/)
+        .filter(Boolean)
+        .forEach((raw, i) => {
+          const w = strip(raw);
+          const ok = !!w && !HANGUL.test(w) && !COMMON.has(w.toLowerCase());
+          if (ok && nameLike(w, i === 0)) {
+            if (i === 1 && opener) run.push(opener);
+            run.push(w);
+            if (/[^\p{L}\p{N}]$/u.test(raw)) flush();
+          } else {
+            if (i === 0 && ok && /^\p{Lu}/u.test(w) && !/[^\p{L}\p{N}]$/u.test(raw)) opener = w;
+            flush();
+          }
+        });
+      flush();
+    }
+  }
+  return out.slice(0, 40);
+}
+
+const sourceText = (input: TranslateArticleInput) =>
+  [input.title, input.subhead, ...(input.body ?? []).flatMap(previousTexts)].map((t) => String(t ?? "")).join("\n");
+
+function previousLines(input: TranslateArticleInput, target: Lang): string[] {
+  const previous = input.previous;
   if (target === "ko" || !previous) return [];
   const p = (target === "es" ? previous.es : undefined) ?? previous.en;
   if (!p || !String(p.title ?? "").trim()) return [];
-  const texts = [p.title, p.subhead, ...(p.body ?? []).flatMap(previousTexts)].map((t) => String(t ?? "").trim()).filter(Boolean);
-  return ["직전 판(이름 철자는 이 판을 따른다 · 글은 새 원문대로 옮긴다):", ...texts.map((t) => `  ${JSON.stringify(t)}`), ""];
+  const official = (input.names ?? []).map((n) => (target === "es" && n.es?.trim() ? n.es : n.en));
+  const spellings = previousNameSpellings(p, official, sourceText(input));
+  if (spellings.length === 0) return [];
+  const hangul = spellings.some((n) => HANGUL.test(n));
+  return [
+    "직전 판에 쓰인 이름 철자(문장은 싣지 않는다 — 글은 새 원문대로 옮긴다 · 원문에 그 이름이 있을 때만 이 철자를 쓴다 · 이름 표와 다르면 이름 표):",
+    `  ${spellings.join(" · ")}`,
+    // 2026-12-22 실측(20261210-d138a6) — 한국어 제목에 채널 이름이 따옴표 없이 앞부분만 나오자 인사말로 읽고 뜻으로 옮겼다(영어 제목 5번 중 4~5번).
+    ...(hangul ? ["  한글로 적힌 이름은 번역문에서도 한글 그대로 쓴다 — 원문에 따옴표 없이 나오거나 · 띄어 쓰거나 · 앞부분만 나와도 같은 이름이니 뜻으로 옮기지 않는다."] : []),
+    "",
+  ];
 }
 
 /**
@@ -225,7 +320,7 @@ export function buildArticleTranslatePrompt(
     ...properNounLines(target),
     ...unitLines(target),
     ...nameGlossaryLines(input.names, target),
-    ...previousLines(input.previous, target),
+    ...previousLines(input, target),
     ...chartTermLines(target),
     `제목: ${JSON.stringify(input.title)}`,
     `부제: ${JSON.stringify(input.subhead)}`,
