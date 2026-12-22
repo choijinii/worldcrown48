@@ -161,3 +161,12 @@ describe("reapplyTemplateCore", () => {
     expect(p).toContain("Example · t · https://e.com/1");
   });
 });
+
+describe("TIOZ-CHECK-1 — [템플릿 다시 적용]을 지나도 사실 줄(draftSeed.facts)이 남는다", () => {
+  it("다시 적용은 draftSeed 를 쓰지 않는다(문서의 facts 그대로)", async () => {
+    const facts = ['장기 1위: "A" — 차트 발표 14번 연속 1위 = 7일'];
+    const x = deps(draft({ draftSeed: { kind: "streak", data: "근거 데이터: 1위 A", facts } }));
+    await reapplyTemplateCore("20261211-a1b2c3", x.d);
+    expect("draftSeed" in x.updates[0].patch).toBe(false);
+  });
+});

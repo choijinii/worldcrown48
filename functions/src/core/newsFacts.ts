@@ -1,0 +1,58 @@
+/**
+ * newsFacts — TIOZ-CHECK-1(2026-12-22): 노랑 검사가 맞대 볼 사실 줄. 초안의 서버 칸 draftSeed.facts 에 남는다(화면 없음).
+ *
+ *   대회가 있는 기사: 대회 공식 이름(ko · en · es — titleI18n) · 마감일(KST).
+ *   장기 1위 · 1위 독주: 연속 발표 횟수 · 그것을 날로 바꾼 값(차트는 하루 2번 발표) · 1위 이름 · 독주면 점수 차이.
+ *   순위와 점수는 draftSeed.data(근거 줄)에 이미 있어 여기서 다시 만들지 않는다.
+ *
+ * 왜: 공개 기사 20261221-d80ba3 — 발표 14번(= 7일)이 "2주 · 14주 · 14 Consecutive Weeks" 로 나갔고 노랑 검사는 그 사실을 몰랐다.
+ * 순수 모듈.
+ */
+import type { LocalizedText } from "../_news/articleDoc";
+
+/** 연속 발표 횟수 → 날(하루 2번). 홀수는 .5 */
+export function streakDays(count: number): string {
+  const d = count / 2;
+  return Number.isInteger(d) ? String(d) : d.toFixed(1);
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/** 대회 문서 → 공식 이름 세 언어. 빈 언어는 비워 둔다(지어내지 않는다) · ko 가 비면 제목. 제목도 없으면 null. */
+export function tournamentNames(doc: { title?: unknown; titleI18n?: unknown } | undefined | null): LocalizedText | null {
+  if (!doc) return null;
+  const i18n = (doc.titleI18n ?? {}) as Partial<Record<keyof LocalizedText, unknown>>;
+  const ko = str(i18n.ko) || str(doc.title);
+  if (!ko) return null;
+  return { ko, en: str(i18n.en), es: str(i18n.es) };
+}
+
+function kstDay(ms: number): string {
+  return new Date(ms + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+export interface DraftFactsArgs {
+  tournament?: { title?: unknown; titleI18n?: unknown; deadlineMs?: number | null };
+  streak?: { name: string; count: number };
+  runaway?: { name: string; count: number; gap: number; threshold: number };
+}
+
+export function buildDraftFacts(args: DraftFactsArgs): string[] {
+  const out: string[] = [];
+  const names = tournamentNames(args.tournament);
+  if (names) {
+    const parts = [`한국어 "${names.ko}"`, ...(names.en ? [`영어 "${names.en}"`] : []), ...(names.es ? [`스페인어 "${names.es}"`] : [])];
+    out.push(`대회 공식 이름: ${parts.join(" · ")}`);
+  }
+  const deadline = args.tournament?.deadlineMs;
+  if (typeof deadline === "number") out.push(`대회 마감일(KST): ${kstDay(deadline)}`);
+  if (args.streak) {
+    const { name, count } = args.streak;
+    out.push(`장기 1위: "${name}" — 차트 발표 ${count}번 연속 1위 = ${streakDays(count)}일(차트는 하루 2번 발표한다 · 발표 횟수는 주 · 달이 아니다)`);
+  }
+  if (args.runaway) {
+    const { name, count, gap, threshold } = args.runaway;
+    out.push(`1위 독주: "${name}" — 2위와 Crown Score ${threshold}점 이상 차이를 차트 발표 ${count}번 연속 = ${streakDays(count)}일 · 지금 차이 ${gap}점`);
+  }
+  return out;
+}

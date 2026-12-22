@@ -285,6 +285,11 @@ export interface DraftSeed {
   kind: string;
   data: string;
   names?: { ko: string; en: string }[];
+  /**
+   * TIOZ-CHECK-1(2026-12-22) — 노랑 검사가 맞대 볼 사실 줄(대회 공식 이름 세 언어 · 마감일 · 연속 발표 횟수와 날 · 점수 차이).
+   * 서버만 쓴다 · 화면 없음. 만드는 곳 = functions/src/core/newsFacts.ts. 없는 옛 초안은 노랑 지시문이 지금 그대로.
+   */
+  facts?: string[];
 }
 
 /** 초안 한 건의 [템플릿 다시 적용] 상한(원장 D-137). */

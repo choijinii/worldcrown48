@@ -25,6 +25,7 @@ import { assembleLocalizedDraft } from "./newsDraftPipeline";
 import { newsDraftExists, type ExistingDraftKey } from "./newsDraftAssembly";
 import type { NewsPolicyLine } from "./tioKnowledge";
 import { TOPIC_DEFAULTS, type NewsTopics } from "./newsSettingsCore";
+import { buildDraftFacts } from "./newsFacts";
 
 type Doc = Record<string, unknown>;
 
@@ -115,7 +116,7 @@ export async function runOpenDraft(
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
-      seed: { kind: "open", data: evidenceLines(digest) },
+      seed: { kind: "open", data: evidenceLines(digest), facts: buildDraftFacts({ tournament: { ...data, deadlineMs: meta.deadlineMs } }) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
@@ -176,7 +177,7 @@ export async function runResultDraft(
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
       names: nameGlossaryOf(digest),
-      seed: { kind: "result", data: evidenceLines(digest) },
+      seed: { kind: "result", data: evidenceLines(digest), facts: buildDraftFacts({ tournament: { ...t, deadlineMs: toMs(t.tournamentDeadline) } }) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
@@ -275,7 +276,7 @@ async function planInterim(id: string, data: Doc, deps: AfterChartDeps, settings
   const meta = { id, title: String(data.title ?? ""), category: String(data.category ?? ""), totalContestants: Number(data.totalContestants ?? 48) };
   const runsTotal = runsTotalFromCache(cacheData);
   const digest = buildResultDigest({ meta, rankings: rankingsOf(cacheData), asOf: deps.stamp(deps.nowMs()), runsTotal });
-  return { streak, runaway, meta, digest, fans: runsTotal ?? 0, deadlineMs: toMs(data.tournamentDeadline) };
+  return { streak, runaway, meta, digest, fans: runsTotal ?? 0, deadlineMs: toMs(data.tournamentDeadline), doc: data };
 }
 
 async function writeInterim(
@@ -302,7 +303,16 @@ async function writeInterim(
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: id },
       tournamentId: id,
       names: nameGlossaryOf(digest),
-      seed: { kind, data: evidenceLines(digest) },
+      seed: {
+        kind,
+        data: evidenceLines(digest),
+        facts: buildDraftFacts({
+          tournament: { ...plan.doc, deadlineMs },
+          ...(kind === "streak"
+            ? { streak: { name: plan.streak!.name, count: plan.streak!.count } }
+            : { runaway: { name: plan.runaway!.name, count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap } }),
+        }),
+      },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
