@@ -1,0 +1,71 @@
+{
+ "zChCKfcbSe8ZqW81eqzo": {
+  "imageSearchKeyword": "LE SSERAFIM Kim Chaewon stage",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "affiliation": "LE SSERAFIM",
+  "nationality": "KR",
+  "order": 44,
+  "name": "가을",
+  "tournamentId": "FbzCreuLSW4l7u0VUsKs",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "TDUB4y3B0ak",
+    "start": 60,
+    "sourceUrl": "https://www.youtube.com/watch?v=TDUB4y3B0ak&t=60s",
+    "end": 75
+   }
+  },
+  "nameI18n": {
+   "ko": "가을",
+   "en": "Gaeul",
+   "es": "Gaeul"
+  }
+ },
+ "gqu74cHkBJVrYvXDtSe9": {
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 15,
+  "imageSearchKeyword": "ITZY Ryujin stage performance",
+  "affiliation": "ITZY",
+  "nationality": "KR",
+  "name": "리아",
+  "tournamentId": "FbzCreuLSW4l7u0VUsKs",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "1_xtXJQZgM8",
+    "start": 60,
+    "sourceUrl": "https://www.youtube.com/watch?v=1_xtXJQZgM8&t=60s",
+    "end": 75
+   }
+  },
+  "nameI18n": {
+   "ko": "리아",
+   "en": "Lia",
+   "es": "Lia"
+  }
+ },
+ "r2O9bjPWXobOOdGAH1IN": {
+  "name": "설윤",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "tournamentId": "FbzCreuLSW4l7u0VUsKs",
+  "affiliation": "ITZY",
+  "nationality": "KR",
+  "order": 14,
+  "imageSearchKeyword": "ITZY Yeji stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "078EWbdueCw",
+    "start": 60,
+    "sourceUrl": "https://www.youtube.com/watch?v=078EWbdueCw&t=60s",
+    "end": 75
+   }
+  },
+  "nameI18n": {
+   "ko": "설윤",
+   "en": "Sullyoon",
+   "es": "Sullyoon"
+  }
+ }
+}

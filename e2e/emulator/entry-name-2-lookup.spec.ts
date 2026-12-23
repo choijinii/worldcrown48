@@ -171,3 +171,28 @@ test("④ 본명 · 예명 둘 다 맞음 — 쓴 이름 · 지금 영어 칸이
     { ko: "이서", en: "Lee Hyun-seo", status: "found", source: "web" },
   ]);
 });
+
+// ENTRY-NAME-4 (대표 2026-12-23) — 영상 제목을 먼저 본다. 사전의 틀린 짝(지원 = Jiwon)도 영상(지우)과 다르면 쓰지 않는다.
+test("⑤ 영상 제목 먼저 — 제목에 없는 이름은 이름 확인 필요 · 그룹 무대 영상도 · 한 글자 이름(V)은 낱말로 비교", async () => {
+  await db().doc("official_names/지원|nmixx").set({ ko: "지원", en: "Jiwon", affiliation: "NMIXX", source: "e2e" });
+  await db().doc("official_names/뷔|bts").set({ ko: "뷔", en: "V", affiliation: "BTS", source: "e2e" });
+  await db().doc("official_names/키|shinee").set({ ko: "키", en: "Key", affiliation: "SHINee", source: "e2e" });
+  const { body } = await call({
+    entries: [
+      { name: "지원", affiliation: "NMIXX", imageSearchKeyword: "NMIXX 지원 stage", nameSource: "ai",
+        videoTitle: "[안방1열 직캠4K] 엔믹스 지우 '긴 소원' (NMIXX JIWOO 'Birthday Wish' FanCam)" },
+      { name: "뷔", affiliation: "BTS", imageSearchKeyword: "BTS V stage", nameSource: "ai", videoTitle: "V of BTS: Tiny Desk Korea" },
+      { name: "키", affiliation: "SHINee", imageSearchKeyword: "SHINee Key stage", nameSource: "ai",
+        videoTitle: "[4K/공간음향] 샤이니 - 셜록, HARD, Lucifer, 링딩동 (현장중계 풀버전) / SHINEE" },
+    ],
+    entryUnit: "individual",
+  });
+  expect(body.result!.results).toEqual([
+    { ko: "지원", en: "", status: "check", source: "dictionary", reason: "mismatch", found: { ko: "지원", en: "Jiwon" } },
+    { ko: "뷔", en: "V", status: "found", source: "dictionary" },
+    { ko: "키", en: "", status: "check", source: "dictionary", reason: "mismatch", found: { ko: "키", en: "Key" } },
+  ]);
+  expect(braveQueries).toHaveLength(0);
+  // 이름 찾기는 사전에 쓰지 않는다 — 틀린 짝이 늘지 않는다.
+  expect((await db().collection("official_names").get()).size).toBe(3);
+});

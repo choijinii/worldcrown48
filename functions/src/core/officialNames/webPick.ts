@@ -90,25 +90,43 @@ export function keepBackedLegal(pick: FoundName, snippets: readonly WebSnippet[]
   return out;
 }
 
-/** 찾은 이름이 그림 검색어 · 영상 제목의 사람인가. 재료가 하나도 없으면 판정하지 않는다(통과). */
 /** 그림 검색어 · 영상 제목 중 사람을 가리키는 글자가 하나라도 있는가 — 이름 바꾸기의 전제. */
 export function hasPersonMaterials(m: { imageSearchKeyword?: string; videoTitle?: string }): boolean {
   return [personWords(m.imageSearchKeyword), m.videoTitle ?? ""].some((s) => normName(s) !== "");
 }
 
+/** 짧은 이름(한 글자 · 로마자 세 글자 이하 — V · 뷔 · 키 · Key · I.N)은 다른 낱말 속 글자로 맞지 않게 낱말 하나로 따로 있어야 한다. */
+const SHORT_LATIN = /^[a-z0-9]{1,3}$/;
+const words = (text: string): string[] => text.split(/\s+/).map(normName).filter((w) => w !== "");
+
+/** 이름 하나가 글 안에 있는가. 긴 이름은 글자 그대로 들어 있으면(지우의 · NMIXXJIWOO), 짧은 이름은 낱말 하나로. */
+export function nameInText(text: string, name: string): boolean {
+  const n = normName(name);
+  if (n === "") return false;
+  if ([...n].length === 1 || SHORT_LATIN.test(n)) return words(text).includes(n);
+  return normName(text).includes(n);
+}
+
+/** 머리글자 — 줄임말로 적은 경우(TXT = Tomorrow X Together). 영어 이름이 세 낱말 이상일 때만. */
+function initialsIn(found: FoundName, text: string): boolean {
+  const ws = found.en.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "");
+  if (ws.length < 3) return false;
+  const initials = ws.map((w) => w[0]).join("").toLowerCase();
+  return words(text).includes(initials);
+}
+
+/**
+ * 찾은 이름이 엔트리 영상 · 그림 속 사람인가 (대표 2026-12-23).
+ * 영상 제목이 있으면 영상 제목만 본다 — 그림 검색어는 틀린 한글 이름으로 만들어졌을 수 있다(4·5세대 14번 지원 · 영상은 지우).
+ * 제목에 이름이 없으면(그룹 무대 영상 포함) 다른 사람으로 보고 '이름 확인 필요'. 영상이 없으면 그림 검색어로 본다.
+ * 재료가 하나도 없으면 판정하지 않는다(통과).
+ */
 export function matchesPerson(
   found: FoundName,
   m: { imageSearchKeyword?: string; videoTitle?: string },
 ): boolean {
-  const materials = [personWords(m.imageSearchKeyword), m.videoTitle ?? ""].map(normName).filter((s) => s !== "");
-  if (materials.length === 0) return true;
-  const names = namesOf(found).map(normName).filter((s) => s !== "");
-  if (materials.some((mat) => names.some((n) => mat.includes(n)))) return true;
-  // 머리글자 — 검색어가 줄임말로 적은 경우(TXT = Tomorrow X Together). 세 글자 이상만.
-  const words = found.en.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "");
-  const initials = words.length >= 3 ? words.map((w) => w[0]).join("").toLowerCase() : "";
-  if (!initials) return false;
-  return personWords(m.imageSearchKeyword)
-    .split(/\s+/)
-    .some((w) => normName(w) === initials);
+  const title = m.videoTitle ?? "";
+  const material = normName(title) !== "" ? title : personWords(m.imageSearchKeyword);
+  if (normName(material) === "") return true;
+  return namesOf(found).some((n) => nameInText(material, n)) || initialsIn(found, material);
 }

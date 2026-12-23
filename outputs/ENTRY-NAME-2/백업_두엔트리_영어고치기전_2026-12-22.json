@@ -1,0 +1,48 @@
+{
+ "fzQZqLalva0gvnSTndSg": {
+  "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 34,
+  "name": "지성",
+  "nationality": "KR",
+  "affiliation": "NCT",
+  "imageSearchKeyword": "NCT Jisung stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "om8k-lHxtxc",
+    "start": 60,
+    "end": 75,
+    "sourceUrl": "https://www.youtube.com/watch?v=om8k-lHxtxc&t=60s"
+   }
+  },
+  "nameI18n": {
+   "ko": "지성",
+   "en": "Jaesung",
+   "es": "Jaesung"
+  }
+ },
+ "0iQ7lI5K0gYvwpZkRSRG": {
+  "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 27,
+  "name": "리노",
+  "nationality": "KR",
+  "affiliation": "Stray Kids",
+  "imageSearchKeyword": "Stray Kids Lee Know stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "sX5Q5IppSc4",
+    "start": 60,
+    "end": 75,
+    "sourceUrl": "https://www.youtube.com/watch?v=sX5Q5IppSc4&t=60s"
+   }
+  },
+  "nameI18n": {
+   "ko": "리노",
+   "en": "Lino",
+   "es": "Lino"
+  }
+ }
+}

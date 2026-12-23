@@ -1,0 +1,25 @@
+{
+ "iFFNJ1te0KkIAMwOjoMA": {
+  "tournamentId": "OvXFybCuEUxXQZQCls9G",
+  "hostUid": "89dvYo8s5ia2SywMiVR6ZGhn6Ex2",
+  "order": 48,
+  "name": "RM(진영)",
+  "nationality": "KR",
+  "affiliation": "GOT7",
+  "imageSearchKeyword": "Jinyoung GOT7 stage performance",
+  "media": {
+   "type": "embed",
+   "embed": {
+    "videoId": "Zv7DIcQPJEI",
+    "start": 60,
+    "end": 75,
+    "sourceUrl": "https://www.youtube.com/watch?v=Zv7DIcQPJEI&t=60s"
+   }
+  },
+  "nameI18n": {
+   "ko": "RM(진영)",
+   "en": "RM",
+   "es": "RM"
+  }
+ }
+}

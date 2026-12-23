@@ -248,3 +248,39 @@ describe("lookupOfficialNamesCore", () => {
     });
   });
 });
+
+// ENTRY-NAME-4 (대표 2026-12-23) — 영상 제목을 먼저 본다. 그림 검색어는 틀린 한글 이름으로 만들어졌을 수 있다(4·5세대 14번 지원 · 영상은 지우).
+describe("맞대기 — 영상 제목 먼저", () => {
+  const JIWOO = "[안방1열 직캠4K] 엔믹스 지우 '긴 소원' (NMIXX JIWOO 'Birthday Wish' FanCam)";
+  const SHINEE = "[4K/공간음향] 샤이니 - 셜록, HARD, Lucifer, 링딩동 (현장중계 풀버전) / SHINEE";
+
+  it("영상 제목이 있으면 그림 검색어가 맞아도 제목에 없는 이름은 다른 사람", () => {
+    expect(matchesPerson({ ko: "지원", en: "Jiwon" }, { imageSearchKeyword: "NMIXX 지원 stage", videoTitle: JIWOO })).toBe(false);
+    expect(matchesPerson({ ko: "지우", en: "Jiwoo" }, { imageSearchKeyword: "NMIXX 지원 stage", videoTitle: JIWOO })).toBe(true);
+  });
+
+  it("그룹 무대 영상 — 제목에 사람 이름이 없으면 확인 필요 쪽", () => {
+    expect(matchesPerson({ ko: "키", en: "Key" }, { imageSearchKeyword: "SHINee Key", videoTitle: SHINEE })).toBe(false);
+  });
+
+  it("영상이 없으면 그림 검색어로 본다", () => {
+    expect(matchesPerson({ ko: "키", en: "Key" }, { imageSearchKeyword: "SHINee Key stage" })).toBe(true);
+    expect(matchesPerson({ ko: "지원", en: "Jiwon" }, { imageSearchKeyword: "NMIXX 지원 stage", videoTitle: "  " })).toBe(true);
+  });
+
+  it("한 글자 · 짧은 이름은 낱말 하나로 따로 있을 때만(V of BTS ○ · Lovesick Girls ×)", () => {
+    expect(matchesPerson({ ko: "뷔", en: "V" }, { videoTitle: "V of BTS: Tiny Desk Korea" })).toBe(true);
+    expect(matchesPerson({ ko: "뷔", en: "V" }, { videoTitle: "BLACKPINK - 'Lovesick Girls' M/V" })).toBe(false);
+    expect(matchesPerson({ ko: "키", en: "Key" }, { videoTitle: "[입덕직캠] 샤이니 키 직캠 4K (SHINee KEY FanCam)" })).toBe(true);
+    expect(matchesPerson({ ko: "키", en: "Key" }, { videoTitle: "Monkey 스트레이 키즈 직캠" })).toBe(false);
+    expect(matchesPerson({ ko: "아이엔", en: "I.N" }, { videoTitle: "Stray Kids I.N FanCam" })).toBe(true);
+  });
+
+  it("사전에 틀린 짝이 있어도 영상 제목과 다르면 이름을 쓰지 않고 이름 확인 필요", async () => {
+    const r = await lookupOfficialNamesCore(
+      { entries: [ai("지원", "NMIXX", "NMIXX 지원 stage", { videoTitle: JIWOO })], entryUnit: "individual" },
+      deps({ loadDictionary: async () => [{ ko: "지원", en: "Jiwon", affiliation: "NMIXX" }] }),
+    );
+    expect(r.results[0]).toMatchObject({ ko: "지원", en: "", status: "check", reason: "mismatch" });
+  });
+});
