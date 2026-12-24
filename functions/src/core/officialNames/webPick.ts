@@ -97,7 +97,8 @@ export function hasPersonMaterials(m: { imageSearchKeyword?: string; videoTitle?
 
 /** 짧은 이름(한 글자 · 로마자 세 글자 이하 — V · 뷔 · 키 · Key · I.N)은 다른 낱말 속 글자로 맞지 않게 낱말 하나로 따로 있어야 한다. */
 const SHORT_LATIN = /^[a-z0-9]{1,3}$/;
-const words = (text: string): string[] => text.split(/\s+/).map(normName).filter((w) => w !== "");
+/** 낱말 = 빈칸 · 줄표로 나눈 조각(BTS JIN-EPIPHANY → jin). 빗금 · 점은 나누지 않는다(M/V 의 v · I.N 의 i 가 따로 맞지 않게). */
+const words = (text: string): string[] => text.split(/[\s\-‐-―_]+/u).map(normName).filter((w) => w !== "");
 
 /** 이름 하나가 글 안에 있는가. 긴 이름은 글자 그대로 들어 있으면(지우의 · NMIXXJIWOO), 짧은 이름은 낱말 하나로. */
 export function nameInText(text: string, name: string): boolean {

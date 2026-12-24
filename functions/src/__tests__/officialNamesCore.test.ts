@@ -274,6 +274,8 @@ describe("맞대기 — 영상 제목 먼저", () => {
     expect(matchesPerson({ ko: "키", en: "Key" }, { videoTitle: "[입덕직캠] 샤이니 키 직캠 4K (SHINee KEY FanCam)" })).toBe(true);
     expect(matchesPerson({ ko: "키", en: "Key" }, { videoTitle: "Monkey 스트레이 키즈 직캠" })).toBe(false);
     expect(matchesPerson({ ko: "아이엔", en: "I.N" }, { videoTitle: "Stray Kids I.N FanCam" })).toBe(true);
+    // 줄표로 붙은 낱말도 낱말 하나(BTS JIN-EPIPHANY) — 빗금(M/V)은 아니다.
+    expect(matchesPerson({ ko: "진", en: "Jin" }, { videoTitle: "BTS JIN-EPIPHANY live performance | english lyrics" })).toBe(true);
   });
 
   it("사전에 틀린 짝이 있어도 영상 제목과 다르면 이름을 쓰지 않고 이름 확인 필요", async () => {
