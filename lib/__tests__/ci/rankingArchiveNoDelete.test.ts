@@ -84,6 +84,9 @@ function repoFilesMentioningArchive(): string[] {
   const out = execFileSync(
     "git",
     [
+      // 한글 파일 이름이 "\353…" 처럼 따옴표로 바뀌어 열지 못하는 일이 없게(ENTRY-NAME-5 백업 파일 · 2026-12-25).
+      "-c",
+      "core.quotePath=false",
       "grep",
       "-l",
       "-e",
@@ -95,6 +98,8 @@ function repoFilesMentioningArchive(): string[] {
       `:(exclude)${SELF}`,
       ":(exclude)docs",
       ":(exclude)*.md",
+      // 실서비스 백업 · 증거(자료 파일)는 코드가 아니다.
+      ":(exclude)outputs",
     ],
     { encoding: "utf8" },
   );
