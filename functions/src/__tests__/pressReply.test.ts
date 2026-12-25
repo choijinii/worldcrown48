@@ -168,3 +168,28 @@ describe("parsePressReply — 이름 표(names)", () => {
     expect(r2.names[0].en).toHaveLength(80);
   });
 });
+
+// ── NEWS-12(원장 D-172) — 외신 기사도 그림 0~2개(7모양) · 같은 서버 그물 ─────────────
+describe("parsePressReply — 그림 조각(NEWS-12)", () => {
+  const lead = { type: "lead", text: "훅" };
+  const para = (t: string) => ({ type: "paragraph", text: t });
+  const closer = { type: "closer", text: "끝" };
+  const line = { type: "infographic", chart: "line", title: "주간 순위", points: ["1주", "2주"], series: [{ label: "BTS", values: [4, 1] }] };
+  const bar = { type: "infographic", chart: "bar", title: "판매", items: [{ label: "A", value: 5644 }, { label: "B", value: 3200 }] };
+  const withBlocks = (blocks: unknown[]) => JSON.stringify({ ...good, ko: { ...good.ko, blocks } });
+  const kinds = (blocks: unknown[]) => parsePressReply(withBlocks(blocks)).body.ko.map((b) => (b.type === "infographic" ? b.chart : b.type));
+
+  it("문단 사이 · 끝 한 줄 앞의 그림을 받는다", () => {
+    expect(kinds([lead, para("가"), line, para("나"), bar, closer])).toEqual(["lead", "paragraph", "line", "paragraph", "bar", "closer"]);
+  });
+  it("모양이 틀린 그림 · 모자란 그림 · 3개째는 빼고 기사는 남긴다", () => {
+    const bad = { type: "infographic", chart: "timeline", title: "x", items: [] };
+    const one = { type: "infographic", chart: "bar", title: "x", items: [{ label: "A", value: 1 }] };
+    expect(kinds([lead, para("가"), bad, one, line, bar, { ...bar, title: "셋째" }, closer])).toEqual(["lead", "paragraph", "line", "bar", "closer"]);
+  });
+  it("문단이 하나도 없으면(그림만) · 그림이 훅 앞이나 끝 한 줄 뒤면 거절", () => {
+    expect(() => parsePressReply(withBlocks([lead, line, closer]))).toThrow(PressReplyError);
+    expect(() => parsePressReply(withBlocks([line, lead, para("가"), closer]))).toThrow(PressReplyError);
+    expect(() => parsePressReply(withBlocks([lead, para("가"), closer, line]))).toThrow(PressReplyError);
+  });
+});

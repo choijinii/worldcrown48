@@ -86,19 +86,22 @@ function netStatsBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
  *   hero 는 뺀다(제목 · 부제 · 첫 그림은 지면이 맡는다) · 모양이 틀린 · 모자란 그림 조각은 뺀다 · 그림 조각은 앞의 2개까지 ·
  *   lead 가 없으면 첫 문단을 lead 로. 글 조각(lead · paragraph · closer)이 하나도 없으면 빈 목록(→ 거절).
  */
-export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
-  const out: ArticleBlock[] = [];
+/**
+ * NEWS-12(원장 D-172) — AI 답의 그림 조각 그물(초안 · 외신 같은 길): 7모양 · 모양 검사를 지난 것 · 모자라지 않은 것
+ * (숫자 항목 1개 · 요점 2개 이하는 뺀다) · 앞의 2개까지. 그림이 아닌 조각은 그대로 둔다.
+ */
+export function netAiFigures(blocks: ArticleBlock[]): ArticleBlock[] {
   let figures = 0;
-  for (const b of blocks) {
-    if (!b || typeof b !== "object") continue;
-    if (b.type === "hero") continue;
-    if ((b as { type?: unknown }).type === "infographic") {
-      // NEWS-12(원장 D-172) — AI 도 7모양 · 모자란 그림(숫자 항목 1개 · 요점 2개 이하)은 뺀다.
-      if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || !aiFigureAllowed(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) continue;
-      figures += 1;
-    }
-    out.push(b);
-  }
+  return blocks.filter((b) => {
+    if (!b || typeof b !== "object" || (b as { type?: unknown }).type !== "infographic") return true;
+    if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || !aiFigureAllowed(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) return false;
+    figures += 1;
+    return true;
+  });
+}
+
+export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
+  const out = netAiFigures(blocks.filter((b) => !!b && typeof b === "object" && b.type !== "hero"));
   const isText = (b: ArticleBlock) => b.type === "lead" || b.type === "paragraph" || b.type === "closer";
   if (!out.some(isText)) return [];
   if (!out.some((b) => b.type === "lead")) {

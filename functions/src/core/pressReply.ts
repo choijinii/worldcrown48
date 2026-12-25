@@ -4,10 +4,11 @@
  *   collectSearchResults  응답 content 의 web_search_tool_result → 실제로 받은 주소 → 제목
  *   replyText             text 블록 잇기(검색 인용이 붙으면 글이 여러 블록으로 나뉜다)
  *   usageOf               usage → 읽기 · 쓰기 토큰 + usage.server_tool_use.web_search_requests
- *   parsePressReply       한국어 JSON(NEWS-10) → 제목 · 부제 · 본문(뼈대 lead → paragraph → closer) · 출처 · 키워드
+ *   parsePressReply       한국어 JSON(NEWS-10) → 제목 · 부제 · 본문(뼈대 lead → paragraph(+그림 0~2 · NEWS-12) → closer) · 출처 · 키워드
  *   filterSources         검색 결과에 없던 주소를 버린다(지어낸 주소 금지 · 지시서 3-2)
  */
 import { validateBlocks, type ArticleBlock, type ArticleSource, type LocalizedBlocks, type LocalizedText } from "../_news/articleDoc";
+import { netAiFigures } from "./newsDraftAssembly";
 import type { PressUsage } from "./pressBudget";
 
 export class PressReplyError extends Error {
@@ -98,8 +99,12 @@ function rewriteReplyOf(v: unknown): string | undefined {
   return t ? t : undefined;
 }
 
-/** 뼈대 = lead 1 → paragraph 1개 이상 → closer 1. 그 밖 블록 종류는 외신 종합에 쓰지 않는다. */
-function checkSkeleton(blocks: ArticleBlock[], lang: string): void {
+/**
+ * 뼈대 = lead 1 → paragraph 1개 이상(사이에 그림 조각 0~2개 · NEWS-12 · D-172) → closer 1. 그 밖 블록 종류는 외신 종합에 쓰지 않는다.
+ * 그림 조각은 먼저 초안과 같은 그물(netAiFigures)로 거른다 — 모양이 틀린 그림은 빼고 기사는 남긴다.
+ */
+function checkSkeleton(raw: ArticleBlock[], lang: string): ArticleBlock[] {
+  const blocks = netAiFigures(raw);
   const v = validateBlocks(blocks);
   if (!v.ok) throw new PressReplyError(`${lang} blocks invalid: ${v.error}`);
   const types = blocks.map((b) => b.type);
@@ -108,10 +113,12 @@ function checkSkeleton(blocks: ArticleBlock[], lang: string): void {
     types.length < 3 ||
     types[0] !== "lead" ||
     types[types.length - 1] !== "closer" ||
-    !middle.every((t) => t === "paragraph")
+    !middle.every((t) => t === "paragraph" || t === "infographic") ||
+    !middle.includes("paragraph")
   ) {
     throw new PressReplyError(`${lang} blocks must be lead → paragraph… → closer (got ${types.join(",")})`);
   }
+  return blocks;
 }
 
 export function parsePressReply(text: string): ParsedPressReply {
@@ -131,10 +138,9 @@ export function parsePressReply(text: string): ParsedPressReply {
     const t = typeof part?.title === "string" ? part.title.trim() : "";
     if (!t) throw new PressReplyError(`${l} title is empty`);
     const blocks = (Array.isArray(part?.blocks) ? part.blocks : []) as ArticleBlock[];
-    checkSkeleton(blocks, l);
+    body[l] = checkSkeleton(blocks, l);
     title[l] = t;
     subhead[l] = typeof part?.subhead === "string" ? part.subhead.trim() : "";
-    body[l] = blocks;
   }
   return {
     title,
