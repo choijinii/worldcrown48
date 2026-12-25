@@ -13,6 +13,7 @@ import * as admin from "firebase-admin";
 import { expect, test, type Page } from "@playwright/test";
 import {
   ADMIN_UID,
+  LOOKUP_ROUTE,
   PROJECT_ID,
   adminApp,
   collectConsoleErrors,
@@ -107,6 +108,7 @@ async function seedImageDraft(id: string) {
 
 async function stubFill(page: Page) {
   await stubAiCallables(page);
+  await page.unroute(LOOKUP_ROUTE); // 이 시험은 진짜 lookupOfficialNames 를 부른다
   await page.route(/\/aiFillContestants$/, (route) =>
     route.fulfill({
       contentType: "application/json",
@@ -170,7 +172,7 @@ test("① 채운 뒤 공식 이름 찾기 — 진행 · 끝 알림 · 배지 · 
 
   // 로마자 46칸은 검색하지 않는다 — 검색은 근거가 없던 두 칸뿐.
   expect(braveQueries).toHaveLength(2);
-  expect(lookupCalls).toBe(4); // 12칸씩
+  expect(lookupCalls).toBe(1); // 채우기 한 번에 호출 한 번
 
   // 자동 저장 — 찾은 영어 · 표시가 초안에 남는다.
   await expect

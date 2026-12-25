@@ -1,17 +1,18 @@
 /**
  * officialNames — 편집기의 공식 이름 찾기 (ENTRY-NAME 화면 PR A · 원장 D-170 · 대표 승인 2026-12-21).
  *
- * AI 채우기가 끝난 직후 칸마다 서버 콜러블 `lookupOfficialNames` 를 부른다. 서버가 분당 5번만 받으므로 12칸씩 나눠
- * (48칸 = 4번) 부르고, 한 묶음이 끝날 때마다 진행(n/전체)을 알린다. 한도에 닿거나 호출이 실패하면 거기서 멈춘다 —
- * 편집 · 발행은 막지 않는다. 칸에 붙이는 것은 순수 함수(applyLookupResults)가 한다.
+ * 채우기 · 영상/그림 찾기가 끝난 뒤 서버 콜러블 `lookupOfficialNames` 를 **한 번**(48칸까지) 부른다 — 서버는 한 번에
+ * 48칸 · 검색은 안에서 동시에 · AI 는 한 번으로 설계됐고, 분당 5번 · 하루 AI 한도(채우기 1번 = 1번)도 그 기준이다.
+ * (처음 12칸씩 4번 나눴더니 연달아 채울 때 분당 한도에 걸렸다 — CI 2026-12-25.) 진행 글(n/전체)은 부르는 동안 0/전체,
+ * 끝나면 전체/전체. 한도에 닿거나 호출이 실패하면 거기서 멈춘다 — 편집 · 발행은 막지 않는다. 칸에 붙이는 것은 순수 함수(applyLookupResults)가 한다.
  */
 import { httpsCallable } from "firebase/functions";
 import { getFunctionsInstance } from "@/lib/firebase";
 import type { ContestantDraft, NameSource } from "@/lib/lab/tournamentDoc";
 import type { EntryUnit } from "@/lib/types/tournament";
 
-/** 한 번에 보내는 칸 수 — 48칸 = 4번(서버 분당 5번 안). */
-export const LOOKUP_BATCH = 12;
+/** 한 번에 보내는 칸 수 = 서버가 받는 최대(48) — 채우기 한 번에 호출 한 번. */
+export const LOOKUP_BATCH = 48;
 
 export interface LookupEntryInput {
   name: string;
@@ -93,7 +94,7 @@ export interface LookupRun {
   failed: boolean;
 }
 
-/** 이름이 있는 칸만 12칸씩 부른다. onProgress(끝난 칸 수, 보낼 칸 수). */
+/** 이름이 있는 칸만 LOOKUP_BATCH 칸씩 부른다. onProgress(끝난 칸 수, 보낼 칸 수). */
 export async function runNameLookup(
   drafts: readonly ContestantDraft[],
   indexes: readonly number[],

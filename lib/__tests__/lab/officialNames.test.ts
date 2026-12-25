@@ -77,9 +77,9 @@ describe("summarizeLookup — 끝난 알림 숫자", () => {
   });
 });
 
-describe("runNameLookup — 12칸씩 나눠 부르고 진행을 알린다", () => {
-  it("48칸 → 4번 · 진행 12/24/36/48 · 결과를 칸 순서대로 모은다", async () => {
-    expect(LOOKUP_BATCH).toBe(12);
+describe("runNameLookup — 채우기 한 번에 호출 한 번(서버 분당 5번 · 하루 AI 한도)", () => {
+  it("48칸 → 1번 · 진행 48 · 결과를 칸 순서대로 모은다", async () => {
+    expect(LOOKUP_BATCH).toBe(48);
     const drafts = Array.from({ length: 48 }, (_, i) => slot(`n${i}`, { nameSource: "ai" }));
     const call = vi.fn(async (entries: { name: string }[]) => ({
       results: entries.map((e) => ({ ko: e.name, en: e.name.toUpperCase(), status: "found" as const, source: "web" as const })),
@@ -87,8 +87,8 @@ describe("runNameLookup — 12칸씩 나눠 부르고 진행을 알린다", () =
     }));
     const progress: number[] = [];
     const out = await runNameLookup(drafts, drafts.map((_, i) => i), call, (done) => progress.push(done));
-    expect(call).toHaveBeenCalledTimes(4);
-    expect(progress).toEqual([12, 24, 36, 48]);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(progress).toEqual([48]);
     expect(out.results.map((r) => r.ko)).toEqual(drafts.map((d) => d.name));
     expect(out.budgetReached).toBe(false);
   });
@@ -104,7 +104,7 @@ describe("runNameLookup — 12칸씩 나눠 부르고 진행을 알린다", () =
   });
 
   it("한도에 닿으면 남은 묶음은 부르지 않고 budgetReached", async () => {
-    const drafts = Array.from({ length: 30 }, (_, i) => slot(`n${i}`));
+    const drafts = Array.from({ length: 60 }, (_, i) => slot(`n${i}`));
     const call = vi.fn(async (entries: { name: string }[]) => ({
       results: entries.map((e) => ({ ko: e.name, en: "" as const, status: "check" as const, source: "none" as const, reason: "not-found" as const })),
       budgetReached: true,
@@ -112,18 +112,18 @@ describe("runNameLookup — 12칸씩 나눠 부르고 진행을 알린다", () =
     const out = await runNameLookup(drafts, drafts.map((_, i) => i), call, () => {});
     expect(call).toHaveBeenCalledTimes(1);
     expect(out.budgetReached).toBe(true);
-    expect(out.indexes).toHaveLength(12);
+    expect(out.indexes).toHaveLength(48);
   });
 
   it("호출이 실패하면 거기서 멈추고 그때까지의 결과만 — 편집은 막지 않는다", async () => {
-    const drafts = Array.from({ length: 30 }, (_, i) => slot(`n${i}`));
+    const drafts = Array.from({ length: 60 }, (_, i) => slot(`n${i}`));
     let n = 0;
     const call = vi.fn(async (entries: { name: string }[]) => {
       if (++n === 2) throw new Error("internal");
       return { results: entries.map((e) => ({ ko: e.name, en: "E", status: "found" as const, source: "web" as const })), budgetReached: false };
     });
     const out = await runNameLookup(drafts, drafts.map((_, i) => i), call, () => {});
-    expect(out.indexes).toHaveLength(12);
+    expect(out.indexes).toHaveLength(48);
     expect(out.failed).toBe(true);
   });
 });
