@@ -11,17 +11,40 @@ const HANGUL = /[가-힣]/;
 const norm = (s) => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const same = (a, b) => norm(a) !== "" && norm(a) === norm(b);
 
-/** 검수 후보 = 사전 계획의 짝 + 엇갈린 짝을 영어마다 따로. */
+/** 검수 후보 = 사전 계획의 짝 + 엇갈린 짝을 영어마다 따로. 짝마다 그 이름을 쓴 엔트리의 영상 번호(videoIds)를 싣는다. */
 export function candidatesFrom(tournaments, contestants) {
   const { rows, conflicts } = planDictionaryRows(tournaments, contestants);
-  return [...rows, ...conflicts.flatMap((c) => c.ens.map((en) => ({ ko: c.ko, en, affiliation: c.affiliation })))];
+  const published = new Set(tournaments.filter((t) => t.status && t.status !== "draft").map((t) => t.id));
+  const videos = new Map();
+  for (const c of contestants) {
+    const v = c.media?.embed?.videoId;
+    if (!published.has(c.tournamentId) || typeof v !== "string" || !v) continue;
+    const key = `${norm(c.name)}|${norm(c.affiliation)}|${norm(c.nameI18n?.en)}`;
+    videos.set(key, [...new Set([...(videos.get(key) ?? []), v])]);
+  }
+  const withVideos = (c) => ({ ...c, videoIds: videos.get(`${norm(c.ko)}|${norm(c.affiliation)}|${norm(c.en)}`) ?? [] });
+  return [...rows, ...conflicts.flatMap((c) => c.ens.map((en) => ({ ko: c.ko, en, affiliation: c.affiliation })))].map(withVideos);
 }
 
-/** 검수 검색어 = 소속 + 한글 이름 + 지금 영어 칸 + 프로필. 한글만으로 찾으면 한국어 글만 와서 영어 표기가 근거에 없다(2026-12-22 실측 117/327). */
+/**
+ * 검수 검색어 = 소속 + 한글 이름 + "프로필 English name". 지금 영어 칸은 넣지 않는다 — 넣으면 그 영어가 나오는 다른 사람 글도
+ * 근거로 잡혀 틀린 짝이 통과했다(2026-12-22 지원 = Jiwon · 영상은 지우 · 대표 2026-12-25). "English name" 은 한국어 글만 와서
+ * 영어 표기가 근거에 없던 문제(2026-12-22 실측 117/327)를 지금 영어 칸 없이 줄이려는 것.
+ */
 export function verifyQuery(c) {
   const aff = String(c.affiliation ?? "").trim();
-  const en = String(c.en ?? "").trim();
-  return `${aff && !same(aff, c.ko) ? `${aff} ` : ""}${c.ko}${en && !same(en, c.ko) && !same(en, aff) ? ` ${en}` : ""} 프로필`;
+  return `${aff && !same(aff, c.ko) ? `${aff} ` : ""}${c.ko} 프로필 English name`;
+}
+
+/**
+ * 이름 하나가 영상 제목에 있는가 — functions/src/core/officialNames/webPick.ts `nameInText` 와 같은 규칙(이 스크립트는 빌드 없이
+ * 시험하므로 옮겨 적음 · 같은 경우를 시험이 둘 다 본다). 짧은 이름(한 글자 · 로마자 세 글자 이하)은 낱말 하나로 따로 있을 때만.
+ */
+export function nameInTitle(title, name) {
+  const n = norm(name);
+  if (n === "") return false;
+  if ([...n].length === 1 || /^[a-z0-9]{1,3}$/.test(n)) return String(title ?? "").split(/[\s\-‐-―_]+/u).map(norm).includes(n);
+  return norm(title).includes(n);
 }
 
 export function buildVerifyPrompt(items) {
@@ -65,9 +88,9 @@ export function parseVerify(text) {
 
 /**
  * 짝 하나 판정. 근거 = 검색 글(제목 + 설명). 고른 이름은 글에 글자 그대로 있어야 쓴다.
- * ok = 우리 한글 이름이 그 사람(예명 · 본명 · 들어 있음)이고, 영어 칸이 예명 · 본명 중 하나.
+ * ok = 우리 한글 이름이 그 사람(예명 · 본명 · 들어 있음)이고, 영어 칸이 예명 · 본명 중 하나이고, 영상 제목(titles · 있으면)에 짝의 이름이 있다.
  */
-export function classifyPair(cand, pick, snippets) {
+export function classifyPair(cand, pick, snippets, titles = []) {
   const text = norm(snippets.map((s) => `${s.title} ${s.description}`).join(" "));
   const inText = (n) => norm(n) !== "" && text.includes(norm(n));
   if (!pick || !HANGUL.test(pick.ko) || HANGUL.test(pick.en) || !inText(pick.ko) || !inText(pick.en)) {
@@ -79,7 +102,13 @@ export function classifyPair(cand, pick, snippets) {
   const samePerson = kos.some((k) => same(k, cand.ko) || norm(cand.ko).includes(norm(k)));
   if (!samePerson) return { verdict: "no-evidence", official: pick.en, found: { ko: pick.ko, en: pick.en } };
   const ens = [pick.en, legalEn].filter(Boolean);
-  if (ens.some((e) => same(e, cand.en))) return { verdict: "ok", official: pick.en, legalEn };
+  if (ens.some((e) => same(e, cand.en))) {
+    // 영상 제목 먼저(원장 D-170 보탬 2) — 그 짝을 쓴 엔트리의 영상 제목에 짝의 이름이 없으면 넣지 않는다(그룹 무대 영상도).
+    const ts = titles.filter((t) => norm(t) !== "");
+    const names = [cand.ko, cand.en, pick.ko, pick.en, legalKo, legalEn].filter(Boolean); // 본명 · 예명 둘 다 맞는 이름
+    if (ts.length && !ts.some((t) => names.some((n) => nameInTitle(t, n)))) return { verdict: "video-mismatch", official: pick.en, legalEn };
+    return { verdict: "ok", official: pick.en, legalEn };
+  }
   if (pick.enOwner === "other") return { verdict: "other-person", official: pick.en, legalEn };
   return { verdict: "romanized", official: pick.en, legalEn };
 }
