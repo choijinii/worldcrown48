@@ -59,6 +59,14 @@ describe("buildArticleTranslatePrompt — 용어집 박제", () => {
   const input = { title: "제목", subhead: "부제", body, sourceLang: "ko" as const };
 
   for (const target of ["en", "es"] as const) {
+    // NEWS-12(원장 D-172) — AI 가 꺾은선 · 번호 목록을 만들기 시작하면 이 칸들이 지면에 한국어로 남는다.
+    it(`${target} 프롬프트 — 그림 조각의 꺾은선 가로 칸 · 선 이름 · 번호 목록 글도 옮길 글자 · 숫자 칸은 원문`, () => {
+      const line = buildArticleTranslatePrompt(input, target).split("\n").find((l) => l.startsWith("그림 조각(infographic)은")) ?? "";
+      for (const f of ["title", "desc", "note", "items[].label", "items[].text", "points", "series[].label"]) expect(line).toContain(f);
+      expect(line).toContain("series[].values");
+      expect(line.split("글자만")[1]).toContain("items[].value");
+    });
+
     it(`${target} 프롬프트가 용어집을 담는다`, () => {
       const p = buildArticleTranslatePrompt(input, target);
       expect(p).toContain(TRANSLATION_GLOSSARY);

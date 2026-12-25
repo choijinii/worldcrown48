@@ -216,7 +216,8 @@ export function buildArticleTranslatePrompt(
     `다음 뉴스 기사를 ${LANG_NAME[target]}(${target})로 자연스럽게 번역해줘.`,
     "블록 구조(type·순서·개수)를 그대로 유지하고, 텍스트 필드만 번역한다.",
     "수치(stats.n)와 고유명사(matchups group/title)는 원문 데이터 그대로 둔다.",
-    "그림 조각(infographic)은 title · desc · note · items[].label 글자만 번역하고, chart · items[].value · highlight · max 는 원문 그대로 둔다.",
+    // NEWS-12(원장 D-172) — 꺾은선 가로 칸(points) · 선 이름(series[].label) · 번호 목록 덧붙이는 글(items[].text)도 옮긴다.
+    "그림 조각(infographic)은 title · desc · note · items[].label · items[].text · points · series[].label 글자만 번역하고, chart · items[].value · series[].values · highlight · max 는 원문 그대로 둔다.",
     "",
     // 표시 용어는 소스 언어에서만 정해지지 않는다 — 번역문에서도 고정해야 한다.
     // 이 블록이 없으면 ko "팬"이 es 에서 "aficionados"로 흐른다 (2026-08-08 실측).
