@@ -10,6 +10,7 @@
  *
  * [발행] 문(PR 196 규칙 · D-109 · D-126)은 그대로다 — 저장한 글 == 서버가 검사한 글 · 빨강 0 · 노랑 0 일 때만 켜진다.
  * [템플릿 다시 적용]이 도는 동안에는 지면을 잠근다(그 사이 손으로 고친 글이 덮이지 않게 · 4a 검토의 약속).
+ * NEWS-12 — 인포그래픽 · 요약 띠 오른쪽 위 ✕ = − 와 같은 빼기(원장 D-172).
  * NEWS-8 PR 1 — −로 지운 조각은 "지웠습니다 · [되돌리기]"(⌘/Ctrl+Z — 글 칸 밖)로 저장 전까지 거꾸로 되돌린다 ·
  * 고르기 줄 · 입력 칸은 [닫기] · Esc · 바깥 누름으로 닫히고, 열린 동안 그 조각의 −는 꺼진다 · 고침이 남으면 창 닫기 경고.
  * 이 부품은 부르기만 한다 — 판단은 lib/news/deskState · deskDoc · blockEdit, 저장 · 검사는 서버.
@@ -521,6 +522,20 @@ export function ArticleEditor({
     const fields = blockEditableText(block);
     const editing = open?.kind === "edit" && open.at === i;
     const locked = removeLocked(open, i);
+    // NEWS-12(원장 D-172) — 그림 · 요약 띠 오른쪽 위 ✕ = − 와 같은 일(그 조각 빼기 · 세 언어 판 같은 자리 · 묻지 않음 · [되돌리기]로 살림).
+    const figClose = (
+      <button
+        type="button"
+        className={`${styles.iconBtn} ${styles.figClose}`}
+        aria-label={t("newsdesk.close")}
+        title={t("newsdesk.close")}
+        onClick={() => removeAt(i)}
+        disabled={locked || reapplying}
+        data-testid="figure-close"
+      >
+        ✕
+      </button>
+    );
     return (
       <div key={i} ref={open?.at === i ? openZone : undefined}>
         {i === closerAt ? thirdNote : null}
@@ -551,6 +566,7 @@ export function ArticleEditor({
               >
                 <Infographic block={block} />
               </div>
+              {figClose}
               <div className={styles.figNote}>{t("newsdesk.figure.note")}</div>
             </div>
           ) : block.type === "hero" ? (
@@ -567,6 +583,7 @@ export function ArticleEditor({
               >
                 <SummaryBand block={block} />
               </div>
+              {figClose}
             </div>
           ) : block.type === "photo" ? (
             // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 고치려면 −로 빼고 다시 넣는다.
