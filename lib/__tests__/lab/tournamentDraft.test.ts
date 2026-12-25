@@ -59,6 +59,21 @@ describe("toDraftFields → fromDraftDoc", () => {
     expect(back).toEqual(s);
   });
 
+  it("ENTRY-NAME 화면 PR A — 이름 출처 · 찾은 영어 · 찾기 표시도 저장되고 돌아온다 · 이상한 값은 버린다", () => {
+    const c = [
+      { ...fullContestant(0), nameSource: "ai" as const, officialEn: "Leeseo", nameLookup: { status: "found" as const, aiName: "장리인" } },
+      { ...fullContestant(1), nameSource: "paste" as const, nameLookup: { status: "check" as const, reason: "mismatch" as const } },
+      ...Array.from({ length: 46 }, (_, i) => fullContestant(i + 2)),
+    ];
+    const s = state({ contestants: c });
+    expect(fromDraftDoc({ ...toDraftFields(s), hostUid: "u1", updatedAt: null })).toEqual(s);
+    const raw = toDraftFields(s) as { contestants: Record<string, unknown>[] };
+    raw.contestants[0] = { ...raw.contestants[0], nameSource: "robot", nameLookup: { status: "check", reason: "?" } };
+    const back = fromDraftDoc({ ...raw, hostUid: "u1", updatedAt: null })!;
+    expect(back.contestants[0].nameSource).toBeUndefined();
+    expect(back.contestants[0].nameLookup).toBeUndefined();
+  });
+
   it("drops undefined keys (Firestore rejects undefined)", () => {
     const s = state({
       contestants: [{ name: "A", nationality: "", affiliation: "", imageSearchKeyword: "", videoId: undefined }],

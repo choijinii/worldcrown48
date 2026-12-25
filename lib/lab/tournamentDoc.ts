@@ -110,7 +110,21 @@ export interface ContestantDraft {
   /** 칸의 [영상]·[이미지]에 마지막으로 넣은 주소(주소 기억 · 초안에만). */
   manualVideoUrl?: string;
   manualImageUrl?: string;
+  /**
+   * ENTRY-NAME 화면 PR A (원장 D-170) — 이름이 어디서 왔나. ai = AI 채우기 · paste = 링크 붙여넣기 · manual = 사람이 쓰거나 고침.
+   * 없으면(옛 초안) 덮지 않는 쪽(manual)으로 본다. 초안에만 있다.
+   */
+  nameSource?: NameSource;
+  /** 공식 이름 찾기로 찾은 영어 이름(발행 때 nameI18n.en · es). 초안에만 있다. */
+  officialEn?: string;
+  /** 공식 이름 찾기 결과 표시(배지) — 찾음(바꿨으면 AI가 쓴 이름) · 확인 필요(까닭). 이름을 손으로 고치면 빠진다. */
+  nameLookup?: NameLookupMark;
 }
+
+export type NameSource = "ai" | "paste" | "manual";
+export type NameLookupMark =
+  | { status: "found"; aiName?: string }
+  | { status: "check"; reason: "not-found" | "mismatch" | "kept-name" };
 
 export interface ContestantImageSource {
   origin: EntryImageOrigin;
