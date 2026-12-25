@@ -214,6 +214,9 @@ describe("출력 모양 — 새 초안은 stats · matchups 를 쓸 수 없다(�
     expect(OUTPUT_SPEC).toContain('"series":[{ "label":string, "values":[number]');
     expect(OUTPUT_SPEC).toContain('"text":string');
     expect(OUTPUT_SPEC).toContain("같은 숫자를 두 그림에 되풀이하지 않는다");
+    // 실측(2026-12-25 · 20번) — 순위 리본에 글에 없는 4 · 5위 숫자를 채워 빨강이 늘었다 → 막는 줄.
+    expect(OUTPUT_SPEC).toContain("항목을 채우려고 글에 쓰지 않은 엔트리 · 숫자를 더하지 않는다");
+    expect(OUTPUT_SPEC).toContain("글에 숫자를 쓴 엔트리만");
     expect(OUTPUT_SPEC).toContain("숫자 없이 요점");
     expect(OUTPUT_SPEC).not.toContain('"bar"|"pie"');
     for (const l of FIGURE_SPEC_LINES) expect(OUTPUT_SPEC).toContain(l);
