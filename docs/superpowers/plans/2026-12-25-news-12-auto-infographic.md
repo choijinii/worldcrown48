@@ -14,7 +14,7 @@
 ## Global Constraints
 - 새 AI 호출 · 새 저장 칸 · Firestore 규칙 · 새 화면 문구 없음. ✕ 화면 읽기 이름 = `newsdesk.close`.
 - 한 기사 그림 2개(`INFOGRAPHIC_MAX_PER_ARTICLE`) · 숫자 카드 · VS 칸 없음 · 발행 전 검사 그대로.
-- 색은 토큰만(`var(--color-…)` · `npm run check:hex`). 금지 낱말(표 · 투표 · 참가자 …) 문서 · 문구에 쓰지 않음.
+- 색은 토큰만(`var(--color-…)` · `npm run check:hex`). 금지 낱말(LANGUAGE.md)을 문서 · 문구에 쓰지 않음.
 - 시험 초안은 실서비스 DB 에 저장하지 않는다 · AI 키는 화면 · 기록에 보이지 않게.
 
 ## Review Focus
