@@ -95,3 +95,40 @@ describe("사진만 바뀐 것은 번역 사유가 아니다(한국어 글자만
     expect(photoSynced([lead("리드"), { type: "closer", text: "끝" }], [lead("EN"), lead("TWO")])).toBeNull();
   });
 });
+
+/**
+ * TIOZ-CHECK-2(2026-12-22) — 20261221-d80ba3: 영어 그림 설명 줄만 [넣기]로 고쳤더니 편집기가 다른 판의 같은 그림을 맞추며
+ * 한국어 그림의 highlight:false 두 칸을 뺐다(뜻은 같음). 서버가 "한국어가 바뀌었다"로 읽고 다시 번역해 대표가 고친 영어를 덮었다.
+ * 그림 조각은 글자(제목 · 설명 · 주석 · 항목 이름 · 항목 글 · 가로 칸 이름 · 선 이름)만 비교한다 — 숫자 · 강조 · 기준값은 편집기가 세 판에 함께 맞춘다.
+ */
+describe("그림 조각은 글자만 비교한다(TIOZ-CHECK-2)", () => {
+  const fig = (over: Record<string, unknown> = {}) => ({
+    type: "infographic" as const,
+    chart: "bar",
+    title: "상위 3개 엔트리",
+    desc: "기준시각 09:15",
+    items: [
+      { label: "ULINE DANCE", value: 482, highlight: true },
+      { label: "ariscool", value: 463, highlight: false },
+    ],
+    ...over,
+  });
+  const withFig = (f: Record<string, unknown>) => art({ body: { ko: [{ type: "lead", text: "리드" }, f], en: [{ type: "lead", text: "EN" }, fig()], es: [{ type: "lead", text: "ES" }, fig()] } });
+  const base = koText(withFig(fig()));
+  it("highlight:false 가 빠진 것만으로는 번역하지 않는다", () => {
+    const f = fig({ items: [{ label: "ULINE DANCE", value: 482, highlight: true }, { label: "ariscool", value: 463 }] });
+    expect(needsTranslation(withFig(f), base)).toBe(false);
+  });
+  it("숫자 · 강조만 바뀐 것은 번역하지 않는다(편집기가 세 판에 함께 맞춘다)", () => {
+    const f = fig({ items: [{ label: "ULINE DANCE", value: 500 }, { label: "ariscool", value: 463, highlight: true }], max: 600 });
+    expect(needsTranslation(withFig(f), base)).toBe(false);
+  });
+  it("그림의 한국어 글자(제목 · 설명 · 항목 이름)가 바뀌면 번역한다", () => {
+    expect(needsTranslation(withFig(fig({ title: "상위 세 엔트리" })), base)).toBe(true);
+    expect(needsTranslation(withFig(fig({ desc: "기준시각 09:16" })), base)).toBe(true);
+    expect(needsTranslation(withFig(fig({ items: [{ label: "율린 댄스", value: 482, highlight: true }, { label: "ariscool", value: 463 }] })), base)).toBe(true);
+  });
+  it("항목이 늘거나 줄면 번역한다", () => {
+    expect(needsTranslation(withFig(fig({ items: [{ label: "ULINE DANCE", value: 482, highlight: true }] })), base)).toBe(true);
+  });
+});

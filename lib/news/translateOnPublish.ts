@@ -50,8 +50,27 @@ export function translationBase(article: Doc, revision?: Doc | null): KoText | n
 }
 
 const isPhoto = (b: ArticleBlock) => b.type === "photo";
-/** 번역 대상 글만 — 사진 조각(데이터 · 번역하지 않음)은 뺀다. */
-const wordsOf = (t: KoText) => ({ title: t.title, subhead: t.subhead, body: t.body.filter((b) => !isPhoto(b)) });
+type Labelled = { label?: unknown; text?: unknown };
+/**
+ * 그림 조각은 글자만 — 제목 · 설명 · 주석 · 항목 이름과 글 · 가로 칸 이름 · 선 이름. 숫자 · 강조 · 기준값은 편집기가 세 판에 함께
+ * 맞추는 데이터라 번역 사유가 아니다(TIOZ-CHECK-2 · 2026-12-22: 영어 그림만 고쳤는데 한국어 그림의 highlight:false 가 빠져
+ * 다시 번역되고 대표가 고친 영어가 덮였다 · 20261221-d80ba3).
+ */
+function figureWords(b: ArticleBlock): unknown {
+  if (b.type !== "infographic") return b;
+  const f = b as unknown as { title?: unknown; desc?: unknown; note?: unknown; items?: Labelled[]; points?: unknown[]; series?: Labelled[] };
+  return {
+    type: b.type,
+    title: f.title,
+    desc: f.desc,
+    note: f.note,
+    items: f.items?.map((it) => ({ label: it.label, text: it.text })),
+    points: f.points,
+    series: f.series?.map((s) => s.label),
+  };
+}
+/** 번역 대상 글만 — 사진 조각(데이터 · 번역하지 않음)은 빼고 · 그림 조각은 글자만. */
+const wordsOf = (t: KoText) => ({ title: t.title, subhead: t.subhead, body: t.body.filter((b) => !isPhoto(b)).map(figureWords) });
 
 /**
  * 다른 언어 판을 한국어 판의 사진 자리에 맞춘다 — 그 판의 글 조각은 차례 그대로 두고, 사진 조각은 한국어 판의 자리 · 값으로.
