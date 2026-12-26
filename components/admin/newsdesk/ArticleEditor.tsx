@@ -582,7 +582,7 @@ export function ArticleEditor({
                   value={block.photo.credit ?? ""}
                   maxLength={PHOTO_CREDIT_MAX}
                   onChange={(e) => setBody((b) => setBodyPhotoCredit(b, lang, i, e.target.value))}
-                  data-testid="body-photo-credit-input"
+                  data-testid="edit-photo-credit-input"
                 />
               </label>
             </div>

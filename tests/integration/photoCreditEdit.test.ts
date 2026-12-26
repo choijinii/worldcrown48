@@ -53,7 +53,7 @@ describe("편집기 — 사진 출처 칸", () => {
   for (const lang of ["ko", "en", "es"] as const) {
     it(`${lang} — 본문 사진 아래 출처 칸 = 그 사진의 출처 글 · 칸 이름은 기존 승인 문구`, () => {
       const root = tree(record(), lang);
-      const input = all(root, "body-photo-credit-input");
+      const input = all(root, "edit-photo-credit-input");
       expect(input).toHaveLength(1);
       expect(attr(input[0], "value")).toBe("팬페이지 A");
       expect(attr(input[0], "maxlength")).toBe("200");

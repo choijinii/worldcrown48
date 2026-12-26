@@ -217,7 +217,7 @@ test("사진 출처 — 고르기 · 적기 · 저장 · 빈칸 빨강 · 발행
     await f.selectOption("kpop/카리나");
     await form.getByTestId(`press-photo-pick-${blank.id}`).click();
   });
-  const bodyCredit = page.getByTestId("body-photo-credit-input");
+  const bodyCredit = page.getByTestId("edit-photo-credit-input");
   await expect(bodyCredit).toHaveCount(1);
   await expect(bodyCredit).toHaveValue("");
   await page.getByTestId("save-article").click();
