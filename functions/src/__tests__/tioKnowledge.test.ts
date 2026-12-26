@@ -206,4 +206,19 @@ describe("출력 모양 — 새 초안은 stats · matchups 를 쓸 수 없다(�
     expect(OUTPUT_SPEC).toContain("그림 조각의 숫자는 이 기사 글(문단)에 쓴 숫자만");
     expect(OUTPUT_SPEC).toContain("0~2개");
   });
+  // NEWS-12(원장 D-172) — AI 도 7모양 · 한 모양 한 줄 · 언제 쓰는지 · 같은 숫자 되풀이 금지.
+  it("OUTPUT_SPEC — 7모양 자료 모양 줄과 쓰는 때", async () => {
+    const { OUTPUT_SPEC, FIGURE_SPEC_LINES } = await import("../core/tioKnowledge");
+    for (const c of ["bar", "pie", "ribbon", "column", "line", "donut", "list"]) expect(OUTPUT_SPEC).toContain(`"chart":"${c}"`);
+    expect(OUTPUT_SPEC).toContain('"points":[string]');
+    expect(OUTPUT_SPEC).toContain('"series":[{ "label":string, "values":[number]');
+    expect(OUTPUT_SPEC).toContain('"text":string');
+    expect(OUTPUT_SPEC).toContain("같은 숫자를 두 그림에 되풀이하지 않는다");
+    // 실측(2026-12-25 · 20번) — 순위 리본에 글에 없는 4 · 5위 숫자를 채워 빨강이 늘었다 → 막는 줄.
+    expect(OUTPUT_SPEC).toContain("항목을 채우려고 글에 쓰지 않은 엔트리 · 숫자를 더하지 않는다");
+    expect(OUTPUT_SPEC).toContain("글에 숫자를 쓴 엔트리만");
+    expect(OUTPUT_SPEC).toContain("숫자 없이 요점");
+    expect(OUTPUT_SPEC).not.toContain('"bar"|"pie"');
+    for (const l of FIGURE_SPEC_LINES) expect(OUTPUT_SPEC).toContain(l);
+  });
 });

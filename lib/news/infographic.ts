@@ -27,8 +27,8 @@ export type InfographicChart = ValueChart | "line" | "list";
 /** 편집기 종류 줄 차례(§6 문구 차례). */
 export const INFOGRAPHIC_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "line", "donut", "list"];
 const VALUE_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "donut"];
-/** AI(TIO)가 만드는 종류 — 새 모양은 대표가 편집기에서 넣은 것만(NEWS-6 §4). */
-export const AI_INFOGRAPHIC_CHARTS: readonly InfographicChart[] = ["bar", "pie"];
+/** AI(TIO)가 만드는 종류 — NEWS-12(원장 D-172)부터 7가지 전부(D-159 의 "막대 · 원만"이 바뀜). */
+export const AI_INFOGRAPHIC_CHARTS: readonly InfographicChart[] = INFOGRAPHIC_CHARTS;
 
 export const INFOGRAPHIC_LIST_MAX_ITEMS = 5;
 /** 기둥 — 390 폭에서 8개면 "812.5" 같은 숫자가 칸을 넘는다(E2E ⑤ 실측) → 6(지시서 §3 · 자동 진행). */
@@ -139,6 +139,17 @@ export function isInfographicBlock(v: unknown): v is InfographicBlock {
   if (b.max !== undefined && !(amount(b.max) && b.max > 0)) return false;
   if ((b.chart === "pie" || b.chart === "donut") && (items.length < 2 || items.reduce((s, it) => s + (it as InfographicItem).value, 0) <= 0)) return false;
   return true;
+}
+
+/**
+ * NEWS-12 서버 그물 — AI 가 보낸 그림(모양 검사를 지난 것)을 초안에 남길지. 지시문의 "비교할 숫자가 둘 이상 없으면
+ * 숫자 그림을 만들지 않는다 · 번호 목록은 요점이 셋 이상일 때만"을 코드로도 막는다(대표가 편집기에서 넣는 그림에는 쓰지 않는다).
+ */
+export const AI_LIST_MIN_ITEMS = 3;
+export function aiFigureAllowed(b: InfographicBlock): boolean {
+  if (b.chart === "line") return b.points.length >= 2;
+  if (b.chart === "list") return b.items.length >= AI_LIST_MIN_ITEMS;
+  return b.items.length >= 2;
 }
 
 /** 보이는 숫자 — 정수는 그대로, 소수는 한 자리. */
