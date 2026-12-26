@@ -162,3 +162,17 @@ describe("applyExtractions", () => {
     expect(r.tally).toEqual({ named: 0, manual: 1 });
   });
 });
+
+// ENTRY-NAME 화면 PR A (D-170) — 링크에서 읽어 넣은 이름은 출처 paste(덮지 않는 칸). 운영자가 적어 둔 이름은 그대로.
+describe("applyExtractions — 이름 출처", () => {
+  it("링크로 이름이 들어간 칸만 paste", () => {
+    const drafts = [draft({ name: "" }), draft({ name: "운영자", nameSource: "manual" })];
+    const ex: ExtractedContestant[] = [
+      { videoId: A, name: "아이유", affiliation: "", nationality: "KR", confident: true } as ExtractedContestant,
+      { videoId: B, name: "다른", affiliation: "", nationality: "KR", confident: true } as ExtractedContestant,
+    ];
+    const r = applyExtractions(drafts, [{ slot: 1, videoId: A }, { slot: 2, videoId: B }] as SlotAssignment[], ex, 2, emptyDraft);
+    expect(r.drafts[0]).toMatchObject({ name: "아이유", nameSource: "paste" });
+    expect(r.drafts[1]).toMatchObject({ name: "운영자", nameSource: "manual" });
+  });
+});

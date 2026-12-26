@@ -1529,6 +1529,16 @@ export const MESSAGES = {
   // 32
   "lab.badge.nameVideo": { ko: "이름↔영상 불일치", en: "Name ≠ video", es: "Nombre ≠ video" },
   "lab.badge.nameVideoDesc": { ko: "영상 제목·채널에 이 엔트리 이름이 없어요", en: "the entry name isn't in the video title or channel", es: "el nombre de la entrada no está en el título ni el canal" },
+  // ENTRY-NAME 화면 PR A — 공식 이름 찾기 문구 8줄(대표 승인 2026-12-21 · 원장 D-170 · 글자 그대로).
+  "lab.officialName.check": { ko: "이름 확인 필요", en: "Check name", es: "Revisar nombre" },
+  "lab.officialName.checkDesc": { ko: "공식 이름을 찾지 못했거나, 찾은 이름이 영상 · 검색어 속 사람과 달라요.", en: "We couldn't find the official name, or it doesn't match the person in the video or search term.", es: "No encontramos el nombre oficial o no coincide con la persona del video o del término de búsqueda." },
+  "lab.officialName.renamed": { ko: "공식 이름으로 바꿈", en: "Set to official name", es: "Cambiado al nombre oficial" },
+  "lab.officialName.renamedDesc": { ko: "AI가 쓴 이름: {name}", en: "Name written by AI: {name}", es: "Nombre escrito por la IA: {name}" },
+  "lab.officialName.progress": { ko: "공식 이름 찾는 중… ({n}/{total})", en: "Finding official names… ({n}/{total})", es: "Buscando nombres oficiales… ({n}/{total})" },
+  "lab.officialName.done": { ko: "공식 이름 {n}개 찾음 · 확인 필요 {m}개", en: "{n} official names found · {m} to check", es: "{n} nombres oficiales encontrados · {m} por revisar" },
+  "lab.officialName.budgetReached": { ko: "이번 달 이름 검색비 한도({amount}달러)에 닿아 이름 찾기를 멈췄습니다. 다음 달 1일에 다시 켜집니다.", en: "Name search stopped: this month's budget (${amount}) has been reached. It restarts on the 1st of next month.", es: "La búsqueda de nombres se detuvo: se alcanzó el límite de este mes (${amount} USD). Se reanuda el día 1 del próximo mes." },
+  "lab.officialName.budgetLabel": { ko: "이름 검색비 한 달 한도(달러)", en: "Monthly name-search budget (USD)", es: "Límite mensual de búsqueda de nombres (USD)" },
+  "lab.officialName.budgetSave": { ko: "저장", en: "Save", es: "Guardar" },
   // 33
   "arena.stage.source": { ko: "출처: {도메인}", en: "Source: {domain}", es: "Fuente: {dominio}" },
   "arena.confirm.waiting": { ko: "확인 중", en: "Confirming", es: "Confirmando" },

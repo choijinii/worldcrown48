@@ -96,12 +96,23 @@ describe("applyContestantPatch — 이름 칸은 글자만 바꾼다 (D-88)", ()
   it("★오타 고치기(방탄소년닫 → 방탄소년단) — 영상·검색어 그대로", () => {
     const typo = applyContestantPatch(withVideo, { name: "방탄소년닫" });
     const fixed = applyContestantPatch(typo, { name: "방탄소년단" });
-    expect(fixed).toEqual(withVideo);
+    expect(fixed).toEqual({ ...withVideo, nameSource: "manual" });
   });
 
   it("★다른 인물로 바꿔도(세븐틴) 영상·검색어·소속·국가·그림을 떼지 않는다", () => {
     const next = applyContestantPatch(withVideo, { name: "세븐틴" });
-    expect(next).toEqual({ ...withVideo, name: "세븐틴" });
+    expect(next).toEqual({ ...withVideo, name: "세븐틴", nameSource: "manual" });
+  });
+
+  // ENTRY-NAME 화면 PR A (D-170) — 사람이 쓰거나 고친 이름은 덮지 않는 칸. 찾은 영어 · 배지는 옛 이름 것이라 뗀다.
+  it("이름을 손으로 바꾸면 이름 출처 = manual · 찾은 영어와 찾기 배지를 뗀다 · 이름이 그대로면 손대지 않는다", () => {
+    const found: ContestantDraft = { ...withVideo, nameSource: "ai", officialEn: "BTS", nameLookup: { status: "found" } };
+    const next = applyContestantPatch(found, { name: "세븐틴" });
+    expect(next.nameSource).toBe("manual");
+    expect(next.officialEn).toBeUndefined();
+    expect(next.nameLookup).toBeUndefined();
+    expect(applyContestantPatch(found, { affiliation: "HYBE" })).toEqual({ ...found, affiliation: "HYBE" });
+    expect(applyContestantPatch(found, { name: "방탄소년단" })).toEqual(found);
   });
 
   it("★영상만 있는 칸에 한 글자씩 치기 — 어느 글자에서도 영상이 사라지지 않는다", () => {

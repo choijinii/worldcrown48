@@ -95,7 +95,12 @@ export function applyContestantPatch(
   draft: ContestantDraft,
   patch: Partial<ContestantDraft>,
 ): ContestantDraft {
-  return { ...draft, ...patch };
+  if (patch.name === undefined || patch.name === draft.name) return { ...draft, ...patch };
+  // ENTRY-NAME 화면 PR A (원장 D-170) — 사람이 쓰거나 고친 이름 = 덮지 않는 칸(manual). 찾은 영어 · 찾기 배지는 옛 이름 것이라 뗀다.
+  const { officialEn: _en, nameLookup: _mark, ...rest } = draft;
+  void _en;
+  void _mark;
+  return { ...rest, ...patch, nameSource: "manual" };
 }
 
 /** 이름 글자가 바뀌면(비우기 포함) AI 배지("제안"·"수동 필요")만 뗀다 — 더는 AI 제안이 아니다. */
