@@ -28,6 +28,7 @@ import {
   type ValueInfographic,
 } from "./infographic";
 import { applyAcrossLangs, canRemoveBlock } from "./blockEdit";
+import { PHOTO_CREDIT_MAX } from "./articlePhoto";
 
 const LANG_LIST: Lang[] = ["ko", "en", "es"];
 
@@ -323,6 +324,27 @@ export function replaceBlockAcrossLangs(
     if (shapeOf(body[l]) !== shape) continue;
     const other = body[l]?.[index];
     if (other && isInfographicBlock(other)) out[l] = body[l].map((b, i) => (i === index ? syncFigure(other, next, from) : b));
+  }
+  return out;
+}
+
+/**
+ * 본문 사진 출처 칸(대표 2026-12-21) — 보는 판 index 자리 사진의 출처 글을 바꾸고, 다른 판의 같은 번째 사진에도 같은 글을 적는다
+ * (사진은 세 판이 같은 한 장 · 자리는 판마다 다를 수 있다). 사진이 아니면 같은 값. 저장은 편집기 [저장](초안 = 바로 · 발행 = 고친 판).
+ */
+export function setBodyPhotoCredit(body: LocalizedBlocks, lang: Lang, index: number, credit: string): LocalizedBlocks {
+  const target = body[lang]?.[index];
+  if (!target || target.type !== "photo") return body;
+  const nth = (body[lang] ?? []).slice(0, index).filter((b) => b.type === "photo").length;
+  const text = credit.slice(0, PHOTO_CREDIT_MAX);
+  const out: LocalizedBlocks = { ...body };
+  for (const l of LANG_LIST) {
+    let k = -1;
+    const bs = body[l] ?? [];
+    const at = bs.findIndex((b) => b.type === "photo" && ++k === nth);
+    if (at < 0) continue;
+    const b = bs[at] as PhotoBlock;
+    out[l] = bs.map((x, i) => (i === at ? { ...b, photo: { ...b.photo, credit: text } } : x));
   }
   return out;
 }
