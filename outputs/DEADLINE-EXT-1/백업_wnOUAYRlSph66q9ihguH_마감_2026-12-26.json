@@ -1,0 +1,12 @@
+{
+  "tournamentId": "wnOUAYRlSph66q9ihguH",
+  "title": "2027년이 가장 기대되는 K-pop 라이징 스타는 누구일까?",
+  "field": "tournamentDeadline",
+  "type": "Timestamp",
+  "oldIso": "2026-12-28T03:21:37.144Z",
+  "oldKst": "2026-12-28 12:21 KST",
+  "newIso": "2027-01-31T14:59:00.000Z",
+  "newKst": "2027-01-31 23:59 KST",
+  "approvedBy": "대표 2026-12-26",
+  "revert": "node extend-deadline.cjs wnOUAYRlSph66q9ihguH 2026-12-28T03:21:37.144Z --expect-old 2027-01-31T14:59:00.000Z --write"
+}
