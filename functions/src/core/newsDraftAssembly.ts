@@ -6,7 +6,7 @@
  *   - newsDraftExists: origin+tournamentId 멱등 판정 (at-least-once 전달 대비)
  */
 import { validateBlocks, type ArticleBlock } from "../_news/articleDoc";
-import { AI_INFOGRAPHIC_CHARTS, isInfographicBlock } from "../_news/infographic";
+import { AI_INFOGRAPHIC_CHARTS, aiFigureAllowed, isInfographicBlock } from "../_news/infographic";
 import { INFOGRAPHIC_MAX_PER_ARTICLE } from "./tioKnowledge";
 import { CHART_RATE_TERMS } from "./displayTerms";
 
@@ -83,22 +83,25 @@ function netStatsBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
 
 /**
  * 템플릿 그물 — NEWS-4 PR 4a(원장 D-137). 답이 흐름을 조금 어겨도 초안을 버리지 않고 바로잡는다:
- *   hero 는 뺀다(제목 · 부제 · 첫 그림은 지면이 맡는다) · 모양이 틀린 그림 조각은 뺀다 · 그림 조각은 앞의 2개까지 ·
+ *   hero 는 뺀다(제목 · 부제 · 첫 그림은 지면이 맡는다) · 모양이 틀린 · 모자란 그림 조각은 뺀다 · 그림 조각은 앞의 2개까지 ·
  *   lead 가 없으면 첫 문단을 lead 로. 글 조각(lead · paragraph · closer)이 하나도 없으면 빈 목록(→ 거절).
  */
-export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
-  const out: ArticleBlock[] = [];
+/**
+ * NEWS-12(원장 D-172) — AI 답의 그림 조각 그물(초안 · 외신 같은 길): 7모양 · 모양 검사를 지난 것 · 모자라지 않은 것
+ * (숫자 항목 1개 · 요점 2개 이하는 뺀다) · 앞의 2개까지. 그림이 아닌 조각은 그대로 둔다.
+ */
+export function netAiFigures(blocks: ArticleBlock[]): ArticleBlock[] {
   let figures = 0;
-  for (const b of blocks) {
-    if (!b || typeof b !== "object") continue;
-    if (b.type === "hero") continue;
-    if ((b as { type?: unknown }).type === "infographic") {
-      // NEWS-6 — AI 는 막대 · 원만(새 모양은 대표가 편집기에서 넣은 것만).
-      if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) continue;
-      figures += 1;
-    }
-    out.push(b);
-  }
+  return blocks.filter((b) => {
+    if (!b || typeof b !== "object" || (b as { type?: unknown }).type !== "infographic") return true;
+    if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || !aiFigureAllowed(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) return false;
+    figures += 1;
+    return true;
+  });
+}
+
+export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
+  const out = netAiFigures(blocks.filter((b) => !!b && typeof b === "object" && b.type !== "hero"));
   const isText = (b: ArticleBlock) => b.type === "lead" || b.type === "paragraph" || b.type === "closer";
   if (!out.some(isText)) return [];
   if (!out.some((b) => b.type === "lead")) {
