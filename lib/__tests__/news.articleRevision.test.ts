@@ -103,7 +103,8 @@ describe("hasTextRevision · revisionWorkDoc", () => {
     expect(w.body).toEqual(B("옛 리드"));
     expect(w.checkBlocked).toBe(true);
     expect(w.status).toBe("published");
-    expect(w.photo).toBeUndefined(); // 사진은 검사 문서에 얹지 않는다
+    // 대표 2026-12-21 — 고친 판 사진도 얹는다(첫 사진 출처 빨강이 지금 보일 사진을 본다 · 쓰는 곳은 검사 칸만 적는다).
+    expect(w.photo).toEqual(folderPhoto);
   });
   it("검사 칸 목록", () => {
     expect(REVISION_CHECK_FIELDS).toEqual([
@@ -142,5 +143,27 @@ describe("republishPlan — 글 고친 판", () => {
   it("사진과 글을 함께 고쳤으면 둘 다 옮긴다", () => {
     const plan = republishPlan(live(), { ...checked(), photo: folderPhoto });
     expect(plan).toMatchObject({ outcome: "republish", patch: { photo: folderPhoto, title: L("새 제목") } });
+  });
+});
+
+describe("대표 2026-12-21 — 첫 사진 출처 빈칸이면 [다시 발행] 막힘", () => {
+  const ccPhoto = { url: "https://s/a.jpg", author: "P", licenseName: "CC BY 2.0", licenseUrl: "", sourcePageUrl: "", isDefault: true, kind: "folder" };
+  const blank = { url: "https://s/z.jpg", author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", credit: "" };
+  const pub = { status: "published", checkBlocked: false, title: { ko: "t", en: "t", es: "t" }, subhead: { ko: "", en: "", es: "" }, body: { ko: [], en: [], es: [] } };
+  it("사진만 고친 고친 판의 사진이 출처 빈칸 → blocked · 채우면 옮김", () => {
+    expect(republishPlan({ ...pub, photo: ccPhoto }, { photo: blank }).outcome).toBe("blocked");
+    expect(republishPlan({ ...pub, photo: ccPhoto }, { photo: { ...blank, credit: "팬 A" } }).outcome).toBe("republish");
+  });
+  it("글만 고친 고친 판 — 지면 사진이 출처 빈칸이면 blocked", () => {
+    const text = { title: pub.title, subhead: pub.subhead, body: pub.body, checkBlocked: false, checkedText: { title: pub.title, subhead: pub.subhead, body: pub.body } };
+    expect(republishPlan({ ...pub, photo: blank }, text).outcome).toBe("blocked");
+    expect(republishPlan({ ...pub, photo: ccPhoto }, text).outcome).toBe("republish");
+  });
+  it("고친 판 사진을 뺐으면(null) 막지 않는다", () => {
+    expect(republishPlan({ ...pub, photo: blank }, { photo: null }).outcome).toBe("republish");
+  });
+  it("고친 판 작업본(revisionWorkDoc)은 고친 판 사진을 얹는다 — 검사가 지금 보일 사진을 본다", () => {
+    expect(revisionWorkDoc({ ...pub, photo: ccPhoto }, { photo: blank }).photo).toEqual(blank);
+    expect(revisionWorkDoc({ ...pub, photo: ccPhoto }, { title: pub.title }).photo).toEqual(ccPhoto);
   });
 });
