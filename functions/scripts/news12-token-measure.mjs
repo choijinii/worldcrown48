@@ -25,6 +25,8 @@ import { parseNewsDraftReply } from "../lib/core/newsDraftAssembly.js";
 import { checkDraftText } from "../lib/core/newsCheck.js";
 
 const OUT = process.argv[2];
+// --after-only = 보강 뒤 다시 재기(대표 2026-12-26 · 고친 뒤 지시문만 10번).
+const AFTER_ONLY = process.argv.includes("--after-only");
 const key = process.env.ANTHROPIC_API_KEY;
 if (!OUT || !key) {
   console.error("사용: ANTHROPIC_API_KEY=… node scripts/news12-token-measure.mjs 결과.json");
@@ -79,11 +81,11 @@ const SEEDS = [
 
 // 초안 쓰기 한도 = src/newsShared.ts NEWS_MAX_TOKENS(2048 · 내보내지 않는 값이라 그대로 적는다).
 const NEWS_MAX_TOKENS = 2048;
-const MAX_CALLS = 20;
+const MAX_CALLS = AFTER_ONLY ? 10 : 20;
 const anthropic = new Anthropic({ apiKey: key });
 let calls = 0;
 async function ask(prompt) {
-  if (++calls > MAX_CALLS) throw new Error("부름 상한 20번");
+  if (++calls > MAX_CALLS) throw new Error(`부름 상한 ${MAX_CALLS}번`);
   const r = await anthropic.messages.create({ model: HAIKU_MODEL, max_tokens: NEWS_MAX_TOKENS, messages: [{ role: "user", content: prompt }] });
   const b = r.content[0];
   return { text: b && b.type === "text" ? b.text : "", input: r.usage.input_tokens, output: r.usage.output_tokens, stop: r.stop_reason };
@@ -121,7 +123,8 @@ for (const s of SEEDS) {
   const after = s.build();
   if (!after.includes(OUTPUT_SPEC)) throw new Error(`${s.id}: 지시문에 새 OUTPUT_SPEC 가 없음`);
   const before = after.replace(OUTPUT_SPEC, OLD_OUTPUT_SPEC);
-  for (const [arm, prompt] of [["before", before], ["after", after]]) {
+  const arms = AFTER_ONLY ? [["after", after]] : [["before", before], ["after", after]];
+  for (const [arm, prompt] of arms) {
     const r = await ask(prompt);
     rows.push({ id: s.id, kind: s.kind, arm, inputTokens: r.input, outputTokens: r.output, stop: r.stop, rawCharts: rawCharts(r.text), ...judge(r.text), reply: r.text });
     const last = rows[rows.length - 1];
