@@ -111,6 +111,14 @@ match_session_id             해시 입력에 run_index 추가 → 판마다 다
 ```
 **왜 필요한가** — 참가 규칙 v2.0으로 한 사람이 같은 대회를 하루 5판까지 돈다. 회차가 없으면 완주율·이탈 라운드가 판 단위로 안 나뉜다. (09-03 서신 참조)
 
+### 11. ENTER-FIX-1 신설 — 완주 화면에서 옮겨 갈 버튼 (원장 D-176)
+```
+event: run_complete_nav
+발생: 완주 화면(크라운 카드) [다시 참여] 밑의 Charts · Newsroom · Locker Room 버튼을 누를 때마다
+params: (공통) + target (charts | newsroom | locker)
+```
+**왜 필요한가** — 크라운 카드 뒤 어디로 가는지(차트 · 기사 · 라커룸)를 한 이벤트로 나눠 본다. 동의한 팬만(`trackWithConsent`) · `components/arena/RunCompleteActions.tsx` 에서 발화.
+
 ### 8. 사전등록 완료 — ★ v1.2: 코드 이름을 정본으로
 ```
 event: waitlist_submit        (중복 시 waitlist_duplicate)
@@ -156,6 +164,7 @@ W4 베타 때 한 번만 대조해 두면, 이후 모든 판정에 적용할 수
 
 | 날짜 | 내용 |
 |---|---|
+| 2026-12-27 | **ENTER-FIX-1 (개발 · 원장 D-176)** — ⑪ `run_complete_nav` 신설(완주 화면 버튼 3개 · target 파라미터). 기존 이벤트 이름은 그대로. |
 | 2026-08-27 | 최초 작성 · 6종 → 8종으로 확대 (분모 이벤트 누락 발견) |
 | 2026-09-09 | **RUN-1 PR 2 구현 반영 (개발)** — ⑤ 공유 3이벤트에 공통 4파라미터 부착(`ShareMenu` 가 `track` → `trackWithConsent`) · ⑥ `trigger_point` 에 `guest_limit` 버킷(`LoginModal` + `SignInTriggerPoint`) · ⑦ `share_locked_view` 주석을 "저장 잠금"으로 갱신(이름 유지) · ⑨ `guest_limit_view` 신설. **주의**: `is_guest` 판별을 `!canShare` → `!canSave` 로 바꿨다 — v2.1에서 `canShare` 는 항상 true라 게스트 판별에 못 쓴다. |
 | 2026-09-08 | **v1.2 (티오)** — 참가 규칙 v2.1(게스트 3판·공유 개방·저장 잠금·게스트의 선택 랭킹 제외) 반영. ⑤·⑧은 코드 이름을 정본으로 교체(`crown_shared_*`·`crown_downloaded` / `waitlist_submit`) · ⑤에 공통 파라미터 누락 발견 → PR 2 · ⑥ trigger_point에 `guest_limit` · ⑦ 정의를 "저장 잠금"으로 · **⑨ `guest_limit_view` 신설(PR 2)** · ⑩ `first_vote`·match_session_id 회차(PR 3) · 판정 지표를 is_guest 분리로 재정의. 용어: "표" 낱말 금지 → "선택" |
