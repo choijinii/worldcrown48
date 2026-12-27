@@ -7,7 +7,8 @@
  *   vote → onVote callable → optimistic addVote (클라 게이트 없음 — 아래 참조)
  *   round complete → advanceRound writes roundProgress/{uid}_{tid}[_r{n}] →
  *     useRoundTransition → RoundTransition overlay → (THE FINAL) Champion
- *   완주 → CrownCardModal + RunCompleteActions([다시 참여] · 이전 참여 카드)
+ *   완주 → CrownCardModal + RunCompleteActions([다시 참여] · Charts · Newsroom · Locker Room)
+ *   다시 들어옴 → 끝낸 판이면 새 판 첫 매치 (ENTER-FIX-1 · lib/run/entryMode)
  *
  * The bracket is never stored — it's recomputed from votes each render
  * (ADR-0001), so a refresh resumes at the exact current match.
@@ -66,8 +67,8 @@ import {
 import { CrownCardModal } from "@/components/crown/CrownCardModal";
 import { RunCompleteActions } from "@/components/arena/RunCompleteActions";
 import { RunSurveyLink } from "@/components/beta/RunSurveyLink";
+import { readEntryMode, type EntryMode } from "@/lib/run/entryMode";
 import { toCrownData } from "@/lib/crown/championLoader";
-import { localizedName } from "@/lib/contestantName";
 import { crownActionState } from "@/lib/crown/crownActions";
 import { loadOrCreateBracketSeed } from "@/lib/arena/bracketSeed";
 import { getDb } from "@/lib/firebase";
@@ -210,8 +211,18 @@ export default function ArenaPage(): JSX.Element {
   // 1판째에 5(THE FINAL)까지 올라간 값이 2판째의 안내를 전부 막는다(대표 실측 2026-11-25).
   const [dismissedRound, setDismissedRound] = useState<DismissedRound>(NO_DISMISSED_ROUND);
 
+  // ENTER-FIX-1 (대표 2026-12-27) — 마운트 뒤 첫 불러오기의 들어옴 모드. 다른 곳에서 다시 들어왔으면 끝낸 판의
+  // 카드 대신 새 판 첫 매치(스토어가 [다시 참여]와 같은 변환을 한다) · 완주 화면 새로고침이면 카드 그대로.
+  // 한 화면 인스턴스에 한 번만 읽고 같은 uid 의 다시 불러오기(StrictMode 두 번 실행)에는 같은 값을 넘긴다.
+  // uid 가 바뀐 불러오기(게스트가 카드를 저장하려고 로그인)에는 넘기지 않는다 — 새 판으로 튀면 안 된다.
+  // 같은 화면 인스턴스로 다른 대회 주소에 오면(주소 조각만 바뀜) 그 대회에는 새로 들어온 것이다.
+  const entryRef = useRef<{ uid: string; tournamentId: string; mode: EntryMode } | null>(null);
   useEffect(() => {
-    if (uid) void loadTournament(tournamentId, uid, isGuest);
+    if (!uid) return;
+    if (!entryRef.current || entryRef.current.tournamentId !== tournamentId)
+      entryRef.current = { uid, tournamentId, mode: readEntryMode(window.location.pathname) };
+    const entry = entryRef.current.uid === uid ? entryRef.current.mode : undefined;
+    void loadTournament(tournamentId, uid, isGuest, { entry });
   }, [uid, tournamentId, loadTournament, isGuest]);
 
   useEffect(() => {
@@ -523,13 +534,9 @@ export default function ArenaPage(): JSX.Element {
                 <>
                   <RunCompleteActions
                     run={{ ...run, canPlayAgain: run.canPlayAgain && playAgainReady }}
-                    uid={uid}
                     tournamentId={tournamentId}
+                    category={tournament.category}
                     isGuest={isGuest}
-                    nameOf={(id) => {
-                      const c = byId(id);
-                      return c ? localizedName(c, lang) : undefined;
-                    }}
                     onPlayAgain={() => useVoteStore.getState().startNextRun()}
                     onSignIn={() => setModal("guest_limit")}
                   />
