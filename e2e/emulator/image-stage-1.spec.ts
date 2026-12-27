@@ -4,7 +4,8 @@
  * 시험 그림을 시험 때 만든다: 짝수 엔트리 = 세로 사진(600×900 · 위 빨강 띠 · 아래 파랑 띠),
  * 홀수 엔트리 = 가로 사진(900×600 · 왼쪽 초록 띠 · 오른쪽 자홍 띠). 띠는 각 끝 6% 다. 예전처럼 칸에 꽉 채워 자르면
  * (cover) 세로 사진은 위아래 띠가, 가로 사진은 좌우 띠가 칸 밖으로 잘려 나간다 — 칸 캡처에 네 끝 띠가 모두 보여야 통과.
- * 흐린 배경은 밝기를 0.7 로 낮춰 띠 색 기준(채널 200 이상)에 걸리지 않는다.
+ * 흐린 배경은 밝기 0.85(대표 2026-12-27)라 가장 밝아도 채널 216 — 띠 색 기준(채널 230 넘음)에 걸리지 않는다.
+ * 칸마다 흐린 배경 필터가 blur(9px) brightness(0.85) 인지도 본다(결승 세 칸 포함).
  */
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -67,10 +68,10 @@ async function seedBandTournament(id: string, mediaKind?: "image"): Promise<void
 }
 
 type Rgb = [number, number, number];
-const isRed = ([r, g, b]: Rgb) => r > 200 && g < 70 && b < 70;
-const isBlue = ([r, g, b]: Rgb) => r < 70 && g < 70 && b > 200;
-const isGreen = ([r, g, b]: Rgb) => r < 70 && g > 200 && b < 70;
-const isMagenta = ([r, g, b]: Rgb) => r > 200 && g < 70 && b > 200;
+const isRed = ([r, g, b]: Rgb) => r > 230 && g < 70 && b < 70;
+const isBlue = ([r, g, b]: Rgb) => r < 70 && g < 70 && b > 230;
+const isGreen = ([r, g, b]: Rgb) => r < 70 && g > 230 && b < 70;
+const isMagenta = ([r, g, b]: Rgb) => r > 230 && g < 70 && b > 230;
 
 /** 칸 캡처에서 띠 색이 보이는 픽셀 수. */
 async function bandsIn(box: Locator): Promise<{ red: number; blue: number; green: number; magenta: number }> {
@@ -105,6 +106,7 @@ async function expectWholePhoto(box: Locator): Promise<void> {
   await expect
     .poll(async () => box.getByTestId("stage-still").evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))
     .toBe(true);
+  expect(await box.getByTestId("stage-still-blur").evaluate((el) => getComputedStyle(el).filter)).toBe("blur(9px) brightness(0.85)");
   const bands = await bandsIn(box);
   if (await isPortraitEntry(box)) {
     expect(bands.red, JSON.stringify(bands)).toBeGreaterThan(50);

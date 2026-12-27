@@ -398,3 +398,30 @@ describe("NEWS-11 본문 사진", () => {
     expect(validateBlocks([{ type: "photo", photo: { ...PH("a"), credit: "" } } as ArticleBlock]).ok).toBe(true);
   });
 });
+
+import { setBodyPhotoCredit } from "../news/deskInsert";
+describe("setBodyPhotoCredit — 본문 사진 출처 칸(대표 2026-12-21) · 세 판의 같은 번째 사진에 함께", () => {
+  const ph = (id: string, credit = "") => ({ type: "photo", photo: { url: `https://s/${id}.jpg`, author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", photoId: id, credit } }) as unknown as ArticleBlock;
+  const p = (t: string) => ({ type: "paragraph", text: t }) as ArticleBlock;
+  const credits = (bs: ArticleBlock[]) => bs.filter((b) => b.type === "photo").map((b) => (b as { photo: { credit?: string } }).photo.credit);
+  it("보는 판의 그 사진과 다른 판의 같은 번째 사진(자리가 달라도) · 다른 사진 · 글은 그대로", () => {
+    const body: LocalizedBlocks = { ko: [p("가"), ph("a"), p("나"), ph("b")], en: [p("a"), p("b"), ph("a"), ph("b")], es: [p("a"), ph("a"), p("b"), ph("b")] };
+    const out = setBodyPhotoCredit(body, "ko", 3, "팬페이지 B");
+    for (const l of ["ko", "en", "es"] as const) expect(credits(out[l])).toEqual(["", "팬페이지 B"]);
+    expect(out.en[0]).toBe(body.en[0]);
+    expect(body.ko[3]).toEqual(ph("b")); // 원본은 고치지 않는다
+  });
+  it("사진이 아닌 자리 · 없는 자리 → 같은 값 · 사진 수가 모자란 판은 건너뛴다(빈 판)", () => {
+    const body: LocalizedBlocks = { ko: [p("가"), ph("a")], en: [], es: [p("a")] };
+    expect(setBodyPhotoCredit(body, "ko", 0, "x")).toBe(body);
+    expect(setBodyPhotoCredit(body, "ko", 9, "x")).toBe(body);
+    const out = setBodyPhotoCredit(body, "ko", 1, "x");
+    expect(credits(out.ko)).toEqual(["x"]);
+    expect(out.en).toEqual([]);
+    expect(out.es).toEqual([p("a")]);
+  });
+  it("200자까지만 받는다(칸도 200 · 넘는 글은 자른다)", () => {
+    const out = setBodyPhotoCredit({ ko: [ph("a")], en: [ph("a")], es: [ph("a")] }, "ko", 0, "가".repeat(205));
+    expect(credits(out.ko)[0]).toHaveLength(200);
+  });
+});

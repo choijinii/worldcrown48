@@ -3,7 +3,7 @@
  * 순수 판단(newsCheckState): 다시 검사할 때 문서에 적을 칸 · 경고 풀기 계획.
  */
 import { describe, expect, it } from "vitest";
-import { planClearWarnings, recheckPatch, warningKey } from "../core/newsCheckState";
+import { checkPatchFor, planClearWarnings, recheckPatch, warningKey } from "../core/newsCheckState";
 import type { ArticleBlock } from "../_news/articleDoc";
 
 const body = (text: string): ArticleBlock[] => [{ type: "lead", text }];
@@ -91,7 +91,7 @@ describe("planClearWarnings — [경고 풀기]", () => {
 });
 
 // ── NEWS-11 — 본문 사진 빨강 rule "photo"(원장 D-167) · [경고 풀기]로 풀리지 않는다 ──
-import { PHOTO_WARNING_MATCH, bodyFolderPhotoIds, checkBodyPhotos } from "../core/newsCheck";
+import { PHOTO_WARNING_MATCH, bodyFolderPhotoIds, checkBodyPhotos, checkFirstPhoto } from "../core/newsCheck";
 
 const SLUG = "20261218-abcdef";
 const st = (path: string) => `https://firebasestorage.googleapis.com/v0/b/worldcrown48.firebasestorage.app/o/${encodeURIComponent(path)}?alt=media&v=1`;
@@ -172,5 +172,47 @@ describe("NEWS-10 — 저장 뒤 빨강은 한국어 판만(koOnly) · 검사한
   it("한국어 판의 빨강은 그대로 잡는다", () => {
     const p = recheckPatch(stale({ body: { ko: body("애정 전쟁"), en: [], es: [] } }), undefined, { koOnly: true })!;
     expect(p.checkBlocked).toBe(true);
+  });
+});
+
+describe("대표 2026-12-21 — 첫 사진 출처 빈칸 = 빨강(field photo · [경고 풀기]로 안 풀림)", () => {
+  const blankFolder = { ...folderCredit, credit: "" };
+  const first = (photo: Record<string, unknown> | undefined, extra: Record<string, unknown> = {}) => ({
+    slug: SLUG,
+    status: "draft",
+    title: L("제목", "title", "título"),
+    subhead: L("", "", ""),
+    body: { ko: body("설렘"), en: body("fans"), es: body("fans") },
+    ...(photo ? { photo } : {}),
+    ...extra,
+  });
+  const RED = { rule: "photo", lang: "ko", field: "photo", match: PHOTO_WARNING_MATCH };
+
+  it("checkFirstPhoto — 출처 빈칸이면 한국어 한 줄 · 출처 있음 · CC · 사진 없음은 0", () => {
+    expect(checkFirstPhoto(blankFolder)).toEqual([RED]);
+    expect(checkFirstPhoto({ ...upload, credit: " " })).toEqual([RED]);
+    for (const p of [folderCc, folderCredit, upload, undefined, null]) expect(checkFirstPhoto(p)).toEqual([]);
+  });
+  it("저장 뒤 검사에 들고 잠근다 · [경고 풀기]로 풀리지 않는다", () => {
+    const p = recheckPatch(first(blankFolder))!;
+    expect(p.checkWarnings).toEqual([RED]);
+    expect(p.checkBlocked).toBe(true);
+    const plan = planClearWarnings({ ...first(blankFolder), ...p }, "admin", 1);
+    expect(plan.ok && plan.cleared).toEqual([]);
+    expect(plan.ok && plan.patch.checkBlocked).toBe(true);
+  });
+  it("글은 그대로이고 사진만 바뀌어도 다시 검사한다 — 빈칸이 되면 빨강 · 채우면 풀림 · 같으면 쓰지 않음", () => {
+    const ok = recheckPatch(first(folderCc))!;
+    expect(ok.checkWarnings).toEqual([]);
+    expect(recheckPatch(first(folderCc, ok))).toBeNull();
+    const red = recheckPatch(first(blankFolder, ok))!;
+    expect(red.checkWarnings).toEqual([RED]);
+    expect(recheckPatch(first(blankFolder, red))).toBeNull();
+    const fixed = recheckPatch(first({ ...blankFolder, credit: "팬 A" }, red))!;
+    expect(fixed.checkWarnings).toEqual([]);
+    expect(fixed.checkBlocked).toBe(false);
+  });
+  it("세 판 검사(발행 때 · koOnly 아님)도 한국어 한 줄만", () => {
+    expect(checkPatchFor(first(blankFolder)).checkWarnings).toEqual([RED]);
   });
 });
