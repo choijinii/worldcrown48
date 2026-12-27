@@ -15,7 +15,8 @@
  * 잘못 걸리지 않게: 한국어 "표"는 낱말로 따로 쓰였을 때만("대표 · 발표 · 표시" ×) · "Official / Oficial" 은
  * 대문자로 시작할 때만 · "이상형 월드컵" 은 통과 · "경기도" 는 통과.
  */
-import type { ArticleBlock, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
+import type { ArticleBlock, ArticlePhoto, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
+import { photoCredited } from "../_news/articlePhoto";
 import {
   CHART_RATE_TERMS,
   NON_CANONICAL_RATE_NAMES_EN,
@@ -397,7 +398,8 @@ function storagePathOf(url: unknown): string | null {
 }
 
 type BodyPhoto = { url?: unknown; kind?: unknown; licenseName?: unknown; credit?: unknown; photoId?: unknown };
-const filled = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+/** 출처가 채워졌나 — 공용 판단 photoCredited(직접 넣은 사진 = credit · 폴더 사진 = credit 또는 CC 라이선스 이름). */
+const credited = (p: BodyPhoto) => photoCredited({ kind: p.kind as ArticlePhoto["kind"], licenseName: String(p.licenseName ?? ""), credit: typeof p.credit === "string" ? p.credit : undefined });
 
 function photoOk(slug: string, p: BodyPhoto, missing: ReadonlySet<string>): boolean {
   const path = storagePathOf(p.url);
@@ -405,10 +407,18 @@ function photoOk(slug: string, p: BodyPhoto, missing: ReadonlySet<string>): bool
   const ours = path.startsWith("news-default/") || path.startsWith(`news-photos/articles/${slug}/`);
   if (!ours) return false;
   // 출처 — 직접 넣은 사진 · 출처 글 폴더 사진 = credit · CC 폴더 사진 = 라이선스 이름.
-  const credited = p.kind === "upload" ? filled(p.credit) : filled(p.licenseName) || filled(p.credit);
-  if (!credited) return false;
+  if (!credited(p)) return false;
   if (typeof p.photoId === "string" && missing.has(p.photoId)) return false;
   return true;
+}
+
+/**
+ * 대표 2026-12-21 — 기사 첫 사진의 출처가 비면 빨강 한 줄(한국어 · field "photo" · 걸린 말 = 출처 칸 이름 · [경고 풀기]로 안 풀림).
+ * 첫 사진은 세 판이 함께 쓰는 한 장이라 한 줄이다. 사진이 없으면 0.
+ */
+export function checkFirstPhoto(photo: unknown): CheckWarning[] {
+  if (!photo || typeof photo !== "object") return [];
+  return credited(photo as BodyPhoto) ? [] : [{ rule: "photo", lang: "ko", field: "photo", match: PHOTO_WARNING_MATCH }];
 }
 
 /** 세 판 본문 사진 가운데 폴더 사진의 id(겹침 없이) — 검사 트리거가 내린 사진인지 Firestore 에서 한 번에 읽는다. */

@@ -37,7 +37,8 @@ import type { ArticleProofItem } from "@/lib/news/articleRecord";
 import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks, type PhotoPlacement } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
-import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
+import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, setBodyPhotoCredit, type FigureOrigins } from "@/lib/news/deskInsert";
+import { PHOTO_CREDIT_MAX } from "@/lib/news/articlePhoto";
 import { isEditTarget, pushUndo, removeLocked, removeWithUndo, restoreRemoved, type UndoEntry } from "@/lib/news/deskUndo";
 import {
   blockEditableText,
@@ -290,7 +291,8 @@ export function ArticleEditor({
     proofBlocked: article.proofBlocked,
     dirty,
   });
-  const warnings = openWarnings(article);
+  // 첫 사진 출처 빨강(field "photo")은 사진 칸이 지금 사진에서 직접 보인다(대표 2026-12-21) — 여기서는 겹쳐 보이지 않는다. [발행] 잠금(gate)은 그대로 센다.
+  const warnings = openWarnings(article).filter((w) => !(w.rule === "photo" && w.field === "photo"));
   const isDraft = article.status === "draft";
   const isPressDraft = article.origin === "cron_press" && isDraft;
   // 한 달 외신 한도는 외신 초안만 잠근다(그 밖의 초안 다시 쓰기는 뉴스 초안 모델 · 웹 검색 없음).
@@ -586,9 +588,20 @@ export function ArticleEditor({
               {figClose}
             </div>
           ) : block.type === "photo" ? (
-            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 고치려면 −로 빼고 다시 넣는다.
+            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 사진을 바꾸려면 −로 빼고 다시 넣는다.
+            // 대표 2026-12-21 — 아래 "사진 출처" 칸에서 출처 글을 고친다(세 판 같은 사진에 함께 · 편집기 [저장]으로 · 빈칸은 빨강).
             <div className={`${newsTokens.tokens} ${styles.figWrap}`} data-testid="edit-photo">
               <ArticleBodyPhoto photo={block.photo} />
+              <label className={styles.photoCreditRow}>
+                <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
+                <input
+                  className={styles.input}
+                  value={block.photo.credit ?? ""}
+                  maxLength={PHOTO_CREDIT_MAX}
+                  onChange={(e) => setBody((b) => setBodyPhotoCredit(b, lang, i, e.target.value))}
+                  data-testid="edit-photo-credit-input"
+                />
+              </label>
             </div>
           ) : block.type === "lead" || block.type === "paragraph" || block.type === "closer" ? (
             <EditText

@@ -162,9 +162,10 @@ export function isValidArticlePhoto(p: unknown): p is ArticlePhoto {
     typeof o.author === "string" &&
     // 직접 넣은 사진은 라이선스 대신 출처 한 줄이 꼭 있어야 한다(PRESS-1 PR 3).
     // NEWS-11 — 폴더 사진은 라이선스 이름 또는 출처 글(파일 이름 · 출처.txt) 중 하나.
+    // 대표 2026-12-21 — 출처 칸은 빈 글이어도 모양은 맞다(대표가 뉴스데스크에서 적는다 · 빈칸은 발행 전 빨강 rule "photo" 가 잡는다).
     (o.kind === "upload"
-      ? typeof o.licenseName === "string" && nonEmptyStr(o.credit)
-      : nonEmptyStr(o.licenseName) || (o.kind === "folder" && typeof o.licenseName === "string" && nonEmptyStr(o.credit))) &&
+      ? typeof o.licenseName === "string" && typeof o.credit === "string"
+      : nonEmptyStr(o.licenseName) || (o.kind === "folder" && typeof o.licenseName === "string" && typeof o.credit === "string")) &&
     (o.licenseUrl === "" || isHttpUrl(o.licenseUrl)) &&
     (o.sourcePageUrl === "" || isHttpUrl(o.sourcePageUrl)) &&
     typeof o.isDefault === "boolean"

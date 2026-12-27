@@ -16,6 +16,7 @@ import {
   photoFoldersForPicker,
   photosInFolderOrder,
   photoCaption,
+  photoCredited,
   photoScopeOf,
   pickDefaultPhoto,
   toArticlePhoto,
@@ -114,7 +115,10 @@ describe("NEWS-11 — 새 폴더 사진(출처 글) · 폴더 이름 · 자동�
     const p = toArticlePhoto(credited("라이징스타2027/유사랑_이즈나", "x"));
     expect(p).toMatchObject({ kind: "folder", isDefault: false, licenseName: "", licenseUrl: "", author: "", credit: "빅히트 뮤직/넷플릭스", keyword: "라이징스타2027/유사랑_이즈나" });
     expect(isValidArticlePhoto(p)).toBe(true);
-    expect(isValidArticlePhoto({ ...p, credit: "" })).toBe(false);
+    // 대표 2026-12-21 — 출처 빈칸도 모양은 맞다(발행 전 빨강이 잡는다) · 라이선스도 출처 칸도 없으면 모양이 틀림.
+    expect(isValidArticlePhoto({ ...p, credit: "" })).toBe(true);
+    const { credit: _c, ...noCredit } = p;
+    expect(isValidArticlePhoto(noCredit)).toBe(false);
   });
   it("출처 글 사진의 지면 줄 — 안내 글 없이 '사진: {출처}'", () => {
     expect(photoCaption(toArticlePhoto(credited("concert", "x")))).toEqual({ note: false, credit: { kind: "upload", text: "빅히트 뮤직/넷플릭스" } });
@@ -182,12 +186,12 @@ describe("사진 칸 모양", () => {
     expect(isValidArticlePhoto(p)).toBe(true);
     expect(isUploadedPhoto(p)).toBe(false);
   });
-  it("직접 넣은 사진은 라이선스가 비어도 되지만 출처가 꼭 있어야 한다", () => {
+  it("직접 넣은 사진은 라이선스가 비어도 되지만 출처 칸이 꼭 있어야 한다(빈 글은 모양은 맞고 발행 전 빨강 — 대표 2026-12-21)", () => {
     const p = uploadedArticlePhoto({ url: "https://img.test/u.jpg", thumbUrl: "https://img.test/u_600.jpg", credit: "연합뉴스", storagePath: "news-photos/articles/s/1.jpg" });
     expect(p).toMatchObject({ kind: "upload", isDefault: false, licenseName: "", credit: "연합뉴스", storagePath: "news-photos/articles/s/1.jpg" });
     expect(isValidArticlePhoto(p)).toBe(true);
     expect(isUploadedPhoto(p)).toBe(true);
-    expect(isValidArticlePhoto({ ...p, credit: "" })).toBe(false);
+    expect(isValidArticlePhoto({ ...p, credit: "" })).toBe(true);
     expect(isValidArticlePhoto({ ...p, credit: undefined })).toBe(false);
   });
   it("폴더 사진은 라이선스 이름이 비면 안 된다(옛 규칙 그대로)", () => {
@@ -265,5 +269,38 @@ describe("photoScopeOf — 사진 칸이 쓰는 분야 · 키워드 폴더 (모�
   });
   it("외신인데 분야 칸이 틀렸으면 외신이 아닌 기사처럼", () => {
     expect(photoScopeOf({ origin: "cron_press", category: "K POP" }, null)).toEqual({ press: false, category: "kpop", keyword: "default" });
+  });
+});
+
+describe("대표 2026-12-21 — 출처 빈칸 사진 · 출처가 채워졌나(photoCredited)", () => {
+  const blank = doc("kpop", "라이징스타2027/유사랑_이즈나", "b", { author: "", license: "", licenseVersion: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", credit: "" });
+  const noField = doc("kpop", "카리나", "n", { author: "", license: "", licenseVersion: "", licenseName: "", licenseUrl: "", sourcePageUrl: "" });
+  it("출처 빈칸 폴더 사진 → 기사 칸: 기본 그림 아님(안내 글 없음) · credit 빈 글", () => {
+    for (const d of [blank, noField]) expect(toArticlePhoto(d)).toMatchObject({ kind: "folder", isDefault: false, credit: "", licenseName: "", author: "" });
+  });
+  it("출처 빈칸 사진의 지면 줄 — 안내 글도 출처 줄도 없다", () => {
+    expect(photoCaption(toArticlePhoto(blank))).toEqual({ note: false, credit: null });
+  });
+  it("자동 첫 사진은 출처 빈칸 사진을 고르지 않는다(CC 만 · 그대로)", () => {
+    expect(pickDefaultPhoto({ category: "kpop", keyword: "default", photos: [{ ...blank, keyword: "default" }], rand: first })).toBeNull();
+  });
+  it("photoCredited — 직접 넣은 사진 = 출처 글 · 폴더 사진 = 출처 글 또는 CC 라이선스 이름", () => {
+    const cc = toArticlePhoto(doc("kpop", "chart", "a"));
+    expect(photoCredited(cc)).toBe(true);
+    expect(photoCredited({ ...cc, credit: "" })).toBe(true); // CC 사진은 출처 칸을 비워도 작가 · 라이선스 표기가 남는다
+    expect(photoCredited({ ...cc, credit: "대표가 적은 출처" })).toBe(true);
+    expect(photoCredited(toArticlePhoto(blank))).toBe(false);
+    expect(photoCredited({ ...toArticlePhoto(blank), credit: "  " })).toBe(false);
+    expect(photoCredited({ ...toArticlePhoto(blank), credit: "팬페이지 A" })).toBe(true);
+    const up = uploadedArticlePhoto({ url: "https://s/u.jpg", thumbUrl: "https://s/t.jpg", credit: "유튜브 코리아", storagePath: "news-photos/articles/x/u" });
+    expect(photoCredited(up)).toBe(true);
+    expect(photoCredited({ ...up, credit: "" })).toBe(false);
+    expect(photoCredited({ ...up, licenseName: "CC BY 2.0", credit: "" })).toBe(false); // 직접 넣은 사진은 출처 글만 본다
+    expect(photoCredited(null)).toBe(false);
+  });
+  it("CC 사진에 대표가 출처를 적으면 지면 줄은 그 글 · 비우면 작가 · 라이선스로 돌아간다", () => {
+    const cc = toArticlePhoto(doc("kpop", "chart", "a"));
+    expect(photoCaption({ ...cc, credit: "대표 출처" })).toEqual({ note: false, credit: { kind: "upload", text: "대표 출처" } });
+    expect(photoCaption({ ...cc, credit: "" }).credit).toMatchObject({ kind: "folder", author: "Peter Kaminski" });
   });
 });

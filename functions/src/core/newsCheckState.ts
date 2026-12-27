@@ -12,7 +12,7 @@
  * "같은 경고" = 검사 종류 · 언어 · 자리 · 걸린 말이 모두 같은 것(warningKey). 이미 푼 같은 경고로는 다시 잠그지 않는다.
  */
 import type { LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
-import { checkBodyPhotos, checkDraftText, type CheckWarning } from "./newsCheck";
+import { checkBodyPhotos, checkDraftText, checkFirstPhoto, type CheckWarning } from "./newsCheck";
 import { koOnly } from "../_news/translateOnPublish";
 
 /** NEWS-10(D-168) — koOnly = 저장 뒤 검사: 경고는 한국어 판만 본다(옛 번역이 [발행]을 잠그지 않게). 검사한 글(checkedText)은 세 판 그대로. */
@@ -82,14 +82,26 @@ const unclearable = (w: CheckWarning) => w.rule === "photo";
 export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new Set(), opts: CheckOptions = {}): CheckPatch {
   const text = textOf(d);
   const seen = opts.koOnly ? koOnly(text) : text;
-  const checkWarnings = [...checkDraftText(seen), ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: seen.body }, missingPhotoIds)];
+  const checkWarnings = [
+    ...checkDraftText(seen),
+    ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: seen.body }, missingPhotoIds),
+    // 대표 2026-12-21 — 첫 사진 출처 빈칸(세 판이 함께 쓰는 한 장 · 한국어 한 줄).
+    ...checkFirstPhoto(d.photo),
+  ];
   const cleared = clearedKeys(d);
   return { checkWarnings, checkedText: text, checkBlocked: checkWarnings.some((w) => unclearable(w) || !cleared.has(warningKey(w))) };
 }
 
-/** 저장 뒤 다시 검사 — 글이 검사한 글과 같으면 null(쓰지 않음). 상태(status)는 절대 건드리지 않는다. */
+/** 저장된 경고에 첫 사진 빨강이 있나. */
+const hasFirstPhotoWarning = (d: Doc) => Array.isArray(d.checkWarnings) && (d.checkWarnings as CheckWarning[]).some((w) => w.rule === "photo" && w.field === "photo");
+
+/**
+ * 저장 뒤 다시 검사 — 글이 검사한 글과 같고 첫 사진 빨강 여부도 저장된 경고와 같으면 null(쓰지 않음).
+ * 사진만 바꿔도(출처를 비우거나 채움) 다시 검사한다(대표 2026-12-21). 상태(status)는 절대 건드리지 않는다.
+ */
 export function recheckPatch(d: Doc, missingPhotoIds?: ReadonlySet<string>, opts: CheckOptions = {}): CheckPatch | null {
-  if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText)) return null;
+  const photoSame = checkFirstPhoto(d.photo).length > 0 === hasFirstPhotoWarning(d);
+  if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText) && photoSame) return null;
   return checkPatchFor(d, missingPhotoIds, opts);
 }
 

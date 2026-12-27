@@ -5,7 +5,8 @@
  *   첫 그림        [사진 — 지면 크기]
  *   AI가 고름      (안내 글 ·) 사진: {작가} · {라이선스}
  *                 [사진 고르기] [사진 직접 넣기] ([다시 발행] — 발행된 기사 · NEWS-11 [사진 바꾸기] 없앰)
- *                 사진 출처 (작가 · 사이트) [________]
+ *                 사진 출처 (작가 · 사이트) [________] [저장]   (대표 2026-12-21 — 지금 사진의 출처 글이 채워져 보이고 고쳐 저장)
+ *                 확인 필요: 사진 출처 (작가 · 사이트)        (출처 빈칸이면 — 늘 지금 사진에서 계산 · 발행 · [다시 발행]은 서버가 막는다)
  *                 사진 자리  [왼쪽] [오른쪽] [가운데]   (NEWS-9 — 사진이 있을 때만 · 지금 적용된 값이 켜짐)
  *   (NEWS-4 PR 4b — 문서 편집기 지면 안의 첫 그림 자리 · 캔버스 ④)
  *
@@ -21,7 +22,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import { showToast } from "@/lib/toast";
-import { photoCaption, photoFolderKey, photoPlacement, validateCredit, type PhotoSize } from "@/lib/news/articlePhoto";
+import { PHOTO_CREDIT_MAX, photoCaption, photoCredited, photoFolderKey, photoPlacement, validateCredit, type PhotoSize } from "@/lib/news/articlePhoto";
 import { errorToastText, republishState, translationStopped } from "@/lib/news/deskState";
 import { DESK_TRANSLATE_COPY } from "@/lib/news/deskTranslateCopy";
 import {
@@ -81,6 +82,10 @@ export function PressPhotoBox({
   const [measured, setMeasured] = useState<PhotoSize | null>(null);
   const published = status === "published";
   const rep = republishState({ record, pending: !!view?.pending || textPending, serverBlocked });
+  // 대표 2026-12-21 — 서버가 준 사진이 바뀔 때마다 출처 칸에 그 사진의 출처 글(CC 사진은 빈칸 — 작가 · 라이선스 표기가 남는다).
+  useEffect(() => {
+    setCredit(view?.photo?.credit ?? "");
+  }, [view]);
 
   // 초안을 열면 서버가 미리 고른다(ensure). 그 밖에는 지금 보일 사진(고친 판 우선)만 읽는다.
   useEffect(() => {
@@ -139,9 +144,10 @@ export function PressPhotoBox({
     void run(async () => {
       const uploadPath = await uploadPressPhotoTemp(file);
       setView(await setPressPhoto(slug, "upload", { uploadPath, credit }));
-      setCredit("");
     });
   };
+  // 출처 칸 [저장] — 그 기사 사진 칸에만(초안 = 바로 · 발행된 기사 = 고친 판 → [다시 발행]) · 빈칸도 적는다(빨강).
+  const saveCredit = () => run(async () => setView(await setPressPhoto(slug, "credit", { credit })));
 
   // NEWS-10(원장 D-168) — [다시 발행]도 [발행]과 같은 길: 한국어가 바뀌었으면 번역 → 세 판 빨강 → 옮김. 노랑은 막지 않는다.
   const republish = () =>
@@ -160,6 +166,9 @@ export function PressPhotoBox({
 
   const photo = view?.photo ?? null;
   const caption = photo ? photoCaption(photo) : null;
+  /** 첫 사진 출처 빈칸 — 빨강 줄 · [다시 발행] 끔(서버도 같은 판단 photoCredited 으로 막는다). */
+  const photoRed = !!photo && !photoCredited(photo);
+  const creditChanged = !!photo && credit.trim() !== (photo.credit ?? "").trim();
   const placement = photoPlacement(photo, measured);
   const needsMeasure = !!photo && !photo.placement && !(photo.width && photo.height);
   useEffect(() => {
@@ -219,7 +228,7 @@ export function PressPhotoBox({
             type="button"
             className={`${styles.btn} ${styles.btnPrimary}`}
             onClick={republish}
-            disabled={busy || rep.disabled || textChecking}
+            disabled={busy || rep.disabled || textChecking || photoRed}
             data-testid="republish-article"
           >
             {republishing ? DESK_TRANSLATE_COPY.translating : t("newsdesk.republish")}
@@ -255,14 +264,33 @@ export function PressPhotoBox({
         <input
           className={styles.input}
           value={credit}
-          maxLength={200}
+          maxLength={PHOTO_CREDIT_MAX}
           onChange={(e) => {
             setCredit(e.target.value);
             setCreditError(false);
           }}
           data-testid="press-photo-credit-input"
         />
+        {photo ? (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.small}`}
+            onClick={(e) => {
+              e.preventDefault();
+              void saveCredit();
+            }}
+            disabled={busy || !creditChanged}
+            data-testid="press-photo-credit-save"
+          >
+            {t("newsdesk.save")}
+          </button>
+        ) : null}
       </label>
+      {photoRed ? (
+        <div className={styles.warnLine} role="alert" data-testid="press-photo-credit-red">
+          {t("newsdesk.warning", { term: t("newsdesk.photo.creditLabel") })}
+        </div>
+      ) : null}
       {creditError ? (
         <div className={styles.warnLine} role="alert" data-testid="press-photo-credit-error">
           {t("newsdesk.photo.creditRequired")}
