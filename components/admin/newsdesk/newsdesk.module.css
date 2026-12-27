@@ -584,7 +584,15 @@ button.headLink[aria-expanded="true"] {
   gap: 6px;
 }
 .figWrap {
+  position: relative;
   margin: 8px 0 24px;
+}
+/* NEWS-12 — 그림 · 요약 띠 오른쪽 위 ✕(− 와 같은 빼기). 그림 위에 얹되 지면 그림은 가리지 않게 모서리 안쪽. */
+.figClose {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
 }
 .figWrap figure {
   margin-bottom: 8px;

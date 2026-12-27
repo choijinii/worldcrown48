@@ -85,7 +85,7 @@ describe("assembleLocalizedDraft — draft-only + origin 기록 (AC 1)", () => {
 
 /** NEWS-4 PR 4a — 템플릿 그물: hero 는 뺌 · lead 가 없으면 첫 문단을 lead 로 · 그림 조각은 옳은 것만 2개까지. */
 describe("parseNewsDraftReply — 템플릿 그물", () => {
-  const fig = (title: string) => ({ type: "infographic", chart: "bar", title, items: [{ label: "A", value: 812 }] });
+  const fig = (title: string) => ({ type: "infographic", chart: "bar", title, items: [{ label: "A", value: 812 }, { label: "B", value: 640 }] });
   const reply = (blocks: unknown[]) => JSON.stringify({ title: "제목", subhead: "부제", blocks });
   const types = (blocks: unknown[]) => parseNewsDraftReply(reply(blocks)).body.map((b) => b.type);
 
@@ -148,26 +148,38 @@ describe("NEWS-5 — AI 답의 hero 는 빠진다", () => {
   });
 });
 
-// ── NEWS-6 — AI(TIO)는 새 모양을 만들지 않는다: 답에 새 종류가 오면 걸러 낸다 ─────────────
-describe("NEWS-6 — AI 답의 새 모양 그림은 빠진다", () => {
-  it("순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록은 빠지고 막대 · 원은 남는다", () => {
-    const items = [{ label: "A", value: 1 }, { label: "B", value: 2 }];
-    const r = parseNewsDraftReply(
-      JSON.stringify({
-        title: "제목",
-        subhead: "",
-        blocks: [
-          { type: "lead", text: "훅" },
-          { type: "infographic", chart: "ribbon", title: "r", items },
-          { type: "infographic", chart: "column", title: "c", items },
-          { type: "infographic", chart: "donut", title: "d", items },
-          { type: "infographic", chart: "line", title: "l", points: ["a", "b"], series: [{ label: "x", values: [1, 2] }] },
-          { type: "infographic", chart: "list", title: "li", items: [{ label: "a" }, { label: "b" }] },
-          { type: "infographic", chart: "pie", title: "p", items },
-          { type: "closer", text: "끝" },
-        ],
-      }),
-    );
-    expect(r.body.map((b) => (b.type === "infographic" ? b.chart : b.type))).toEqual(["lead", "pie", "closer"]);
+// ── NEWS-12(원장 D-172) — AI(TIO)도 7모양을 쓴다 · 서버 그물(aiFigureAllowed)이 모자란 그림을 뺀다 ─────────────
+describe("NEWS-12 — AI 답의 그림 7모양", () => {
+  const items = [{ label: "A", value: 1 }, { label: "B", value: 2 }];
+  const reply = (figs: unknown[]) =>
+    parseNewsDraftReply(JSON.stringify({ title: "제목", subhead: "", blocks: [{ type: "lead", text: "훅" }, ...figs, { type: "closer", text: "끝" }] }));
+  const charts = (r: ReturnType<typeof reply>) => r.body.map((b) => (b.type === "infographic" ? b.chart : b.type));
+  const SEVEN = [
+    { type: "infographic", chart: "bar", title: "b", items },
+    { type: "infographic", chart: "pie", title: "p", items },
+    { type: "infographic", chart: "ribbon", title: "r", items },
+    { type: "infographic", chart: "column", title: "c", items },
+    { type: "infographic", chart: "line", title: "l", points: ["1주", "2주"], series: [{ label: "x", values: [1, 2] }] },
+    { type: "infographic", chart: "donut", title: "d", items },
+    { type: "infographic", chart: "list", title: "li", items: [{ label: "a", text: "가" }, { label: "b" }, { label: "c" }] },
+  ];
+  it("7모양 하나하나가 남는다", () => {
+    for (const f of SEVEN) expect(charts(reply([f]))).toEqual(["lead", f.chart, "closer"]);
+  });
+  it("한 번에 7개가 와도 앞의 2개만(D-137 상한 그대로)", () => {
+    expect(charts(reply(SEVEN))).toEqual(["lead", "bar", "pie", "closer"]);
+  });
+  it("항목 1개 숫자 그림 · 요점 2개 번호 목록은 뺀다(비교할 숫자 둘 이상 · 요점 셋 이상)", () => {
+    const one = { type: "infographic", chart: "column", title: "c", items: [{ label: "A", value: 1 }] };
+    const two = { type: "infographic", chart: "list", title: "li", items: [{ label: "a" }, { label: "b" }] };
+    expect(charts(reply([one, two]))).toEqual(["lead", "closer"]);
+  });
+  it("모양이 틀린 꺾은선(values 길이 ≠ 가로 칸) · value 가 든 번호 목록은 빼고, 뒤의 맞는 그림은 남긴다", () => {
+    const badLine = { type: "infographic", chart: "line", title: "l", points: ["a", "b", "c"], series: [{ label: "x", values: [1, 2] }] };
+    const badList = { type: "infographic", chart: "list", title: "li", items: [{ label: "a", value: 1 }, { label: "b" }, { label: "c" }] };
+    expect(charts(reply([badLine, badList, SEVEN[3]]))).toEqual(["lead", "column", "closer"]);
+  });
+  it("hero 는 여전히 뺀다", () => {
+    expect(charts(reply([{ type: "hero", kicker: "K", title: "T", subtitle: "S" }, SEVEN[4]]))).toEqual(["lead", "line", "closer"]);
   });
 });

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   AI_INFOGRAPHIC_CHARTS,
   INFOGRAPHIC_CHARTS,
+  aiFigureAllowed,
   barRows,
   columnRows,
   donutView,
@@ -53,9 +54,18 @@ const list = {
 } as InfographicBlock;
 
 describe("종류 목록", () => {
-  it("편집기 차례 = 막대 · 원 · 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록 · AI 는 막대 · 원만", () => {
+  it("편집기 차례 = 막대 · 원 · 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록 · AI 도 7가지(NEWS-12 · D-172)", () => {
     expect(INFOGRAPHIC_CHARTS).toEqual(["bar", "pie", "ribbon", "column", "line", "donut", "list"]);
-    expect(AI_INFOGRAPHIC_CHARTS).toEqual(["bar", "pie"]);
+    expect(AI_INFOGRAPHIC_CHARTS).toEqual(INFOGRAPHIC_CHARTS);
+  });
+  it("aiFigureAllowed — 숫자 그림 항목 2개 이상 · 꺾은선 가로 칸 2개 이상 · 번호 목록 요점 3개 이상", () => {
+    const v = (n: number) => ({ type: "infographic", chart: "ribbon", title: "t", items: Array.from({ length: n }, (_, i) => ({ label: `x${i}`, value: i })) }) as InfographicBlock;
+    const li = (n: number) => ({ type: "infographic", chart: "list", title: "t", items: Array.from({ length: n }, (_, i) => ({ label: `x${i}` })) }) as InfographicBlock;
+    expect(aiFigureAllowed(v(1))).toBe(false);
+    expect(aiFigureAllowed(v(2))).toBe(true);
+    expect(aiFigureAllowed(li(2))).toBe(false);
+    expect(aiFigureAllowed(li(3))).toBe(true);
+    expect(aiFigureAllowed({ type: "infographic", chart: "line", title: "t", points: ["a", "b"], series: [{ label: "s", values: [1, 2] }] })).toBe(true);
   });
   it("항목 상한 — 값 그림 8 · 번호 목록 2~5 · 꺾은선 가로 칸 2~8", () => {
     expect(itemLimit("bar")).toEqual({ min: 2, max: 8 });

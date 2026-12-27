@@ -139,7 +139,7 @@ describe("buildPressPrompt — 길이 1,500자 · 7~8단락(PR 2a)", () => {
 
   it("뼈대 = lead 1 → paragraph 5~7 → closer 1 (옛 1~4 는 없다)", () => {
     for (const p of [daily, rewrite]) {
-      expect(p).toContain("맨 앞 lead 1개 → paragraph 5~7개 → 맨 끝 closer 1개");
+      expect(p).toContain("맨 앞 lead 1개 → paragraph 5~7개(사이에 infographic 0~2개 — 숫자를 쓴 문단 뒤) → 맨 끝 closer 1개");
       expect(p).not.toContain("paragraph 1~4개");
     }
   });
@@ -239,5 +239,15 @@ describe("buildPressPrompt — 이름 표(2026-12-19 이름 고침)", () => {
     expect(p).toContain('"names": [ { "ko": 한글 이름, "official": 공식 영문 표기 } ]');
     expect(p).toContain("읽은 출처에 영문 표기가 없으면 넣지 않는다");
     expect(p).toContain("소리 나는 대로 만들지 않는다");
+  });
+});
+
+describe("buildPressPrompt — 그림 조각(NEWS-12 · D-172)", () => {
+  it("7모양 줄 · 출처로 글에 적은 숫자만 · 순서에 infographic 0~2개", async () => {
+    const { FIGURE_SPEC_LINES } = await import("../core/tioKnowledge");
+    const p = buildPressPrompt({ category: "kpop", todayKst: "2026-12-25", policyLines: [] });
+    for (const l of FIGURE_SPEC_LINES) expect(p).toContain(l);
+    expect(p).toContain("외신 그림 숫자는 출처에서 읽어 기사 글(문단)에 적은 숫자만");
+    expect(p).toContain("infographic 0~2개");
   });
 });
