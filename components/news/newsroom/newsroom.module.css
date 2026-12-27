@@ -37,7 +37,7 @@
   font-weight: 800;
 }
 
-/* ── 분야 탭 + 검색창 ── */
+/* ── 분야 탭 ── */
 .bar {
   margin-top: var(--space-4);
   border-top: 1px solid var(--color-text-light);
@@ -101,7 +101,7 @@
   cursor: pointer;
 }
 
-/* ── 공통 머리 — 기사 페이지 · 분류 목록 (캔버스 ② · ③): NEWS + 분야 탭 / 분류 7개 탭 + 검색창 ── */
+/* ── 공통 머리 — 기사 페이지 · 분류 목록 (캔버스 ② · ③): NEWS + 분야 탭 / 분류 줄(SectionBar — 뉴스룸 홈도 씀 · NEWS-14) ── */
 .headTop {
   display: flex;
   flex-wrap: wrap;
@@ -769,6 +769,24 @@
   }
   .tourGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 분류 줄은 한 줄로 두고 옆으로 민다(NEWS-14). 안쪽 여백 4px = 초점 테두리가 잘리지 않게. */
+  .sectionTabs {
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: calc(100% + 8px);
+    margin: -4px;
+    padding: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .sectionTabs::-webkit-scrollbar {
+    display: none;
+  }
+  .sectionTab {
+    flex: none;
+    white-space: nowrap;
   }
 }
 

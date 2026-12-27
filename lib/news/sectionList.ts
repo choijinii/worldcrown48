@@ -1,6 +1,7 @@
 /**
  * sectionList — 분류 목록 `/news/section/[key]` 의 고르기 규칙 (NEWS-4 PR 3 · 원장 D-136 · 지시서 §3 PR 3). 순수 모듈.
  *
+ *   전광판        그 분류의 최신 발행 기사 5장까지(쪽 번호와 상관없음 · 아래 목록에서 빼지 않는다 — NEWS-14)
  *   Latest News   그 분류의 발행 기사 최신순
  *   Most Popular  같은 묶음을 조회(오늘 + 어제) 순으로 — 조회가 없으면 최신순
  *   쪽 나누기      칸마다 10줄, 넘으면 다음 쪽(칸마다 따로 — `?p=` Latest · `?pp=` Most Popular)
@@ -13,6 +14,8 @@ import { sortTrending, type ArticleViews } from "./articleViews";
 import { sectionHref, type NewsSection } from "./newsSection";
 
 export const SECTION_PAGE_SIZE = 10;
+/** 분류 목록 전광판 장 수(NEWS-14). */
+export const SECTION_HERO_SIZE = 5;
 
 const latestFirst = (a: HomeArticle, b: HomeArticle) => (b.publishedAtMs ?? 0) - (a.publishedAtMs ?? 0);
 
@@ -27,6 +30,11 @@ export function sectionLatest(
     categoryOf,
     cat,
   ).sort(latestFirst);
+}
+
+/** 전광판에 돌릴 기사. `list` = `sectionLatest` 의 결과(최신순). */
+export function sectionHero(list: readonly HomeArticle[], n = SECTION_HERO_SIZE): HomeArticle[] {
+  return list.slice(0, n);
 }
 
 /** `list` = `sectionLatest` 의 결과(같은 묶음). */
