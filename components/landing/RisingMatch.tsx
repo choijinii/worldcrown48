@@ -37,6 +37,7 @@ import { onPick, pickHref } from "./pick";
 import s from "./RisingMatch.module.css";
 
 const THUMB_ANIM = [s.t0, s.t1, s.t2, s.t3, s.t4];
+/** 번호 = 남은 목록 안의 자리(01 / N) — 마감 대회가 빠져도 번호가 이어진다(LANDING-DEADLINE-1). `order` 는 시험 id · 계측 값. */
 const no = (n: number) => String(n).padStart(2, "0");
 
 interface Props {
@@ -196,7 +197,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
           >
             <p className={`${s.an} ${s.caption}`} data-testid={`landing-title-${m.order}`}>
               <span className={s.tag}>
-                {no(m.order)} / {total}
+                {no(i + 1)} / {total}
               </span>
               <span className={s.title}>{m.title[lang]}</span>
             </p>
@@ -218,7 +219,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={th.art.s} alt="" />
-                  <span className={`${s.tag} ${s.thumbNo}`}>{no(th.order)}</span>
+                  <span className={`${s.tag} ${s.thumbNo}`}>{no(k + 1)}</span>
                 </span>
               ))}
             </div>

@@ -24,42 +24,70 @@ function tag(html: string, testId: string): string {
   return m[0];
 }
 
-describe.each([["5개", LANDING_MATCHES]])("1번 떠오르는 매치 — %s", (_, matches) => {
+/** LANDING-DEADLINE-1 — 마감 · 비공개 대회가 빠져 1~4개만 남아도 깨지지 않는다(남는 조합은 어느 것이든 · 순서는 그대로). */
+const pickOrders = (...orders: number[]) => LANDING_MATCHES.filter((m) => orders.includes(m.order));
+const COUNTS: [string, readonly (typeof LANDING_MATCHES)[number][]][] = [
+  ["5개", LANDING_MATCHES],
+  ["4개(2번 빠짐)", pickOrders(1, 3, 4, 5)],
+  ["3개(1 · 3 · 5번)", pickOrders(1, 3, 5)],
+  ["2개(3 · 5번)", pickOrders(3, 5)],
+  ["1개(4번만)", pickOrders(4)],
+];
+
+describe.each(COUNTS)("1번 떠오르는 매치 — %s", (_, matches) => {
   const html = renderToStaticMarkup(createElement(RisingMatch, { ...target, matches }));
   const n = matches.length;
+  const ord = matches.map((m) => m.order);
+  const rest = ord.slice(1);
 
-  it("첫 화면에서 1번 매치만 on — 나머지는 off(자바스크립트 없이도 1번이 떠오른다)", () => {
-    expect(tag(html, "landing-match-1")).toContain('data-state="on"');
-    expect(tag(html, "landing-info-1")).toContain('data-state="on"');
-    for (let k = 2; k <= n; k++) {
+  it("첫 화면에서 첫 매치만 on — 나머지는 off(자바스크립트 없이도 첫 매치가 떠오른다)", () => {
+    expect(tag(html, `landing-match-${ord[0]}`)).toContain('data-state="on"');
+    expect(tag(html, `landing-info-${ord[0]}`)).toContain('data-state="on"');
+    for (const k of rest) {
       expect(tag(html, `landing-match-${k}`)).toContain('data-state="off"');
       expect(tag(html, `landing-info-${k}`)).toContain('data-state="off"');
     }
   });
 
-  it("첫 화면에는 미리 그리는(next) 매치가 없다 · 1번만 미리 그리기 신호(6.2초)를 갖는다 · 쉬는 [참가하기]는 키보드로 가지 않는다", () => {
-    expect(html).not.toContain('data-state="next"');
-    expect(html.match(/data-cue=""/g)?.length).toBe(1);
-    expect(tag(html, "landing-pick-1")).not.toContain("tabindex");
-    for (let k = 2; k <= n; k++) expect(tag(html, `landing-pick-${k}`)).toContain('tabindex="-1"');
-  });
-
-  it("쉬는 매치의 [참가하기]는 off 묶음 안에 있다", () => {
-    for (let k = 2; k <= n; k++) {
-      const start = html.indexOf(tag(html, `landing-info-${k}`));
-      const pick = html.indexOf(`data-testid="landing-pick-${k}"`);
-      const next = k < n ? html.indexOf(tag(html, `landing-info-${k + 1}`)) : html.length;
-      expect(pick).toBeGreaterThan(start);
-      expect(pick).toBeLessThan(next);
+  it("빠진 매치는 그리지 않는다", () => {
+    for (const m of LANDING_MATCHES) {
+      if (ord.includes(m.order)) continue;
+      expect(html).not.toContain(`data-testid="landing-match-${m.order}"`);
+      expect(html).not.toContain(m.tournamentId);
     }
   });
 
-  it(`번호는 01 / 0${n} · 작은 그림 ${n}장 · 오른쪽 끝 1312`, () => {
-    expect(html).toContain(`01 / 0${n}`);
-    const first = html.slice(html.indexOf(tag(html, "landing-thumbs-1")), html.indexOf(tag(html, "landing-info-2")));
+  it("첫 화면에는 미리 그리는(next) 매치가 없다 · 첫 매치만 미리 그리기 신호(6.2초)를 갖는다 · 쉬는 [참가하기]는 키보드로 가지 않는다", () => {
+    expect(html).not.toContain('data-state="next"');
+    expect(html.match(/data-cue=""/g)?.length).toBe(1);
+    expect(tag(html, `landing-pick-${ord[0]}`)).not.toContain("tabindex");
+    for (const k of rest) expect(tag(html, `landing-pick-${k}`)).toContain('tabindex="-1"');
+  });
+
+  it("쉬는 매치의 [참가하기]는 off 묶음 안에 있다", () => {
+    rest.forEach((k, j) => {
+      const start = html.indexOf(tag(html, `landing-info-${k}`));
+      const pick = html.indexOf(`data-testid="landing-pick-${k}"`);
+      const next = j + 1 < rest.length ? html.indexOf(tag(html, `landing-info-${rest[j + 1]}`)) : html.length;
+      expect(pick).toBeGreaterThan(start);
+      expect(pick).toBeLessThan(next);
+    });
+  });
+
+  it(`번호는 남은 자리 순서(01 / 0${n} … 0${n} / 0${n}) · 작은 그림 ${n}장 번호도 01~0${n} · 오른쪽 끝 1312`, () => {
+    matches.forEach((m, i) => {
+      expect(tag(html, `landing-title-${m.order}`)).toBeTruthy();
+      const cap = html.slice(html.indexOf(tag(html, `landing-title-${m.order}`)));
+      expect(cap).toMatch(new RegExp(`^<p[^>]*><span[^>]*>0${i + 1} / 0${n}</span>`));
+    });
+    const firstInfo = html.indexOf(tag(html, `landing-thumbs-${ord[0]}`));
+    const end = n > 1 ? html.indexOf(tag(html, `landing-info-${ord[1]}`)) : html.length;
+    const first = html.slice(firstInfo, end);
     const xs = Array.from(first.matchAll(/--x:(\d+)px/g)).map((m) => Number(m[1]));
     expect(xs).toHaveLength(n);
     expect(xs[n - 1] + 150).toBe(1312);
+    const thumbNos = Array.from(first.matchAll(/>(\d\d)<\/span><\/span>/g)).map((m) => m[1]);
+    expect(thumbNos).toEqual(matches.map((_, i) => `0${i + 1}`));
   });
 
   it("빛은 두 장 — 지금 매치 빛 하나만 켜져 있다", () => {
@@ -68,7 +96,7 @@ describe.each([["5개", LANDING_MATCHES]])("1번 떠오르는 매치 — %s", (_
   });
 });
 
-describe.each([["5개", LANDING_MATCHES, 10]])("2번 영화관 스크린 — %s", (_, matches, screens) => {
+describe.each(COUNTS.map(([name, list]) => [name, list, list.length * 2] as const))("2번 영화관 스크린 — %s", (_, matches, screens) => {
   const html = renderToStaticMarkup(createElement(CinemaScreens, { ...target, variant: 2 as const, matches }));
   it(`스크린 ${screens}장 · 매치마다 두 번`, () => {
     const orders = Array.from(html.matchAll(/data-testid="landing-screen-\d+"[^>]*data-order="(\d)"/g)).map((m) => Number(m[1]));
