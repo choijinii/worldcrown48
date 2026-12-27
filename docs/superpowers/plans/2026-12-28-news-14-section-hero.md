@@ -27,8 +27,8 @@
 5. 주소로 바로 연 검색어가 검색창에 채워짐 — E2E ①
 
 ## 할 일
-- [ ] 유닛(빨강 먼저): `sectionList.test.ts` · `bannerSlot.test.ts` → 고침
-- [ ] 통합(빨강 먼저): `tests/integration/newsSectionBar.test.ts` → `SectionBar` 꺼내기 · 홈 · `NewsHead`
-- [ ] E2E(빨강 먼저): `e2e/emulator/news14-section-hero.spec.ts` → 분류 목록 전광판 · 배너 · 한 줄 밀기
-- [ ] 기존 `news4-pr2` · `news4-pr3` E2E 통과
-- [ ] 원장 · CLAUDE.md · 머리 주석 · PR · 미리보기 사전 점검
+- [x] 유닛(빨강 먼저): `sectionList.test.ts` · `bannerSlot.test.ts` → 고침
+- [x] 통합(빨강 먼저): `tests/integration/newsSectionBar.test.ts` → `SectionBar` 꺼내기 · 홈 · `NewsHead`
+- [x] E2E(빨강 먼저): `e2e/emulator/news14-section-hero.spec.ts` → 분류 목록 전광판 · 배너 · 한 줄 밀기
+- [x] 기존 `news4-pr2` · `news4-pr3` E2E 통과
+- [x] 원장 · CLAUDE.md · 머리 주석 · PR · 미리보기 사전 점검
