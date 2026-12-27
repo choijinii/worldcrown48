@@ -4,7 +4,7 @@
  * 실서비스 엔트리 셋과 같은 문서 번호 · 같은 원본 크기(세로 720×1280 · 가로 1600×1068 · 1280×1600)로 시험 그림을 심는다.
  *   ① 관리자: 사진 셋 × 12 칸 = 36 칸 · 칸 크기 544 / 177 · 뒤 그림 필터(밝기 4 · 흐림 고정 9px / 칸 비례 2.9px) · 값 글자
  *   ② 로그인 안 한 사람: 칸을 못 본다(관리자 문)
- *   ③ 실서비스 무대 그대로: 무대 흐림 CSS 는 9px · 밝기 0.7 그대로다(이 PR 은 무대를 안 바꾼다)
+ *   ③ 실서비스 무대 흐림 CSS = 대표가 고른 값(9px 고정 · 밝기 0.85 · 2026-12-27)
  * 캡처: 컴퓨터 1440×900 · 휴대폰 390×844 → outputs/stage-blur-lab-evidence/
  */
 import { createRequire } from "node:module";
@@ -153,7 +153,7 @@ test("② 로그인 안 한 사람은 칸을 못 본다", async ({ page }) => {
   await expect(page.getByTestId("blur-lab-cell")).toHaveCount(0);
 });
 
-test("③ 실서비스 무대 흐림 CSS 는 그대로(9px · 밝기 0.7)", async () => {
+test("③ 실서비스 무대 흐림 CSS = 대표가 고른 값(9px 고정 · 밝기 0.85)", async () => {
   const cssText = readFileSync(join(__dirname, "..", "..", "components", "arena", "stage.module.css"), "utf8");
-  expect(cssText).toContain("filter: blur(var(--arena-still-blur, 9px)) brightness(0.7);");
+  expect(cssText).toContain("filter: blur(var(--arena-still-blur, 9px)) brightness(0.85);");
 });
