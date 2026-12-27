@@ -279,7 +279,7 @@ test("③ [다시 발행]도 같은 길 — 한국어를 고쳐 저장 → 번�
  * 고친 뒤: 사진만 넣은 [다시 발행]은 번역 0번 · 영어 · 스페인어 그대로. 한국어를 실제로 고치면 번역하되, 외신 이름 표(sourceNames) ·
  * 직전 영어 판 · 고유명사 규칙이 번역 요청에 실린다.
  */
-test("④ 옛 외신(기록 없음) — 사진만 넣은 [다시 발행]은 번역 0번 · 한국어를 고치면 이름 표 · 직전 판을 실어 번역", async ({ page }) => {
+test("④ 옛 외신(기록 없음) — 사진만 넣은 [다시 발행]은 번역 0번 · 한국어를 고치면 이름 표 · 직전 판의 이름 철자를 실어 번역", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectConsoleErrors(page);
   const slug = "20261210-n10old";
@@ -355,8 +355,13 @@ test("④ 옛 외신(기록 없음) — 사진만 넣은 [다시 발행]은 번�
     expect(p).toContain("원이 → Won-i");
     expect(p).toContain("직전 판");
   }
-  expect(fake.prompts.find((p) => p.includes("(es)로"))).toContain("El canal de Won-i de RESCENE ocupó el primer lugar.");
-  expect(fake.prompts.find((p) => p.includes("(en)로"))).toContain("RESCENE member Won-i's channel ranked first.");
+  // TIOZ-CHECK-2(원장 D-168 보충 2) — 직전 판은 문장이 아니라 이름 철자만(한글 채널 이름은 그대로 쓰라는 신호로 남는다).
+  for (const p of fake.prompts) {
+    expect(p).toContain("직전 판에 쓰인 이름 철자");
+    expect(p).toContain("'안녕하세요원이입니다잘부탁드립니다'");
+  }
+  expect(fake.prompts.find((p) => p.includes("(es)로"))).not.toContain("El canal de Won-i de RESCENE ocupó el primer lugar.");
+  expect(fake.prompts.find((p) => p.includes("(en)로"))).not.toContain("RESCENE member Won-i's channel ranked first.");
   await expectNoConsoleErrors(errors);
 });
 

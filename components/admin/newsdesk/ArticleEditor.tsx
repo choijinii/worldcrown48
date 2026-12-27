@@ -10,6 +10,7 @@
  *
  * [발행] 문(PR 196 규칙 · D-109 · D-126)은 그대로다 — 저장한 글 == 서버가 검사한 글 · 빨강 0 · 노랑 0 일 때만 켜진다.
  * [템플릿 다시 적용]이 도는 동안에는 지면을 잠근다(그 사이 손으로 고친 글이 덮이지 않게 · 4a 검토의 약속).
+ * NEWS-12 — 인포그래픽 · 요약 띠 오른쪽 위 ✕ = − 와 같은 빼기(원장 D-172).
  * NEWS-8 PR 1 — −로 지운 조각은 "지웠습니다 · [되돌리기]"(⌘/Ctrl+Z — 글 칸 밖)로 저장 전까지 거꾸로 되돌린다 ·
  * 고르기 줄 · 입력 칸은 [닫기] · Esc · 바깥 누름으로 닫히고, 열린 동안 그 조각의 −는 꺼진다 · 고침이 남으면 창 닫기 경고.
  * 이 부품은 부르기만 한다 — 판단은 lib/news/deskState · deskDoc · blockEdit, 저장 · 검사는 서버.
@@ -36,7 +37,8 @@ import type { ArticleProofItem } from "@/lib/news/articleRecord";
 import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks, type PhotoPlacement } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
-import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
+import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, setBodyPhotoCredit, type FigureOrigins } from "@/lib/news/deskInsert";
+import { PHOTO_CREDIT_MAX } from "@/lib/news/articlePhoto";
 import { isEditTarget, pushUndo, removeLocked, removeWithUndo, restoreRemoved, type UndoEntry } from "@/lib/news/deskUndo";
 import {
   blockEditableText,
@@ -289,7 +291,8 @@ export function ArticleEditor({
     proofBlocked: article.proofBlocked,
     dirty,
   });
-  const warnings = openWarnings(article);
+  // 첫 사진 출처 빨강(field "photo")은 사진 칸이 지금 사진에서 직접 보인다(대표 2026-12-21) — 여기서는 겹쳐 보이지 않는다. [발행] 잠금(gate)은 그대로 센다.
+  const warnings = openWarnings(article).filter((w) => !(w.rule === "photo" && w.field === "photo"));
   const isDraft = article.status === "draft";
   const isPressDraft = article.origin === "cron_press" && isDraft;
   // 한 달 외신 한도는 외신 초안만 잠근다(그 밖의 초안 다시 쓰기는 뉴스 초안 모델 · 웹 검색 없음).
@@ -521,6 +524,20 @@ export function ArticleEditor({
     const fields = blockEditableText(block);
     const editing = open?.kind === "edit" && open.at === i;
     const locked = removeLocked(open, i);
+    // NEWS-12(원장 D-172) — 그림 · 요약 띠 오른쪽 위 ✕ = − 와 같은 일(그 조각 빼기 · 세 언어 판 같은 자리 · 묻지 않음 · [되돌리기]로 살림).
+    const figClose = (
+      <button
+        type="button"
+        className={`${styles.iconBtn} ${styles.figClose}`}
+        aria-label={t("newsdesk.close")}
+        title={t("newsdesk.close")}
+        onClick={() => removeAt(i)}
+        disabled={locked || reapplying}
+        data-testid="figure-close"
+      >
+        ✕
+      </button>
+    );
     return (
       <div key={i} ref={open?.at === i ? openZone : undefined}>
         {i === closerAt ? thirdNote : null}
@@ -551,6 +568,7 @@ export function ArticleEditor({
               >
                 <Infographic block={block} />
               </div>
+              {figClose}
               <div className={styles.figNote}>{t("newsdesk.figure.note")}</div>
             </div>
           ) : block.type === "hero" ? (
@@ -567,11 +585,23 @@ export function ArticleEditor({
               >
                 <SummaryBand block={block} />
               </div>
+              {figClose}
             </div>
           ) : block.type === "photo" ? (
-            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 고치려면 −로 빼고 다시 넣는다.
+            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 사진을 바꾸려면 −로 빼고 다시 넣는다.
+            // 대표 2026-12-21 — 아래 "사진 출처" 칸에서 출처 글을 고친다(세 판 같은 사진에 함께 · 편집기 [저장]으로 · 빈칸은 빨강).
             <div className={`${newsTokens.tokens} ${styles.figWrap}`} data-testid="edit-photo">
               <ArticleBodyPhoto photo={block.photo} />
+              <label className={styles.photoCreditRow}>
+                <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
+                <input
+                  className={styles.input}
+                  value={block.photo.credit ?? ""}
+                  maxLength={PHOTO_CREDIT_MAX}
+                  onChange={(e) => setBody((b) => setBodyPhotoCredit(b, lang, i, e.target.value))}
+                  data-testid="edit-photo-credit-input"
+                />
+              </label>
             </div>
           ) : block.type === "lead" || block.type === "paragraph" || block.type === "closer" ? (
             <EditText
