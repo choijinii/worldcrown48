@@ -39,9 +39,15 @@ export function SectionBar({
     const el = nav.current;
     const on = el?.querySelector('[aria-current="page"]');
     if (!el || !on) return;
-    const box = el.getBoundingClientRect();
-    const tab = on.getBoundingClientRect();
-    if (tab.left < box.left || tab.right > box.right) el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+    // 글꼴이 늦게 와 탭 폭이 늘거나 화면 폭이 바뀌어도 다시 맞춘다(처음 한 번도 여기서 불린다).
+    const ro = new ResizeObserver(() => {
+      const box = el.getBoundingClientRect();
+      const tab = on.getBoundingClientRect();
+      if (tab.left < box.left || tab.right > box.right) el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+    });
+    ro.observe(on);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [section, shown]);
 
   const submit = (e: FormEvent) => {

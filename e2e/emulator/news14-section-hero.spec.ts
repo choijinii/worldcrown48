@@ -7,7 +7,7 @@
  *   ③ 1장 = 점 없음 · 넘기지 않음 / 0장 = 안내 한 줄만(전광판 · 새 배너 없음)
  *   ④ 분야 탭 = 전광판 · 두 칸이 함께 바뀌고 첫 장부터 · 쪽 번호를 넘겨도 전광판은 그대로
  *   ⑤ 기사 페이지에는 전광판 · 새 배너가 없다
- *   ⑥ 390: 분류 줄은 세 언어 모두 한 줄 · 맨 끝 분류의 켜진 탭이 화면 안에 보인다
+ *   ⑥ 390: 분류 줄은 세 언어 모두 한 줄 · 맨 끝 분류의 켜진 탭이 끝까지 보인다(글꼴이 늦게 와도)
  */
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
@@ -281,7 +281,7 @@ test("⑥ 390 — 분류 줄은 세 언어 모두 한 줄 · 켜진 탭이 보�
     await open(page, `/news/section/world?lang=${lang}`, "news-section");
     await expect.poll(() => tabRows(page)).toBe(1);
     await expect
-      .poll(() => page.getByTestId("news-head-section-world").evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }))
+      .poll(() => page.getByTestId("news-head-section-world").evaluate((el) => { const r = el.getBoundingClientRect(); const box = el.parentElement!.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right; }))
       .toBe(true);
     expect(await noOverflow(page)).toBe(true);
     await page.screenshot({ path: `${SHOTS}/tabs-390-${lang}.png`, clip: { x: 0, y: 0, width: 390, height: 844 } });
