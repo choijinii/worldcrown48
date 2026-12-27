@@ -75,14 +75,20 @@ describe("planFolder — 올릴 것 · 건너뛸 것 · 보고할 것", () => {
     expect(p.upload).toHaveLength(1);
     expect(p.skippedNoFile).toBe(1);
   });
-  it("파일은 있는데 출처(파일 이름 · 출처.txt · csv)가 없으면 올리지 않고 '출처 없음'으로 보고한다 · 그림이 아닌 파일은 무시", () => {
+  it("출처(파일 이름 · 출처.txt · csv)가 없어도 출처 빈칸으로 올리고 '출처 빈칸'으로 보고한다 · 그림이 아닌 파일은 무시(대표 2026-12-21)", () => {
     const p = planFolder({ ...base, rows: [row("a.jpg")], files: ["a.jpg", "stray.jpg", "_sources.csv", ".DS_Store", "note.txt", "page.html"] });
-    expect(p.upload).toHaveLength(1);
+    expect(p.upload.map((u: { file: string; from: string; credit?: string }) => [u.file, u.from, u.credit])).toEqual([
+      ["a.jpg", "csv", undefined],
+      ["stray.jpg", "none", ""],
+    ]);
     expect(p.noCredit).toEqual(["stray.jpg"]);
   });
-  it("허락 밖 라이선스는 올리지 않고 보고한다", () => {
+  it("허락 밖 라이선스는 출처 빈칸으로 올리고 보고한다(대표가 검수 때 적는다)", () => {
     const p = planFolder({ ...base, rows: [row("a.jpg"), row("nc.jpg", { license: "by-nc" })], files: ["a.jpg", "nc.jpg"] });
-    expect(p.upload.map((u: { file: string }) => u.file)).toEqual(["a.jpg"]);
+    expect(p.upload.map((u: { file: string; from: string }) => [u.file, u.from])).toEqual([
+      ["a.jpg", "csv"],
+      ["nc.jpg", "none"],
+    ]);
     expect(p.badLicense).toEqual(["nc.jpg"]);
   });
   it("NEWS-11 — 키워드 목록에 없는 폴더도 받는다(D-166)", () => {
@@ -196,7 +202,7 @@ describe("planTakedown — 폴더 사진 한 장 내리기", () => {
 
 
 // ── NEWS-11 PR 2 — 새 폴더 · 출처 글 · 겹친 폴더 · 맥 이름(원장 D-166) ──
-import { creditFor, creditFromFileName, isSkippedDir, listPhotoFolders, nfc } from "../../../scripts/ops/news-default-upload.lib.mjs";
+import { creditFor, creditFromFileName, isSkippedDir, listCategoryFolders, listPhotoFolders, nfc } from "../../../scripts/ops/news-default-upload.lib.mjs";
 
 const NFD = (s: string) => s.normalize("NFD");
 
@@ -231,10 +237,15 @@ describe("planFolder — 출처 글 사진", () => {
       ["사진=팬 A01.jpg", "file", "팬 A"],
     ]);
   });
-  it("출처.txt 가 없고 파일 이름에도 없으면 출처 없음", () => {
+  it("출처.txt 가 없고 파일 이름에도 없으면 출처 빈칸으로 올린다", () => {
     const p = planFolder({ category: "kpop", keyword: "카리나", rows: [], files: ["a.jpg"] });
-    expect(p.upload).toEqual([]);
+    expect(p.upload).toEqual([{ file: "a.jpg", diskFile: "a.jpg", from: "none", credit: "" }]);
     expect(p.noCredit).toEqual(["a.jpg"]);
+  });
+  it("영어 'Photo=' 파일 이름도 출처 글로 읽는다(대소문자 상관없음)", () => {
+    expect(creditFromFileName("이즈나 izna-Photo=WAKERONE01.jpg")).toBe("WAKERONE");
+    expect(creditFromFileName("x-photo = Mnet.jpg")).toBe("Mnet");
+    expect(creditFromFileName("Photograph.jpg")).toBeNull();
   });
 });
 
@@ -259,6 +270,15 @@ describe("listPhotoFolders — 겹친 폴더 · 건너뛸 폴더 · 맥 이름",
     ]);
     expect(got[2][0]).toBe(nfc(NFD("카리나")));
   });
+  it("분야 폴더 바로 아래 사진은 그 분야 이름 폴더로 받는다(대표 2026-12-21)", () => {
+    const got = listCategoryFolders("kpop", { files: ["r.jpg", "note.txt", "출처.txt"], dirs: { chart: { files: ["a.jpg"], dirs: {} } } });
+    expect(got.map((f: { keyword: string; dir: string }) => [f.keyword, f.dir])).toEqual([
+      ["kpop", ""],
+      ["chart", "chart"],
+    ]);
+    expect(listCategoryFolders("creator", { files: ["x.txt"], dirs: {} })).toEqual([]);
+    expect(photoIdOf("kpop", "kpop", "r.jpg")).toBe("kpop_kpop_r");
+  });
   it("건너뛸 폴더 — 점 · _d · _t · *_files", () => {
     for (const n of [".git", "_d", "_t", "Instagram_files"]) expect(isSkippedDir(n)).toBe(true);
     for (const n of ["chart", "유사랑_이즈나", "BTS 'ARIRANG'"]) expect(isSkippedDir(n)).toBe(false);
@@ -277,6 +297,11 @@ describe("photoIdOf · photoDocFrom — 겹친 폴더 · 출처 글", () => {
     const a = toArticlePhoto(d as DefaultPhotoDoc);
     expect(a).toMatchObject({ kind: "folder", credit: "팬 A", isDefault: false });
   });
+  it("출처 빈칸 사진 기록 — credit 빈 글 · 공용 모듈은 안내 글 없이 · 출처 빈칸으로 읽는다", () => {
+    const d = photoDocFrom({ category: "kpop", keyword: "카리나", file: "a.jpg", credit: "", url: "https://s/d.jpg", thumbUrl: "https://s/t.jpg", originalPath: "news-default/kpop/카리나/a.jpg" });
+    expect(d).toMatchObject({ credit: "", licenseName: "", author: "" });
+    expect(toArticlePhoto(d as DefaultPhotoDoc)).toMatchObject({ kind: "folder", credit: "", isDefault: false });
+  });
 });
 
 describe("summarize — 출처가 어디서 왔나", () => {
@@ -285,10 +310,11 @@ describe("summarize — 출처가 어디서 왔나", () => {
       planFolder({ category: "kpop", keyword: "카리나", rows: [], files: ["사진=팬 A.jpg", "b.jpg", "c.jpg"], sourcesTxt: null }),
       planFolder({ category: "kpop", keyword: "chart", rows: [row("a.jpg")], files: ["a.jpg"] }),
     ]);
-    expect(text).toContain("폴더 | 올릴 것 | 파일 이름 | 출처.txt | csv | 출처 없음 | 건너뜀(파일 없음) | 보고");
-    expect(text).toContain("kpop/카리나 | 1 | 1 | 0 | 0 | 2 | 0 |");
+    expect(text).toContain("폴더 | 올릴 것 | 파일 이름 | 출처.txt | csv | 출처 빈칸 | 건너뜀(파일 없음) | 보고");
+    expect(text).toContain("kpop/카리나 | 3 | 1 | 0 | 0 | 2 | 0 |");
     expect(text).toContain("kpop/chart | 1 | 0 | 0 | 1 | 0 | 0 |");
-    expect(text).toContain("출처 없음: b.jpg, c.jpg");
+    expect(text).toContain("출처 빈칸: b.jpg, c.jpg");
+    expect(text).toContain("합계 올릴 것: 4 · 출처 빈칸: 2");
   });
 });
 

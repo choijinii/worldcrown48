@@ -5,7 +5,11 @@
  * 둘이 어긋나지 않는지는 lib/__tests__/ops/newsDefaultUpload.test.ts 가 맞대 본다.
  *
  * NEWS-11 PR 2(원장 D-166) — 21개 밖의 폴더 · 폴더 안 폴더도 받는다. 출처 = ① 파일 이름 "사진=…" ② 폴더의 출처.txt 첫 줄
- * ③ _sources.csv(CC 라이선스) ④ 없으면 올리지 않고 "출처 없음". 맥이 저장한 자모 분리 이름은 표준 한글(NFC)로 읽는다.
+ * ③ _sources.csv(CC 라이선스) ④ 없으면 올리지 않고 "출처 없음"(→ 아래 대표 2026-12-21 로 바뀜). 맥이 저장한 자모 분리 이름은 표준 한글(NFC)로 읽는다.
+ *
+ * 대표 결정 2026-12-21(원장 D-166 일부 바뀜) — 출처로 거르지 않는다: ④ 셋 다 없거나 csv 라이선스가 허락 밖이면 **출처 빈칸으로 올리고**
+ * "출처 빈칸"으로 보고한다(대표가 뉴스데스크 검수 때 기사마다 적는다 · 빈칸이면 발행 전 빨강). 파일 이름은 영어 "Photo=…"도 읽는다.
+ * 분야 폴더 바로 아래 사진은 그 분야 이름 폴더(kpop · creator)로 받는다.
  */
 
 /** lib/news/articleDoc.ts PRESS_PHOTO_KEYWORDS 와 같다. */
@@ -26,12 +30,12 @@ export const isSkippedDir = (name) => {
 };
 
 /**
- * 파일 이름의 출처 글 — "사진=…" · "사진 = …" 뒤의 글. 맥 파인더가 "/"를 ":"로 저장한 것은 "/"로 되돌리고,
+ * 파일 이름의 출처 글 — "사진=…" · "사진 = …" · "Photo=…"(대소문자 상관없음) 뒤의 글. 맥 파인더가 "/"를 ":"로 저장한 것은 "/"로 되돌리고,
  * 끝의 일련번호(01 · 02 · "(2)" — 세 자리까지)는 뗀다. 네 자리 숫자(연도 등)는 남긴다. 없으면 null.
  */
 export function creditFromFileName(file) {
   const base = nfc(file).replace(/\.[^.]+$/, "");
-  const m = /사진\s*=\s*(.*)$/.exec(base);
+  const m = /(?:사진|photo)\s*=\s*(.*)$/i.exec(base);
   if (!m) return null;
   const t = m[1]
     .replace(/:/g, "/")
@@ -76,6 +80,11 @@ export function listPhotoFolders(tree, prefix = "", dirPrefix = "") {
     out.push(...listPhotoFolders(node, keyword, dir));
   }
   return out;
+}
+/** 분야 폴더 하나의 사진 폴더 목록 — 분야 폴더 바로 아래 그림은 그 분야 이름 폴더(keyword = 분야 · dir = "") 맨 앞에. */
+export function listCategoryFolders(category, tree) {
+  const own = (tree?.files ?? []).some((f) => IMAGE_EXT.test(f) && !f.startsWith("."));
+  return [...(own ? [{ keyword: nfc(category), dir: "", files: tree.files }] : []), ...listPhotoFolders(tree)];
 }
 const CSV_HEAD = ["file", "title", "creator", "license", "license_version", "source", "landing_url", "query"];
 const CC = "https://creativecommons.org";
@@ -164,12 +173,15 @@ export function planFolder({ category, keyword, rows, files, sourcesTxt = null, 
       continue;
     }
     const c = creditFor({ file, sourcesTxt, csvRow: byFile.get(name) ?? null });
+    // 대표 2026-12-21 — 출처가 없거나 허락 밖 라이선스여도 출처 빈칸으로 올린다(보고만 한다).
     if (!c) {
       out.noCredit.push(name);
+      out.upload.push({ file: name, diskFile: file, from: "none", credit: "" });
       continue;
     }
     if (c.from === "csv" && !licenseOf(c.row.license, c.row.license_version)) {
       out.badLicense.push(name);
+      out.upload.push({ file: name, diskFile: file, from: "none", credit: "" });
       continue;
     }
     // file = 디스크 이름(읽을 때) · name = 표준 한글 이름(id · Storage 자리 · 기록).
@@ -234,23 +246,23 @@ export function storagePaths(category, keyword, file) {
 }
 
 export function summarize(plans) {
-  const lines = ["폴더 | 올릴 것 | 파일 이름 | 출처.txt | csv | 출처 없음 | 건너뜀(파일 없음) | 보고"];
+  const lines = ["폴더 | 올릴 것 | 파일 이름 | 출처.txt | csv | 출처 빈칸 | 건너뜀(파일 없음) | 보고"];
   let total = 0;
   let noCredit = 0;
   const empty = [];
   for (const p of plans) {
     total += p.upload.length;
-    noCredit += p.noCredit?.length ?? 0;
+    noCredit += p.upload.filter((u) => u.from === "none").length;
     const by = (f) => p.upload.filter((u) => u.from === f).length;
     const notes = [];
-    if (p.noCredit?.length) notes.push(`출처 없음: ${p.noCredit.join(", ")}`);
+    if (p.noCredit?.length) notes.push(`출처 빈칸: ${p.noCredit.join(", ")}`);
     if (p.excluded?.length) notes.push(`대표가 뺌: ${p.excluded.join(", ")}`);
-    if (p.badLicense?.length) notes.push(`허락 밖 라이선스: ${p.badLicense.join(", ")}`);
+    if (p.badLicense?.length) notes.push(`허락 밖 라이선스(출처 빈칸으로 올림): ${p.badLicense.join(", ")}`);
     if (p.unreadable?.length) notes.push(`읽지 못한 그림: ${p.unreadable.join(", ")}`);
     if (p.upload.length === 0) empty.push(`${p.category}/${p.keyword}`);
-    lines.push(`${p.category}/${p.keyword} | ${p.upload.length} | ${by("file")} | ${by("txt")} | ${by("csv")} | ${p.noCredit?.length ?? 0} | ${p.skippedNoFile} | ${notes.join(" · ") || "-"}`);
+    lines.push(`${p.category}/${p.keyword} | ${p.upload.length} | ${by("file")} | ${by("txt")} | ${by("csv")} | ${by("none")} | ${p.skippedNoFile} | ${notes.join(" · ") || "-"}`);
   }
-  lines.push(`합계 올릴 것: ${total} · 출처 없음: ${noCredit}`);
+  lines.push(`합계 올릴 것: ${total} · 출처 빈칸: ${noCredit}`);
   if (empty.length) lines.push(`올릴 사진이 없는 폴더: ${empty.join(", ")}`);
   return lines.join("\n");
 }
@@ -259,9 +271,10 @@ const sameFolder = (photos, category, keyword) =>
   photos.filter((p) => p.category === category && p.keyword === keyword).sort((a, b) => (a.photoId < b.photoId ? -1 : a.photoId > b.photoId ? 1 : 0));
 
 function toArticlePhoto(d) {
-  // lib/news/articlePhoto.ts toArticlePhoto 와 같다 — 출처 글 사진은 credit · 안내 글 없음(isDefault false).
-  if (typeof d.credit === "string" && d.credit.trim() !== "") {
-    return { url: d.url, author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", credit: d.credit, thumbUrl: d.thumbUrl, photoId: d.photoId, keyword: d.keyword };
+  // lib/news/articlePhoto.ts toArticlePhoto 와 같다 — 출처 글 사진 · 출처 빈칸 사진(CC 라이선스 없음)은 credit · 안내 글 없음(isDefault false).
+  const credit = typeof d.credit === "string" ? d.credit.trim() : "";
+  if (credit || !String(d.licenseName ?? "").trim()) {
+    return { url: d.url, author: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, kind: "folder", credit, thumbUrl: d.thumbUrl, photoId: d.photoId, keyword: d.keyword };
   }
   return {
     url: d.url,
