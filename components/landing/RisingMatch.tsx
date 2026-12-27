@@ -68,6 +68,11 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
   /** 매치 i 의 상태 — on = 지금 · next = 미리 그려 둠(들어오기 0% 자세 · 안 보임 · 눌리지 않음) · off = 쉼. */
   const stateOf = (i: number) => (i === cur ? "on" : prep && i === next ? "next" : "off");
   const total = no(n);
+  /**
+   * 매치 겹의 key. 움직임(8초 · 1번만)은 상태가 off → on 으로 바뀔 때 다시 시작한다. 매치가 1개만 남으면
+   * (LANDING-DEADLINE-1 — 나머지가 마감) 상태가 늘 on 이라 첫 장면 뒤에 사라진 채 멈춘다 → 차례마다 새로 그린다.
+   */
+  const keyOf = (m: LandingMatch) => (n === 1 ? `${m.order}-${seq}` : m.order);
 
   const target = { variant, pickMode, anchor };
 
@@ -140,7 +145,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
             const on = i === cur;
             return (
               <div
-                key={m.order}
+                key={keyOf(m)}
                 className={`${s.match}${i === 0 ? ` ${s.first}` : ""}${m.art.baked ? ` ${s.baked}` : ""}`}
                 data-state={stateOf(i)}
                 onAnimationEnd={on ? onMatchEnd : undefined}
@@ -190,7 +195,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
       <div className={s.info}>
         {matches.map((m, i) => (
           <div
-            key={m.order}
+            key={keyOf(m)}
             className={`${s.match} ${s.infoMatch}${i === 0 ? ` ${s.first}` : ""}`}
             data-state={stateOf(i)}
             data-testid={`landing-info-${m.order}`}
