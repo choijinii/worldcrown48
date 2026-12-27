@@ -14,4 +14,4 @@
 ```
 FUNCTIONS_DIR=<저장소>/functions KEY_FILE=<운영자 열쇠 json 경로> node outputs/DEADLINE-EXT-1/extend-deadline.cjs <대회id> <새 마감 ISO> --expect-old <옛 ISO> --write
 ```
-⚠ 이 스크립트는 숨김 상태가 아니면 쓰지 않는다 — 공개 중인 대회에 쓰려면 그 줄을 먼저 검토할 것.
+⚠ 이 스크립트는 숨김 상태가 아니면 쓰지 않는다. 공개 중인(active) 대회는 `--allow-public` 을 붙였을 때만 쓴다(DEADLINE-EXT-2 · 2026-12-27). 초안 · 끝난 대회는 표시가 있어도 멈춘다. 시험 = `lib/__tests__/ops/extendDeadlineGuard.test.ts`.

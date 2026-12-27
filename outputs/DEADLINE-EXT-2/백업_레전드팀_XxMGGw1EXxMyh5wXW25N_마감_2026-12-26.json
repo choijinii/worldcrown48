@@ -1,0 +1,13 @@
+{
+  "tournamentId": "XxMGGw1EXxMyh5wXW25N",
+  "title": "K-pop의 전설이 될 최고의 무대! 그 주인공이 될 팀은?",
+  "status": "active",
+  "field": "tournamentDeadline",
+  "type": "Timestamp",
+  "oldIso": "2026-12-26T14:59:59.999Z",
+  "oldKst": "2026-12-26 23:59 KST",
+  "newIso": "2026-12-31T14:59:59.999Z",
+  "newKst": "2026-12-31 23:59 KST",
+  "approvedBy": "대표 2026-12-27",
+  "revert": "node outputs/DEADLINE-EXT-1/extend-deadline.cjs XxMGGw1EXxMyh5wXW25N 2026-12-26T14:59:59.999Z --expect-old 2026-12-31T14:59:59.999Z --allow-public --write"
+}
