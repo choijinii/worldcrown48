@@ -20,12 +20,7 @@ import { REVIEW_COOKIE, verifyReviewKey } from "@/lib/launch/reviewPass";
 import { afterApplyEntry, isBeta2Open, landingPhase, pickMode, signupAnchor, type LandingEnv } from "@/lib/landing/phase";
 import { LANDING_MATCHES } from "@/lib/landing/matches";
 import { landingVariant } from "@/lib/landing/variant";
-import { CinemaScreens } from "./CinemaScreens";
-import { LandingHeader, LandingViewTracker } from "./LandingClientBits";
-import { LandingIntro } from "./LandingIntro";
-import { RisingMatch } from "./RisingMatch";
-import { SignupBoxes } from "./SignupBoxes";
-import s from "./landing.module.css";
+import { LandingView } from "./LandingView";
 
 export type LandingSearchParams = Record<string, string | string[] | undefined>;
 
@@ -62,33 +57,21 @@ export default async function LandingPage({ searchParams, onLaunchPath = false }
   const mode = pickMode({ env, nowMs, previewCookie, betaPassValid, reviewPassValid });
   const anchor = signupAnchor(phase, beta2Open);
 
-  // 대표 매치(5개 고정 · LANDING-PERF-1 · 1번 = 베스티 커버 — 추가 지시 2).
+  // 대표 매치(5개 고정 · LANDING-PERF-1 · 1번 = 베스티 커버 — 추가 지시 2). 0개면 장면 없이 신청 상자부터(LandingView).
   const matches = LANDING_MATCHES;
 
   const navHidden = onLaunchPath && hideNavOnLaunch({ env, nowMs, previewCookie });
 
   return (
-    <main
-      className={s.page}
-      data-testid="landing"
-      data-landing-variant={variant}
-      data-landing-phase={phase}
-      data-pick-mode={mode}
-    >
-      <LandingViewTracker variant={variant} />
-      {/* 장면 — 1번은 1440 에서 멈추고, 2번은 1920 까지 넓어진다(양옆 스크린이 더 보인다). */}
-      <div className={variant === 2 ? s.sceneWide : s.inner}>
-        {navHidden && <LandingHeader />}
-        {variant === 2 ? (
-          <CinemaScreens variant={variant} pickMode={mode} anchor={anchor} matches={matches} />
-        ) : (
-          <RisingMatch variant={variant} pickMode={mode} anchor={anchor} matches={matches} />
-        )}
-      </div>
-      <div className={s.inner}>
-        <SignupBoxes phase={phase} beta2Open={beta2Open} variant={variant} afterApply={afterApplyEntry(env, nowMs)} />
-        <LandingIntro />
-      </div>
-    </main>
+    <LandingView
+      variant={variant}
+      phase={phase}
+      pickMode={mode}
+      anchor={anchor}
+      beta2Open={beta2Open}
+      afterApply={afterApplyEntry(env, nowMs)}
+      navHidden={navHidden}
+      matches={matches}
+    />
   );
 }
