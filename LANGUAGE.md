@@ -543,7 +543,7 @@ LIVE · VOTE RATE · VS
 | **News Desk** | 뉴스 데스크 | `/admin/newsdesk` | 발행인(대표)이 AI 초안을 검토·편집·승인하는 승인제 뉴스 팩토리 콘솔. **자동 발행 없음.** |
 | **Article** | 기사 | `news` 컬렉션 | 발행 단위 문서. `slug`(고유·불변)·`template`·`status`·3언어 `title/subhead/body`·`evidence`·`origin`. |
 | **Article Status** | 기사 상태 | `status` | `draft`(초안) → `published`(발행) → `archived`(내림). 발행은 대표 조작만 (draft→published). |
-| **Article Template** | 기사 템플릿 | `template` | `open`(오픈)·`result`(결과)·`weekly`(주간 랭킹)·`column`(자유 칼럼) 4종. |
+| **Article Template** | 기사 템플릿 | `template` | `open`(오픈)·`result`(결과)·`weekly`(주간 차트 — 대회 하나에 기사 하나 · 원장 D-178)·`column`(자유 칼럼) 4종. |
 | **Article Origin** | 기사 출처 | `origin` | 초안 생성 경로: `event_open`·`event_champion`·`cron_weekly`·`manual_ai`·`manual_blank`. 모두 **draft까지만**. |
 | **Body Block** | 본문 블록 | `body[lang]: Block[]` | 구조화 블록(`hero·lead·paragraph·stats·matchups·closer`) = 기준본 v3 지면 1:1. |
 | **Evidence** | 근거 스냅샷 | `evidence` | 기사 근거 수치 표 + 기준시각. 기사 문서 內 저장(원자적 동행). 교차검증의 시스템화. |

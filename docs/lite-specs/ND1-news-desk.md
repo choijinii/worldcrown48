@@ -34,7 +34,7 @@
 ```
 ① 이벤트: Tournament 오픈(status active 생성) → 오픈 기사 draft   /admin/newsdesk (검토·발행)
 ② 이벤트: Champion 확정(roundProgress false→true 첫 엣지) → 결과 draft   →   /news 목록
-③ 크론: 매주 금 12:00 KST → 주간 랭킹 draft                          /news/[slug] (고유 URL)
+③ 크론: 매주 금 12:00 KST → 주간 차트 draft(대회 하나에 하나 · D-178)  /news/[slug] (고유 URL)
 ④ 수동: 템플릿+주제 → AI 초안(manual_ai) / 백지(manual_blank)         우측 NewsRail (임시 마운트)
 ```
 
@@ -59,7 +59,7 @@
 | 번역 | `functions/src/core/translateArticleCore.ts` (Option A) |
 | 초안 파이프라인 | `functions/src/core/newsDraftPipeline.ts` · `newsDraftAssembly.ts` · `newsRateLimit.ts` |
 | callable | `functions/src/generateNewsDraft.ts` (requireAdmin FIRST · 20/KST일) |
-| 트리거·크론 | `onTournamentOpened.ts` · ~~`onChampionForNews.ts`~~(첫 완주 결과 초안 — NEWS-3 · 원장 D-125 로 없앰) → `scheduleNewsAfterChart.ts`(마감 결과 · 장기 1위 · 1위 독주 · 차트 발표 15분 뒤) · `scheduleWeeklyNews.ts` |
+| 트리거·크론 | `onTournamentOpened.ts` · ~~`onChampionForNews.ts`~~(첫 완주 결과 초안 — NEWS-3 · 원장 D-125 로 없앰) → `scheduleNewsAfterChart.ts`(마감 결과 · 장기 1위 · 1위 독주 · 차트 발표 15분 뒤) · `scheduleWeeklyNews.ts`(대회 하나에 하나 · 고르기 = `core/newsWeeklyPick.ts` · 원장 D-178) |
 | 콘솔 | `app/admin/newsdesk/` · `components/admin/newsdesk/` |
 | 공개 지면 | `app/news/` · `components/news/`(ArticleView·AiReport·NewsList·NewsRail) |
 | 미디어 그릇 | `lib/media/mediaSlot.ts` · `components/media/MediaSlot.tsx` (clip=예약만) |
@@ -68,7 +68,7 @@
 ## 6. 스코프 밖 (§9)
 
 - 우측 상설 프레임 본체(Pitch 개편) — ND-1은 NewsRail + 임시 마운트까지.
-- Crown Score(랭킹 개편) — 주간 기사는 현행 ranking_cache 누적 사용.
+- ~~Crown Score(랭킹 개편) — 주간 기사는 현행 ranking_cache 누적 사용.~~ → 주간 기사 = 대회 하나의 지금 차트 상위 3(원장 D-178).
 - 클립 파이프라인 — clip 스키마 예약(그릇)까지. 렌더 경로 구현 금지.
 - 외부 뉴스 API 수집(GNews 등) — **도입 금지**(자체 생산 요건·등록 전략 위배).
 - 투표 완료 스니펫 · 신문법 필수 표시사항 · 댓글/구독/RSS.

@@ -204,7 +204,7 @@ export { scheduleNewsAutoQueue } from "./scheduleNewsAutoQueue"; // NEWS-4 PR 4a
 export { reapplyNewsTemplate } from "./reapplyNewsTemplate"; // NEWS-4 PR 4a [템플릿 다시 적용](관리자만 · 초안 한 건에 3번)
 export { rewriteNewsDraft } from "./newsRewrite"; // NEWS-8 PR 2 [다시 쓰기] — 외신이 아닌 초안(관리자만 · 한 초안에 2번 · 웹 검색 없음)
 export { onNewsTextHistory } from "./newsTextHistory"; // NEWS-8 PR 2 저장 기록 — 글이 바뀌면 직전 글을 news/{slug}/textHistory 에(최근 20번)
-export { scheduleWeeklyNews } from "./scheduleWeeklyNews"; // 금 12:00 KST → 주간 draft
+export { scheduleWeeklyNews } from "./scheduleWeeklyNews"; // 금 12:00 KST → 주간 차트 draft(대회 하나에 하나)
 export { schedulePressDrafts } from "./schedulePressDrafts"; // PRESS-1 매일 06:40 KST → TIO 외신 종합 draft(K-POP · CREATOR)
 export { generatePressNow, rewritePressDraft, getPressUsage } from "./pressDesk"; // PRESS-1 PR 2-1 뉴스데스크 외신 손 생성 · 다시 쓰기 · 이번 달 금액(관리자만)
 export { listPressPhotos, setPressPhoto, makeBodyPhoto, getArticleRevision, republishArticle, fillPressPhotoOnPublish } from "./pressPhoto"; // PRESS-1 PR 3 기사 사진(고르기 · 직접 넣기) · 고친 판 · [다시 발행] · 발행 때 사진 채움 · NEWS-11 본문 사진 값

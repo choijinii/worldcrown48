@@ -21,6 +21,16 @@ describe("목록 만들기", () => {
   });
 });
 
+describe("목록 상한 — 대회 문서는 로그인한 누구나 만들 수 있어(firestore.rules) 길이와 개수를 막는다", () => {
+  it("200자가 넘는 이름은 버리고 종류마다 100개까지만", () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({ titles: [`대회 제목 ${i}번`, "가".repeat(201)], names: [`이름${i}호`] }));
+    const f = foreignNamesFor({ titles: [], names: [] }, many);
+    expect(f.titles).toHaveLength(100);
+    expect(f.names).toHaveLength(100);
+    expect(f.titles.every((t) => t.length <= 200)).toBe(true);
+  });
+});
+
 describe("찾기", () => {
   it.each([
     ["1위는 갓세븐입니다.", ["갓세븐"]],

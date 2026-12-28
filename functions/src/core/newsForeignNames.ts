@@ -36,7 +36,10 @@ export function findForeignNames(text: string, foreign: ForeignNames): string[] 
   return [...foreign.titles.filter((t) => hasTitle(text, t)), ...foreign.names.filter((n) => hasName(text, n))];
 }
 
-const clean = (list: string[]) => [...new Set(list.map((s) => s.trim()).filter((s) => s !== ""))];
+/** 대회 문서는 로그인한 누구나 만들 수 있다(firestore.rules) — 지나치게 긴 이름은 버리고 개수를 막아 초안 문서 크기와 검사 시간을 지킨다. */
+const NAME_MAX_CHARS = 200;
+const LIST_MAX = 100;
+const clean = (list: string[]) => [...new Set(list.map((s) => s.trim()).filter((s) => s !== "" && s.length <= NAME_MAX_CHARS))].slice(0, LIST_MAX);
 
 /** 이 대회(own) 밖의 이름 목록 — own 의 제목 · 엔트리 이름에서도 걸리는 말은 뺀다. */
 export function foreignNamesFor(own: TournamentNames, others: TournamentNames[]): ForeignNames {
