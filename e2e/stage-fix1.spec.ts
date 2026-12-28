@@ -206,9 +206,14 @@ async function expectBannerReachable(page: Page, viewportH: number): Promise<voi
  * 재생 칸의 플레이어가 소리를 켤 때까지 기다린다. 유튜브가 CI 의 데이터센터 IP 에 재생을 거절하면
  * 무대는 설계대로 플레이어를 내리고 포스터로 산다(2026-09-19 CI 실측) — 그때는 false 를 돌려준다.
  */
-async function waitSoundOn(page: Page, side: "L" | "M" | "R"): Promise<boolean> {
+/**
+ * 소리가 켜질 때까지 기다린다 — 켜지면 true, 플레이어가 내려가거나(유튜브 거절) 시간이 다 되면 false.
+ * 기다리는 시간은 시험 제한(아래 ② 는 60초) 안에 들어가야 한다. 예전 40초는 시험 제한 30초보다 길어,
+ * 유튜브가 거절도 재생도 하지 않고 붙잡아 두면 건너뛰기 대신 시간 초과로 실패했다(ENTER-FIX-1 · PR #289 CI).
+ */
+async function waitSoundOn(page: Page, side: "L" | "M" | "R", waitMs = 15_000): Promise<boolean> {
   const boxSel = `[data-testid="stage-box-${side}"]`;
-  const deadline = Date.now() + 40_000;
+  const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
     if ((await page.locator(`${boxSel} ${SOUND_ON}`).count()) > 0) return true;
     if ((await page.locator(`${boxSel} [data-testid="stage-player"]`).count()) === 0) return false;
@@ -426,6 +431,8 @@ test.describe("STAGE-FIX-1 매치 무대 세 가지 고침", () => {
     });
 
     test("② 한 번 누른 뒤 소리가 켜진다 · ④-① 옆 칸으로 옮기면 앞 칸 플레이어는 사라진다", async ({ page }, testInfo) => {
+      // 무대 열기(최대 45초) + 소리 기다리기(15초) + 뒤 확인이 30초 기본 제한을 넘을 수 있다.
+      test.setTimeout(90_000);
       await openStage(page);
       // 누르기 전 — 호버만으로는 소리를 켜지 않는다(누름이 없다).
       const activatedBefore = await page.evaluate(
@@ -444,8 +451,8 @@ test.describe("STAGE-FIX-1 매치 무대 세 가지 고침", () => {
       await expect(page.locator('[data-testid="stage-box-L"] [data-testid="stage-player"]')).toHaveCount(1);
 
       const on = await waitSoundOn(page, "L");
-      testInfo.annotations.push({ type: "소리", description: on ? "켜짐(isMuted=false)" : "유튜브가 재생을 거절 — 플레이어 내려감" });
-      test.skip(!on, "유튜브가 이 실행 환경(데이터센터 IP)에서 재생을 거절했다 — 소리 단언은 사전 점검 표의 실측으로 본다");
+      testInfo.annotations.push({ type: "소리", description: on ? "켜짐(isMuted=false)" : "유튜브가 재생을 거절하거나 15초 안에 재생하지 않음" });
+      test.skip(!on, "유튜브가 이 실행 환경(데이터센터 IP)에서 재생을 거절하거나 붙잡아 두었다 — 소리 단언은 사전 점검 표의 실측으로 본다");
       await expect(page.locator(SOUND_ON)).toHaveCount(1);
       await shot(page, testInfo, "stage-fix1-sound-on");
 
