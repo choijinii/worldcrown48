@@ -260,3 +260,54 @@ describe("publishNewsCore — 대회 공식 이름", () => {
     expect(n).toBe(0);
   });
 });
+
+describe("대표 2026-12-21 — 사진 출처 글만 고친 고친 판은 다시 번역하지 않는다(#268 규칙 그대로)", () => {
+  const ph = (credit: string) => ({ type: "photo", photo: { photoId: "kpop_카리나_a", url: "https://firebasestorage.googleapis.com/v0/b/b/o/news-default%2Fkpop%2Fx%2F_d%2Fa.jpg?alt=media", kind: "folder", licenseName: "", author: "", licenseUrl: "", sourcePageUrl: "", isDefault: false, credit } });
+  const pub = (): Doc => ({
+    status: "published",
+    title: L("제목입니다", "Title", "Título"),
+    subhead: L("부제", "Sub", "Sub"),
+    body: { ko: [{ type: "lead", text: "첫 문장입니다." }, ph("")], en: [{ type: "lead", text: "First." }, ph("")], es: [{ type: "lead", text: "Primera." }, ph("")] },
+    translatedKo: { title: "제목입니다", subhead: "부제", body: [{ type: "lead", text: "첫 문장입니다." }, ph("")] },
+  });
+  function rf(article: Doc, revision: Doc) {
+    const calls: unknown[] = [];
+    const writes: Doc[] = [];
+    const deps = {
+      aiOn: true,
+      translate: async (input: never) => {
+        calls.push(input);
+        return null;
+      },
+      missingPhotoIds: async () => new Set<string>(),
+      getBoth: async () => ({ article, revision }),
+      writeRevision: async (_s: string, _read: Doc, patch: Doc) => {
+        writes.push(patch);
+        return true;
+      },
+    };
+    return { deps, calls, writes };
+  }
+  it("본문 사진 출처를 한국어 판에서만 고쳐도 번역 0번 · 영어 · 스페인어 판 같은 사진에 같은 출처 · 빨강 0", async () => {
+    const a = pub();
+    const b = a.body as Record<string, unknown[]>;
+    const r = rf(a, { title: a.title, subhead: a.subhead, body: { ko: [b.ko[0], ph("팬페이지 A")], en: b.en, es: b.es } });
+    expect(await prepareRepublishCore("s1", r.deps)).toBe("ready");
+    expect(r.calls).toHaveLength(0);
+    const body = r.writes[0].body as Record<string, { photo?: { credit: string } }[]>;
+    for (const l of ["ko", "en", "es"]) expect(body[l][1].photo?.credit).toBe("팬페이지 A");
+    expect((r.writes[0].title as Doc).en).toBe("Title");
+    expect(r.writes[0].checkBlocked).toBe(false);
+  });
+  it("출처를 비운 본문 사진 · 고친 판 첫 사진이 빈칸 → 번역 0번 · 빨강으로 막힘", async () => {
+    const a = pub();
+    const r = rf(a, { title: a.title, subhead: a.subhead, body: a.body, photo: ph("").photo });
+    expect(await prepareRepublishCore("s1", r.deps)).toBe("ready");
+    expect(r.calls).toHaveLength(0);
+    expect(r.writes[0].checkBlocked).toBe(true);
+    expect((r.writes[0].checkWarnings as { field: string }[]).map((w) => w.field)).toEqual(["body.1", "body.1", "body.1", "photo"]);
+  });
+  it("첫 사진 출처만 고친 고친 판(글 고침 없음) → 번역 단계 자체가 없다(nothing)", async () => {
+    expect(await prepareRepublishCore("s1", rf(pub(), { photo: ph("팬페이지 A").photo }).deps)).toBe("nothing");
+  });
+});

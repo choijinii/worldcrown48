@@ -161,6 +161,7 @@ export { aiSuggestKeywords } from "./aiSuggestKeywords";
 export { aiSuggestBrief } from "./aiSuggestBrief";
 export { checkEntryRules } from "./checkEntryRules";
 export { lookupOfficialNames } from "./lookupOfficialNames"; // ENTRY-NAME-2 (D-170) 공식 이름 찾기
+export { getNameLookupSettings, saveNameLookupSettings } from "./nameLookupSettings"; // ENTRY-NAME 화면 PR A (D-170) 검색비 한도 설정
 
 // B-2 The Lab — publish-time title/description translation (Haiku, 1회).
 export { translateTournamentMeta } from "./translateTournamentMeta";

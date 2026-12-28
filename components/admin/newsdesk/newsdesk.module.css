@@ -804,6 +804,9 @@ button.headLink[aria-expanded="true"] {
   margin-top: 10px;
   max-width: 420px;
 }
+.photoCreditRow > button {
+  align-self: flex-start;
+}
 .photoPicker {
   margin-top: 14px;
   border-top: 1px solid var(--color-paper-line);

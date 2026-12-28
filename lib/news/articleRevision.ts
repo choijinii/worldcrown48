@@ -9,9 +9,12 @@
  * 글 고친 판은 검사 칸(빨강 · 노랑 · 서버가 옮긴 그림 글자 목록)도 고친 판에 따로 둔다 — 지면 기사의 검사 칸은 지면 글 것이다.
  * [다시 발행]은 고친 판 글의 검사가 끝났을 때(빨강 0 · 노랑 처리 끝 · 검사한 글 = 지금 글)만 글과 검사 칸을 함께 옮긴다.
  *
- * import 는 "./articleDoc" 만(copy-news.mjs 가 functions `_news/` 로 그대로 복사).
+ * 대표 2026-12-21 — 지금 보일 첫 사진(고친 판 사진 우선)의 출처가 비면 [다시 발행]은 막힌다(photoCredited · 빨강과 같은 판단).
+ *
+ * import 는 "./articleDoc" · "./articlePhoto" 만(copy-news.mjs 가 functions `_news/` 로 그대로 복사).
  */
 import type { ArticlePhoto } from "./articleDoc";
+import { photoCredited } from "./articlePhoto";
 
 export const REVISION_TEXT_FIELDS = ["title", "subhead", "body"] as const;
 export const REVISION_FIELDS = ["photo", ...REVISION_TEXT_FIELDS] as const;
@@ -70,7 +73,8 @@ const textOf = (d: Record<string, unknown>) => ({ title: d.title, subhead: d.sub
 export function revisionWorkDoc(article: Record<string, unknown>, revision: Record<string, unknown> | null): Record<string, unknown> {
   const out: Record<string, unknown> = { ...article };
   if (!revision) return out;
-  for (const f of [...REVISION_TEXT_FIELDS, ...REVISION_CHECK_FIELDS]) if (own(revision, f)) out[f] = revision[f];
+  // 고친 판 사진도 얹는다 — 첫 사진 출처 빨강이 지금 보일 사진을 본다(대표 2026-12-21).
+  for (const f of ["photo", ...REVISION_TEXT_FIELDS, ...REVISION_CHECK_FIELDS]) if (own(revision, f)) out[f] = revision[f];
   return out;
 }
 
@@ -100,6 +104,9 @@ export function republishPlan(article: Record<string, unknown> | null, revision:
   const gate = hasTextRevision(revision) ? revisionWorkDoc(article, revision) : article;
   if (gate.checkBlocked !== false) return { outcome: "blocked" };
   if (hasTextRevision(revision) && !same(gate.checkedText, textOf(gate))) return { outcome: "blocked" };
+  // 지금 보일 첫 사진의 출처가 비었다 — 사진만 고친 고친 판도 막는다(저장 뒤 검사를 기다리지 않는다).
+  const shown = (own(revision, "photo") ? revision.photo : article.photo) as ArticlePhoto | null | undefined;
+  if (shown && !photoCredited(shown)) return { outcome: "blocked" };
 
   const patch: Record<string, unknown> = {};
   for (const f of REVISION_FIELDS) if (own(revision, f)) patch[f] = revision[f] ?? null;

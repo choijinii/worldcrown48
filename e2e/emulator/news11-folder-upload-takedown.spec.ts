@@ -2,7 +2,7 @@
  * NEWS-11 PR 2 — 새 폴더 올리기 · 출처 글 · 폴더 사진 내리기 (원장 D-166 · D-167 · D-77 · D-83 · 에뮬레이터만 — 실서비스에 닿지 않는다).
  *
  * 진짜 스크립트를 돌린다: scripts/ops/news-default-upload.mjs --apply · scripts/ops/news-default-takedown.mjs --apply
- *   ① 시험 폴더(21개 폴더 csv · 새 폴더 출처.txt · 파일 이름 "사진=…" · 겹친 폴더 · 맥 자모 분리 이름 · *_files · 출처 없음)를 올림
+ *   ① 시험 폴더(21개 폴더 csv · 새 폴더 출처.txt · 파일 이름 "사진=…" · 겹친 폴더 · 맥 자모 분리 이름 · *_files · 출처 없음 — D-174 부터 출처 빈칸으로 올림)를 올림
  *      → 기록의 출처 글 · 겹친 폴더 id(/ → ~) · 출처 없는 사진은 안 올라감 · *_files 는 걷지 않음
  *   ② 새 폴더 사진을 기사 첫 사진 + 본문 사진(세 언어)으로 씀 → 내리기 → 기록 · 파일 지워짐 · 첫 사진은 같은 폴더 다른 사진 ·
  *      본문 사진도 같은 폴더 다른 사진 · 고친 판도
@@ -93,7 +93,7 @@ test("새 폴더 올리기 · 출처 글 · 내리기(첫 사진 · 본문 사�
   // 미리 보기 — 아무것도 올리지 않는다
   const preview = run("news-default-upload.mjs", ["--dir", dir]);
   expect(preview).toContain(`kpop/${RISING} | 2 | 0 | 2 | 0 | 0 | 0 |`);
-  expect(preview).toContain("kpop/카리나 | 1 | 1 | 0 | 0 | 1 | 0 | 출처 없음: nocredit.jpg");
+  expect(preview).toContain("kpop/카리나 | 2 | 1 | 0 | 0 | 1 | 0 | 출처 빈칸: nocredit.jpg"); // D-174 — 출처가 없어도 올림
   expect(preview).toContain("kpop/chart | 1 | 0 | 0 | 1 | 0 | 0 |");
   expect(preview).not.toContain("Instagram_files");
   expect((await db().collection("news_default_photos").get()).size).toBe(0);
@@ -107,7 +107,9 @@ test("새 폴더 올리기 · 출처 글 · 내리기(첫 사진 · 본문 사�
   expect(k.credit).toBe("빅히트 뮤직/넷플릭스");
   expect(k.keyword).toBe("카리나"); // 표준 한글
   expect((await photos.doc("kpop_chart_c1").get()).get("licenseName")).toBe("CC BY 2.0");
-  expect((await photos.get()).size).toBe(4); // c1 · y1 · y2 · 카리나 한 장 (nocredit · *_files 없음)
+  expect((await photos.get()).size).toBe(5); // c1 · y1 · y2 · 카리나 두 장 (nocredit 은 출처 빈칸으로 — D-174 · *_files 없음)
+  const blank = (await photos.doc(idOf("카리나", "nocredit.jpg")).get()).data()!;
+  expect(blank).toMatchObject({ credit: "", licenseName: "" });
   const bucket = adminApp().storage().bucket();
   const [y1Files] = await bucket.getFiles({ prefix: `news-default/kpop/${RISING}/` });
   expect(y1Files.map((f) => f.name).sort()).toEqual(

@@ -605,3 +605,59 @@ describe("NEWS-11 makeBodyPhotoCore — 본문 사진 값만 만든다(기사 ·
     expect(await code(makeBodyPhotoCore(UID, { slug: "s1", action: "pick", photoId: PHOTOS[0].photoId }, world({ article: null }).deps))).toBe("not-found");
   });
 });
+
+describe("대표 2026-12-21 — 사진 출처 칸 credit(검수 때 대표가 적고 고친다)", () => {
+  const blankDoc: DefaultPhotoDoc = { ...doc("kpop", "카리나", "z"), author: "", license: "", licenseVersion: "", licenseName: "", licenseUrl: "", sourcePageUrl: "", credit: "" };
+  const Z = toArticlePhoto(blankDoc);
+
+  it("출처 빈칸 사진을 [사진 고르기]로 고르면 출처 빈 글 그대로 · 기본 그림 아님", async () => {
+    const w = world({ photos: [...PHOTOS, blankDoc] });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: blankDoc.photoId }, w.deps);
+    expect(v.photo).toMatchObject({ kind: "folder", credit: "", isDefault: false, photoId: blankDoc.photoId });
+  });
+
+  it("초안 — 그 기사 사진 칸에만 바로 적는다(다른 칸 · 자리는 그대로) · 앞뒤 빈칸은 다듬는다", async () => {
+    const w = world({ article: article({ photo: { ...Z, placement: "left" } }) });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "  팬페이지 A  " }, w.deps);
+    expect(w.articles.s1!.photo).toEqual({ ...Z, placement: "left", credit: "팬페이지 A" });
+    expect(v).toEqual({ photo: { ...Z, placement: "left", credit: "팬페이지 A" }, pending: false });
+    expect(w.revisions.s1).toBeNull();
+  });
+
+  it("발행된 기사 — 고친 판에만(지면은 [다시 발행] 전까지 그대로) · 고친 판 사진이 있으면 그것을 고친다", async () => {
+    const w = world({ article: article({ status: "published", photo: A }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "대표 출처" }, w.deps);
+    expect((w.articles.s1!.photo as ArticlePhoto).credit).toBeUndefined();
+    expect(w.revisions.s1!.photo).toEqual({ ...A, credit: "대표 출처" });
+    const v = await setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "다시 고침" }, w.deps);
+    expect(v).toMatchObject({ pending: true, photo: { credit: "다시 고침" } });
+  });
+
+  it("빈칸으로 고쳐도 적는다(발행 전 빨강이 막는다) · 직접 넣은 사진도", async () => {
+    const up = uploadedArticlePhoto({ url: "https://img.test/up/1.jpg", thumbUrl: "https://img.test/up/1_600.jpg", credit: "연합뉴스", storagePath: "news-photos/articles/s1/1.jpg" });
+    const w = world({ article: article({ photo: up }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "   " }, w.deps);
+    expect(w.articles.s1!.photo).toEqual({ ...up, credit: "" });
+    expect(w.deleted).toEqual([]); // 파일은 그대로
+  });
+
+  it("사진이 없거나 · 글자가 아니거나 · 200자를 넘으면 bad-request · 저장 0", async () => {
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "x" }, world().deps))).toBe("bad-request");
+    const w = world({ article: article({ photo: Z }) });
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: 5 }, w.deps))).toBe("bad-request");
+    expect(await code(setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "가".repeat(201) }, w.deps))).toBe("bad-request");
+    expect(w.articles.s1!.photo).toEqual(Z);
+    await setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "가".repeat(200) }, w.deps);
+    expect((w.articles.s1!.photo as ArticlePhoto).credit).toHaveLength(200);
+  });
+
+  it("[다시 발행] — 지금 보일 첫 사진의 출처가 비면 막힌다(사진만 고친 고친 판 · 지면 사진 모두)", async () => {
+    const w = world({ article: article({ status: "published", photo: A }) });
+    await setPressPhotoCore(UID, { slug: "s1", action: "pick", photoId: blankDoc.photoId }, { ...w.deps, listAllPhotos: async () => [...PHOTOS, blankDoc] });
+    expect((await republishCore("s1", w.deps)).outcome).toBe("blocked");
+    expect((w.articles.s1!.photo as ArticlePhoto).photoId).toBe(A.photoId);
+    await setPressPhotoCore(UID, { slug: "s1", action: "credit", credit: "팬페이지 A" }, w.deps);
+    expect((await republishCore("s1", w.deps)).outcome).toBe("republished");
+    expect(w.articles.s1!.photo).toMatchObject({ photoId: blankDoc.photoId, credit: "팬페이지 A" });
+  });
+});

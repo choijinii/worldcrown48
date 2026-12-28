@@ -7,6 +7,7 @@
  *
  *   setPressPhotoCore    ensure(초안을 열 때 미리 고름) · next([사진 바꾸기]) · pick([사진 고르기]) · upload([사진 직접 넣기])
  *                        · place("사진 자리" — NEWS-9 · 사진 칸 안 placement · 같은 길: 초안 = 기사 · 발행 = 고친 판)
+ *                        · credit("사진 출처" 칸 [저장] — 대표 2026-12-21 · 그 기사 사진 칸의 출처 글만 · 빈칸도 적는다(빨강이 막는다) · place 와 같은 길)
  *                        새 사진에는 폭 · 높이(NEWS-9)를 함께 적고, 대표가 고른 자리는 새 사진에 옮긴다.
  *   listPressPhotosCore  [사진 고르기] 목록 — 모든 분야의 폴더 · 처음 여는 폴더(기사 키워드 폴더)
  *   getRevisionCore      편집기가 열 때 — 지금 보일 사진(고친 판 우선)
@@ -18,6 +19,7 @@
  */
 import { normalizePhotoKeyword, type ArticlePhoto, type LocalizedBlocks } from "../_news/articleDoc";
 import {
+  PHOTO_CREDIT_MAX,
   carryPlacement,
   parsePlacement,
   photoScopeOf,
@@ -71,7 +73,7 @@ export interface PressPhotoDeps {
   rand?: () => number;
 }
 
-export type PhotoAction = "ensure" | "pick" | "upload" | "place";
+export type PhotoAction = "ensure" | "pick" | "upload" | "place" | "credit";
 
 export interface PhotoView {
   photo: ArticlePhoto | null;
@@ -228,8 +230,19 @@ export async function setPressPhotoCore(
   const slug = parseSlug(req.slug);
   const action = req.action;
   // NEWS-11 — [사진 바꾸기](next)는 없어졌다(원장 D-165) · [사진 고르기](pick) 하나.
-  if (action !== "ensure" && action !== "pick" && action !== "upload" && action !== "place") throw new PressPhotoError("bad-request");
+  if (action !== "ensure" && action !== "pick" && action !== "upload" && action !== "place" && action !== "credit") throw new PressPhotoError("bad-request");
   const c = await load(slug, deps);
+
+  if (action === "credit") {
+    // 대표 2026-12-21 — 지금 사진(발행된 기사는 고친 판 우선)의 출처 글만 바꿔 적는다. 빈칸도 적는다(발행 전 빨강이 막는다).
+    if (!c.current || typeof req.credit !== "string") throw new PressPhotoError("bad-request");
+    const credit = req.credit.trim();
+    if (credit.length > PHOTO_CREDIT_MAX) throw new PressPhotoError("bad-request");
+    const photo: ArticlePhoto = { ...c.current, credit };
+    if (c.published) await deps.setRevisionPhoto(c.slug, photo);
+    else await deps.setArticlePhoto(c.slug, photo);
+    return view(c, photo, [], c.published);
+  }
 
   if (action === "place") {
     // NEWS-9 "사진 자리" — 지금 사진(발행된 기사는 고친 판 우선)에 고른 자리만 바꿔 적는다. 사진이 없으면 고를 것이 없다.
