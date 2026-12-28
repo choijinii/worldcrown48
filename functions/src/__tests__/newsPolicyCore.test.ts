@@ -2,7 +2,7 @@
  * NEWS-1 · 4층 TIOZ 편집 방침 저장 검사 (결정 H) — 30줄 · 줄마다 200자 · 이유 필수 · 넘으면 저장 거절.
  */
 import { describe, expect, it } from "vitest";
-import { normalizePolicySave, NEWS_POLICY_DOC } from "../core/newsPolicyCore";
+import { datePolicyLines, normalizePolicySave, NEWS_POLICY_DOC } from "../core/newsPolicyCore";
 
 const line = (i: number, extra: Record<string, unknown> = {}) => ({ text: `줄 ${i}`, reason: `이유 ${i}`, ...extra });
 
@@ -53,5 +53,35 @@ describe("normalizePolicySave", () => {
 
   it("빈 목록(모두 지움)은 받는다", () => {
     expect(normalizePolicySave({ lines: [] }, "2026-11-27")).toEqual({ ok: true, lines: [] });
+  });
+});
+
+/** WEEKLY-1(대표 결정 2026-12-28) — 규칙 글이나 이유 글을 고친 줄의 날짜 = 저장한 날. 화면이 보낸 날짜는 쓰지 않는다. */
+describe("datePolicyLines", () => {
+  const TODAY = "2026-12-28";
+  const saved = [
+    { text: "첫 규칙", reason: "첫 이유", addedAt: "2026-12-01" },
+    { text: "둘째 규칙", reason: "둘째 이유", addedAt: "2026-12-12" },
+    { text: "셋째 규칙", reason: "셋째 이유", addedAt: "2026-12-20" },
+  ];
+  const days = (next: typeof saved) => datePolicyLines(next, saved, TODAY).map((l) => l.addedAt);
+  it("그대로면 날짜 그대로 · 화면이 다른 날짜를 보내도 저장된 날짜", () => {
+    expect(days(saved)).toEqual(["2026-12-01", "2026-12-12", "2026-12-20"]);
+    expect(days(saved.map((l) => ({ ...l, addedAt: "2020-01-01" })))).toEqual(["2026-12-01", "2026-12-12", "2026-12-20"]);
+  });
+  it("규칙 글을 고친 줄 · 이유 글을 고친 줄만 오늘", () => {
+    expect(days([saved[0], { ...saved[1], text: "둘째 규칙을 고침" }, { ...saved[2], reason: "이유를 고침" }])).toEqual(["2026-12-01", TODAY, TODAY]);
+  });
+  it("종류 · 켬/끔만 바꾼 줄은 그대로", () => {
+    const next = [{ ...saved[0], kinds: ["weekly" as const] }, { ...saved[1], enabled: false }, saved[2]];
+    expect(datePolicyLines(next, saved, TODAY)).toEqual([{ ...saved[0], kinds: ["weekly"] }, { ...saved[1], enabled: false }, saved[2]]);
+  });
+  it("앞 줄을 빼 자리가 당겨져도 · 순서를 바꿔도 제 날짜", () => {
+    expect(days([saved[1], saved[2]])).toEqual(["2026-12-12", "2026-12-20"]);
+    expect(days([saved[2], saved[0]])).toEqual(["2026-12-20", "2026-12-01"]);
+  });
+  it("새 줄은 오늘 · 같은 글을 한 줄 더하면 하나만 옛 날짜", () => {
+    expect(days([...saved, { text: "새 규칙", reason: "새 이유", addedAt: "2020-01-01" }])[3]).toBe(TODAY);
+    expect(days([saved[0], { ...saved[0], addedAt: TODAY }])).toEqual(["2026-12-01", TODAY]);
   });
 });

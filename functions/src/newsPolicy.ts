@@ -3,6 +3,7 @@
  *
  *   getNewsPolicy  {}                          → { lines: NewsPolicyLine[], updatedAt: number | null }
  *   saveNewsPolicy { lines: { text, reason, kinds?, addedAt? }[] } → { lines: NewsPolicyLine[] }
+ *     · 줄의 날짜는 서버가 정한다 — 글이나 이유를 고친 줄 · 새 줄 = 저장한 날(KST), 그대로인 줄 = 저장돼 있던 날(WEEKLY-1).
  *     · 목록 통째로 바꾸기. 30줄 · 줄마다 200자 · 이유 필수 · kinds ⊂ press · open · result · weekly · column.
  *     · 어기면 invalid-argument, details.code = too-many-lines | line-too-long | reason-required | text-required | bad-kind | bad-shape
  *
@@ -15,7 +16,8 @@ import { adminDb } from "./admin";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { kstDate } from "./core/voteRecord";
-import { NEWS_POLICY_DOC, normalizePolicySave, policyLinesFromDoc } from "./core/newsPolicyCore";
+import { NEWS_POLICY_DOC, policyLinesFromDoc } from "./core/newsPolicyCore";
+import { savePolicyLines } from "./core/newsPolicyStore";
 import type { NewsPolicyLine } from "./core/tioKnowledge";
 
 export const getNewsPolicy = onCall(
@@ -33,13 +35,8 @@ export const saveNewsPolicy = onCall(
   { secrets: ["ADMIN_UID"], cors: ALLOWED_ORIGINS },
   async (req): Promise<{ lines: NewsPolicyLine[] }> => {
     requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
-    const r = normalizePolicySave(req.data, kstDate());
+    const r = await savePolicyLines(adminDb, req.data, { uid: req.auth!.uid, todayKst: kstDate(), now: FieldValue.serverTimestamp() });
     if (!r.ok) throw new HttpsError("invalid-argument", "편집 방침을 저장할 수 없습니다.", { code: r.code });
-    await adminDb.doc(NEWS_POLICY_DOC).set({
-      lines: r.lines,
-      updatedAt: FieldValue.serverTimestamp(),
-      updatedBy: req.auth!.uid,
-    });
     return { lines: r.lines };
   },
 );

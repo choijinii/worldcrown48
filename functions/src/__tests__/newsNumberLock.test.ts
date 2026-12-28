@@ -99,30 +99,7 @@ const resultDigest = buildResultDigest({
   asOf: "2026-11-25 09:00 KST",
   runsTotal: runsTotalFromCache(cacheDoc),
 });
-const weeklyDigest = buildWeeklyDigest({
-  caches: [
-    { tournamentId: "t1", title: "여름 컴백 48", rankings, runsTotal: 2026 },
-    {
-      tournamentId: "t2",
-      title: "B 대회",
-      runsTotal: 40,
-      rankings: [rankingRowFromCache({ rank: 1, contestantId: "x", name: "엑스", crownScore: 900, winRate: 0.4, shareRate: 0.7, rate: 88.8 })],
-    },
-    {
-      tournamentId: "t3",
-      title: "A 대회",
-      runsTotal: 40,
-      rankings: [rankingRowFromCache({ rank: 1, contestantId: "y", name: "와이", crownScore: 900, winRate: 0.2, shareRate: 0.6 })],
-    },
-    {
-      tournamentId: "t4",
-      title: "C 대회",
-      runsTotal: 40,
-      rankings: [rankingRowFromCache({ rank: 1, contestantId: "z", name: "제트", crownScore: 10, winRate: 0, shareRate: 0.2 })],
-    },
-  ],
-  asOf: "2026-11-27 12:00 KST",
-});
+const weeklyDigest = buildWeeklyDigest({ tournamentId: "t1", title: "여름 컴백 48", rankings, asOf: "2026-11-27 12:00 KST" });
 
 const resultPrompt = buildResultPrompt({
   title: meta.title,
@@ -133,7 +110,7 @@ const resultPrompt = buildResultPrompt({
 const allPrompts = [
   buildOpenPrompt({ title: meta.title, category: meta.category, digest: openDigest }),
   resultPrompt,
-  buildWeeklyPrompt({ digest: weeklyDigest }),
+  buildWeeklyPrompt({ title: meta.title, digest: weeklyDigest }),
   buildColumnPrompt({ topic: "여름 노래", digest: weeklyDigest }),
 ];
 
@@ -163,11 +140,9 @@ describe("기사 숫자 허용 목록 — 근거(digest)", () => {
     expect(d.leaders.map((l) => l.rank)).toEqual([1, 2, 3]);
   });
 
-  it("주간 기사: TOP MOMENTUM 없음 · ACTIVE TOURNAMENTS 남음 · 선두 = crownScore 큰 순", () => {
-    expect(weeklyDigest.stats).toEqual([{ label: "ACTIVE TOURNAMENTS", value: "4" }]);
-    // 900 · 900(제목 순 A < B) · 812 — 10 점은 빠진다.
-    expect(weeklyDigest.leaders.map((l) => l.tournamentTitle)).toEqual(["A 대회", "B 대회", "여름 컴백 48"]);
-    expect(weeklyDigest.leaders.map((l) => l.crownScore)).toEqual([900, 900, 812]);
+  it("주간 기사(WEEKLY-1): 숫자 칸 없음 · 대회 하나의 차트 1 · 2 · 3위", () => {
+    expect(weeklyDigest.stats).toEqual([]);
+    expect(weeklyDigest.leaders.map((l) => [l.rank, l.crownScore])).toEqual([[1, 812], [2, 640], [3, 500]]);
     expect(weeklyDigest.runsTotal).toBeUndefined();
   });
 
@@ -223,7 +198,7 @@ describe("기사 숫자 허용 목록 — AI 재료(evidence 줄)", () => {
     expect(evidenceLines(resultDigest)).toContain(
       "  - 1위 블루 플레임 (공식 영어 이름: Blue Flame) Crown Score 812 · 순위점수율 77.0% · 우승율 31.0% · 선택율 64.2% (Champion)",
     );
-    expect(evidenceLines(weeklyDigest)).toContain("  - 1위 와이 Crown Score 900 · 순위점수율 0.0% · 우승율 20.0% · 선택율 60.0% [A 대회]");
+    expect(evidenceLines(weeklyDigest)).toContain("  - 1위 블루 플레임 (공식 영어 이름: Blue Flame) Crown Score 812 · 순위점수율 77.0% · 우승율 31.0% · 선택율 64.2%\n");
     expect(evidenceLines(resultDigest)).toContain("선두(차트 순위 · Crown Score · 순위점수율 · 우승율 · 선택율):");
   });
 
@@ -260,8 +235,8 @@ describe("기사 숫자 허용 목록 — AI 지시", () => {
       expect(p).not.toContain("비율(%)");
     }
     expect(resultPrompt).toContain("상위 순위를 Crown Score 순위로 전한다.");
-    expect(buildWeeklyPrompt({ digest: weeklyDigest })).toContain(
-      "주목받는 Contestant를 Crown Score 순위로 소개하고",
+    expect(buildWeeklyPrompt({ title: meta.title, digest: weeklyDigest })).toContain(
+      "엔트리 여럿을 함께 비추고 Crown Score 순위로 소개한다",
     );
   });
 });
@@ -459,19 +434,6 @@ describe("10판 기준 — 차트가 점수를 감추는 동안 기사도 점수
     expect(d.stats.map((s) => s.label)).toEqual(["CONTESTANTS", "CROWN SCORE"]);
     expect(evidenceLines(d)).not.toContain(CHART_WAITING_LINE);
     expect(evidenceLines(d)).toContain("Crown Score 812 · 순위점수율 77.0% · 우승율 31.0%");
-  });
-
-  it("주간 기사: runsTotal 10 미만(또는 없음) 대회는 선두에서 빠지고 ACTIVE TOURNAMENTS 에는 센다", () => {
-    const d = buildWeeklyDigest({
-      caches: [
-        { tournamentId: "a", title: "적은 대회", rankings, runsTotal: 9 },
-        { tournamentId: "b", title: "모르는 대회", rankings },
-        { tournamentId: "c", title: "충분한 대회", rankings, runsTotal: 10 },
-      ],
-      asOf: "x",
-    });
-    expect(d.stats).toEqual([{ label: "ACTIVE TOURNAMENTS", value: "3" }]);
-    expect(d.leaders.map((l) => l.tournamentTitle)).toEqual(["충분한 대회"]);
   });
 });
 

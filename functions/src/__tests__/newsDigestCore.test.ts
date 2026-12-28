@@ -100,37 +100,6 @@ describe("buildResultDigest — 결과 기사 근거 (Crown Score 기반)", () =
   });
 });
 
-describe("buildWeeklyDigest — 주간 랭킹 동향 (대회마다 차트 1위 · Crown Score 큰 순)", () => {
-  const caches = [
-    { tournamentId: "t1", title: "A48", rankings: rows, runsTotal: 50 },
-    {
-      tournamentId: "t2",
-      title: "B48",
-      runsTotal: 50,
-      rankings: [{ rank: 1, contestantId: "x", name: "X", crownScore: 950, winRate: 0.55, shareRate: 0.7 }],
-    },
-  ];
-
-  it("ranks tournaments by their leader's Crown Score and counts the active field", () => {
-    const d = buildWeeklyDigest({ caches, asOf: "2026-07-24 12:00 KST" });
-    expect(d.stats.find((s) => s.label === "ACTIVE TOURNAMENTS")?.value).toBe("2");
-    // B48 (950) leads A48 (812).
-    expect(d.leaders[0]).toMatchObject({ name: "X", crownScore: 950 });
-    expect(d.leaders[0].tournamentTitle).toBe("B48");
-  });
-
-  it("handles an empty field (참가 직후 크론, evidence 0건) without crashing", () => {
-    const d = buildWeeklyDigest({ caches: [], asOf: "now" });
-    expect(d.stats.find((s) => s.label === "ACTIVE TOURNAMENTS")?.value).toBe("0");
-    expect(d.leaders).toEqual([]);
-  });
-
-  it("숫자 칸은 ACTIVE TOURNAMENTS 하나 — 옛 TOP MOMENTUM 없음", () => {
-    const d = buildWeeklyDigest({ caches, asOf: "now" });
-    expect(d.stats.map((s) => s.label)).toEqual(["ACTIVE TOURNAMENTS"]);
-  });
-});
-
 // NAME-I18N-1 (원장 D-61) — 차트 캐시에 실린 공식 영어 이름을 기사 근거까지 실어 나른다.
 describe("이름 3언어 — 기사 근거", () => {
   it("rankingRowFromCache 는 nameI18n.en 을 nameEn 으로 읽는다(없으면 빈칸)", () => {
@@ -167,7 +136,7 @@ describe("이름 3언어 — 기사 근거", () => {
       "NewJeans",
     );
     expect(
-      buildWeeklyDigest({ caches: [{ tournamentId: "t", title: "T", rankings: named, runsTotal: 50 }], asOf: "x" }).leaders[0]
+      buildWeeklyDigest({ tournamentId: "t", title: "T", rankings: named, asOf: "x" }).leaders[0]
         .nameEn,
     ).toBe("NewJeans");
   });

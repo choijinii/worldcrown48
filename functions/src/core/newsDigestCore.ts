@@ -6,7 +6,7 @@
  *
  * 기사 숫자 허용 목록 (대표 확정 2026-11-25 · T5 PR 2 · 잠금 시험 newsNumberLock.test.ts):
  *   - 숫자 칸 라벨 = ALLOWED_STAT_LABELS 뿐(CONTESTANTS · DEADLINE · KST · LANGUAGES ·
- *     ACTIVE TOURNAMENTS · CROWN SCORE). 결과 기사의 CROWN SCORE = 차트 1위의 점수(정수).
+ *     CROWN SCORE). 결과 기사의 CROWN SCORE = 차트 1위의 점수(정수).
  *   - 선두 행 = 순위 · 이름 · Crown Score · 순위점수율(placementRate) · 우승율(winRate) · 선택율(shareRate) — 세 비율 정본 이름(D-108)
  *     (LEADER_KEYS). 두 비율은 AI 재료에서 Crown Score 와 같은 줄에만 실린다.
  *   - 대회 전체 참여 횟수(runsTotal)는 결과 기사 AI 재료 줄에만 — 숫자 칸이 아니다.
@@ -34,7 +34,6 @@ export const ALLOWED_STAT_LABELS = [
   "CONTESTANTS",
   "DEADLINE · KST",
   "LANGUAGES",
-  "ACTIVE TOURNAMENTS",
   "CROWN SCORE",
 ] as const;
 
@@ -49,7 +48,6 @@ export const LEADER_KEYS = [
   "winRate",
   "shareRate",
   "isChampion",
-  "tournamentTitle",
 ] as const;
 
 /** One chart row as the news layer reads it (허용된 7개 칸만). */
@@ -97,8 +95,6 @@ export interface DigestLeader {
   winRate?: number;
   shareRate?: number;
   isChampion?: boolean;
-  /** weekly digest cross-tournament label. */
-  tournamentTitle?: string;
 }
 
 export interface NewsDigest {
@@ -106,6 +102,8 @@ export interface NewsDigest {
   stats: EvidenceStat[];
   leaders: DigestLeader[];
   tournamentId?: string;
+  /** 주간 차트 기사만 — 이 재료가 어느 대회의 차트인지 AI 재료 맨 앞 한 줄로 싣는다(WEEKLY-1). */
+  tournamentTitle?: string;
   /** 결과 기사만 — 대회 전체 참여 횟수(캐시 runsTotal). AI 재료 줄에만 실린다. */
   runsTotal?: number;
   /** 결과 기사 — 차트가 아직 점수를 감추는 중(runsTotal 10 미만 · 모름). */
@@ -244,58 +242,21 @@ export function buildResultDigest(args: {
 }
 
 /** 글자 코드 순 — 실행 환경의 언어 설정에 따라 순서가 바뀌지 않게. */
-function cmpStr(a: string, b: string): number {
+export function cmpStr(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export interface WeeklyCacheLike {
-  tournamentId: string;
-  title: string;
-  rankings: RankingRowLike[];
-  /** 캐시 runsTotal — 10 미만이거나 없으면 그 대회는 선두에서 빠진다. */
-  runsTotal?: number;
-}
-
 /**
- * 주간 랭킹 동향 — 대회마다 차트 rank 1 행 → Crown Score 큰 순 · 같으면 대회 제목 순 ·
- * 상위 3 (대표 결정 2026-11-25). runsTotal 10 미만 대회는 선두에서 빠지되 ACTIVE
- * TOURNAMENTS 에는 센다. 숫자 칸 = [ACTIVE TOURNAMENTS]. Empty field yields
- * 0 active + no leaders, no throw.
+ * 주간 차트 기사 근거 — 대회 하나의 차트 rank 순 상위 3(결과 기사와 같은 toLeaders) + 대회 제목 (WEEKLY-1 · 대표 결정 2026-12-28).
+ * 다른 대회의 줄도, "진행 중인 대회 수" 칸도 싣지 않는다 — 조건이 다른 대회의 차트는 견줄 수 없다.
+ * (2026-11-25 방식 "대회마다 1위 · Crown Score 상위 3"을 바꿨다.) 기사 대상은 완주 10판 이상 대회뿐이라 점수는 늘 싣는다(newsWeeklyPick).
  */
-export function buildWeeklyDigest(args: {
-  caches: WeeklyCacheLike[];
-  asOf: string;
-  /** 진행 중인 대회 수(공개된 진행 중 대회만 — NEWS-2). 없으면 옛 방식(대회 수 그대로). */
-  activeCount?: number;
-}): NewsDigest {
-  const leaders: DigestLeader[] = args.caches
-    .filter((c) => chartScoresShown(c.runsTotal))
-    .map((c): DigestLeader | null => {
-      const top = c.rankings.find((r) => r.rank === 1);
-      return top
-        ? {
-            rank: top.rank,
-            contestantId: top.contestantId,
-            name: top.name,
-            ...(top.nameEn ? { nameEn: top.nameEn } : {}),
-            crownScore: top.crownScore,
-            placementRate: top.placementRate,
-            winRate: top.winRate,
-            shareRate: top.shareRate,
-            tournamentTitle: c.title,
-          }
-        : null;
-    })
-    .filter((l): l is DigestLeader => l !== null)
-    .sort(
-      (a, b) =>
-        (b.crownScore ?? 0) - (a.crownScore ?? 0) ||
-        cmpStr(a.tournamentTitle ?? "", b.tournamentTitle ?? ""),
-    )
-    .slice(0, TOP_N);
-
-  const stats: EvidenceStat[] = [
-    { label: "ACTIVE TOURNAMENTS", value: String(args.activeCount ?? args.caches.length) },
-  ];
-  return { asOf: args.asOf, leaders, stats };
+export function buildWeeklyDigest(args: { tournamentId: string; title: string; rankings: RankingRowLike[]; asOf: string }): NewsDigest {
+  return {
+    asOf: args.asOf,
+    tournamentId: args.tournamentId,
+    tournamentTitle: args.title,
+    leaders: toLeaders(args.rankings, undefined, true),
+    stats: [],
+  };
 }

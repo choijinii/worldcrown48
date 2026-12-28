@@ -12,7 +12,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
 import { drainAutoQueue, runQueued, type QueueRunners } from "./core/newsAutoDrain";
-import { runInterimDraft, runOpenDraft, runResultDraft, runWeeklyDraft } from "./core/newsDraftRunners";
+import { runInterimDraft, runOpenDraft, runQueuedWeekly, runResultDraft } from "./core/newsDraftRunners";
 import { generatePressDraft, pressDraftsEnabled } from "./core/pressDraftCore";
 import { isValidArticleCategory } from "./_news/articleDoc";
 import { listAutoQueue, removeQueued, slotOnlyGate } from "./newsAutoStore";
@@ -40,7 +40,7 @@ export function queueRunners(apiKey: string): QueueRunners {
       if (!(await loadNewsTopics()).result) return "gone";
       return runResultDraft(tid, { ...afterChartDeps(apiKey, gate), loadTournament: async () => data });
     },
-    weekly: async () => (await runWeeklyDraft(weeklyDeps(apiKey, gate))).outcome,
+    weekly: async (tid, queuedAt) => runQueuedWeekly(tid, queuedAt, weeklyDeps(apiKey, gate)),
     press: async (category) => {
       if (!isValidArticleCategory(category) || !pressDraftsEnabled(process.env)) return "gone";
       // claim — 그날 표지를 잡는다: 같은 날 06:40 외신 크론이 같은 분야를 한 건 더 만들지 않게(외신의 "이미 있음"은 표지뿐).

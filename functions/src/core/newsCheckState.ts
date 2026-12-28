@@ -11,8 +11,8 @@
  * 저장 뒤 다시 검사는 onNewsCheck 트리거 — 글이 checkedText 와 다를 때만 쓴다(조회 수 같은 다른 칸 · 자기 쓰기는 그냥 지나감).
  * "같은 경고" = 검사 종류 · 언어 · 자리 · 걸린 말이 모두 같은 것(warningKey). 이미 푼 같은 경고로는 다시 잠그지 않는다.
  */
-import type { LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
-import { checkBodyPhotos, checkDraftText, checkFirstPhoto, type CheckWarning } from "./newsCheck";
+import type { DraftSeed, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
+import { checkBodyPhotos, checkDraftText, checkFirstPhoto, checkForeignNames, type CheckWarning } from "./newsCheck";
 import { koOnly } from "../_news/translateOnPublish";
 
 /** NEWS-10(D-168) — koOnly = 저장 뒤 검사: 경고는 한국어 판만 본다(옛 번역이 [발행]을 잠그지 않게). 검사한 글(checkedText)은 세 판 그대로. */
@@ -84,6 +84,8 @@ export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new
   const seen = opts.koOnly ? koOnly(text) : text;
   const checkWarnings = [
     ...checkDraftText(seen),
+    // WEEKLY-1 — 주간 차트 초안에 다른 대회 이름(목록은 만들 때 정한 draftSeed.foreign).
+    ...checkForeignNames(seen, (d.draftSeed as DraftSeed | undefined)?.foreign),
     ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: seen.body }, missingPhotoIds),
     // 대표 2026-12-21 — 첫 사진 출처 빈칸(세 판이 함께 쓰는 한 장 · 한국어 한 줄).
     ...checkFirstPhoto(d.photo),

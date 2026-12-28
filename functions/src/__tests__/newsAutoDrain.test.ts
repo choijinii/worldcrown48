@@ -73,7 +73,7 @@ describe("runQueued — 종류마다 지금의 실행기를 부른다", () => {
   const runners: QueueRunners = {
     open: async (tid) => (calls.push(`open:${tid}`), "written"),
     result: async (tid) => (calls.push(`result:${tid}`), "exists"),
-    weekly: async () => (calls.push("weekly"), "deferred"),
+    weekly: async (tid, at) => (calls.push(`weekly:${tid}:${at}`), "deferred"),
     press: async (c) => (calls.push(`press:${c}`), "created"),
     interim: async (kind, tid) => (calls.push(`${kind}:${tid}`), "gone"),
     planning: async (id) => (calls.push(`planning:${id}`), "written"),
@@ -81,14 +81,15 @@ describe("runQueued — 종류마다 지금의 실행기를 부른다", () => {
   it("결과를 written · deferred · gone 셋으로 모은다", async () => {
     expect(await runQueued(q("open", { tournamentId: "t1" }), runners)).toBe("written");
     expect(await runQueued(q("result", { tournamentId: "t1" }), runners)).toBe("gone"); // 이미 있음 → 줄에서 지움
-    expect(await runQueued(q("weekly"), runners)).toBe("deferred");
+    expect(await runQueued(q("weekly", { tournamentId: "t5", queuedAt: 7 }), runners)).toBe("deferred");
     expect(await runQueued(q("press", { category: "kpop" }), runners)).toBe("written");
     expect(await runQueued(q("streak", { tournamentId: "t9" }), runners)).toBe("gone");
     expect(await runQueued(q("editorial", { planningId: "p1" }), runners)).toBe("written");
-    expect(calls).toEqual(["open:t1", "result:t1", "weekly", "press:kpop", "streak:t9", "planning:p1"]);
+    expect(calls).toEqual(["open:t1", "result:t1", "weekly:t5:7", "press:kpop", "streak:t9", "planning:p1"]);
   });
   it("대회 · 분야 · 대화 이름이 빠진 칸은 gone", async () => {
     expect(await runQueued(q("open"), runners)).toBe("gone");
+    expect(await runQueued(q("weekly"), runners)).toBe("gone"); // 여러 대회를 섞던 때의 옛 줄
     expect(await runQueued(q("press"), runners)).toBe("gone");
     expect(await runQueued(q("feature"), runners)).toBe("gone");
   });
