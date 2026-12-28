@@ -70,6 +70,17 @@ describe("재료 — 한 대회만", () => {
 });
 
 describe("runWeeklyDrafts", () => {
+  it("참여 없는 대회가 아주 많아 이름 목록이 상한에 닿아도 참여가 있는 대회의 제목과 1위는 남는다", async () => {
+    const base = world(2);
+    const real = await base.deps.loadActiveTournaments();
+    const junk = Array.from({ length: 150 }, (_, i) => ({ id: `junk${i}`, data: { status: "active", title: `빈 대회 ${i}번`, hostUid: "x", tournamentDeadline: NOW + 86_400_000, createdAt: NOW } }));
+    const w = world(2, { loadActiveTournaments: async () => [...junk, ...real] });
+    expect((await runWeeklyDrafts(w.deps)).written).toHaveLength(2);
+    const d0 = w.written.find((d) => d.tournamentId === "t0")!;
+    expect(d0.draftSeed.foreign.titles).toContain("무대 이름 1번");
+    expect(d0.draftSeed.foreign.names).toContain("첫째1호");
+  });
+
   it("대회 3개 → 3건 · 건마다 그 대회만 · 다른 대회 제목과 1위는 재료와 지시문에 0", async () => {
     const w = world(3);
     const r = await runWeeklyDrafts(w.deps);

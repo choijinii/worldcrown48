@@ -31,6 +31,11 @@ describe("목록 상한 — 대회 문서는 로그인한 누구나 만들 수 �
   });
 });
 
+it("이 대회와 겹쳐 빠질 이름은 상한 자리를 차지하지 않는다", () => {
+  const own = Array.from({ length: 100 }, (_, i) => `우리${i}호`);
+  expect(foreignNamesFor({ titles: [], names: own }, [{ titles: [], names: [...own, "다른이름"] }]).names).toEqual(["다른이름"]);
+});
+
 describe("찾기", () => {
   it.each([
     ["1위는 갓세븐입니다.", ["갓세븐"]],

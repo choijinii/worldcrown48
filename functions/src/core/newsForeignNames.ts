@@ -39,14 +39,14 @@ export function findForeignNames(text: string, foreign: ForeignNames): string[] 
 /** 대회 문서는 로그인한 누구나 만들 수 있다(firestore.rules) — 지나치게 긴 이름은 버리고 개수를 막아 초안 문서 크기와 검사 시간을 지킨다. */
 const NAME_MAX_CHARS = 200;
 const LIST_MAX = 100;
-const clean = (list: string[]) => [...new Set(list.map((s) => s.trim()).filter((s) => s !== "" && s.length <= NAME_MAX_CHARS))].slice(0, LIST_MAX);
+const clean = (list: string[]) => [...new Set(list.map((s) => s.trim()).filter((s) => s !== "" && s.length <= NAME_MAX_CHARS))];
 
-/** 이 대회(own) 밖의 이름 목록 — own 의 제목 · 엔트리 이름에서도 걸리는 말은 뺀다. */
+/** 이 대회(own) 밖의 이름 목록 — own 의 제목 · 엔트리 이름에서도 걸리는 말은 뺀다. 상한에 닿으면 뒤쪽이 잘리므로 others 는 참여가 많은 순으로 넘긴다. */
 export function foreignNamesFor(own: TournamentNames, others: TournamentNames[]): ForeignNames {
   const ours = [...own.titles, ...own.names].join("\n");
   const ownTexts = [...own.titles, ...own.names];
   return {
-    titles: clean(others.flatMap((o) => o.titles)).filter((t) => !ownTexts.some((x) => hasTitle(x, t))),
-    names: clean(others.flatMap((o) => o.names)).filter((n) => !hasName(ours, n)),
+    titles: clean(others.flatMap((o) => o.titles)).filter((t) => !ownTexts.some((x) => hasTitle(x, t))).slice(0, LIST_MAX),
+    names: clean(others.flatMap((o) => o.names)).filter((n) => !hasName(ours, n)).slice(0, LIST_MAX),
   };
 }

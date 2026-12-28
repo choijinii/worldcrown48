@@ -205,7 +205,7 @@ function foreignOf(t: WeeklyTournament, pool: WeeklyTournament[]): ForeignNames 
   const names = (rows: RankingRowLike[]) => rows.flatMap((r) => [r.name, r.nameEn ?? ""]);
   return foreignNamesFor(
     { titles: titlesOf(t), names: names(t.rankings) },
-    pool.filter((o) => o.id !== t.id).map((o) => ({ titles: titlesOf(o), names: (o.runsTotal ?? 0) > 0 ? names(o.rankings.filter((r) => r.rank === 1)) : [] })),
+    pool.filter((o) => o.id !== t.id).sort((a, b) => (b.runsTotal ?? 0) - (a.runsTotal ?? 0)).map((o) => ({ titles: titlesOf(o), names: (o.runsTotal ?? 0) > 0 ? names(o.rankings.filter((r) => r.rank === 1)) : [] })),
   );
 }
 
