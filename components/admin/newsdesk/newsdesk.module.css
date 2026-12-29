@@ -1031,6 +1031,26 @@ button.headLink[aria-expanded="true"] {
   font-size: 12px;
   color: var(--color-text-sub-light);
 }
+/* NEWS-13 — 요약 카드 줄(항목 이름 · 숫자 · 단위 · 덧붙이는 글 · 강조) · 타임라인 줄(날짜 · 항목 제목 · 덧붙이는 글) */
+.itemHeadSummary,
+.itemRowSummary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 72px minmax(0, 1fr) 72px;
+  gap: 8px;
+  align-items: center;
+}
+.itemHeadTimeline,
+.itemRowTimeline {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.itemHeadSummary,
+.itemHeadTimeline {
+  font-size: 12px;
+  color: var(--color-text-sub-light);
+}
 .pointRow {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -1077,8 +1097,16 @@ button.headLink[aria-expanded="true"] {
 }
 @media (max-width: 900px) {
   .itemHead,
-  .itemHeadList {
+  .itemHeadList,
+  .itemHeadSummary,
+  .itemHeadTimeline {
     display: none;
+  }
+  .itemRowSummary {
+    grid-template-columns: minmax(0, 1fr) 84px 64px;
+  }
+  .itemRowTimeline {
+    grid-template-columns: minmax(0, 1fr);
   }
   .itemRowList {
     grid-template-columns: minmax(0, 1fr);

@@ -137,15 +137,15 @@ for (const vp of [
     await blockAt(page, 1).getByTestId("para-add").click();
     await expect(page.getByTestId("insert-menu")).toHaveCount(0);
 
-    // 새로 넣는 입력 칸(인포그래픽 · 요약 띠)에도 [닫기] — 열린 동안 − 꺼짐
+    // 새로 넣는 입력 칸에도 [닫기] — 열린 동안 − 꺼짐(NEWS-13 쪽지 D-182 — ＋ 의 인포그래픽은 빠져 사진 칸으로 본다)
     await blockAt(page, 3).getByTestId("para-add").click();
-    await page.getByTestId("insert-infographic").click();
-    await expect(page.getByTestId("figure-form")).toBeVisible();
+    await expect(page.getByTestId("insert-infographic")).toHaveCount(0);
+    await page.getByTestId("insert-photo").click();
+    await expect(page.getByTestId("photo-form")).toBeVisible();
     await expect(blockAt(page, 3).getByTestId("para-remove")).toBeDisabled();
-    await page.getByTestId("figure-form").getByTestId("figure-title").fill("넣지 않을 그림");
     await page.screenshot({ path: `${SHOTS}/figure-form-close-${vp.name}.png`, fullPage: true });
-    await page.getByTestId("figure-form").getByTestId("insert-close").click();
-    await expect(page.getByTestId("figure-form")).toHaveCount(0);
+    await page.getByTestId("photo-form").getByTestId("insert-close").click();
+    await expect(page.getByTestId("photo-form")).toHaveCount(0);
     // 요약 띠는 이 기사에 이미 1개(상한) — 있는 띠를 눌러 여는 고치기 칸도 [닫기] · Esc 로 닫히고 − 는 꺼진다
     await blockAt(page, 4).getByTestId("edit-band").click();
     await expect(page.getByTestId("band-form")).toBeVisible();

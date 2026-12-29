@@ -67,6 +67,8 @@ type Lang = "ko" | "en" | "es";
 const seq = (l: Lang): Block[] => [
   { type: "lead", text: { ko: "팬 812명이 모였습니다.", en: "812 fans gathered.", es: "Se reunieron 812 fans." }[l] },
   { type: "paragraph", text: { ko: "1위는 812점, 2위는 640점입니다.", en: "First 812, second 640.", es: "Primero 812, segundo 640." }[l] },
+  // NEWS-13(쪽지 D-182) — ＋ 로는 그림을 넣지 못한다: AI 가 만든 그림이 든 기사로 시작해 그림을 눌러 고친다.
+  { type: "infographic", chart: "bar", title: { ko: "AI 막대", en: "AI bar", es: "Barra IA" }[l], items: [{ label: "엔트리 A", value: 812 }, { label: "엔트리 B", value: 640 }] },
   { type: "closer", text: { ko: "무대는 이어집니다.", en: "The stage goes on.", es: "El escenario sigue." }[l] },
 ];
 const BODY: Body = { ko: seq("ko"), en: seq("en"), es: seq("es") };
@@ -173,10 +175,9 @@ for (const vp of [
     expect(art.checkBlocked).toBe(false);
     expect(((await revision(slug).get()).get("clearedWarnings") as unknown[]).length).toBeGreaterThan(0);
 
-    // ③ 빨강 없는 글로 고치고 그림을 넣어 저장 → 검사 통과(NEWS-10 — 저장 때 번역은 없다 · [다시 발행] 때 한 번)
+    // ③ 빨강 없는 글로 고치고 그림을 눌러 고쳐 저장 → 검사 통과(NEWS-10 — 저장 때 번역은 없다 · [다시 발행] 때 한 번)
     await page.getByTestId("edit-title").fill("엔트리 A 812점으로 다시 1위");
-    await blockAt(page, 1).getByTestId("para-add").click();
-    await page.getByTestId("insert-infographic").click();
+    await blockAt(page, 2).getByTestId("edit-figure").click();
     await fillBar(page.getByTestId("figure-form"));
     await page.getByTestId("figure-form").getByTestId("insert-do").click();
     await save(page);
@@ -186,11 +187,12 @@ for (const vp of [
     // 지면 — 기사 문서도 기사 페이지도 옛 판
     const live = (await news(slug).get()).data()!;
     expect(live.title).toEqual(OLD_TITLE);
-    expect((live.body as Body).ko.map((b) => b.type)).toEqual(["lead", "paragraph", "closer"]);
+    expect((live.body as Body).ko.map((b) => b.type)).toEqual(["lead", "paragraph", "infographic", "closer"]);
+    expect((live.body as Body).ko[2]).toMatchObject({ title: "AI 막대" });
     const reader = await page.context().newPage();
     await reader.goto(`/news/${slug}?lang=ko`);
     await expect(reader.locator("h1")).toHaveText(OLD_TITLE.ko, { timeout: 30_000 });
-    await expect(reader.getByTestId("article-infographic")).toHaveCount(0);
+    await expect(reader.getByTestId("article-infographic")).toHaveText(/AI 막대/);
     await expect(reader.getByTestId("revised-at")).toHaveCount(0);
     await reader.close();
 

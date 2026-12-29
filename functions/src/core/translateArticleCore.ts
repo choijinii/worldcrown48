@@ -163,6 +163,15 @@ function unitLines(target: Lang): string[] {
   return target === "ko" ? [] : [`숫자 — ${UNIT_RULE}. '회 · 번'은 횟수로 옮긴다(times · veces) — 원문에 없는 주 · 달 · 일로 바꾸지 않는다.`, ""];
 }
 
+/**
+ * NEWS-13(쪽지 D-183) — 요약 카드가 있는 기사만. 카드 숫자(1위 · 11회)를 번역 글이 "first · primero"처럼 낱말로 쓰면 그 언어 판의
+ * 그림 숫자 검사가 빨강이다 → 기사 글에서도 숫자 글자로 쓰게 한다.
+ */
+function summaryDigitLines(body: readonly ArticleBlock[]): string[] {
+  if (!body.some((b) => b.type === "infographic" && (b as InfographicBlock).chart === "summary")) return [];
+  return ["요약 카드(chart summary)의 숫자는 번역한 제목 · 문단에서도 숫자 글자로 쓴다(1위 → No. 1 · n.º 1 — first · primero 처럼 낱말로 쓰지 않는다)."];
+}
+
 /** 직전 판 글자만 — 사진 · 숫자 칸은 빼고 글 조각의 글자. */
 function previousTexts(b: ArticleBlock): string[] {
   switch (b.type) {
@@ -312,7 +321,9 @@ export function buildArticleTranslatePrompt(
     "블록 구조(type·순서·개수)를 그대로 유지하고, 텍스트 필드만 번역한다.",
     "수치(stats.n)와 고유명사(matchups group/title)는 원문 데이터 그대로 둔다.",
     // NEWS-12(원장 D-172) — 꺾은선 가로 칸(points) · 선 이름(series[].label) · 번호 목록 덧붙이는 글(items[].text)도 옮긴다.
-    "그림 조각(infographic)은 title · desc · note · items[].label · items[].text · points · series[].label 글자만 번역하고, chart · items[].value · series[].values · highlight · max 는 원문 그대로 둔다.",
+    // NEWS-13(쪽지 D-183) — 요약 카드 단위 · 덧붙이는 글(items[].unit · items[].note) · 타임라인 사건 제목 · 덧붙이는 글(events[].title · events[].note).
+    "그림 조각(infographic)은 title · desc · note · items[].label · items[].text · items[].unit · items[].note · events[].title · events[].note · points · series[].label 글자만 번역하고, chart · items[].value · events[].date · series[].values · highlight · max 는 원문 그대로 둔다.",
+    ...summaryDigitLines(input.body),
     "",
     // 표시 용어는 소스 언어에서만 정해지지 않는다 — 번역문에서도 고정해야 한다.
     // 이 블록이 없으면 ko "팬"이 es 에서 "aficionados"로 흐른다 (2026-08-08 실측).
@@ -399,6 +410,30 @@ function mergeBlock(src: ArticleBlock, reply: unknown): ArticleBlock | null {
           ...head,
           points: src.points.map((p, i) => toStr(rPoints[i]).trim() || p),
           series: src.series.map((ser, i) => ({ ...ser, label: toStr(rSeries[i]?.label).trim() || ser.label })),
+        };
+      }
+      if (src.chart === "summary") {
+        return {
+          ...src,
+          ...head,
+          items: src.items.map((it, i) => ({
+            ...it,
+            label: toStr(rItems[i]?.label).trim() || it.label,
+            unit: toStr(rItems[i]?.unit).trim() || it.unit,
+            ...(it.note !== undefined ? { note: toStr(rItems[i]?.note).trim() || it.note } : {}),
+          })),
+        };
+      }
+      if (src.chart === "timeline") {
+        const rEvents = Array.isArray(r.events) ? (r.events as Record<string, unknown>[]) : [];
+        return {
+          ...src,
+          ...head,
+          events: src.events.map((e, i) => ({
+            date: { ...e.date },
+            title: toStr(rEvents[i]?.title).trim() || e.title,
+            ...(e.note !== undefined ? { note: toStr(rEvents[i]?.note).trim() || e.note } : {}),
+          })),
         };
       }
       if (src.chart === "list") {
