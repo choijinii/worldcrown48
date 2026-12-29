@@ -1,0 +1,234 @@
+{
+  "summary": {
+    "model": "claude-haiku-4-5",
+    "calls": 10,
+    "usd": 0.1253,
+    "after": {
+      "avgInput": 7535.9,
+      "avgOutput": 999.4,
+      "avgProseChars": 654.8
+    }
+  },
+  "rows": [
+    {
+      "id": "open-1",
+      "kind": "open",
+      "arm": "after",
+      "inputTokens": 7282,
+      "outputTokens": 907,
+      "stop": "end_turn",
+      "rawCharts": [],
+      "kept": [],
+      "keptSized": [],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 792,
+      "paragraphs": 5,
+      "reply": "```json\n{\n  \"title\": \"겨울 컴백, 누구의 계절일까\",\n  \"subhead\": \"K-POP 겨울 컴백 48 개막\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"한겨울 음악 무대를 수놓을 주인공은 누구일까요? 팬들이 가장 사랑하는 겨울 컴백을 고르는 Tournament '겨울 컴백 48'이 오늘 The Arena를 열었습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"이 대회는 K-POP 카테고리에서 열리는 이미지 Tournament로, 48개의 Contestant가 모여 1월 19일까지 한판을 펼칩니다. 한국어, 영어, 스페인어를 지원하며, 세계의 팬들이 각자 가장 마음에 드는 겨울 컴백 Contestant를 선택해 나갑니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"첫 라운드인 ROUND OF 48에서 시작해 ROUND OF 24, ROUND OF 12, ROUND OF 6을 거쳐 THE FINAL에 이르기까지, 팬들의 선택이 모일 때마다 각 Contestant의 Crown Score가 갱신됩니다. 판을 마친 뒤에는 Champion Card를 SNS로 공유할 수 있으며, 대회가 진행되는 동안 차트를 통해 실시간으로 팬들의 애정이 어디로 향하는지 확인할 수 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"한 팬이 같은 대회를 하루에 최대 5판까지 참여할 수 있어, 겨울 컴백의 매력을 여러 번 발견할 기회가 열려 있습니다. 개막된 지 며칠 뿐이지만, 각 Contestant의 첫 선택이 차트를 그리기 시작했습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"흥미로운 점은 이 대회마다 대진이 새로 섞인다는 것입니다. 같은 Contestant라도 판마다 다른 상대를 만나게 되므로, 누가 최종 Champion이 될지는 오직 팬들의 선택에만 달려 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"겨울 컴백의 설렘이 모이는 이곳에서, 당신이 가장 사랑하는 그 노래는 얼마나 많은 팬의 마음을 거머쥘까요?\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"1월 19일, 최종 Champion이 정해지는 그 순간을 기다려보세요.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "open-2",
+      "kind": "open",
+      "arm": "after",
+      "inputTokens": 7281,
+      "outputTokens": 860,
+      "stop": "end_turn",
+      "rawCharts": [],
+      "kept": [],
+      "keptSized": [],
+      "wrongNumbers": [
+        "48명"
+      ],
+      "red": [
+        "forbidden_word",
+        "wrong_number",
+        "forbidden_word"
+      ],
+      "proseChars": 738,
+      "paragraphs": 4,
+      "reply": "```json\n{\n  \"title\": \"어느 요리 크리에이터를 더 사랑하나\",\n  \"subhead\": \"요리 크리에이터 48 개막\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"손끝에서 피어나는 맛의 세계, 그중 가장 설레는 만남은 무엇일까. WorldCrown48의 CREATOR 카테고리에서 요리 크리에이터 48명이 모였습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"한국어 · 영어 · 스페인어 3언어로 진행되는 이 Tournament에는 감성적인 요리 영상으로 팬의 마음을 사로잡은 크리에이터들이 집결했습니다. 소박한 집밥부터 정교한 기법의 음식, 세계 여러 나라의 요리 문화를 담아내는 요리사들이 한 자리에 모인 것입니다. 팬들은 ROUND OF 48부터 THE FINAL까지 총 46번, 더 사랑하는 크리에이터를 선택하며 자신만의 Champion을 만들어갑니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"Tournament는 2027년 1월 20일까지 진행됩니다. 첫 라운드 ROUND OF 48에서 시작된 선택들은 ROUND OF 24, ROUND OF 12, ROUND OF 6을 거쳐 결국 단 한 명의 Champion을 가르게 됩니다. 로그인한 팬은 하루 5판까지, 게스트도 참여할 수 있으며, 각 판을 마칠 때마다 크라운 카드를 얻어 SNS에 공유할 수 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"흥미로운 것은 대진이 판마다 새로 섞인다는 점입니다. 같은 크리에이터도 판마다 다른 상대를 만나게 되므로, 그 어떤 경기 결과표도 존재하지 않습니다. 오직 팬의 순간순간 선택이 쌓여 순위를 만들어갈 뿐입니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"요리 크리에이터를 고르는 이 여정에서, 당신이 찾는 Champion은 과연 누일까요. 선택의 설렘이 모이는 자리로 여러분을 초대합니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"더 사랑하는 그 이름을 선택하는 순간, 축제가 시작됩니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "result-1",
+      "kind": "result",
+      "arm": "after",
+      "inputTokens": 7690,
+      "outputTokens": 1052,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:5"
+      ],
+      "kept": [
+        "ribbon"
+      ],
+      "keptSized": [
+        "ribbon:3"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 727,
+      "paragraphs": 3,
+      "reply": "```json\n{\n  \"title\": \"Blue Flame, 1204번의 선택 위에 왕관을 쓰다\",\n  \"subhead\": \"'가을 무대 48' 최종 Champion 탄생\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"THE FINAL의 막이 내렸습니다. 48개 엔트리가 펼친 한 달간의 선택 무대에서 Blue Flame이 Champion의 자리에 올랐습니다. Crown Score 812를 기록한 Blue Flame 앞에 Silver Moon과 Red Wave가 뒤를 따릅니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"Tournament '가을 무대 48'은 1204번의 참여를 거쳐 최종 차트를 맺었습니다. 1위 Blue Flame은 순위점수율 71.0%와 우승율 34.0%로 팬의 사랑을 집중시켰습니다. 2위 Silver Moon(Crown Score 744)도 순위점수율 66.0%, 우승율 22.0%의 견고한 성적을 남겼고, 3위 Red Wave(Crown Score 690)는 순위점수율 61.0%, 우승율 15.0%로 뒤를 이었습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"상위권 엔트리들은 각각 선택율로도 뚜렷한 흔적을 남겼습니다. Blue Flame의 선택율 12.0%는 가장 많은 팬이 이 엔트리를 고른 순간들을 의미합니다. Silver Moon(10.0%)과 Red Wave(9.0%), Green Light(8.0%)도 꾸준히 팬의 마음을 모았습니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"상위 5개 엔트리 Crown Score 순위\",\n      \"desc\": \"Tournament '가을 무대 48' 최종 순위(기준시각 2026-12-22 09:15 KST)\",\n      \"note\": \"Champion Blue Flame이 1위, 뒤를 Silver Moon · Red Wave · Green Light · White Note가 따릅니다.\",\n      \"items\": [\n        {\n          \"label\": \"Blue Flame\",\n          \"value\": 812,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"Silver Moon\",\n          \"value\": 744,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"Red Wave\",\n          \"value\": 690,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"Green Light\",\n          \"value\": 655,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"White Note\",\n          \"value\": 602,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"이 무대에 모인 선택들은 단순한 순위 너머의 이야기를 담고 있습니다. Blue Flame이 우승율 34.0%로 결승까지 올라간 판들이 가장 많았던 것처럼, 모든 엔트리가 누군가의 더 사랑하는 마음을 받아냈습니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"1204번의 참여가 만든 이 순위표는, 48개 각각의 엔트리와 그들을 선택한 팬 하나하나의 애정이 쌓인 자리입니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "result-2",
+      "kind": "result",
+      "arm": "after",
+      "inputTokens": 7569,
+      "outputTokens": 915,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:3"
+      ],
+      "kept": [
+        "ribbon"
+      ],
+      "keptSized": [
+        "ribbon:3"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 542,
+      "paragraphs": 3,
+      "reply": "```json\n{\n  \"title\": \"하루 스튜디오, 브이로그 48의 Champion\",\n  \"subhead\": \"52.0% 우승율로 388번의 선택을 모으다\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"크라운이 정해지는 순간, 하루 스튜디오의 이름이 밝혀졌습니다. 48개 엔트리가 모인 브이로그 Tournament에서 가장 많은 팬의 애정을 받은 콘텐츠는 일상을 담는 그곳이었습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"하루 스튜디오는 Crown Score 905를 기록했습니다. 순위점수율 80.0%로 매 판마다 높은 순위를 유지했으며, 우승율 52.0%는 절반을 넘는 팬이 결승에서 이 엔트리를 선택했다는 뜻입니다. 선택율 18.0%는 대회 전체 388번의 참여 속에서 얼마나 자주 선택지에 올랐는지를 보여줍니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"2위 민트 캠프는 Crown Score 611로 하루 스튜디오를 따랐고, 3위 코코 키친은 Crown Score 588을 기록했습니다. 세 콘텐츠 모두 차트 위쪽에서 팬의 관심을 모으며 함께 이 대회를 밝혔습니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"브이로그 48 최종 차트\",\n      \"desc\": \"Crown Score로 나타낸 상위 3개 엔트리의 순위\",\n      \"note\": \"2026-12-23 09:15 KST 기준\",\n      \"items\": [\n        {\n          \"label\": \"하루 스튜디오\",\n          \"value\": 905,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"민트 캠프\",\n          \"value\": 611,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"코코 키친\",\n          \"value\": 588,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"하루 스튜디오가 거둔 우승율 52.0%는 단순한 숫자가 아닙니다. 그것은 388번의 참여 속에서 팬들이 반복해서 선택한 애정의 기록이며, 80.0%의 순위점수율은 매 판마다 꾸준히 사랑받은 콘텐츠의 증거입니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"일상을 담은 그 콘텐츠 위에 모인 팬의 마음이 크라운 카드로 남습니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "weekly-1",
+      "kind": "weekly",
+      "arm": "after",
+      "inputTokens": 7604,
+      "outputTokens": 843,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:5"
+      ],
+      "kept": [
+        "ribbon"
+      ],
+      "keptSized": [
+        "ribbon:3"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 607,
+      "paragraphs": 2,
+      "reply": "```json\n{\n  \"title\": \"Blue Flame, 겨울 컴백 48에서 812점 기록하며 선두 질주\",\n  \"subhead\": \"Silver Moon · Red Wave와 나란히 차트를 달군 세 Contestant\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"겨울 무대가 뜨거워지고 있습니다. WorldCrown48의 4개 Tournament에서 Blue Flame이 Crown Score 812점을 기록하며 차트 1위를 차지했고, Silver Moon과 Red Wave가 뒤따르고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"현재 진행 중인 Tournament들에서 Blue Flame(겨울 컴백 48)은 순위점수율 71.0%, 우승율 34.0%, 선택율 12.0%를 기록했습니다. 2위 Silver Moon(가을 무대 48)은 Crown Score 744점으로 순위점수율 66.0%, 우승율 22.0%, 선택율 10.0%입니다. 3위 Red Wave(겨울 컴백 48)는 Crown Score 690점에 순위점수율 61.0%, 우승율 15.0%, 선택율 9.0%를 보이고 있습니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"주간 순위\",\n      \"desc\": \"Crown Score 기준 상위 5위\",\n      \"note\": \"기준시각 2026-12-19 12:00 KST\",\n      \"items\": [\n        {\n          \"label\": \"Blue Flame\",\n          \"value\": 812,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"Silver Moon\",\n          \"value\": 744,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"Red Wave\",\n          \"value\": 690,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"Green Light\",\n          \"value\": 655,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"White Note\",\n          \"value\": 602,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"흥미로운 점은 겨울 컴백 48 Tournament에서만 Blue Flame과 Red Wave, Green Light가 함께 순위권을 형성하고 있다는 것입니다. 가을 무대 48에서는 Silver Moon이 선두를 지키며, 각 Tournament마다 팬들의 애정이 다르게 모이고 있습니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"매주 달라지는 차트 위에서, 팬들의 선택이 모여 만들어지는 각 Contestant만의 이야기가 펼쳐지고 있습니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "weekly-2",
+      "kind": "weekly",
+      "arm": "after",
+      "inputTokens": 7455,
+      "outputTokens": 1268,
+      "stop": "end_turn",
+      "rawCharts": [
+        "column:3",
+        "bar:6"
+      ],
+      "kept": [
+        "column",
+        "bar"
+      ],
+      "keptSized": [
+        "column:2",
+        "bar:3"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 578,
+      "paragraphs": 3,
+      "reply": "```json\n{\n  \"title\": \"하루 스튜디오, 브이로그 48에서 905점 선두\",\n  \"subhead\": \"세 대회 가운데 압도적 우승율로 차트 정상 차지\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"브이로그 크리에이터들의 매력을 겨루는 자리에서 하루 스튜디오가 팬들의 선택을 독점하고 있습니다. 이번 주 WorldCrown48에서 진행 중인 세 Tournament 가운데 [브이로그 48]의 선두 자리는 흔들리지 않고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"현재 차트 1위 하루 스튜디오는 Crown Score 905를 기록했습니다. 2위 민트 캠프(Crown Score 611)와의 차이가 294점에 달합니다. 하루 스튜디오의 우승율 52.0%는 민트 캠프의 12.0%, 코코 키친의 10.0%과 비교할 때 판을 거듭할수록 선택의 쏠림을 드러냅니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"column\",\n      \"title\": \"[브이로그 48] Crown Score 순위\",\n      \"desc\": \"기준시각 2026-12-26 12:00 KST\",\n      \"note\": \"상위 3개 Contestant 비교\",\n      \"items\": [\n        {\n          \"label\": \"하루 스튜디오\",\n          \"value\": 905,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"민트 캠프\",\n          \"value\": 611,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"코코 키친\",\n          \"value\": 588,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"bar\",\n      \"title\": \"우승율 · 순위점수율 · 선택율 비교\",\n      \"desc\": \"기준시각 2026-12-26 12:00 KST\",\n      \"note\": \"하루 스튜디오의 각 비율이 경쟁자들을 앞지릅니다\",\n      \"items\": [\n        {\n          \"label\": \"우승율: 하루 52.0%\",\n          \"value\": 52,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"우승율: 민트 12.0%\",\n          \"value\": 12,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"순위점수율: 하루 80.0%\",\n          \"value\": 80,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"순위점수율: 민트 55.0%\",\n          \"value\": 55,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"선택율: 하루 18.0%\",\n          \"value\": 18,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"선택율: 민트 9.0%\",\n          \"value\": 9,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"선택율 18.0%는 하루 스튜디오가 Match마다 평균 얼마나 자주 팬의 마음을 사로잡는지를 보여줍니다. 같은 Tournament에서 민트 캠프와 코코 키친의 각 Match 선택 기회는 비슷하지만, 팬들이 고르는 순간의 무게가 다릅니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"세 대회가 함께 진행되는 가운데, 하루 스튜디오의 이 차이는 단순한 점수 차이가 아니라 하나의 Contestant가 얼마나 많은 팬의 애정을 모을 수 있는지를 담은 것입니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"더 사랑하는 쪽을 고르는 순간들이 모여, 하나의 Contestant가 어떤 별로 떠오르는지 결정합니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "streak-1",
+      "kind": "streak",
+      "arm": "after",
+      "inputTokens": 7673,
+      "outputTokens": 1257,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:5",
+        "bar:5"
+      ],
+      "kept": [
+        "ribbon",
+        "bar"
+      ],
+      "keptSized": [
+        "ribbon:3",
+        "bar:4"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 789,
+      "paragraphs": 3,
+      "reply": "```json\n{\n  \"title\": \"블루 플레임, 7일을 지배하다\",\n  \"subhead\": \"겨울 컴백 48에서 차트 발표 14번 연속 1위 유지\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"한 주가 넘게 1위 자리를 지키고 있는 엔트리가 있습니다. 겨울 컴백 48 Tournament에서 Blue Flame이 차트 발표 14번 연속 1위를 차지하고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"Blue Flame은 Crown Score 812를 기록했으며, 순위점수율 71.0% · 우승율 34.0% · 선택율 12.0%로 팬들의 선택을 꾸준히 모으고 있습니다. 뒤를 따르는 Silver Moon(Crown Score 744 · 순위점수율 66.0%)과 Red Wave(Crown Score 690 · 순위점수율 61.0%)도 높은 점수를 기록하고 있지만, Blue Flame과의 격차는 여전합니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"겨울 컴백 48 상위 엔트리\",\n      \"desc\": \"기준시각 2026-12-24 09:15 KST\",\n      \"note\": \"Crown Score는 각 엔트리의 점수입니다.\",\n      \"items\": [\n        { \"label\": \"Blue Flame\", \"value\": 812, \"highlight\": true },\n        { \"label\": \"Silver Moon\", \"value\": 744, \"highlight\": false },\n        { \"label\": \"Red Wave\", \"value\": 690, \"highlight\": false },\n        { \"label\": \"Green Light\", \"value\": 655, \"highlight\": false },\n        { \"label\": \"White Note\", \"value\": 602, \"highlight\": false }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"팬들이 Blue Flame을 계속 선택하는 까닭은 무엇일까요. 선택율 12.0%로 가장 많은 팬들이 더 사랑하는 엔트리로 꼽은 Blue Flame은, 각 Match에서 Silver Moon의 선택율 10.0%, Red Wave의 선택율 9.0%보다 꾸준히 앞서고 있습니다. 무엇보다 우승율 34.0%는 Tournament 전체에서 가장 높은 수치로, 결승까지 올라가는 비율에서도 Blue Flame이 두드러집니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"bar\",\n      \"title\": \"상위 5개 엔트리의 선택율 비교\",\n      \"desc\": \"기준시각 2026-12-24 09:15 KST\",\n      \"note\": \"선택율은 각 엔트리가 Match에서 선택된 비율입니다.\",\n      \"items\": [\n        { \"label\": \"Blue Flame\", \"value\": 12.0, \"highlight\": true },\n        { \"label\": \"Silver Moon\", \"value\": 10.0, \"highlight\": false },\n        { \"label\": \"Red Wave\", \"value\": 9.0, \"highlight\": false },\n        { \"label\": \"Green Light\", \"value\": 8.0, \"highlight\": false },\n        { \"label\": \"White Note\", \"value\": 7.0, \"highlight\": false }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"그런데 7일이 아직 끝나지 않았습니다. 마감이 2027-01-19인 이 대회는 여전히 진행 중이고, Silver Moon과 Red Wave 같은 강력한 Contestant들도 차트를 달구고 있습니다. 1위는 고정된 것이 아니라, 매 순간 팬들의 선택이 모이는 그 자리일 뿐입니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"Blue Flame의 뜨거운 불씨가 마지막까지 타오를지, 아니면 다른 Contestant가 이를 받아낼지는 마감 날까지의 팬들 선택에 달렸습니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "streak-2",
+      "kind": "streak",
+      "arm": "after",
+      "inputTokens": 7550,
+      "outputTokens": 905,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:3"
+      ],
+      "kept": [
+        "ribbon"
+      ],
+      "keptSized": [
+        "ribbon:3"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 574,
+      "paragraphs": 3,
+      "reply": "```json\n{\n  \"title\": \"하루 스튜디오, 4일간 차트 꼭대기\",\n  \"subhead\": \"브이로그 48에서 9번 연속 1위\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"한 엔트리가 같은 자리를 지키는 것만큼 팬들의 마음이 얼마나 한곳으로 모여 있는지를 보여주는 것은 없습니다. 브이로그 48 Tournament에서 하루 스튜디오가 차트 발표 9번을 연속으로 1위에서 맞이하고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"현지시각 12월 24일 기준, 하루 스튜디오는 Crown Score 905를 기록했습니다. 순위점수율 80.0%, 우승율 52.0%, 선택율 18.0%로, 팬들이 Match마다 하루 스튜디오를 고르는 선택이 얼마나 일관되었는지를 보여줍니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"2위 민트 캠프는 Crown Score 611, 순위점수율 55.0%, 우승율 12.0%, 선택율 9.0%입니다. 3위 코코 키친은 Crown Score 588, 순위점수율 50.0%, 우승율 10.0%, 선택율 8.0%로, 선두의 차이가 뚜렷합니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"브이로그 48 순위\",\n      \"desc\": \"기준: 2026-12-24 21:15 KST\",\n      \"note\": \"Crown Score로 순위를 정합니다.\",\n      \"items\": [\n        {\n          \"label\": \"하루 스튜디오\",\n          \"value\": 905,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"민트 캠프\",\n          \"value\": 611,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"코코 키친\",\n          \"value\": 588,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"4일에 걸친 이 연속은 하루 스튜디오의 영상이 팬들 마음속에서 얼마나 오래도록 선명하게 남아 있는지를 말해줍니다. 마감은 1월 10일이며, 이 차트는 그때까지 계속 움직입니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"팬들의 꾸준한 선택이 모여 만드는 1위의 무게는, 그 순간순간 더 사랑하는 쪽을 고르는 각각의 판단들이 얼마나 모여 있는지를 보여주는 증명입니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "runaway-1",
+      "kind": "runaway",
+      "arm": "after",
+      "inputTokens": 7566,
+      "outputTokens": 1005,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:3"
+      ],
+      "kept": [
+        "ribbon"
+      ],
+      "keptSized": [
+        "ribbon:3"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 599,
+      "paragraphs": 4,
+      "reply": "```json\n{\n  \"title\": \"하루 스튜디오, 6차 연속 1위 유지\",\n  \"subhead\": \"브이로그 48에서 294점 차이로 선두 질주 중\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"한 엔트리가 차트 발표 여섯 번을 연속으로 1위 자리를 지키는 일은 드뭅니다. 브이로그 48에서 하루 스튜디오가 그 기록을 이어가고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"하루 스튜디오는 Crown Score 905를 기록했으며, 2위 민트 캠프(Crown Score 611)와 294점 차이를 벌리고 있습니다. 순위점수율 80.0%, 우승율 52.0%, 선택율 18.0%로, 팬들의 선택이 집중되는 모습입니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"3위는 코코 키친(Crown Score 588)이 자리 잡았습니다. 선두권 엔트리들 사이에서도 하루 스튜디오를 향한 애정의 무게가 뚜렷합니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"브이로그 48 상위 3개 엔트리\",\n      \"desc\": \"Crown Score 기준 순위(기준시각 2026-12-25 09:15 KST)\",\n      \"note\": \"마감 2027-01-10\",\n      \"items\": [\n        {\n          \"label\": \"1. 하루 스튜디오\",\n          \"value\": 905,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"2. 민트 캠프\",\n          \"value\": 611,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"3. 코코 키친\",\n          \"value\": 588,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"하루 스튜디오가 팬들의 마음을 사로잡는 이유는 무엇일까요. 선택율 18.0%는 각 Match에서 열여덟 명 중 한 명이 하루 스튜디오를 고르고 있다는 의미이며, 우승율 52.0%는 판을 거듭할수록 더 많은 팬들이 최종 우승자로 하루 스튜디오를 선택하고 있음을 보여줍니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"1월 10일 마감을 앞두고 하루 스튜디오의 1위 행진이 계속될지, 아니면 뒤따르는 엔트리들의 추격이 시작될지 주목됩니다. 지금 이 순간도 팬들의 선택은 계속되고 있습니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"한 엔트리가 거듭하는 선택으로 1위를 지켜내는 일은, 결국 그만큼 많은 팬들의 애정이 쌓여 있다는 증명입니다.\"\n    }\n  ]\n}\n```"
+    },
+    {
+      "id": "runaway-2",
+      "kind": "runaway",
+      "arm": "after",
+      "inputTokens": 7689,
+      "outputTokens": 982,
+      "stop": "end_turn",
+      "rawCharts": [
+        "ribbon:5"
+      ],
+      "kept": [
+        "ribbon"
+      ],
+      "keptSized": [
+        "ribbon:5"
+      ],
+      "wrongNumbers": [],
+      "red": [],
+      "proseChars": 602,
+      "paragraphs": 3,
+      "reply": "```json\n{\n  \"title\": \"Blue Flame, 겨울 컴백 48에서 4번 연속 1위 유지\",\n  \"subhead\": \"2위 Silver Moon과 168점 차이, 마감까지 25일 남음\",\n  \"blocks\": [\n    {\n      \"type\": \"lead\",\n      \"text\": \"한 엔트리가 같은 자리를 지키는 것만큼 팬들의 마음이 흔들리지 않는다는 증거가 있습니다. 겨울 컴백 48에서 Blue Flame이 차트 발표 4번 연속 1위를 지키고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"Blue Flame은 Crown Score 912를 기록했습니다. 2위 Silver Moon의 744와 비교하면 168점 차이입니다. 순위점수율 71.0%, 우승율 34.0%, 선택율 12.0%로, 팬들이 이 엔트리를 고르는 순간마다 일관되게 최고의 자리에 올려놓고 있습니다.\"\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"그 아래 Red Wave(690점), Green Light(655점), White Note(602점)가 각자의 자리를 지키고 있습니다. Silver Moon도 순위점수율 66.0%와 우승율 22.0%로 튼튼한 지지를 받고 있으며, Red Wave는 선택율 9.0%로 꾸준한 사랑을 얻고 있습니다.\"\n    },\n    {\n      \"type\": \"infographic\",\n      \"chart\": \"ribbon\",\n      \"title\": \"겨울 컴백 48 · 선두 5개 엔트리의 Crown Score\",\n      \"desc\": \"기준: 2026-12-25 21:15 KST · 마감: 2027-01-19\",\n      \"note\": \"Blue Flame은 4번 연속 발표에서 1위를 지켜오고 있습니다.\",\n      \"items\": [\n        {\n          \"label\": \"Blue Flame\",\n          \"value\": 912,\n          \"highlight\": true\n        },\n        {\n          \"label\": \"Silver Moon\",\n          \"value\": 744,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"Red Wave\",\n          \"value\": 690,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"Green Light\",\n          \"value\": 655,\n          \"highlight\": false\n        },\n        {\n          \"label\": \"White Note\",\n          \"value\": 602,\n          \"highlight\": false\n        }\n      ]\n    },\n    {\n      \"type\": \"paragraph\",\n      \"text\": \"마감이 2027-01-19로 아직 25일이 남아 있습니다. 팬들의 선택이 계속 쏟아지는 동안 이 순서가 어떻게 움직일지는 아무도 알 수 없지만, 지금 이 순간 Blue Flame을 더 사랑하는 팬들의 마음만은 분명합니다.\"\n    },\n    {\n      \"type\": \"closer\",\n      \"text\": \"Tournament의 마지막 순간까지, 모든 엔트리는 누군가의 가장 큰 사랑을 받을 가능성을 남겨두고 있습니다.\"\n    }\n  ]\n}\n```"
+    }
+  ]
+}
