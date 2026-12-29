@@ -21,13 +21,13 @@ export const BODY_PHOTO_MAX_PER_ARTICLE = 3;
 
 /** 값 그림 — 항목(이름 · 숫자 · 강조) 모양이 같은 종류. 종류를 바꿔도 항목이 남는다(NEWS-6 §4). */
 export type ValueChart = "bar" | "pie" | "ribbon" | "column" | "donut";
-/** NEWS-6 — 순위 리본(ribbon) · 기둥(column) · 꺾은선(line) · 도넛(donut) · 번호 목록(list)을 더함. */
-export type InfographicChart = ValueChart | "line" | "list";
+/** NEWS-6 — 순위 리본(ribbon) · 기둥(column) · 꺾은선(line) · 도넛(donut) · 번호 목록(list)을 더함. NEWS-13 — 요약 카드(summary) · 타임라인(timeline). */
+export type InfographicChart = ValueChart | "line" | "list" | "summary" | "timeline";
 
-/** 편집기 종류 줄 차례(§6 문구 차례). */
-export const INFOGRAPHIC_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "line", "donut", "list"];
+/** 편집기 종류 줄 차례(§6 문구 차례 · NEWS-13 은 7가지 뒤에). */
+export const INFOGRAPHIC_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "line", "donut", "list", "summary", "timeline"];
 const VALUE_CHARTS: readonly InfographicChart[] = ["bar", "pie", "ribbon", "column", "donut"];
-/** AI(TIO)가 만드는 종류 — NEWS-12(원장 D-172)부터 7가지 전부(D-159 의 "막대 · 원만"이 바뀜). */
+/** AI(TIO)가 만드는 종류 — NEWS-12(원장 D-172)부터 전부(D-159 의 "막대 · 원만"이 바뀜) · NEWS-13(쪽지 D-183) 9가지. */
 export const AI_INFOGRAPHIC_CHARTS: readonly InfographicChart[] = INFOGRAPHIC_CHARTS;
 
 export const INFOGRAPHIC_LIST_MAX_ITEMS = 5;
@@ -35,6 +35,11 @@ export const INFOGRAPHIC_LIST_MAX_ITEMS = 5;
 export const INFOGRAPHIC_COLUMN_MAX_ITEMS = 6;
 export const INFOGRAPHIC_LINE_MAX_POINTS = 8;
 export const INFOGRAPHIC_LINE_MAX_SERIES = 3;
+/** NEWS-13 — 요약 카드 2~4 · 타임라인 3~6(지시서 §3 ② ③). */
+export const INFOGRAPHIC_SUMMARY_MIN_ITEMS = 2;
+export const INFOGRAPHIC_SUMMARY_MAX_ITEMS = 4;
+export const INFOGRAPHIC_TIMELINE_MIN_EVENTS = 3;
+export const INFOGRAPHIC_TIMELINE_MAX_EVENTS = 6;
 
 export function isValueChart(c: unknown): c is ValueChart {
   return VALUE_CHARTS.includes(c as InfographicChart);
@@ -45,6 +50,8 @@ export function itemLimit(chart: InfographicChart): { min: number; max: number }
   if (chart === "list") return { min: 2, max: INFOGRAPHIC_LIST_MAX_ITEMS };
   if (chart === "line") return { min: 2, max: INFOGRAPHIC_LINE_MAX_POINTS };
   if (chart === "column") return { min: 2, max: INFOGRAPHIC_COLUMN_MAX_ITEMS };
+  if (chart === "summary") return { min: INFOGRAPHIC_SUMMARY_MIN_ITEMS, max: INFOGRAPHIC_SUMMARY_MAX_ITEMS };
+  if (chart === "timeline") return { min: INFOGRAPHIC_TIMELINE_MIN_EVENTS, max: INFOGRAPHIC_TIMELINE_MAX_EVENTS };
   return { min: 2, max: INFOGRAPHIC_MAX_ITEMS };
 }
 
@@ -101,13 +108,79 @@ export interface ListInfographic extends FigureBase {
   items: ListItem[];
 }
 
-export type InfographicBlock = ValueInfographic | LineInfographic | ListInfographic;
+export interface SummaryItem {
+  /** 큰 숫자 — 세 언어가 같은 값. 0 이상. */
+  value: number;
+  /** 단위(위 · 회 · 년) — 글자라 언어마다 옮긴다. 빈 글자 허용. */
+  unit: string;
+  /** 칸 이름 — 언어마다 옮긴다. */
+  label: string;
+  /** 덧붙이는 글. */
+  note?: string;
+  /** 진한 남색 칸 — 한 그림에 하나까지. */
+  highlight?: boolean;
+}
+/** NEWS-13 요약 카드 — 단위가 서로 다른 핵심 숫자 2~4개(시안 8번). */
+export interface SummaryInfographic extends FigureBase {
+  chart: "summary";
+  items: SummaryItem[];
+}
+
+/** 날짜 — 글자가 아니라 연 · 월 · 일 숫자(지면이 언어마다 적는다). 연 또는 월은 있어야 하고, 일은 월이 있을 때만. */
+export interface TimelineDate {
+  y?: number;
+  m?: number;
+  d?: number;
+}
+export interface TimelineEvent {
+  date: TimelineDate;
+  /** 사건 제목 — 언어마다 옮긴다. */
+  title: string;
+  note?: string;
+}
+/** NEWS-13 타임라인 — 날짜가 붙은 사건 3~6개 · 시간 순서(시안 9번). 사건마다 날짜 모양이 같다(모두 연도가 있거나 모두 없거나). */
+export interface TimelineInfographic extends FigureBase {
+  chart: "timeline";
+  events: TimelineEvent[];
+}
+
+export type InfographicBlock = ValueInfographic | LineInfographic | ListInfographic | SummaryInfographic | TimelineInfographic;
 
 const filled = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const optionalText = (v: unknown): boolean => v === undefined || typeof v === "string";
 const amount = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const optionalFlag = (v: unknown): boolean => v === undefined || typeof v === "boolean";
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
+
+const int = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+/** 그 달의 마지막 날 — 연도가 없으면 윤년(2월 29일 허용). */
+const lastDay = (m: number, y?: number) => new Date(Date.UTC(y ?? 2024, m, 0)).getUTCDate();
+
+export function isTimelineDate(v: unknown): v is TimelineDate {
+  if (!obj(v)) return false;
+  const { y, m, d } = v as Record<string, unknown>;
+  if (Object.keys(v).some((k) => k !== "y" && k !== "m" && k !== "d")) return false;
+  if (y !== undefined && !int(y, 1000, 9999)) return false;
+  if (m !== undefined && !int(m, 1, 12)) return false;
+  if (d !== undefined && (m === undefined || !int(d, 1, lastDay(m as number, y as number | undefined)))) return false;
+  return y !== undefined || m !== undefined;
+}
+
+function summaryOk(items: unknown): boolean {
+  if (!Array.isArray(items) || items.length < INFOGRAPHIC_SUMMARY_MIN_ITEMS || items.length > INFOGRAPHIC_SUMMARY_MAX_ITEMS) return false;
+  const ok = items.every(
+    (it) => obj(it) && amount(it.value) && typeof it.unit === "string" && filled(it.label) && optionalText(it.note) && optionalFlag(it.highlight),
+  );
+  return ok && items.filter((it) => (it as SummaryItem).highlight === true).length <= 1;
+}
+
+function timelineOk(events: unknown): boolean {
+  if (!Array.isArray(events) || events.length < INFOGRAPHIC_TIMELINE_MIN_EVENTS || events.length > INFOGRAPHIC_TIMELINE_MAX_EVENTS) return false;
+  if (!events.every((e) => obj(e) && isTimelineDate(e.date) && filled(e.title) && optionalText(e.note))) return false;
+  // 보탬 ②(2026-12-29) — 날짜 모양이 같아야 한다: 모두 연도가 있거나 모두 없거나.
+  const withYear = events.filter((e) => (e as TimelineEvent).date.y !== undefined).length;
+  return withYear === 0 || withYear === events.length;
+}
 
 export function isInfographicBlock(v: unknown): v is InfographicBlock {
   if (!obj(v)) return false;
@@ -129,6 +202,8 @@ export function isInfographicBlock(v: unknown): v is InfographicBlock {
         s.values.every(amount),
     );
   }
+  if (b.chart === "summary") return summaryOk(b.items);
+  if (b.chart === "timeline") return timelineOk(b.events);
   const items = b.items;
   if (b.chart === "list") {
     if (!Array.isArray(items) || items.length === 0 || items.length > INFOGRAPHIC_LIST_MAX_ITEMS) return false;
@@ -146,10 +221,63 @@ export function isInfographicBlock(v: unknown): v is InfographicBlock {
  * 숫자 그림을 만들지 않는다 · 번호 목록은 요점이 셋 이상일 때만"을 코드로도 막는다(대표가 편집기에서 넣는 그림에는 쓰지 않는다).
  */
 export const AI_LIST_MIN_ITEMS = 3;
+/** 모양마다 AI 그림의 최소 개수 — 번호 목록 · 타임라인 3 · 꺾은선 가로 칸 2 · 그 밖 항목 2(보탬 ① 2026-12-29). */
+function aiMinCount(chart: InfographicChart): number {
+  if (chart === "list") return AI_LIST_MIN_ITEMS;
+  if (chart === "timeline") return INFOGRAPHIC_TIMELINE_MIN_EVENTS;
+  return 2;
+}
+function countOf(b: InfographicBlock): number {
+  if (b.chart === "line") return b.points.length;
+  if (b.chart === "timeline") return b.events.length;
+  return b.items.length;
+}
 export function aiFigureAllowed(b: InfographicBlock): boolean {
-  if (b.chart === "line") return b.points.length >= 2;
-  if (b.chart === "list") return b.items.length >= AI_LIST_MIN_ITEMS;
-  return b.items.length >= 2;
+  return countOf(b) >= aiMinCount(b.chart);
+}
+
+/** 글에 있는 숫자인지 — number = 그림에 보이는 숫자(발행 전 검사와 같은 맞대기) · date = 타임라인 연 · 월 · 일. */
+export interface FigureTextNumbers {
+  number: (n: number) => boolean;
+  date: (n: number) => boolean;
+}
+
+/**
+ * NEWS-13 거름(쪽지 D-183 · 보탬 ① 2026-12-29) — AI 그림의 숫자가 기사 글에 없으면 모양에 따라:
+ *   항목만 뺀다 — 막대 · 기둥 · 요약 카드 · 타임라인(날짜 숫자) · 순위 리본(등수가 밀리지 않게 처음 빠진 항목부터 뒤를 함께) ·
+ *                 번호 목록(숫자 칸이 없어 빠지는 항목 없음)
+ *   통째로 넣지 않는다 — 원 · 도넛 · 꺾은선(선 끝 숫자): 조각이나 점이 빠지면 뜻이 틀려진다.
+ *   빼고 난 개수가 그 모양의 최소(aiFigureAllowed)보다 적으면 통째로 넣지 않는다(null). 타임라인은 시간 순서로 맞춘다.
+ */
+export function pruneFigureToText(b: InfographicBlock, has: FigureTextNumbers): InfographicBlock | null {
+  let out: InfographicBlock;
+  switch (b.chart) {
+    case "pie":
+    case "donut":
+    case "line":
+      if (!figureShownNumbers(b).every(has.number)) return null;
+      out = b;
+      break;
+    case "list":
+      out = b;
+      break;
+    case "ribbon": {
+      const cut = b.items.findIndex((it) => !has.number(it.value));
+      out = cut < 0 ? b : { ...b, items: b.items.slice(0, cut) };
+      break;
+    }
+    case "summary":
+      out = { ...b, items: b.items.filter((it) => has.number(it.value)) };
+      break;
+    case "timeline": {
+      const kept = b.events.filter((e) => [e.date.y, e.date.m, e.date.d].every((n) => n === undefined || has.date(n)));
+      out = { ...b, events: sortedTimelineEvents({ ...b, events: kept }) };
+      break;
+    }
+    default:
+      out = { ...b, items: b.items.filter((it) => has.number(it.value)) };
+  }
+  return aiFigureAllowed(out) ? out : null;
 }
 
 /** 보이는 숫자 — 정수는 그대로, 소수는 한 자리. */
@@ -388,13 +516,19 @@ export function lineGeometry(block: LineInfographic, width: number): LineGeometr
 /** 그림에 글자로 보이는 숫자 — 발행 전 검사(그 언어 글에 있어야 함). 꺾은선은 선 끝 마지막 값만 · 목록은 숫자 칸이 없다. */
 export function figureShownNumbers(b: InfographicBlock): number[] {
   if (b.chart === "line") return b.series.map((s) => s.values[s.values.length - 1]).filter((v) => typeof v === "number");
-  if (b.chart === "list") return [];
+  if (b.chart === "list" || b.chart === "timeline") return [];
   return b.items.map((it) => it.value);
+}
+/** NEWS-13 타임라인 날짜 숫자(연 · 월 · 일 차례) — 발행 전 검사는 한국어 판에서만 글과 맞댄다(영어 · 스페인어는 월 이름이라). */
+export function figureDateNumbers(b: InfographicBlock): number[] {
+  if (b.chart !== "timeline") return [];
+  return b.events.flatMap((e) => [e.date.y, e.date.m, e.date.d].filter((n): n is number => typeof n === "number"));
 }
 /** 그림의 모든 자료 숫자 — 세 언어 맞대기(꺾은선은 모든 점). */
 export function figureDataNumbers(b: InfographicBlock): number[] {
   if (b.chart === "line") return b.series.flatMap((s) => s.values);
   if (b.chart === "list") return [];
+  if (b.chart === "timeline") return figureDateNumbers(b);
   return b.items.map((it) => it.value);
 }
 /** 그림 글자 — prose(문장) · labels(이름). 번호 목록의 제목 · 덧붙이는 글은 본문 글과 같이 문장으로 본다. */
@@ -402,6 +536,9 @@ export function figureTexts(b: InfographicBlock): { prose: string[]; labels: str
   const head = [b.title, b.desc ?? "", b.note ?? ""];
   if (b.chart === "line") return { prose: head, labels: [...b.points, ...b.series.map((s) => s.label)] };
   if (b.chart === "list") return { prose: [...head, ...b.items.flatMap((it) => [it.label, it.text ?? ""])], labels: [] };
+  // NEWS-13 — 요약 카드: 이름 · 단위는 이름 칸 · 덧붙이는 글은 문장 / 타임라인: 사건 제목 · 덧붙이는 글은 문장.
+  if (b.chart === "summary") return { prose: [...head, ...b.items.map((it) => it.note ?? "")], labels: b.items.flatMap((it) => [it.label, it.unit]) };
+  if (b.chart === "timeline") return { prose: [...head, ...b.events.flatMap((e) => [e.title, e.note ?? ""])], labels: [] };
   return { prose: head, labels: b.items.map((it) => it.label) };
 }
 /** 글자만 바꾼 새 조각(숫자 · 종류 · 강조 · 기준값은 그대로). */
@@ -413,5 +550,50 @@ export function mapFigureText(b: InfographicBlock, fn: (s: string) => string): I
   };
   if (b.chart === "line") return { ...b, ...head, points: b.points.map(fn), series: b.series.map((s) => ({ ...s, label: fn(s.label) })) };
   if (b.chart === "list") return { ...b, ...head, items: b.items.map((it) => ({ ...it, label: fn(it.label), ...(it.text !== undefined ? { text: fn(it.text) } : {}) })) };
+  if (b.chart === "summary")
+    return { ...b, ...head, items: b.items.map((it) => ({ ...it, unit: fn(it.unit), label: fn(it.label), ...(it.note !== undefined ? { note: fn(it.note) } : {}) })) };
+  if (b.chart === "timeline")
+    return { ...b, ...head, events: b.events.map((e) => ({ date: { ...e.date }, title: fn(e.title), ...(e.note !== undefined ? { note: fn(e.note) } : {}) })) };
   return { ...b, ...head, items: b.items.map((it) => ({ ...it, label: fn(it.label) })) };
+}
+
+// ── NEWS-13 타임라인 날짜 ────────────────────────────────────────────────────
+
+const dateKey = (d: TimelineDate) => (d.y ?? 0) * 10000 + (d.m ?? 0) * 100 + (d.d ?? 0);
+/** 시간 순서(같은 날짜는 넣은 차례). */
+export function sortedTimelineEvents(b: TimelineInfographic): TimelineEvent[] {
+  return b.events
+    .map((e, i) => ({ e, i }))
+    .sort((a, c) => dateKey(a.e.date) - dateKey(c.e.date) || a.i - c.i)
+    .map((x) => x.e);
+}
+
+/** 지면 날짜 글자 — 언어마다(2026년 12월 3일 · December 3, 2026 · 3 de diciembre de 2026). 연도만이면 한국어 "2026년". */
+export function formatTimelineDate(d: TimelineDate, lang: "ko" | "en" | "es"): string {
+  if (d.m === undefined) return lang === "ko" ? `${d.y}년` : String(d.y);
+  const opts: Intl.DateTimeFormatOptions = { month: "long", timeZone: "UTC" };
+  if (d.y !== undefined) opts.year = "numeric";
+  if (d.d !== undefined) opts.day = "numeric";
+  return new Intl.DateTimeFormat(lang, opts).format(new Date(Date.UTC(d.y ?? 2024, d.m - 1, d.d ?? 1)));
+}
+
+/** 편집기 "날짜" 칸 — 2026.12.3 · 2026.12 · 12.3 · 2026 · 12(앞 숫자가 네 자리면 연도). 읽을 수 없으면 null. */
+export function parseTimelineDate(raw: string): TimelineDate | null {
+  const s = raw.trim().replace(/\.$/, "");
+  if (!/^\d{1,4}([./-]\d{1,2}){0,2}$/.test(s)) return null;
+  const parts = s.split(/[./-]/).map(Number);
+  const hasYear = s.split(/[./-]/)[0].length === 4;
+  let d: TimelineDate;
+  if (hasYear) {
+    d = { y: parts[0], ...(parts[1] !== undefined ? { m: parts[1] } : {}), ...(parts[2] !== undefined ? { d: parts[2] } : {}) };
+  } else {
+    if (parts.length > 2) return null;
+    d = { m: parts[0], ...(parts[1] !== undefined ? { d: parts[1] } : {}) };
+  }
+  return isTimelineDate(d) ? d : null;
+}
+
+/** 날짜 → 편집기 칸 글자(2026.12.3). */
+export function timelineDateInput(d: TimelineDate): string {
+  return [d.y, d.m, d.d].filter((n) => n !== undefined).join(".");
 }

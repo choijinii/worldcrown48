@@ -4,6 +4,7 @@
  * 기사 본문 그림 블록 — 막대 · 원 (NEWS-4 PR 3 · D-136 캔버스 ② · 자료 모양 lib/news/infographic)
  * + NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록(시안 REF_NEWS-6 값 그대로).
  * 길이 · 높이 · 조각 · 점 자리는 숫자에서 계산한다(lib/news/infographic). 색은 토큰만 · 강조는 금색 하나.
+ * NEWS-13(쪽지 D-183) — 요약 카드(시안 8번 · 강조 칸 하나만 진한 남색) · 타임라인(시안 9번 · 날짜는 언어마다 지면이 적는다).
  */
 import {
   PIE_TONE_VARS,
@@ -11,15 +12,22 @@ import {
   barRows,
   columnRows,
   donutView,
+  formatInfographicValue,
+  formatTimelineDate,
   lineGeometry,
   pieGradient,
   pieSlices,
   ribbonRows,
+  sortedTimelineEvents,
   type InfographicBlock,
   type LineInfographic,
   type ListInfographic,
+  type SummaryInfographic,
+  type TimelineInfographic,
   type ValueInfographic,
 } from "@/lib/news/infographic";
+import { useI18n } from "@/lib/i18n";
+import type { Lang } from "@/lib/news/articleDoc";
 import styles from "./articlePage.module.css";
 
 /** 꺾은선 그림 폭 — 시안 548 · 좁은 화면(≤599px)은 320 으로 따로 계산해 글자가 작아지지 않게. */
@@ -167,7 +175,46 @@ function NumberedList({ block }: { block: ListInfographic }): JSX.Element {
   );
 }
 
-export function Infographic({ block }: { block: InfographicBlock }): JSX.Element {
+function SummaryCards({ block }: { block: SummaryInfographic }): JSX.Element {
+  return (
+    <div className={styles.cards} data-count={block.items.length} style={{ ["--cards" as string]: block.items.length }}>
+      {block.items.map((it, i) => (
+        <div key={i} className={it.highlight ? styles.cardOn : styles.cardOff} data-testid="infographic-card" data-highlight={it.highlight ? "true" : undefined}>
+          <div className={styles.cardNum}>
+            <span className={styles.cardValue}>{formatInfographicValue(it.value)}</span>
+            {it.unit ? <span className={styles.cardUnit}>{it.unit}</span> : null}
+          </div>
+          <div className={styles.cardLabel}>{it.label}</div>
+          {it.note ? <div className={styles.cardNote}>{it.note}</div> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Timeline({ block, lang }: { block: TimelineInfographic; lang: Lang }): JSX.Element {
+  const events = sortedTimelineEvents(block);
+  return (
+    <ol className={styles.timeline} style={{ ["--events" as string]: events.length }}>
+      {events.map((e, i) => (
+        <li key={i} className={styles.tlEvent} data-testid="infographic-event" data-last={i === events.length - 1 ? "true" : undefined}>
+          <span className={i === events.length - 1 ? styles.tlDotOn : styles.tlDot} aria-hidden="true" />
+          <div className={styles.tlBody}>
+            <div className={styles.tlDate} data-testid="infographic-event-date">
+              {formatTimelineDate(e.date, lang)}
+            </div>
+            <div className={styles.tlTitle}>{e.title}</div>
+            {e.note ? <div className={styles.tlNote}>{e.note}</div> : null}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** lang = 그림 글자의 언어(타임라인 날짜 글자). 없으면 화면 언어 — 편집기는 고치는 판의 언어를 넘긴다. */
+export function Infographic({ block, lang }: { block: InfographicBlock; lang?: Lang }): JSX.Element {
+  const ui = useI18n().lang;
   const head = (
     <>
       <div className={styles.figTitle}>{block.title}</div>
@@ -193,6 +240,10 @@ export function Infographic({ block }: { block: InfographicBlock }): JSX.Element
       );
     case "list":
       return frame(<NumberedList block={block} />);
+    case "summary":
+      return frame(<SummaryCards block={block} />);
+    case "timeline":
+      return frame(<Timeline block={block} lang={lang ?? ui} />);
     case "ribbon":
       return frame(<Ribbon block={block} />);
     case "column":

@@ -34,6 +34,7 @@ import {
   isTournamentComplete,
 } from "./roundProgress";
 import { resolveActiveRun, type ActiveRunState } from "@/lib/run/activeRun";
+import { advanceToNextRun, entryAction, type EntryMode } from "@/lib/run/entryMode";
 import { isDeadlinePassed, toDeadlineMs } from "@/lib/run/deadline";
 import { todayKST } from "@/lib/run/kstReset";
 import { runDocId, tournamentRunsDocId } from "@/lib/run/runDocId";
@@ -71,10 +72,15 @@ interface VoteState extends VoteSlice {
   /** [다시 참여] — 다음 회차로 화면을 옮긴다. */
   startNextRun: () => void;
 
+  /**
+   * `opts.entry` — 마운트 뒤 첫 불러오기의 들어옴 모드(ENTER-FIX-1). "fresh" 이고 끝낸 판이면서 새 판을
+   * 열 수 있으면 [다시 참여]와 같은 변환으로 새 판 첫 매치를 연다. 그 밖의 다시 읽기는 넘기지 않는다.
+   */
   loadTournament: (
     tournamentId: string,
     userId: string,
     isAnonymous: boolean,
+    opts?: { entry?: EntryMode },
   ) => Promise<void>;
 }
 
@@ -115,20 +121,12 @@ export const useVoteStore = create<VoteState>((set, get) => ({
    */
   startNextRun: () =>
     set((s) => {
-      if (!s.run?.canPlayAgain) return s;
-      return {
-        votes: [],
-        seed: 0,
-        run: {
-          ...s.run,
-          displayRunIndex: s.run.nextRunIndex,
-          screen: "play",
-          canPlayAgain: false,
-        },
-      };
+      const next = advanceToNextRun(s.run);
+      if (!next) return s;
+      return { votes: [], seed: 0, run: next };
     }),
 
-  loadTournament: async (tournamentId, userId, isAnonymous) => {
+  loadTournament: async (tournamentId, userId, isAnonymous, opts) => {
     set({ loading: true, error: null });
     try {
       // Hard ceiling on the whole load. Firestore reads resolve when the
@@ -136,7 +134,7 @@ export const useVoteStore = create<VoteState>((set, get) => ({
       // the Arena ended up stuck on "불러오는 중…" forever (verdict §4). A
       // bounded failure the Voter can retry beats an indefinite spinner.
       await withTimeout(
-        loadInto(tournamentId, userId, isAnonymous, set),
+        loadInto(tournamentId, userId, isAnonymous, set, opts?.entry),
         ARENA_LOAD_TIMEOUT_MS,
       );
     } catch (e) {
@@ -173,6 +171,7 @@ async function loadInto(
   userId: string,
   isAnonymous: boolean,
   set: (partial: Partial<VoteState>) => void,
+  entry?: EntryMode,
 ): Promise<void> {
   const db = getDb();
   const today = todayKST();
@@ -219,7 +218,7 @@ async function loadInto(
         )
       : legacySnap;
 
-  const run = resolveActiveRun({
+  const resolved = resolveActiveRun({
     runIndex: storedRunIndex,
     legacyRunExists: legacySnap.exists(),
     lastRunDate: (stored.lastRunDate as string | undefined) ?? null,
@@ -235,6 +234,14 @@ async function loadInto(
     guestLastRunDate: (guest.lastRunDate as string | undefined) ?? null,
     guestRunsToday: Number(guest.runsToday ?? 0),
   });
+
+  // ENTER-FIX-1 (대표 2026-12-27) — 끝낸 대회에 다른 곳에서 다시 들어오면 끝난 카드가 아니라 새 판 첫 매치.
+  // [다시 참여]와 같은 변환(advanceToNextRun)을 **여기서 한 번에** 한다 — 카드를 먼저 그렸다 바꾸면
+  // 한 프레임이라도 카드가 보이고 카드 쪽 계측이 찍힌다. 판 수는 세지 않는다(첫 선택 때 서버가 센다).
+  const run =
+    entryAction({ mode: entry, screen: resolved.screen, canPlayAgain: resolved.canPlayAgain }) === "new_run"
+      ? (advanceToNextRun(resolved) ?? resolved)
+      : resolved;
 
   // ── 2단계: 그 회차의 선택 기록과 씨앗 (병렬) ────────────────────────────
   // 🔴 §9 함정 9: 회차 필터가 없으면 2판째가 1판째 24건을 물려받아 시작하자마자 완주된다.

@@ -37,6 +37,7 @@ import { onPick, pickHref } from "./pick";
 import s from "./RisingMatch.module.css";
 
 const THUMB_ANIM = [s.t0, s.t1, s.t2, s.t3, s.t4];
+/** 번호 = 남은 목록 안의 자리(01 / N) — 마감 대회가 빠져도 번호가 이어진다(LANDING-DEADLINE-1). `order` 는 시험 id · 계측 값. */
 const no = (n: number) => String(n).padStart(2, "0");
 
 interface Props {
@@ -67,6 +68,11 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
   /** 매치 i 의 상태 — on = 지금 · next = 미리 그려 둠(들어오기 0% 자세 · 안 보임 · 눌리지 않음) · off = 쉼. */
   const stateOf = (i: number) => (i === cur ? "on" : prep && i === next ? "next" : "off");
   const total = no(n);
+  /**
+   * 매치 겹의 key. 움직임(8초 · 1번만)은 상태가 off → on 으로 바뀔 때 다시 시작한다. 매치가 1개만 남으면
+   * (LANDING-DEADLINE-1 — 나머지가 마감) 상태가 늘 on 이라 첫 장면 뒤에 사라진 채 멈춘다 → 차례마다 새로 그린다.
+   */
+  const keyOf = (m: LandingMatch) => (n === 1 ? `${m.order}-${seq}` : m.order);
 
   const target = { variant, pickMode, anchor };
 
@@ -139,7 +145,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
             const on = i === cur;
             return (
               <div
-                key={m.order}
+                key={keyOf(m)}
                 className={`${s.match}${i === 0 ? ` ${s.first}` : ""}${m.art.baked ? ` ${s.baked}` : ""}`}
                 data-state={stateOf(i)}
                 onAnimationEnd={on ? onMatchEnd : undefined}
@@ -189,14 +195,14 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
       <div className={s.info}>
         {matches.map((m, i) => (
           <div
-            key={m.order}
+            key={keyOf(m)}
             className={`${s.match} ${s.infoMatch}${i === 0 ? ` ${s.first}` : ""}`}
             data-state={stateOf(i)}
             data-testid={`landing-info-${m.order}`}
           >
             <p className={`${s.an} ${s.caption}`} data-testid={`landing-title-${m.order}`}>
               <span className={s.tag}>
-                {no(m.order)} / {total}
+                {no(i + 1)} / {total}
               </span>
               <span className={s.title}>{m.title[lang]}</span>
             </p>
@@ -218,7 +224,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={th.art.s} alt="" />
-                  <span className={`${s.tag} ${s.thumbNo}`}>{no(th.order)}</span>
+                  <span className={`${s.tag} ${s.thumbNo}`}>{no(k + 1)}</span>
                 </span>
               ))}
             </div>

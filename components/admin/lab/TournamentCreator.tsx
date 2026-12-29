@@ -86,6 +86,8 @@ import {
 } from "@/lib/lab/pasteExtract";
 import { step2Counters } from "@/lib/lab/step2Counters";
 import { applyContestantPatch, namePatchDropsBadge } from "@/lib/lab/nameEdits";
+import { applyLookupResults, callLookupOfficialNames, runNameLookup, summarizeLookup } from "@/lib/lab/officialNames";
+import { getNameLookupSettings, type NameLookupSettings } from "@/lib/lab/nameLookupSettings";
 import { inspectErrorCode, validateYouTubeLinks } from "@/lib/lab/inspectYouTube";
 import { extractContestantsFromVideos } from "@/lib/lab/extractContestants";
 import { inspectErrorMessage, verdictMessages, type Message } from "@/lib/lab/embedMessages";
@@ -177,6 +179,7 @@ import { GeneratePanel, type ChainStage } from "./GeneratePanel";
 import { PublishButton } from "./PublishButton";
 import { PairPanel } from "./PairPanel";
 import { TournamentList } from "./TournamentList";
+import { NameBudgetField } from "./NameBudgetField";
 
 type AiSuggestion = {
   name: string;
@@ -221,6 +224,8 @@ function toDraft(c: AiSuggestion): ContestantDraft {
     // undefined를 만들지 않는다(Firestore 거부 → 발행 실패).
     affiliation: c.affiliation ?? c.position ?? "",
     imageSearchKeyword: c.imageSearchKeyword ?? "",
+    // ENTRY-NAME 화면 PR A (D-170) — AI 가 쓴 이름. 공식 이름 찾기가 근거로 바꿀 수 있는 칸.
+    nameSource: "ai",
   };
 }
 
@@ -335,6 +340,28 @@ export function TournamentCreator(): JSX.Element {
   const pendingRun = useRef<{ targets: SourcingTarget[]; drafts: ContestantDraft[] } | null>(
     null,
   );
+  // ENTRY-NAME 화면 PR A (원장 D-170) — 공식 이름 찾기. AI 채우기가 채운 칸을 체인(영상 · 그림 찾기)이 끝나면 찾는다 —
+  // 영상 제목이 붙은 뒤라야 "영상 제목 먼저" 맞대기(D-170 보탬 2)가 돈다.
+  const pendingNameLookup = useRef<number[] | null>(null);
+  const [nameLookupProgress, setNameLookupProgress] = useState<{ done: number; total: number } | null>(null);
+  const [nameLookupSettings, setNameLookupSettings] = useState<NameLookupSettings | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getNameLookupSettings().then((v) => {
+      if (alive && v) setNameLookupSettings(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  // 체인이 끝나면(성공 · 취소 · 실패 모두) 채운 칸을 찾는다.
+  useEffect(() => {
+    if (chainStage !== null || !pendingNameLookup.current) return;
+    const indexes = pendingNameLookup.current;
+    pendingNameLookup.current = null;
+    void startNameLookup(indexes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainStage]);
 
   // EDITOR-FIX-1 — 초안. "choose" = 이어서 만들기 목록, "edit" = 편집기.
   const [phase, setPhase] = useState<DraftPhase>("loading");
@@ -780,6 +807,7 @@ export function TournamentCreator(): JSX.Element {
       if (shouldCheckRules(aiBrief)) void runRulesCheck(applied);
       else setRuleFlags([]);
       setRulesChecked(false);
+      pendingNameLookup.current = touched;
       return { drafts: applied, filledIndexes: touched };
     } catch (err) {
       const code = (err as { code?: string }).code ?? "unknown";
@@ -1285,7 +1313,8 @@ export function TournamentCreator(): JSX.Element {
       patchSlot(index, (c) => ({
         ...clearImageFields(c),
         ...fields,
-        ...(c.name.trim() === "" && candidate ? { name: candidate } : {}),
+        // ENTRY-NAME 화면 PR A — 파일 이름에서 온 이름 = 사람이 고른 이름(덮지 않는 칸).
+        ...(c.name.trim() === "" && candidate ? { name: candidate, nameSource: "manual" as const } : {}),
       }));
       return true;
     } catch (err) {
@@ -1445,6 +1474,39 @@ export function TournamentCreator(): JSX.Element {
    * 그림은 그대로 두고, 이름이 바뀌면 AI 배지("제안"·"수동 필요")만 뗀다. 영상 빼기·바꾸기는
    * 운영자가 영상 ✕(removeSlotVideo) · [새 영상 찾기](refreshSlot)를 눌러서만 일어난다.
    */
+  /**
+   * ENTRY-NAME 화면 PR A (원장 D-170) — 칸들의 공식 이름 찾기. 12칸씩 부르며 진행(문구 5)을 보이고, 끝나면 알림(문구 6).
+   * 이번 달 한도면 부르지 않고 띠(문구 7). 찾는 동안 이름을 고친 칸은 건너뛴다. 실패해도 편집 · 발행은 막지 않는다.
+   */
+  async function startNameLookup(indexes: number[]) {
+    if (indexes.length === 0 || nameLookupProgress) return;
+    if (nameLookupSettings?.reached) return;
+    const snapshot = contestantsRef.current;
+    setNameLookupProgress({ done: 0, total: indexes.length });
+    try {
+      const run = await runNameLookup(snapshot, indexes, callLookupOfficialNames(entryUnit), (done, total) =>
+        setNameLookupProgress({ done, total }),
+      );
+      if (run.results.length > 0) {
+        const sent = run.indexes.map((i) => snapshot[i]?.name ?? "");
+        setContestants((prev) => applyLookupResults(prev, run.indexes, run.results, sent));
+        const { found, check } = summarizeLookup(run.results);
+        showToast(t("lab.officialName.done", { n: found, m: check }), "success");
+      }
+      if (run.budgetReached) {
+        setNameLookupSettings((s) => ({ monthlyBudgetUsd: s?.monthlyBudgetUsd ?? 15, reached: true }));
+      }
+      void track("admin_lab_official_names", {
+        sent: run.indexes.length,
+        found: summarizeLookup(run.results).found,
+        budget_reached: run.budgetReached,
+        failed: run.failed,
+      });
+    } finally {
+      setNameLookupProgress(null);
+    }
+  }
+
   function updateContestant(index: number, patch: Partial<ContestantDraft>) {
     if (namePatchDropsBadge(contestants[index]?.name ?? "", patch)) {
       setSourcingStates((states) => dropSourcingStates(states, [index]));
@@ -1844,6 +1906,32 @@ export function TournamentCreator(): JSX.Element {
               {imagesFilled} / {ENTRY_IMAGE_CLIENT.SLOTS}
             </p>
           )}
+          {nameLookupProgress && (
+            <p
+              data-testid="official-name-progress"
+              role="status"
+              style={{ margin: 0, fontFamily: "var(--font-mono)", fontSize: 12, color: lab.textSub }}
+            >
+              {t("lab.officialName.progress", { n: nameLookupProgress.done, total: nameLookupProgress.total })}
+            </p>
+          )}
+          {nameLookupSettings?.reached && (
+            <p
+              data-testid="official-name-budget-band"
+              role="status"
+              style={{
+                margin: 0,
+                padding: "8px 12px",
+                borderRadius: "var(--radius-border)",
+                fontSize: 13,
+                color: lab.text,
+                background: lab.goldSubtle,
+                border: `1px solid ${lab.gold}`,
+              }}
+            >
+              {t("lab.officialName.budgetReached", { amount: nameLookupSettings.monthlyBudgetUsd })}
+            </p>
+          )}
           <div
             data-testid="entry-image-dropzone"
             data-rules-checking={rulesChecking ? "true" : undefined}
@@ -1901,6 +1989,8 @@ export function TournamentCreator(): JSX.Element {
       )}
 
       {uid && <TournamentList hostUid={uid} refreshKey={listRefresh} />}
+      {/* ENTRY-NAME 화면 PR A (D-170 · 문구 8) — 첫 화면 맨 아래 작은 칸. */}
+      {uid && <NameBudgetField settings={nameLookupSettings} onSaved={setNameLookupSettings} />}
 
       {/* LAB-UX-1 — 체인의 쿼터 확인 창(결정 3). 견적은 드라이런이라 0콜이다. */}
       {quotaPreview && (

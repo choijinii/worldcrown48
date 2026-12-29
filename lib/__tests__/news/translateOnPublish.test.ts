@@ -132,3 +132,42 @@ describe("그림 조각은 글자만 비교한다(TIOZ-CHECK-2)", () => {
     expect(needsTranslation(withFig(fig({ items: [{ label: "ULINE DANCE", value: 482, highlight: true }] })), base)).toBe(true);
   });
 });
+
+/** NEWS-13(쪽지 D-183) — 요약 카드 단위 · 덧붙이는 글 · 타임라인 사건 제목 · 덧붙이는 글도 번역 사유 · 숫자 · 날짜만 바뀐 것은 아니다. */
+describe("NEWS-13 — 요약 카드 · 타임라인도 글자만 비교한다", () => {
+  const sum = (over: Record<string, unknown> = {}) => ({
+    type: "infographic" as const,
+    chart: "summary",
+    title: "한눈에",
+    items: [
+      { value: 1, unit: "위", label: "차트", highlight: true },
+      { value: 11, unit: "회", label: "연속", note: "발표 기준" },
+    ],
+    ...over,
+  });
+  const tl = (over: Record<string, unknown> = {}) => ({
+    type: "infographic" as const,
+    chart: "timeline",
+    title: "흐름",
+    events: [
+      { date: { y: 2026, m: 11, d: 26 }, title: "런칭" },
+      { date: { y: 2026, m: 12, d: 3 }, title: "첫 발표", note: "48강" },
+      { date: { y: 2026, m: 12, d: 31 }, title: "마감" },
+    ],
+    ...over,
+  });
+  const withFig = (f: Record<string, unknown>) => art({ body: { ko: [{ type: "lead", text: "리드" }, f], en: [{ type: "lead", text: "EN" }, f], es: [{ type: "lead", text: "ES" }, f] } });
+  it("요약 카드 숫자 · 강조만 바뀐 것은 번역하지 않는다 · 단위 · 덧붙이는 글이 바뀌면 번역한다", () => {
+    const base = koText(withFig(sum()));
+    expect(needsTranslation(withFig(sum({ items: [{ value: 2, unit: "위", label: "차트" }, { value: 11, unit: "회", label: "연속", note: "발표 기준", highlight: true }] })), base)).toBe(false);
+    expect(needsTranslation(withFig(sum({ items: [{ value: 1, unit: "등", label: "차트", highlight: true }, { value: 11, unit: "회", label: "연속", note: "발표 기준" }] })), base)).toBe(true);
+    expect(needsTranslation(withFig(sum({ items: [{ value: 1, unit: "위", label: "차트", highlight: true }, { value: 11, unit: "회", label: "연속", note: "발표마다" }] })), base)).toBe(true);
+  });
+  it("타임라인 날짜만 바뀐 것은 번역하지 않는다 · 사건 제목 · 덧붙이는 글이 바뀌면 번역한다", () => {
+    const base = koText(withFig(tl()));
+    const ev = tl().events;
+    expect(needsTranslation(withFig(tl({ events: ev.map((e, i) => (i === 0 ? { ...e, date: { y: 2026, m: 11, d: 27 } } : e)) })), base)).toBe(false);
+    expect(needsTranslation(withFig(tl({ events: ev.map((e, i) => (i === 0 ? { ...e, title: "문 열기" } : e)) })), base)).toBe(true);
+    expect(needsTranslation(withFig(tl({ events: ev.map((e, i) => (i === 1 ? { ...e, note: "둘째 주" } : e)) })), base)).toBe(true);
+  });
+});

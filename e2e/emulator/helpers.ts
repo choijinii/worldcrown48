@@ -205,6 +205,25 @@ export async function stubAiCallables(page: Page): Promise<void> {
   await page.route(/\/translateContestantNames$/, (route) =>
     route.fulfill({ contentType: "application/json", body: JSON.stringify({ result: { names: [] } }) }),
   );
+  await stubNameLookup(page);
+}
+
+/**
+ * ENTRY-NAME 화면 PR A (D-170) — 채운 뒤 공식 이름 찾기를 가짜로: 모든 칸 "이름 확인 필요"(못 찾음).
+ * 이름 찾기가 주제가 아닌 시험이 진짜 함수의 분당 5번 한도(인스턴스 메모리 · 시험 사이에 남음)에 걸리지 않게.
+ * 진짜 함수를 쓰는 시험(entry-name-screen-a)은 `page.unroute(LOOKUP_ROUTE)` 로 뗀다.
+ */
+export const LOOKUP_ROUTE = /\/lookupOfficialNames$/;
+export async function stubNameLookup(page: Page): Promise<void> {
+  await page.route(LOOKUP_ROUTE, async (route) => {
+    const entries = (route.request().postDataJSON()?.data?.entries ?? []) as { name: string }[];
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        result: { results: entries.map((e) => ({ ko: e.name, en: "", status: "check", source: "none", reason: "not-found" })), budgetReached: false },
+      }),
+    });
+  });
 }
 
 export async function expectNoConsoleErrors(errors: string[]): Promise<void> {

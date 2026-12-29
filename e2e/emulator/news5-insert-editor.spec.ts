@@ -68,6 +68,13 @@ const seq = (l: "ko" | "en" | "es"): Block[] => [
   { type: "closer", text: { ko: "무대는 이어집니다.", en: "The stage goes on.", es: "El escenario sigue." }[l] },
 ];
 const BODY: Body = { ko: seq("ko"), en: seq("en"), es: seq("es") };
+/** NEWS-13(쪽지 D-182) — ＋ 로는 그림을 넣지 못한다: ① 은 AI 그림 둘(막대 · 킥 문단 아래 막대)이 든 초안으로 시작한다. */
+const AI_FIG2: Block = { type: "infographic", chart: "bar", title: "AI 둘째", items: [{ label: "가수 A", value: 812 }, { label: "가수 B", value: 640 }] };
+const seq2 = (l: "ko" | "en" | "es"): Block[] => {
+  const s = seq(l);
+  return [s[0], s[1], s[2], s[3], { ...AI_FIG2 }, s[4]];
+};
+const BODY2: Body = { ko: seq2("ko"), en: seq2("en"), es: seq2("es") };
 
 async function seed(slug: string, over: Record<string, unknown> = {}): Promise<void> {
   const text = {
@@ -148,16 +155,22 @@ for (const vp of [
     test.setTimeout(240_000);
     const errors = collectConsoleErrors(page);
     const slug = `20261214-n5a${vp.name.slice(0, 3)}`;
-    await seed(slug);
+    await seed(slug, { body: BODY2 });
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);
-    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "closer"]);
+    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
 
-    // ＋ → 고르기 셋(§6 1번)
+    // ＋ → 고르기 셋 — NEWS-13(쪽지 D-182): 인포그래픽 직접 넣기는 빠졌다 · 2개 상한 안내 8번도 나오지 않는다.
     await openMenu(page, 1);
-    await expect(page.getByTestId("insert-menu").locator("button")).toHaveText(["문단", "인포그래픽", "요약 띠", "사진", "닫기"]); // NEWS-8 — 오른쪽 끝 [닫기] · NEWS-11 "사진"
-    await page.getByTestId("insert-infographic").click();
+    await expect(page.getByTestId("insert-menu").locator("button")).toHaveText(["문단", "요약 띠", "사진", "닫기"]); // NEWS-8 — 오른쪽 끝 [닫기] · NEWS-11 "사진"
+    await expect(page.getByTestId("insert-infographic")).toHaveCount(0);
+    await expect(page.getByTestId("insert-figure-limit")).toHaveCount(0);
+    await page.screenshot({ path: `${SHOTS}/limit-${vp.name}.png`, fullPage: true });
+    await blockAt(page, 1).getByTestId("para-add").click(); // 다시 누르면 닫힌다
     await expect(page.getByTestId("insert-menu")).toHaveCount(0);
+
+    // 원 · 강조 항목 — 킥 문단 아래 AI 그림을 눌러 고친다(고치기 칸은 그대로)
+    await blockAt(page, 4).getByTestId("edit-figure").click();
     const form = page.getByTestId("figure-form");
     await expect(form.getByTestId("figure-chart-bar")).toHaveText("막대");
     await expect(form.getByTestId("figure-chart-pie")).toHaveText("원");
@@ -165,35 +178,9 @@ for (const vp of [
     await expect(form.getByTestId("insert-do")).toHaveText("넣기");
     await expect(form).toContainText("제목");
     await expect(form).toContainText("설명 한 줄");
-    await expect(form.getByTestId("insert-do")).toBeDisabled();
-    // 항목 1개로는 [넣기]가 꺼져 있다
-    await form.getByTestId("figure-title").fill("1위와 2위");
-    await form.getByTestId("figure-item").nth(0).getByTestId("figure-item-label").fill("가수 A");
-    await form.getByTestId("figure-item").nth(0).getByTestId("figure-item-value").fill("812");
-    await expect(form.getByTestId("insert-do")).toBeDisabled();
-    await fillFigure(page, { title: "1위와 2위", desc: "12월 14일 발표", items: [["가수 A", "812", true], ["가수 B", "640", false]] });
-    await expect(form.getByTestId("figure-preview").getByTestId("article-infographic")).toHaveAttribute("data-chart", "bar");
-    await page.screenshot({ path: `${SHOTS}/figure-form-${vp.name}.png`, fullPage: true });
-    await form.getByTestId("insert-do").click();
-    // 그 조각(첫 문단) 바로 아래 — 세 언어 함께
-    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "infographic", "paragraph", "closer"]);
-    await expect(blockAt(page, 2).getByTestId("article-infographic")).toContainText("1위와 2위");
-    // 3개째는 꺼짐 + 안내 8번
-    await openMenu(page, 4);
-    await expect(page.getByTestId("insert-infographic")).toBeDisabled();
-    await expect(page.getByTestId("insert-figure-limit")).toHaveText("인포그래픽은 기사 한 건에 2개까지입니다");
-    await page.screenshot({ path: `${SHOTS}/limit-${vp.name}.png`, fullPage: true });
-    await blockAt(page, 4).getByTestId("para-add").click(); // 다시 누르면 닫힌다
-    await expect(page.getByTestId("insert-menu")).toHaveCount(0);
-    // − 로 빠진다
-    await blockAt(page, 2).getByTestId("para-remove").click();
-    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "closer"]);
-
-    // 원 · 강조 항목 — 킥 문단 아래
-    await openMenu(page, 3);
-    await page.getByTestId("insert-infographic").click();
     await fillFigure(page, { chart: "pie", title: "나뉜 선택", items: [["가수 A", "812", true], ["가수 B", "640", false], ["그 밖", "172", false]] });
     await expect(page.getByTestId("figure-preview").getByTestId("infographic-slice")).toHaveCount(3);
+    await page.screenshot({ path: `${SHOTS}/figure-form-${vp.name}.png`, fullPage: true });
     await page.getByTestId("insert-do").click();
     expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
     await expect(blockAt(page, 4).getByTestId("article-infographic")).toHaveAttribute("data-chart", "pie");
@@ -323,8 +310,8 @@ test("② 글에 없는 숫자를 그림에 넣으면 빨강 · [발행] 잠김"
   await seed(slug);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openDesk(page, slug);
-  await openMenu(page, 1);
-  await page.getByTestId("insert-infographic").click();
+  // NEWS-13 — ＋ 로는 그림을 넣지 못한다 → AI 그림을 눌러 글에 없는 숫자로 고친다.
+  await blockAt(page, 2).getByTestId("edit-figure").click();
   await fillFigure(page, { title: "없는 숫자", items: [["가수 A", "812", false], ["가수 C", "999", false]] });
   await page.getByTestId("insert-do").click();
   await saveAndSettle(page, slug);

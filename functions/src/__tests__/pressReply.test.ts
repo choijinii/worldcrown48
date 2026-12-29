@@ -171,7 +171,8 @@ describe("parsePressReply — 이름 표(names)", () => {
 
 // ── NEWS-12(원장 D-172) — 외신 기사도 그림 0~2개(7모양) · 같은 서버 그물 ─────────────
 describe("parsePressReply — 그림 조각(NEWS-12)", () => {
-  const lead = { type: "lead", text: "훅" };
+  // NEWS-13 — 그림 숫자(선 끝 1 · 막대 5644 · 3200)는 글에 있어야 거름을 지난다.
+  const lead = { type: "lead", text: "훅 — 1위 · 5,644장 · 3,200장" };
   const para = (t: string) => ({ type: "paragraph", text: t });
   const closer = { type: "closer", text: "끝" };
   const line = { type: "infographic", chart: "line", title: "주간 순위", points: ["1주", "2주"], series: [{ label: "BTS", values: [4, 1] }] };

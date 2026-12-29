@@ -6,7 +6,8 @@
  *   - newsDraftExists: origin+tournamentId 멱등 판정 (at-least-once 전달 대비)
  */
 import { validateBlocks, type ArticleBlock } from "../_news/articleDoc";
-import { AI_INFOGRAPHIC_CHARTS, aiFigureAllowed, isInfographicBlock } from "../_news/infographic";
+import { AI_INFOGRAPHIC_CHARTS, aiFigureAllowed, isInfographicBlock, pruneFigureToText, type InfographicBlock } from "../_news/infographic";
+import { figureTextNumbers } from "./newsCheck";
 import { INFOGRAPHIC_MAX_PER_ARTICLE } from "./tioKnowledge";
 import { CHART_RATE_TERMS } from "./displayTerms";
 
@@ -87,21 +88,34 @@ function netStatsBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
  *   lead 가 없으면 첫 문단을 lead 로. 글 조각(lead · paragraph · closer)이 하나도 없으면 빈 목록(→ 거절).
  */
 /**
- * NEWS-12(원장 D-172) — AI 답의 그림 조각 그물(초안 · 외신 같은 길): 7모양 · 모양 검사를 지난 것 · 모자라지 않은 것
- * (숫자 항목 1개 · 요점 2개 이하는 뺀다) · 앞의 2개까지. 그림이 아닌 조각은 그대로 둔다.
+ * NEWS-12(원장 D-172) — AI 답의 그림 조각 그물(초안 · 외신 같은 길): 9모양(NEWS-13 쪽지 D-183) · 모양 검사를 지난 것 ·
+ * 모자라지 않은 것(숫자 항목 1개 · 요점 · 사건 2개 이하는 뺀다) · 앞의 2개까지. 그림이 아닌 조각은 그대로 둔다.
+ * NEWS-13 보탬 ①(2026-12-29) — 숫자가 기사 글(ctx 제목 · 부제 + 그림이 아닌 조각 = 발행 전 검사와 같은 범위)에 없으면
+ * 모양에 따라 그 항목만 · 그림 통째로 뺀다(pruneFigureToText). 타임라인은 시간 순서로 맞춘다.
  */
-export function netAiFigures(blocks: ArticleBlock[]): ArticleBlock[] {
+export function netAiFigures(blocks: ArticleBlock[], ctx: { title?: string; subhead?: string } = {}): ArticleBlock[] {
+  const has = figureTextNumbers(ctx.title ?? "", ctx.subhead ?? "", blocks.filter((b) => !!b && typeof b === "object"));
   let figures = 0;
-  return blocks.filter((b) => {
-    if (!b || typeof b !== "object" || (b as { type?: unknown }).type !== "infographic") return true;
-    if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || !aiFigureAllowed(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) return false;
+  const out: ArticleBlock[] = [];
+  for (const b of blocks) {
+    if (!b || typeof b !== "object" || (b as { type?: unknown }).type !== "infographic") {
+      out.push(b);
+      continue;
+    }
+    if (!isInfographicBlock(b) || !AI_INFOGRAPHIC_CHARTS.includes(b.chart) || !aiFigureAllowed(b) || figures >= INFOGRAPHIC_MAX_PER_ARTICLE) continue;
+    const kept: InfographicBlock | null = pruneFigureToText(b, has);
+    if (!kept) continue;
     figures += 1;
-    return true;
-  });
+    out.push(kept as ArticleBlock);
+  }
+  return out;
 }
 
-export function netTemplateBlocks(blocks: ArticleBlock[]): ArticleBlock[] {
-  const out = netAiFigures(blocks.filter((b) => !!b && typeof b === "object" && b.type !== "hero"));
+export function netTemplateBlocks(blocks: ArticleBlock[], ctx: { title?: string; subhead?: string } = {}): ArticleBlock[] {
+  const out = netAiFigures(
+    blocks.filter((b) => !!b && typeof b === "object" && b.type !== "hero"),
+    ctx,
+  );
   const isText = (b: ArticleBlock) => b.type === "lead" || b.type === "paragraph" || b.type === "closer";
   if (!out.some(isText)) return [];
   if (!out.some((b) => b.type === "lead")) {
@@ -132,12 +146,13 @@ export function parseNewsDraftReply(text: string): ParsedNewsDraft {
     : Array.isArray(obj.body)
       ? obj.body
       : [];
-  const body = netTemplateBlocks(netStatsBlocks(rawBlocks as ArticleBlock[]));
+  const subhead = toStr(obj.subhead).trim();
+  const body = netTemplateBlocks(netStatsBlocks(rawBlocks as ArticleBlock[]), { title, subhead });
   const check = validateBlocks(body);
   if (!check.ok) {
     throw new NewsDraftParseError(`draft reply blocks invalid: ${check.error}`);
   }
-  return { title, subhead: toStr(obj.subhead).trim(), body };
+  return { title, subhead, body };
 }
 
 export interface ExistingDraftKey {

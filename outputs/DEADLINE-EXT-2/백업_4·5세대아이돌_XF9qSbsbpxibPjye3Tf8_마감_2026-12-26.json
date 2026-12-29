@@ -1,0 +1,13 @@
+{
+  "tournamentId": "XF9qSbsbpxibPjye3Tf8",
+  "title": "4·5세대 아이돌 중 올 한 해 최고의 퍼포먼스를 보여준 아티스트는 누구일까?",
+  "status": "active",
+  "field": "tournamentDeadline",
+  "type": "Timestamp",
+  "oldIso": "2026-12-26T14:59:59.999Z",
+  "oldKst": "2026-12-26 23:59 KST",
+  "newIso": "2026-12-31T14:59:59.999Z",
+  "newKst": "2026-12-31 23:59 KST",
+  "approvedBy": "대표 2026-12-27",
+  "revert": "node outputs/DEADLINE-EXT-1/extend-deadline.cjs XF9qSbsbpxibPjye3Tf8 2026-12-26T14:59:59.999Z --expect-old 2026-12-31T14:59:59.999Z --allow-public --write"
+}

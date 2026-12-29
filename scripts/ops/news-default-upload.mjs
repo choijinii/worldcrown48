@@ -8,10 +8,12 @@
  * `outputs/news-default-candidates`(git 밖). 분야 = kpop · creator. 걷지 않는 폴더 = 점 · `_d` · `_t` · `*_files`(웹 페이지 저장).
  *
  *   출처 순서: ① 파일 이름 "사진=…" ② 그 폴더의 `출처.txt` 첫 줄 ③ `_sources.csv`(file · title · creator · license ·
- *   license_version · source · landing_url · query — CC 라이선스) ④ 셋 다 없으면 올리지 않고 "출처 없음"으로 보고
+ *   license_version · source · landing_url · query — CC 라이선스) ④ 셋 다 없으면 **출처 빈칸으로 올리고** "출처 빈칸"으로 보고
+ *   (대표 2026-12-21 · 원장 D-166 일부 바뀜 — 대표가 뉴스데스크 검수 때 기사마다 적는다 · 파일 이름은 "Photo=…"도)
  *   올림 = 원본 + 지면용 사본 `_d/` 긴 변 1600 + 작은 사본 `_t/` 긴 변 600 · 사본은 JPEG(jpg · png · webp · avif)
  *   csv 에 있는데 파일 없음      → 건너뜀(대표가 버린 그림)
- *   허락 밖 라이선스 · 읽지 못한 그림(너무 작음 포함) → 올리지 않고 보고
+ *   허락 밖 라이선스 → 출처 빈칸으로 올리고 보고 · 읽지 못한 그림(너무 작음 포함) → 올리지 않고 보고
+ *   분야 폴더 바로 아래 그림 → 그 분야 이름 폴더(`news-default/kpop/kpop/` · id `kpop_kpop_{파일}`)
  *   맥이 저장한 자모 분리 한글 이름은 표준 한글로 읽는다(id · Storage 자리 · 기록)
  *   Firestore 에만 있고 지금 폴더에 없는 사진 → 지우지 않고 보고(내리려면 news-default-takedown.mjs)
  *
@@ -25,7 +27,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALLOWED_KEYWORDS, excludedFor, isSkippedDir, listPhotoFolders, nfc, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
+import { ALLOWED_KEYWORDS, excludedFor, isSkippedDir, listCategoryFolders, nfc, parseCsv, photoDocFrom, photoIdOf, planFolder, storagePaths, summarize } from "./news-default-upload.lib.mjs";
 
 const PROJECT = "worldcrown48";
 const here = dirname(fileURLToPath(import.meta.url));
@@ -79,8 +81,8 @@ for (const catDir of subdirs(DIR)) {
     notCategory.push(catDir);
     continue;
   }
-  for (const f of listPhotoFolders(treeOf(join(DIR, catDir)))) {
-    const folder = join(DIR, catDir, f.dir);
+  for (const f of listCategoryFolders(category, treeOf(join(DIR, catDir)))) {
+    const folder = f.dir ? join(DIR, catDir, f.dir) : join(DIR, catDir);
     const csvName = f.files.find((n) => nfc(n) === "_sources.csv");
     const rows = csvName ? parseCsv(readFileSync(join(folder, csvName), "utf8")) : [];
     const plan = planFolder({ category, keyword: f.keyword, rows, files: f.files, sourcesTxt: sourcesTxtOf(folder, f.files), exclude: excludedFor(EXCLUDE, category, f.keyword) });

@@ -13,6 +13,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_BETA_SECRET, LANDING_PORTS } from "../playwright.landing.config";
 import { adminApp, collectConsoleErrors, db, expectNoConsoleErrors, resetEmulators } from "./emulator/helpers";
+import { seedLandingTournaments } from "./landingSeed";
 import { signBetaPass } from "../lib/launch/betaPass";
 import { LANDING_MATCHES } from "../lib/landing/matches";
 
@@ -40,6 +41,8 @@ const sha256 = async (s: string) => (await import("node:crypto")).createHash("sh
 
 test.beforeEach(async ({ page }) => {
   await resetEmulators();
+  // LANDING-DEADLINE-1 — 랜딩은 대표 대회 문서를 읽어 마감 · 비공개를 뺀다. 이 시험들은 5개가 모두 진행 중인 날.
+  await seedLandingTournaments();
   for (const base of [PRE, POST, CLOSED]) await hideConsentBar(page, base);
 });
 

@@ -25,6 +25,7 @@ import { countE2EDrafts, deleteE2EDrafts, openFreshLabEditor } from "./labDrafts
 import { attachVideosToFirstSlots, fillAsVideoTournament, stubVideoInspector } from "./labVideos";
 import { e2eMark } from "./e2eMark";
 import { LAB_E2E_TITLE_PREFIX, labE2ETitle } from "../lib/ops/e2eLeftovers";
+import { stubNameLookup } from "./stubNameLookup";
 
 /**
  * 대회 이름 = "E2E Tournament #실행번호.회차.재시도" (대표 승인 2026-11-26). 고정 이름일 때는 실패한 시도가 남긴
@@ -74,6 +75,7 @@ function fakeContestants() {
 
 /** Stub the Firebase callables so no real Claude call happens (B-2 5-step flow). */
 async function stubAiFill(page: Page) {
+  await stubNameLookup(page);
   await page.route("**/aiFillContestants*", async (route) => {
     await route.fulfill({
       status: 200,

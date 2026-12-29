@@ -223,11 +223,11 @@ export interface PhotoPickerData {
 }
 type PhotoReq = {
   slug: string;
-  action: "ensure" | "pick" | "upload" | "place";
+  action: "ensure" | "pick" | "upload" | "place" | "credit";
   photoId?: string;
   uploadPath?: string;
   credit?: string;
-  /** NEWS-9 — action "place" 의 사진 자리. */
+  /** NEWS-9 — action "place" 의 사진 자리. (credit = 직접 넣기의 출처 · action "credit" 의 새 출처 글 — 대표 2026-12-21) */
   placement?: PhotoPlacement;
 };
 

@@ -37,7 +37,8 @@ import type { ArticleProofItem } from "@/lib/news/articleRecord";
 import { LANGS, type ArticleBlock, type Lang, type LocalizedText, type LocalizedBlocks, type PhotoPlacement } from "@/lib/news/articleDoc";
 import { firstFilledLang } from "@/lib/news/renderArticle";
 import { isInfographicBlock } from "@/lib/news/infographic";
-import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, type FigureOrigins } from "@/lib/news/deskInsert";
+import { deskBodyProblem, insertBlockAcrossLangs, insertKinds, replaceBlockAcrossLangs, setBodyPhotoCredit, type FigureOrigins } from "@/lib/news/deskInsert";
+import { PHOTO_CREDIT_MAX } from "@/lib/news/articlePhoto";
 import { isEditTarget, pushUndo, removeLocked, removeWithUndo, restoreRemoved, type UndoEntry } from "@/lib/news/deskUndo";
 import {
   blockEditableText,
@@ -185,9 +186,9 @@ export function ArticleEditor({
   const [note, setNote] = useState("");
   /**
    * NEWS-5 — 열린 ＋ 고르기 창 · 입력 칸(한 번에 하나). at = 그 조각 자리.
-   * menu = 고르기 창 · new-figure / new-band = 그 조각 바로 아래에 새로 넣는 칸 · edit = 그 자리의 그림 · 띠를 고치는 칸.
+   * menu = 고르기 창 · new-band / new-photo = 그 조각 바로 아래에 새로 넣는 칸 · edit = 그 자리의 그림 · 띠를 고치는 칸(NEWS-13 — 새 그림 칸은 없다).
    */
-  const [open, setOpen] = useState<{ kind: "menu" | "new-figure" | "new-band" | "new-photo" | "edit"; at: number } | null>(null);
+  const [open, setOpen] = useState<{ kind: "menu" | "new-band" | "new-photo" | "edit"; at: number } | null>(null);
   /** NEWS-8 — −로 지운 조각(최신이 끝). 저장 · 다른 기사 · 서버 글 다시 채움 때 비운다. */
   const [undo, setUndo] = useState<UndoEntry[]>([]);
   /** NEWS-8 PR 2 — 저장 기록 칸이 열려 있나. */
@@ -290,7 +291,8 @@ export function ArticleEditor({
     proofBlocked: article.proofBlocked,
     dirty,
   });
-  const warnings = openWarnings(article);
+  // 첫 사진 출처 빨강(field "photo")은 사진 칸이 지금 사진에서 직접 보인다(대표 2026-12-21) — 여기서는 겹쳐 보이지 않는다. [발행] 잠금(gate)은 그대로 센다.
+  const warnings = openWarnings(article).filter((w) => !(w.rule === "photo" && w.field === "photo"));
   const isDraft = article.status === "draft";
   const isPressDraft = article.origin === "cron_press" && isDraft;
   // 한 달 외신 한도는 외신 초안만 잠근다(그 밖의 초안 다시 쓰기는 뉴스 초안 모델 · 웹 검색 없음).
@@ -443,7 +445,7 @@ export function ArticleEditor({
     if (k === "paragraph") {
       addAfter(i);
       setOpen(null);
-    } else setOpen({ kind: k === "infographic" ? "new-figure" : k === "photo" ? "new-photo" : "new-band", at: i });
+    } else setOpen({ kind: k === "photo" ? "new-photo" : "new-band", at: i });
   }
   function insertAt(i: number, block: ArticleBlock): void {
     setBody((b) => insertBlockAcrossLangs(b, lang, i, block));
@@ -564,7 +566,7 @@ export function ArticleEditor({
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggleEdit(i))}
                 data-testid="edit-figure"
               >
-                <Infographic block={block} />
+                <Infographic block={block} lang={lang} />
               </div>
               {figClose}
               <div className={styles.figNote}>{t("newsdesk.figure.note")}</div>
@@ -586,9 +588,20 @@ export function ArticleEditor({
               {figClose}
             </div>
           ) : block.type === "photo" ? (
-            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 고치려면 −로 빼고 다시 넣는다.
+            // NEWS-11 — 본문 사진은 지면 그대로(가운데 · 본문 폭 · 아래 "사진: {출처}" 줄). 사진을 바꾸려면 −로 빼고 다시 넣는다.
+            // 대표 2026-12-21 — 아래 "사진 출처" 칸에서 출처 글을 고친다(세 판 같은 사진에 함께 · 편집기 [저장]으로 · 빈칸은 빨강).
             <div className={`${newsTokens.tokens} ${styles.figWrap}`} data-testid="edit-photo">
               <ArticleBodyPhoto photo={block.photo} />
+              <label className={styles.photoCreditRow}>
+                <span className={styles.hint}>{t("newsdesk.photo.creditLabel")}</span>
+                <input
+                  className={styles.input}
+                  value={block.photo.credit ?? ""}
+                  maxLength={PHOTO_CREDIT_MAX}
+                  onChange={(e) => setBody((b) => setBodyPhotoCredit(b, lang, i, e.target.value))}
+                  data-testid="edit-photo-credit-input"
+                />
+              </label>
             </div>
           ) : block.type === "lead" || block.type === "paragraph" || block.type === "closer" ? (
             <EditText
@@ -632,11 +645,10 @@ export function ArticleEditor({
             ) : null}
           </span>
         </div>
-        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} onInsert={(b, origins) => replaceAt(i, b, origins)} onClose={() => setOpen(null)} /> : null}
+        {editing && isInfographicBlock(block) ? <FigureForm key={`${lang}-${i}`} keep={block} lang={lang} onInsert={(b, origins) => replaceAt(i, b, origins)} onClose={() => setOpen(null)} /> : null}
         {editing && block.type === "hero" ? <BandForm key={`${lang}-${i}`} keep={block} onInsert={(b) => replaceAt(i, b)} onClose={() => setOpen(null)} /> : null}
         {proofRows(proofAt(article.proofItems, lang, `body.${i}`))}
         {open?.at === i && open.kind === "menu" ? <InsertMenu kinds={kinds} onPick={(k) => pick(i, k)} onClose={() => setOpen(null)} /> : null}
-        {open?.at === i && open.kind === "new-figure" ? <FigureForm onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
         {open?.at === i && open.kind === "new-band" ? <BandForm onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
         {open?.at === i && open.kind === "new-photo" ? <PhotoForm slug={article.slug} onInsert={(b) => insertAt(i, b)} onClose={() => setOpen(null)} /> : null}
       </div>

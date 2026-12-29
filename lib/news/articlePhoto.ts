@@ -187,7 +187,8 @@ export function photoScopeOf(
 /** 폴더 사진 → 기사 사진 칸(주소와 표기를 기사에 복사해 둔다 — 폴더가 바뀌어도 발행된 기사는 그대로). */
 export function toArticlePhoto(d: DefaultPhotoDoc): ArticlePhoto {
   const credit = (d.credit ?? "").trim();
-  if (credit) {
+  // 대표 2026-12-21 — 출처 빈칸 사진(출처 글도 CC 라이선스도 없음)도 같은 모양 · credit 빈 글 · 대표가 뉴스데스크에서 적는다(빈칸이면 빨강).
+  if (credit || !String(d.licenseName ?? "").trim()) {
     // NEWS-11 — 출처 글 사진: 대표가 모은 아티스트 사진이지 기본 그림이 아니다 → 안내 글 없이 "사진: {출처}"(원장 D-166).
     return {
       url: d.url,
@@ -233,6 +234,16 @@ export function uploadedArticlePhoto(a: { url: string; thumbUrl: string; credit:
   };
 }
 
+/**
+ * 사진의 출처가 채워졌나 — 발행 전 빨강(첫 사진 · 본문 사진) · [다시 발행] 막기 · 사진 칸 줄이 모두 이것 하나로 본다(대표 2026-12-21).
+ * 직접 넣은 사진 = 출처 글 · 폴더 사진 = 출처 글 또는 CC 라이선스 이름(작가 · 라이선스 표기가 남는다).
+ */
+export function photoCredited(p: Pick<ArticlePhoto, "kind" | "licenseName" | "credit"> | null | undefined): boolean {
+  if (!p) return false;
+  const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  return p.kind === "upload" ? has(p.credit) : has(p.credit) || has(p.licenseName);
+}
+
 /** 출처 한 줄 — 다듬은 글자, 비었거나 너무 길면 null. */
 export function validateCredit(v: unknown): string | null {
   if (typeof v !== "string") return null;
@@ -264,6 +275,8 @@ export function photoCaption(p: ArticlePhoto): PhotoCaption {
   // NEWS-11 — 출처 글이 있는 폴더 사진도 출처 한 줄만(안내 글 없음).
   if (p.credit && p.credit.trim()) return { note: false, credit: { kind: "upload", text: p.credit.trim() } };
   const author = p.author.trim();
+  // 출처 빈칸 폴더 사진(대표 2026-12-21) — 안내 글도 출처 줄도 없다(발행 전 빨강이 막는다).
+  if (!author && !p.licenseName.trim()) return { note: false, credit: null };
   return {
     note: p.isDefault,
     credit: {

@@ -61,11 +61,9 @@ describe("RUN-1 §8 문구표 (2026-09-07 대표 승인 최종본)", () => {
       en: "Play again ({n}/{limit})",
       es: "Jugar otra vez ({n}/{limit})",
     },
-    "arena.run.pastCards": {
-      ko: "이전 참여의 Crown Card",
-      en: "Your earlier Crown Cards",
-      es: "Tus Crown Cards anteriores",
-    },
+    "arena.run.nav.charts": { ko: "Charts", en: "Charts", es: "Charts" },
+    "arena.run.nav.newsroom": { ko: "Newsroom", en: "Newsroom", es: "Newsroom" },
+    "arena.run.nav.locker": { ko: "Locker Room", en: "Locker Room", es: "Locker Room" },
     "arena.vote.rateLimited": {
       ko: "조금 빠르게 고르고 계시네요. 몇 초만 쉬었다 이어가 주세요.",
       en: "You're choosing quickly. Take a few seconds, then keep going.",

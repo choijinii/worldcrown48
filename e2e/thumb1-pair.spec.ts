@@ -10,6 +10,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deleteE2EDrafts, openFreshLabEditor } from "./labDrafts";
 import { attachVideosToFirstSlots, stubVideoInspector, fillAsVideoTournament } from "./labVideos";
+import { stubNameLookup } from "./stubNameLookup";
 
 const TITLE = "THUMB-1 E2E";
 let consoleErrors: string[] = [];
@@ -24,6 +25,7 @@ function fakeContestants() {
 }
 
 async function stubFill(page: Page) {
+  await stubNameLookup(page);
   await page.route("**/aiFillContestants*", (route) =>
     route.fulfill({
       status: 200,

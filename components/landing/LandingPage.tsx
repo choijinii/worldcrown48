@@ -18,7 +18,7 @@ import { BETA_COOKIE, verifyBetaPass } from "@/lib/launch/betaPass";
 import { PREVIEW_COOKIE, hideNavOnLaunch, isCurtainOn } from "@/lib/launch/curtain";
 import { REVIEW_COOKIE, verifyReviewKey } from "@/lib/launch/reviewPass";
 import { afterApplyEntry, isBeta2Open, landingPhase, pickMode, signupAnchor, type LandingEnv } from "@/lib/landing/phase";
-import { LANDING_MATCHES } from "@/lib/landing/matches";
+import { loadLiveLandingMatches } from "@/lib/landing/liveMatchesData";
 import { landingVariant } from "@/lib/landing/variant";
 import { LandingView } from "./LandingView";
 
@@ -57,8 +57,10 @@ export default async function LandingPage({ searchParams, onLaunchPath = false }
   const mode = pickMode({ env, nowMs, previewCookie, betaPassValid, reviewPassValid });
   const anchor = signupAnchor(phase, beta2Open);
 
-  // 대표 매치(5개 고정 · LANDING-PERF-1 · 1번 = 베스티 커버 — 추가 지시 2). 0개면 장면 없이 신청 상자부터(LandingView).
-  const matches = LANDING_MATCHES;
+  // 대표 매치(5개 고정 · LANDING-PERF-1 · 1번 = 베스티 커버 — 추가 지시 2).
+  // 마감이 지났거나 공개가 아닌 대회는 뺀다(LANDING-DEADLINE-1 · 서버에서 읽고 60초 기억 · 읽기 실패면 5개 그대로).
+  // 0개면 장면 없이 신청 상자부터(LandingView · 대표 2026-12-27).
+  const matches = await loadLiveLandingMatches(nowMs);
 
   const navHidden = onLaunchPath && hideNavOnLaunch({ env, nowMs, previewCookie });
 
