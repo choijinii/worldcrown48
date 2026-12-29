@@ -67,7 +67,13 @@ import {
 import { CrownCardModal } from "@/components/crown/CrownCardModal";
 import { RunCompleteActions } from "@/components/arena/RunCompleteActions";
 import { RunSurveyLink } from "@/components/beta/RunSurveyLink";
-import { readEntryMode, type EntryMode } from "@/lib/run/entryMode";
+import {
+  clearArenaUnmountNote,
+  noteArenaUnmount,
+  peekSamePageRemount,
+  readEntryMode,
+  type EntryMode,
+} from "@/lib/run/entryMode";
 import { toCrownData } from "@/lib/crown/championLoader";
 import { crownActionState } from "@/lib/crown/crownActions";
 import { loadOrCreateBracketSeed } from "@/lib/arena/bracketSeed";
@@ -217,10 +223,27 @@ export default function ArenaPage(): JSX.Element {
   // uid 가 바뀐 불러오기(게스트가 카드를 저장하려고 로그인)에는 넘기지 않는다 — 새 판으로 튀면 안 된다.
   // 같은 화면 인스턴스로 다른 대회 주소에 오면(주소 조각만 바뀜) 그 대회에는 새로 들어온 것이다.
   const entryRef = useRef<{ uid: string; tournamentId: string; mode: EntryMode } | null>(null);
+  // ENTER-FIX-1b 후속 — 언어를 바꾸면(?lang= 만 바뀜) 이 화면이 다시 마운트된다. 마운트 뒤 첫 효과에서 "같은 주소에서
+  // 나갔다가 다시 마운트"인지 읽어 둔다(uid 가 늦게 와도 남게). 앞 화면의 정리(쪽지 남기기)는 그리기가 아니라
+  // 효과 단계에서 이 화면의 효과보다 먼저 돌므로 그리기 중(useState 초기값)에 읽으면 쪽지가 아직 없다.
+  // 한 화면 인스턴스에 한 번만 읽는다 — StrictMode 의 두 번째 실행은 자기 정리가 남긴 쪽지를 읽으면 안 된다.
+  // 이 효과는 아래 들어옴 효과보다 먼저 선언돼야 한다(같은 커밋에서 선언 순서대로 돈다).
+  const samePageRemountRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (samePageRemountRef.current === null)
+      samePageRemountRef.current = peekSamePageRemount(window.location.pathname);
+    clearArenaUnmountNote();
+    const pagePath = window.location.pathname;
+    return () => noteArenaUnmount(pagePath, window.location.pathname);
+  }, []);
   useEffect(() => {
     if (!uid) return;
     if (!entryRef.current || entryRef.current.tournamentId !== tournamentId)
-      entryRef.current = { uid, tournamentId, mode: readEntryMode(window.location.pathname) };
+      entryRef.current = {
+        uid,
+        tournamentId,
+        mode: readEntryMode(window.location.pathname, samePageRemountRef.current === true && !entryRef.current),
+      };
     const entry = entryRef.current.uid === uid ? entryRef.current.mode : undefined;
     void loadTournament(tournamentId, uid, isGuest, { entry });
   }, [uid, tournamentId, loadTournament, isGuest]);

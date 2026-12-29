@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("loadTournament · 들어옴 모드 (ENTER-FIX-1b)", () => {
-  it("들어옴 모드가 있으면 불러오기를 시작하자마자 앞 방문의 판 · 선택 · 씨앗을 비운다", async () => {
+  it("다른 곳에서 들어옴(fresh)이면 불러오기를 시작하자마자 앞 방문의 판 · 선택 · 씨앗을 비운다", async () => {
     const p = useVoteStore.getState().loadTournament("t1", "u1", false, { entry: "fresh" });
     const s = useVoteStore.getState();
     expect(s.run).toBeNull();
@@ -47,9 +47,12 @@ describe("loadTournament · 들어옴 모드 (ENTER-FIX-1b)", () => {
     await p;
   });
 
-  it("새로고침(refresh) 들어옴도 같다 — 판은 서버에서 다시 정한다", async () => {
+  it("refresh 들어옴(새로고침 · 언어를 바꿔 같은 주소로 다시 마운트)은 지금 판을 그대로 둔다 — 판 도중 무대가 비지 않게", async () => {
+    // 진짜 새로고침은 새 문서라 스토어가 어차피 비어 있다. 언어 바꾸기로 다시 마운트되면 스토어의 판이 바로 지금 판이다 —
+    // 비우면 판 도중 무대가 비었다가 다시 그려져 선택 · 라운드 안내가 끊긴다(translate-crash ① · 2026-12-30).
     const p = useVoteStore.getState().loadTournament("t1", "u1", false, { entry: "refresh" });
-    expect(useVoteStore.getState().run).toBeNull();
+    expect(useVoteStore.getState().run).toEqual(staleRun);
+    expect(useVoteStore.getState().seed).toBe(42);
     await p;
   });
 

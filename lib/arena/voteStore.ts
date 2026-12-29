@@ -130,8 +130,10 @@ export const useVoteStore = create<VoteState>((set, get) => ({
     // ENTER-FIX-1b (대표 실측 2026-12-29 · 남자 아티스트 대회) — 스토어는 페이지를 떠나도 남는다. 들어옴 모드가 붙은
     // 불러오기(= 이 화면의 첫 불러오기)는 앞 방문의 판을 곧바로 비운다. 남겨 두면 화면이 앞 판의 진행 문서를 구독하고,
     // "판이 끝나는 순간 다시 읽기"가 들어옴 모드 없이 한 번 더 불러와 새 판 첫 매치를 끝난 카드로 되돌린다.
+    // 비우는 것은 다른 곳에서 들어온(fresh) 때만 — refresh(새로고침 · 언어를 바꿔 같은 주소로 다시 마운트)는 스토어의 판이
+    // 바로 지금 판이다. 비우면 판 도중 무대가 비었다가 다시 그려져 선택 · 라운드 안내가 끊긴다(2026-12-30).
     set(
-      opts?.entry
+      opts?.entry === "fresh"
         ? { loading: true, error: null, run: null, votes: [], seed: 0 }
         : { loading: true, error: null },
     );

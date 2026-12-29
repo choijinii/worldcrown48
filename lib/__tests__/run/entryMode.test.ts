@@ -4,8 +4,11 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceToNextRun,
+  clearArenaUnmountNote,
   entryAction,
   isReloadOfThisPage,
+  noteArenaUnmount,
+  peekSamePageRemount,
 } from "@/lib/run/entryMode";
 import type { ActiveRunState } from "@/lib/run/activeRun";
 
@@ -91,5 +94,35 @@ describe("advanceToNextRun — [다시 참여]와 같은 변환", () => {
   });
   it("판 수(runsToday)는 바꾸지 않는다 — 첫 선택 때 서버가 센다", () => {
     expect(advanceToNextRun(run)?.runsToday).toBe(2);
+  });
+});
+
+// ENTER-FIX-1b 후속 — 언어를 바꾸면(?lang= 만 바뀜) 아레나 화면이 다시 마운트된다. 이것은 "다른 곳에서 다시
+// 들어옴"이 아니다 — 완주 화면에서 언어를 바꿔도 카드가 그대로여야 한다(translate-crash ① 시험).
+describe("같은 주소로 다시 마운트(언어 바꾸기) — 다시 들어옴이 아니다", () => {
+  it("나갈 때 주소가 그대로(쿼리만 바뀜) → 다음 마운트는 같은 화면 다시 마운트", () => {
+    clearArenaUnmountNote();
+    noteArenaUnmount(ARENA, ARENA);
+    expect(peekSamePageRemount(ARENA)).toBe(true);
+  });
+  it("메뉴로 다른 주소에 가며 나감 → 같은 대회로 돌아와도 다시 들어옴", () => {
+    clearArenaUnmountNote();
+    noteArenaUnmount(ARENA, "/arena");
+    expect(peekSamePageRemount(ARENA)).toBe(false);
+  });
+  it("다른 대회 주소로 마운트 → 같은 화면 다시 마운트 아님", () => {
+    clearArenaUnmountNote();
+    noteArenaUnmount(ARENA, ARENA);
+    expect(peekSamePageRemount("/arena/t2")).toBe(false);
+  });
+  it("끝 슬래시는 같게 본다", () => {
+    clearArenaUnmountNote();
+    noteArenaUnmount(ARENA, `${ARENA}/`);
+    expect(peekSamePageRemount(ARENA)).toBe(true);
+  });
+  it("마운트가 쪽지를 지우면 그 뒤 마운트에는 남지 않는다", () => {
+    noteArenaUnmount(ARENA, ARENA);
+    clearArenaUnmountNote();
+    expect(peekSamePageRemount(ARENA)).toBe(false);
   });
 });
