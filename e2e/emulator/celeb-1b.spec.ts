@@ -157,13 +157,13 @@ test("② 매일 외신 — CELEB 이 예정이면 K-POP · CREATOR 2건 · 공�
   }
 });
 
-function uploadFolders(files: Record<string, string>): string {
+function uploadFolders(files: Record<string, string>, ...more: string[]): string {
   const dir = mkdtempSync(join(tmpdir(), "celeb-candidates-"));
   for (const [rel, fix] of Object.entries(files)) {
     mkdirSync(join(dir, rel, ".."), { recursive: true });
     copyFileSync(fixture(fix), join(dir, rel));
   }
-  return execFileSync("node", [join(ROOT, "scripts/ops/news-default-upload.mjs"), "--dir", dir, "--apply"], { env: ENV, encoding: "utf8" });
+  return execFileSync("node", [join(ROOT, "scripts/ops/news-default-upload.mjs"), "--dir", dir, "--apply", ...more], { env: ENV, encoding: "utf8" });
 }
 
 async function seedArticle(slug: string, over: Record<string, unknown>): Promise<void> {
@@ -209,6 +209,11 @@ async function openDesk(page: Page, slug: string): Promise<void> {
 test("③ 올린 celeb 폴더 → [사진 고르기]가 celeb/default 부터 · 새 폴더도 고름 → 지면", async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectConsoleErrors(page);
+  // --only celeb — 같은 폴더에 kpop 사진이 있어도 celeb 만 올린다(kpop · creator 사진을 다시 덮지 않게).
+  const only = uploadFolders({ "celeb/default/사진=시험 제공01.jpg": "01.jpg", "kpop/default/사진=케이팝01.jpg": "03.jpg" }, "--only", "celeb");
+  expect(only).not.toContain("kpop/");
+  expect((await db().collection("news_default_photos").get()).docs.map((d) => d.get("category"))).toEqual(["celeb"]);
+  expect(() => uploadFolders({}, "--only", "nope")).toThrow();
   const out = uploadFolders({ "celeb/default/사진=시험 제공01.jpg": "01.jpg", "celeb/새 배우/사진=시험 배우 제공01.jpg": "02.jpg", "kpop/default/사진=케이팝01.jpg": "03.jpg" });
   expect(out).toContain("celeb/default | 1 |");
   expect(out).toContain("celeb/새 배우 | 1 |");
