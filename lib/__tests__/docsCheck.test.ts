@@ -9,6 +9,11 @@ import {
   ledgerPrinciple,
   missingPaths,
   languageChecks,
+  ledgerEditChecks,
+  ledgerNumbers,
+  numberChecks,
+  slipChecks,
+  slipName,
   staleChecks,
   takedownDocChecks,
   termsTakedownChecks,
@@ -213,5 +218,72 @@ describe("autoProceedChecks — 결정 자동 진행 규칙이 세 곳에 글자
   it("다섯 가지 이름과 보고 한 줄 꼴이 빠지면 실패", () => {
     const fails = autoProceedChecks(three(wrap(block), wrap(block), wrap(block)), ["① 돈", "② 대상"]);
     expect(fails).toEqual(["⑨ 결정 자동 진행 규칙에 '② 대상' 없음"]);
+  });
+});
+
+// LEDGER-SLIP-1(원장 D-180) — 결정은 쪽지 파일로. ⓐ 이름 · 네 줄 ⓑ 번호 겹침 ⓒ 원장 직접 고침.
+const slip = (n: number, extra: Partial<Record<"무엇" | "정의" | "왜" | "아니라고 한 것", string>> = {}) =>
+  [
+    `## D-${n} · 시험 결정`,
+    "",
+    "**확정: 2026-12-29 대표**",
+    "",
+    ...(["무엇", "정의", "왜", "아니라고 한 것"] as const).map((k) => `- **${k}** — ${extra[k] ?? k + " 내용"}`),
+  ].join("\n");
+
+describe("slipName — 쪽지 이름 D-번호_짧은-제목_날짜.md", () => {
+  it("바른 이름은 번호 · 제목 · 날짜로 나뉜다", () => {
+    expect(slipName("D-180_결정은-쪽지-파일로_2026-12-29.md")).toEqual({ num: 180, title: "결정은-쪽지-파일로", date: "2026-12-29" });
+  });
+  it.each(["D180_제목_2026-12-29.md", "D-180_2026-12-29.md", "D-180_제목_2026-1-29.md", "D-180_제목_2026-12-29.txt", "결정_2026-12-29.md", "D-180_제목_2026-13-40.md"])(
+    "틀린 이름 %s 은 null",
+    (n) => expect(slipName(n)).toBeNull(),
+  );
+});
+
+describe("slipChecks — ⓐ 쪽지 이름 · 네 줄 형식", () => {
+  it("바른 쪽지는 통과", () => {
+    expect(slipChecks([{ name: "D-180_쪽지_2026-12-29.md", text: slip(180) }])).toEqual([]);
+  });
+  it("이름이 틀리면 실패", () => {
+    expect(slipChecks([{ name: "새결정.md", text: slip(180) }]).join()).toContain("이름");
+  });
+  it("네 줄 가운데 하나라도 없거나 비면 실패", () => {
+    const noWhy = slip(180).split("\n").filter((l) => !l.startsWith("- **왜**")).join("\n");
+    expect(slipChecks([{ name: "D-180_쪽지_2026-12-29.md", text: noWhy }]).join()).toContain("'왜'");
+    expect(slipChecks([{ name: "D-180_쪽지_2026-12-29.md", text: slip(180, { 정의: "" }) }]).join()).toContain("'정의'");
+  });
+  it("제목 줄 번호가 파일 이름 번호와 다르면 실패", () => {
+    expect(slipChecks([{ name: "D-181_쪽지_2026-12-29.md", text: slip(180) }]).join()).toContain("D-181");
+  });
+});
+
+describe("ledgerNumbers · numberChecks — ⓑ 원장과 쪽지 번호 겹침", () => {
+  const ledger = "# D-00 · 기록 방식\n## D-174 · 가\n## D-175 · 나\n### D-176 아님(머리 단계 다름)";
+  it("원장의 '## D-번호' 머리만 센다", () => {
+    expect(ledgerNumbers(ledger)).toEqual([174, 175]);
+  });
+  it("새 번호 쪽지는 통과", () => {
+    expect(numberChecks(ledger, [{ name: "D-176_가_2026-12-29.md", text: slip(176) }, { name: "D-180_나_2026-12-29.md", text: slip(180) }])).toEqual([]);
+  });
+  it("원장에 이미 있는 번호면 실패", () => {
+    expect(numberChecks(ledger, [{ name: "D-175_겹침_2026-12-29.md", text: slip(175) }]).join()).toContain("D-175");
+  });
+  it("쪽지끼리 같은 번호면 실패", () => {
+    const two = [{ name: "D-180_가_2026-12-29.md", text: slip(180) }, { name: "D-180_나_2026-12-29.md", text: slip(180) }];
+    expect(numberChecks(ledger, two).join()).toContain("D-180");
+  });
+});
+
+describe("ledgerEditChecks — ⓒ 옮겨 적기 PR 이 아니면 원장을 고치지 않는다", () => {
+  const LEDGER_PATH = "outputs/DECISIONS_결정원장_v1.0_2026-09-11.md";
+  it("원장을 안 고친 PR 은 통과", () => {
+    expect(ledgerEditChecks(["CLAUDE.md", "outputs/decisions/D-180_쪽지_2026-12-29.md"], "NEWS-15 · 무엇")).toEqual([]);
+  });
+  it("원장을 고친 보통 PR 은 실패", () => {
+    expect(ledgerEditChecks(["CLAUDE.md", LEDGER_PATH], "NEWS-15 · 무엇 (원장 D-181)").join()).toContain("원장 옮겨 적기");
+  });
+  it("제목에 '원장 옮겨 적기'가 있으면 통과", () => {
+    expect(ledgerEditChecks([LEDGER_PATH], "원장 옮겨 적기 · D-176~D-181")).toEqual([]);
   });
 });
