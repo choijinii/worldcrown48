@@ -9,13 +9,14 @@
  *
  * 대표 결정 2026-12-21(원장 D-166 일부 바뀜) — 출처로 거르지 않는다: ④ 셋 다 없거나 csv 라이선스가 허락 밖이면 **출처 빈칸으로 올리고**
  * "출처 빈칸"으로 보고한다(대표가 뉴스데스크 검수 때 기사마다 적는다 · 빈칸이면 발행 전 빨강). 파일 이름은 영어 "Photo=…"도 읽는다.
- * 분야 폴더 바로 아래 사진은 그 분야 이름 폴더(kpop · creator)로 받는다.
+ * 분야 폴더 바로 아래 사진은 그 분야 이름 폴더(kpop · creator · celeb)로 받는다.
  */
 
 /** lib/news/articleDoc.ts PRESS_PHOTO_KEYWORDS 와 같다. */
 export const ALLOWED_KEYWORDS = {
   kpop: ["default", "comeback", "chart", "reverse-run", "debut", "stage", "broadcast", "award", "concert", "fandom", "challenge"],
   creator: ["default", "record", "collab", "youtube", "sns", "cover", "revenue", "business", "event", "challenge"],
+  celeb: ["default"],
 };
 
 export const IMAGE_EXT = /\.(jpe?g|png|webp|avif)$/i;

@@ -2,6 +2,7 @@
  * pressDraftCore — TIO 외신 종합 초안 알맹이 (PRESS-1 PR 1 · 지시서 3-2 · 3-3). 주입식 deps · SDK · Firestore 무의존.
  *
  * 분야 하나의 순서:
+ *   ⓪ (크론 · 대기 줄만) 카테고리가 live 가 아니면 AI 0 · 표지 0 · "not_live"(손 생성은 pressDeskCore 가 따로 막는다)
  *   ① 이번 달 쓴 금액 ≥ 한도 → AI 호출 0 · "limit" (그날 표지도 만들지 않는다 — 한도를 올리면 다시 돌릴 수 있게)
  *   ② (크론만) 그날 표지 `press_runs/{YYYY-MM-DD}_{분야}` 만들기 — 이미 있으면 "skipped_exists"(두 번 돌아도 1건)
  *   ③ AI 1번(웹 검색 max_uses 6) · pause_turn 이면 남은 검색 수로 이어 부름 — 요청마다 사용량을 달 문서에 더함
@@ -17,8 +18,8 @@ import { buildPressPrompt, PRESS_TOPIC_EVIDENCE_LABEL } from "./pressPrompt";
 import type { NewsPolicyLine } from "./tioKnowledge";
 import { PressReplyError, type ParsedPressReply, collectSearchResults, filterSources, parsePressReply, replyText, usageOf } from "./pressReply";
 
-/** 크론이 도는 분야 순서. */
-export const PRESS_CATEGORIES: readonly ArticleCategory[] = ["kpop", "creator"];
+/** 크론이 도는 분야 순서. 카테고리가 공개(live)가 아닌 분야는 건너뛴다(쪽지 D-184 — celeb 은 공개된 뒤부터). */
+export const PRESS_CATEGORIES: readonly ArticleCategory[] = ["kpop", "creator", "celeb"];
 
 /** pause_turn 이어 부르기 상한(검색 6번을 다 쓰면 그 전에 끝난다). */
 const MAX_REQUESTS = 3;
@@ -49,6 +50,8 @@ export interface PressDeps {
   newSlug: (dayKst: string) => string;
   /** 표지 만들기 — 새로 만들었으면 true, 이미 있으면 false. */
   claimRun: (runId: string) => Promise<boolean>;
+  /** 분야의 카테고리 문서가 공개(live)인가 — 없으면 false. */
+  isCategoryLive: (category: ArticleCategory) => Promise<boolean>;
   monthSpentUsd: (monthId: string) => Promise<number>;
   addUsage: (monthId: string, rec: PressUsageRecord) => Promise<void>;
   /**
@@ -64,7 +67,7 @@ export interface PressDeps {
 }
 
 /** deferred = 하루 자동 초안 한도의 문이 닫혀 만들지 않음(대기 줄에 적힘 · NEWS-4 PR 4a). */
-export type PressOutcome = "created" | "skipped_exists" | "limit" | "error" | "deferred";
+export type PressOutcome = "created" | "skipped_exists" | "limit" | "error" | "deferred" | "not_live";
 
 /** 초안 1건 결과 — 만들었으면 slug(뉴스데스크가 바로 그 초안을 연다). */
 export interface PressResult {
@@ -118,6 +121,12 @@ export async function generatePressDraft(
   const now = deps.now();
   const day = kstDayFmt.format(new Date(now));
   const month = pressMonthDocId(now);
+
+  // ⓪ 공개 전 분야(크론 · 대기 줄) — 표지도 만들지 않아 공개한 뒤 다시 돌면 만든다.
+  if (opts.claim && !(await deps.isCategoryLive(category))) {
+    deps.logInfo(`press: ${category} — category not live, skip`, { day });
+    return { outcome: "not_live" };
+  }
 
   // ① 한도 — 호출 전에.
   if (decidePressCall(await deps.monthSpentUsd(month), deps.limitUsd).status === "limit_reached") {

@@ -5,7 +5,7 @@
  *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더> --apply    # 실제 올림 — **대표 허락 뒤에만**
  *
  * 후보 폴더 = `{분야}/{폴더}/`(폴더 안 폴더도 — NEWS-11 · 원장 D-166) 아래 그림 파일 + 출처. 대표 컴퓨터의
- * `outputs/news-default-candidates`(git 밖). 분야 = kpop · creator. 걷지 않는 폴더 = 점 · `_d` · `_t` · `*_files`(웹 페이지 저장).
+ * `outputs/news-default-candidates`(git 밖). 분야 = kpop · creator · celeb. 걷지 않는 폴더 = 점 · `_d` · `_t` · `*_files`(웹 페이지 저장).
  *
  *   출처 순서: ① 파일 이름 "사진=…" ② 그 폴더의 `출처.txt` 첫 줄 ③ `_sources.csv`(file · title · creator · license ·
  *   license_version · source · landing_url · query — CC 라이선스) ④ 셋 다 없으면 **출처 빈칸으로 올리고** "출처 빈칸"으로 보고

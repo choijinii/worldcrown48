@@ -37,6 +37,8 @@ export function makePressDeps(apiKey: string): PressDeps {
         throw e;
       }
     },
+    // 카테고리 문서 id = 분야 대문자(손 생성 resolveManualCategory 와 같은 짝).
+    isCategoryLive: async (category) => (await adminDb.doc(`categories/${category.toUpperCase()}`).get()).get("status") === "live",
     monthSpentUsd: async (month) => {
       const snap = await adminDb.collection(PRESS_USAGE_COLLECTION).doc(month).get();
       const v = snap.get("usd");

@@ -1,5 +1,5 @@
 /**
- * schedulePressDrafts — 매일 06:40 KST · TIO 가 K-POP · CREATOR 외신 종합 초안을 1건씩(PRESS-1 PR 1 · 지시서 3-2).
+ * schedulePressDrafts — 매일 06:40 KST · TIO 가 K-POP · CREATOR · CELEB(카테고리가 live 인 분야만) 외신 종합 초안을 1건씩(PRESS-1 PR 1 · 지시서 3-2).
  * `40 6 * * *` + Asia/Seoul · asia-northeast3 (scheduleWeeklyNews 와 같은 모양). 초안만 — 발행은 대표가 뉴스데스크에서.
  * 대표 검수 07:00 · 발행 07:30(킥 v0.2 결정 1).
  *

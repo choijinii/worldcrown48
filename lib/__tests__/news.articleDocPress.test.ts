@@ -62,6 +62,10 @@ describe("상수", () => {
       "default", "record", "collab", "youtube", "sns", "cover", "revenue", "business", "event", "challenge",
     ]);
   });
+  it("CELEB 은 default 폴더 하나로 시작한다(쪽지 D-184)", () => {
+    expect(PRESS_PHOTO_KEYWORDS.celeb).toEqual(["default"]);
+    for (const v of ["chart", "default", "유재석", "", 3]) expect(normalizePhotoKeyword("celeb", v)).toBe("default");
+  });
   it("다시 쓰기 상한 = 2", () => {
     expect(PRESS_REWRITE_MAX).toBe(2);
   });
