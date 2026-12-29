@@ -54,8 +54,8 @@ const list = {
 } as InfographicBlock;
 
 describe("종류 목록", () => {
-  it("편집기 차례 = 막대 · 원 · 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록 · AI 도 7가지(NEWS-12 · D-172)", () => {
-    expect(INFOGRAPHIC_CHARTS).toEqual(["bar", "pie", "ribbon", "column", "line", "donut", "list"]);
+  it("편집기 차례 = 막대 · 원 · 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록 + NEWS-13 요약 카드 · 타임라인 · AI 도 같은 9가지(D-172 · 쪽지 D-183)", () => {
+    expect(INFOGRAPHIC_CHARTS).toEqual(["bar", "pie", "ribbon", "column", "line", "donut", "list", "summary", "timeline"]);
     expect(AI_INFOGRAPHIC_CHARTS).toEqual(INFOGRAPHIC_CHARTS);
   });
   it("aiFigureAllowed — 숫자 그림 항목 2개 이상 · 꺾은선 가로 칸 2개 이상 · 번호 목록 요점 3개 이상", () => {

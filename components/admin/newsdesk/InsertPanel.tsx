@@ -3,8 +3,11 @@
 /**
  * InsertPanel — 뉴스데스크 편집기의 ＋ 고르기 창과 입력 칸 (NEWS-5 · 지시서 §3 ~ §5 · 문구 §6 글자 그대로).
  *
- *   InsertMenu  ＋ → 문단 · 인포그래픽 · 요약 띠. 그림이 2개면 인포그래픽이 꺼지고 8번 안내 · 띠가 있으면 요약 띠가 꺼진다.
- *   FigureForm  그림 종류(막대 · 원 · NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록) · 제목 · 설명 한 줄 · 항목 줄(이름 · 숫자 · 강조) ·
+ *   InsertMenu  ＋ → 문단 · 요약 띠 · 사진(NEWS-13 쪽지 D-182 — 인포그래픽 직접 넣기는 뺐다 · 2개 상한 안내 문구 8번은 이제 쓰는
+ *               곳이 없지만 지우지 않고 messages 에 남긴다). 띠가 있으면 요약 띠가 꺼진다.
+ *   FigureForm  AI 그림을 누르면 열리는 고치기 칸. 그림 종류(막대 · 원 · NEWS-6 순위 리본 · 기둥 · 꺾은선 · 도넛 · 번호 목록 ·
+ *               NEWS-13 요약 카드 · 타임라인) · 제목 · 설명 한 줄 · 항목 줄(이름 · 숫자 · 강조) ·
+ *               요약 카드 = 항목 이름 · 숫자 · 단위 · 덧붙이는 글 · 강조 · 타임라인 = 날짜 · 항목 제목 · 덧붙이는 글 ·
  *               꺾은선 = 가로 칸 이름 줄 + 선마다 이름 · 숫자 · 강조 · 번호 목록 = 항목 제목 · 덧붙이는 글 · 강조 · [넣기] + 실제 지면 부품 미리 보기.
  *   BandForm    머리 글자 · 제목 · 설명 한 줄 · [넣기] + 실제 지면 부품 미리 보기.
  *   PhotoForm   NEWS-11 — [사진 고르기] · [사진 직접 넣기](출처 한 줄 필수) · [닫기]. 사진 칸 값은 서버(makeBodyPhoto)가 만든다.
@@ -32,9 +35,11 @@ import {
   INFOGRAPHIC_CHARTS,
   INFOGRAPHIC_LINE_MAX_SERIES,
   itemLimit,
+  parseTimelineDate,
   type InfographicBlock,
   type InfographicChart,
 } from "@/lib/news/infographic";
+import type { Lang } from "@/lib/news/articleDoc";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { HeroBlock, PhotoBlock } from "@/lib/news/articleDoc";
 import { photoFolderKey, validateCredit } from "@/lib/news/articlePhoto";
@@ -48,7 +53,7 @@ import { SummaryBand } from "@/components/news/SummaryBand";
 import newsTokens from "@/components/news/news.module.css";
 import styles from "./newsdesk.module.css";
 
-export type InsertKind = "paragraph" | "infographic" | "band" | "photo";
+export type InsertKind = "paragraph" | "band" | "photo";
 
 /** NEWS-8 — 고르기 줄 · 입력 칸 오른쪽 끝 [닫기](대표 승인 2026-12-15 §5 2번). */
 function CloseButton({ onClose }: { onClose: () => void }): JSX.Element {
@@ -65,7 +70,7 @@ export function InsertMenu({
   onPick,
   onClose,
 }: {
-  kinds: { infographic: boolean; band: boolean; photo: boolean };
+  kinds: { band: boolean; photo: boolean };
   onPick: (k: InsertKind) => void;
   /** NEWS-8 — [닫기](글은 그대로). */
   onClose: () => void;
@@ -86,16 +91,10 @@ export function InsertMenu({
     <div className={styles.insertMenu} role="group" data-testid="insert-menu">
       <div className={styles.insertOpts}>
         {opt("paragraph", t("newsdesk.insert.paragraph"), true)}
-        {opt("infographic", t("newsdesk.insert.infographic"), kinds.infographic)}
         {opt("band", t("newsdesk.insert.band"), kinds.band)}
         {opt("photo", t("newsdesk.insert.photo"), kinds.photo)}
         <CloseButton onClose={onClose} />
       </div>
-      {!kinds.infographic ? (
-        <div className={styles.hint} data-testid="insert-figure-limit">
-          {t("newsdesk.insert.figureLimit")}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -115,6 +114,27 @@ function previewOf(form: FigureFormState): InfographicBlock | null {
       .map((s) => ({ label: s.label.trim(), values: cols.map((j) => num(s.values[j] ?? "") as number), highlight: s.highlight }));
     if (cols.length < 2 || series.length === 0) return null;
     return { ...head, chart: "line", points: cols.map((j) => form.points[j].label.trim()), series };
+  }
+  if (form.chart === "summary") {
+    const items = form.items
+      .filter((it) => it.label.trim() !== "" && num(it.value) !== null)
+      .slice(0, itemLimit("summary").max)
+      .map((it) => ({
+        value: num(it.value) as number,
+        unit: (it.unit ?? "").trim(),
+        label: it.label.trim(),
+        ...((it.text ?? "").trim() ? { note: (it.text ?? "").trim() } : {}),
+        highlight: it.highlight,
+      }));
+    return items.length ? { ...head, chart: "summary", items } : null;
+  }
+  if (form.chart === "timeline") {
+    const events = form.items
+      .map((it) => ({ date: parseTimelineDate(it.date ?? ""), it }))
+      .filter((x) => x.date && x.it.label.trim() !== "")
+      .slice(0, itemLimit("timeline").max)
+      .map(({ date, it }) => ({ date: date!, title: it.label.trim(), ...((it.text ?? "").trim() ? { note: (it.text ?? "").trim() } : {}) }));
+    return events.length ? { ...head, chart: "timeline", events } : null;
   }
   if (form.chart === "list") {
     const items = form.items
@@ -139,14 +159,19 @@ const CHART_LABEL: Record<InfographicChart, MessageKey> = {
   line: "newsdesk.fig.line",
   donut: "newsdesk.fig.donut",
   list: "newsdesk.fig.list",
+  summary: "newsdesk.fig.summary",
+  timeline: "newsdesk.fig.timeline",
 };
 
 export function FigureForm({
   keep,
+  lang,
   onInsert,
   onClose,
 }: {
   keep?: InfographicBlock;
+  /** 고치는 판의 언어 — 미리 보기 타임라인 날짜 글자. */
+  lang?: Lang;
   /** origins = 항목 · 가로 칸 · 선마다 고치던 그림의 몇 번에서 왔는지(다른 언어 판 이름 맞추기 · 새 것은 null). */
   onInsert: (b: InfographicBlock, origins: FigureOrigins) => void;
   /** NEWS-8 — [닫기](넣지 않고 닫는다 · 글은 그대로). */
@@ -165,6 +190,8 @@ export function FigureForm({
     setForm((f) => ({ ...f, series: f.series.map((s, k) => (k === i ? { ...s, values: s.values.map((x, m) => (m === j ? v : x)) } : s)) }));
   const isList = form.chart === "list";
   const isLine = form.chart === "line";
+  const isSummary = form.chart === "summary";
+  const isTimeline = form.chart === "timeline";
   const highlightBox = (checked: boolean, onChange: (v: boolean) => void, testid: string) => (
     <label className={styles.itemCheck}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testid} />
@@ -238,6 +265,55 @@ export function FigureForm({
                   />
                 ))}
               </div>
+            </div>
+          ))}
+        </>
+      ) : isSummary ? (
+        <>
+          <div className={styles.itemHeadSummary} aria-hidden="true">
+            <span>{t("newsdesk.fig.label")}</span>
+            <span>{t("newsdesk.fig.number")}</span>
+            <span>{t("newsdesk.fig.unit")}</span>
+            <span>{t("newsdesk.fig.itemText")}</span>
+            <span>{t("newsdesk.fig.highlight")}</span>
+          </div>
+          {form.items.map((it, i) => (
+            <div key={i} className={styles.itemRowSummary} data-testid="figure-item">
+              <input className={styles.input} aria-label={t("newsdesk.fig.label")} value={it.label} onChange={(e) => setItem(i, { label: e.target.value })} data-testid="figure-item-label" />
+              <input
+                className={styles.input}
+                aria-label={t("newsdesk.fig.number")}
+                inputMode="decimal"
+                value={it.value}
+                onChange={(e) => setItem(i, { value: e.target.value })}
+                data-testid="figure-item-value"
+              />
+              <input className={styles.input} aria-label={t("newsdesk.fig.unit")} value={it.unit ?? ""} onChange={(e) => setItem(i, { unit: e.target.value })} data-testid="figure-item-unit" />
+              <input className={styles.input} aria-label={t("newsdesk.fig.itemText")} value={it.text ?? ""} onChange={(e) => setItem(i, { text: e.target.value })} data-testid="figure-item-text" />
+              {highlightBox(it.highlight, (v) => setItem(i, { highlight: v }), "figure-item-highlight")}
+            </div>
+          ))}
+        </>
+      ) : isTimeline ? (
+        <>
+          <div className={styles.itemHeadTimeline} aria-hidden="true">
+            <span>{t("newsdesk.fig.date")}</span>
+            <span>{t("newsdesk.fig.itemTitle")}</span>
+            <span>{t("newsdesk.fig.itemText")}</span>
+          </div>
+          {form.items.map((it, i) => (
+            <div key={i} className={styles.itemRowTimeline} data-testid="figure-item">
+              <input
+                className={styles.input}
+                aria-label={t("newsdesk.fig.date")}
+                inputMode="decimal"
+                placeholder="2026.12.3"
+                value={it.date ?? ""}
+                onChange={(e) => setItem(i, { date: e.target.value })}
+                data-testid="figure-item-date"
+              />
+              <input className={styles.input} aria-label={t("newsdesk.fig.itemTitle")} value={it.label} onChange={(e) => setItem(i, { label: e.target.value })} data-testid="figure-item-label" />
+              <input className={styles.input} aria-label={t("newsdesk.fig.itemText")} value={it.text ?? ""} onChange={(e) => setItem(i, { text: e.target.value })} data-testid="figure-item-text" />
             </div>
           ))}
         </>
@@ -326,7 +402,7 @@ export function FigureForm({
       </div>
       {preview ? (
         <div className={`${newsTokens.tokens} ${styles.insertPreview}`} data-testid="figure-preview">
-          <Infographic block={preview} />
+          <Infographic block={preview} lang={lang} />
         </div>
       ) : null}
     </div>

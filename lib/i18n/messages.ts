@@ -2213,6 +2213,11 @@ export const MESSAGES = {
   "newsdesk.fig.line": { ko: "꺾은선", en: "Line", es: "Líneas" },
   "newsdesk.fig.donut": { ko: "도넛", en: "Donut", es: "Anillo" },
   "newsdesk.fig.list": { ko: "번호 목록", en: "Numbered list", es: "Lista numerada" },
+  // NEWS-13 — 요약 카드 · 타임라인 · 입력 칸 단위 · 날짜(지시서 §6 · 대표 승인 2026-12-26 글자 그대로).
+  "newsdesk.fig.summary": { ko: "요약 카드", en: "Summary cards", es: "Tarjetas resumen" },
+  "newsdesk.fig.timeline": { ko: "타임라인", en: "Timeline", es: "Línea de tiempo" },
+  "newsdesk.fig.unit": { ko: "단위", en: "Unit", es: "Unidad" },
+  "newsdesk.fig.date": { ko: "날짜", en: "Date", es: "Fecha" },
   "newsdesk.fig.pointLabel": { ko: "가로 칸 이름", en: "Point label", es: "Etiqueta del punto" },
   "newsdesk.fig.lineName": { ko: "선 이름", en: "Line name", es: "Nombre de la línea" },
   "newsdesk.fig.addPoint": { ko: "가로 칸 더하기", en: "Add point", es: "Añadir punto" },

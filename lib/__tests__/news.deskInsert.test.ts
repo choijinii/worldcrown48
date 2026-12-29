@@ -44,11 +44,11 @@ describe("상한 — 그림 2개 · 띠 1개", () => {
     expect(INFOGRAPHIC_MAX_PER_ARTICLE).toBe(2);
     expect(SUMMARY_BAND_MAX_PER_ARTICLE).toBe(1);
   });
-  it("그림이 2개면 인포그래픽이 꺼지고, 띠가 있으면 요약 띠가 꺼진다 · 문단은 늘 켜짐", () => {
-    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, infographic: true, band: true, photo: true });
-    expect(insertKinds([...seq("ko"), FIG])).toEqual({ paragraph: true, infographic: true, band: true, photo: true });
-    expect(insertKinds([...seq("ko"), FIG, FIG])).toEqual({ paragraph: true, infographic: false, band: true, photo: true });
-    expect(insertKinds([BAND, ...seq("ko")])).toEqual({ paragraph: true, infographic: true, band: false, photo: true });
+  it("＋ 줄에 인포그래픽은 없다(NEWS-13 쪽지 D-182) · 띠가 있으면 요약 띠가 꺼진다 · 문단은 늘 켜짐", () => {
+    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, band: true, photo: true });
+    expect(insertKinds([...seq("ko"), FIG])).toEqual({ paragraph: true, band: true, photo: true });
+    expect(insertKinds([...seq("ko"), FIG, FIG])).toEqual({ paragraph: true, band: true, photo: true });
+    expect(insertKinds([BAND, ...seq("ko")])).toEqual({ paragraph: true, band: false, photo: true });
   });
 });
 
@@ -343,7 +343,7 @@ describe("NEWS-6 — 고치기 때 다른 언어 판", () => {
   });
   it("번호 목록도 인포그래픽 2개 상한에 센다", () => {
     const li: ListInfographic = { type: "infographic", chart: "list", title: "요약", items: [{ label: "a" }, { label: "b" }] };
-    expect(insertKinds([FIG, li]).infographic).toBe(false);
+    expect(insertBlockAcrossLangs({ ko: [FIG, li], en: [], es: [] }, "ko", 0, FIG).ko).toHaveLength(2);
     expect(deskBodyProblem({ ko: [FIG, li, { ...koL }], en: [], es: [] })).toBe("infographic-limit");
   });
 });
@@ -372,7 +372,7 @@ describe("NEWS-11 본문 사진", () => {
     const two = [...seq("ko"), photoBlockFor(PH("a")), photoBlockFor(PH("b"))];
     expect(insertKinds(two).photo).toBe(true);
     expect(insertKinds([...two, photoBlockFor(PH("c"))]).photo).toBe(false);
-    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, infographic: true, band: true, photo: true });
+    expect(insertKinds(seq("ko"))).toEqual({ paragraph: true, band: true, photo: true });
   });
   it("사진 블록 = 세 언어 같은 값 · 문단 1 바로 아래 같은 자리", () => {
     const out = insertBlockAcrossLangs(body3(), "ko", 1, photoBlockFor(PH("a")));
