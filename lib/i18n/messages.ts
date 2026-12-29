@@ -411,11 +411,10 @@ export const MESSAGES = {
     en: "Play again ({n}/{limit})",
     es: "Jugar otra vez ({n}/{limit})",
   },
-  "arena.run.pastCards": {
-    ko: "이전 참여의 Crown Card",
-    en: "Your earlier Crown Cards",
-    es: "Tus Crown Cards anteriores",
-  },
+  // ENTER-FIX-1 §2-B — 완주 화면에서 옮겨 갈 곳 셋. 메뉴바 · 서랍 낱말 그대로 세 언어 같음(대표 승인 2026-12-27).
+  "arena.run.nav.charts": { ko: "Charts", en: "Charts", es: "Charts" },
+  "arena.run.nav.newsroom": { ko: "Newsroom", en: "Newsroom", es: "Newsroom" },
+  "arena.run.nav.locker": { ko: "Locker Room", en: "Locker Room", es: "Locker Room" },
   // AC 9·16. 2026-09-06 P0의 직접 대응 — 마감 거부가 "투표에 실패했어요"로 보이던 자리다.
   "arena.run.deadlinePassed": {
     ko: "이 Tournament는 마감됐어요. 다른 Tournament에 참여해 보세요.",
