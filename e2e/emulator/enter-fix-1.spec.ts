@@ -9,6 +9,9 @@
  *  ② 1440 · 390 — 아레나 홈 세 곳의 [입장하기] · 피치 카드 → 전부 새 판 첫 매치 · 고르지 않았으니 판 수 그대로
  *  ③ 1440 · 390 — 완주 화면 버튼 3개가 가는 곳(Charts · Newsroom 기사 없음 → 홈 · Locker Room 에 지난 카드)
  *  ④ 1440 · 390 — 5판 다 쓴 팬 · 3판 다 쓴 게스트 · 마감 대회 → 들어와도 카드 + 꺼진 [다시 참여] + 버튼 3개
+ *  ⑤ 1440 · 390 — (ENTER-FIX-1b · 대표 실측 2026-12-29 남자 아티스트 대회) 지난 판이 여러 개(7판 · 지난 날)인 팬이
+ *     완주 카드를 본 뒤 → 메뉴 → [입장하기] 를 세 번 → 세 번 모두 새 판 첫 매치이고 카드가 다시 덮지 않는다.
+ *     망 지연(실서비스처럼)을 걸어 "앞 방문의 끝난 판"으로 늦게 도는 다시 읽기가 카드를 되살리던 경쟁을 드러낸다.
  */
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -67,10 +70,15 @@ async function anonUid(page: Page): Promise<string> {
 }
 
 /** n판째를 끝낸 상태(오늘 runsToday 판) + 그 판의 크라운 카드 문서. 게스트면 게스트 원장도. */
-async function seedFinished(uid: string, tid: string, champion: string, o: { runIndex?: number; runsToday?: number; guestRuns?: number } = {}) {
+async function seedFinished(
+  uid: string,
+  tid: string,
+  champion: string,
+  o: { runIndex?: number; runsToday?: number; guestRuns?: number; lastRunDate?: string } = {},
+) {
   const runIndex = o.runIndex ?? 1;
   const batch = db().batch();
-  batch.set(db().doc(`tournament_runs/${uid}_${tid}`), { runIndex, runsToday: o.runsToday ?? runIndex, lastRunDate: kstToday(), updatedAt: now() });
+  batch.set(db().doc(`tournament_runs/${uid}_${tid}`), { runIndex, runsToday: o.runsToday ?? runIndex, lastRunDate: o.lastRunDate ?? kstToday(), updatedAt: now() });
   for (let r = 1; r <= runIndex; r++) {
     batch.set(db().doc(`roundProgress/${uid}_${tid}${sfx(r)}`), { userId: uid, tournamentId: tid, runIndex: r, complete: true, championId: champion, updatedAt: now() });
     batch.set(db().doc(`crown_cards/${uid}_${tid}${sfx(r)}`), {
@@ -408,5 +416,45 @@ for (const size of SIZES) {
     await expectThreeButtons(guest);
     await guest.screenshot({ path: shot(`10-guest-three-runs-${size.name}`), fullPage: true });
     await ctx.close();
+  });
+
+  test(`⑤ ${size.name} · 지난 판 7개(지난 날) · 카드를 본 뒤 메뉴 → [입장하기] 세 번 → 세 번 모두 새 판 첫 매치 · 카드가 다시 덮지 않음`, async ({ page }) => {
+    test.setTimeout(300_000);
+    const tid = `ef1-many-${size.name}`;
+    const { contestantIds } = await seedImageTournament(tid);
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const errors = collectConsoleErrors(page);
+    const uid = `e2e-ef1-many-${size.name}`;
+    await page.goto("/pitch?lang=ko");
+    await dismissConsent(page);
+    await signInFan(page, uid);
+    // 대표 계정과 같은 모양 — 7판을 모두 끝냈고 마지막 판은 지난 날(오늘 쓴 판 0 → [다시 참여 (0/5)] 켜짐)
+    await seedFinished(uid, tid, contestantIds[0], { runIndex: 7, runsToday: 5, lastRunDate: "2026-12-07" });
+    const runs = { runIndex: 7, runsToday: 5 };
+    // 실서비스처럼 망이 느리다 — 요청마다 왕복 지연
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 250, downloadThroughput: -1, uploadThroughput: -1 });
+
+    // 완주 카드를 본다(그 자리 새로고침) — 아레나 스토어에 "끝난 7판째"가 남는다
+    await openCompleteByReload(page, tid);
+    await expect(page.getByRole("button", { name: /다시 참여 \(0\/5\)/ })).toBeEnabled({ timeout: 30_000 });
+    await closeConsentBar(page);
+
+    for (let i = 1; i <= 3; i++) {
+      await menuArena(page, mobile);
+      await clickActiveEnter(page, tid);
+      await expectNewRunFirstMatch(page, uid, tid, 8, runs);
+      // 늦게 끝나는 다시 읽기가 카드를 되살리지 않는지 — 잠시 지켜본다
+      for (let k = 0; k < 8; k++) {
+        await page.waitForTimeout(500);
+        await expect(page.getByTestId("crown-modal"), `${i}번째 입장 · ${k * 0.5}초 뒤 카드가 다시 나오면 안 된다`).toHaveCount(0);
+      }
+      await expect(page.getByTestId("vote-left")).toBeVisible();
+      if (i === 1) await page.screenshot({ path: shot(`11-many-runs-reenter-${size.name}`) });
+      // 다음 입장 전 — 카드를 다시 본 상태로 되돌린다(대표가 카드에서 나간 것과 같게)
+      if (i < 3) await openCompleteByReload(page, tid);
+    }
+    await expectNoConsoleErrors(errors);
   });
 }
