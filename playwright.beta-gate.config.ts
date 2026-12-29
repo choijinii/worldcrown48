@@ -21,7 +21,7 @@ function server(port: number, env: Record<string, string>) {
     url: `http://localhost:${port}/launch`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { ...env, BETA_PASS_SECRET: E2E_BETA_SECRET },
+    env: { ...env, BETA_PASS_SECRET: E2E_BETA_SECRET, LANDING_MATCH_CACHE_SECONDS: "0" },
   };
 }
 

@@ -24,6 +24,7 @@ import {
   seedImageTournament,
 } from "./emulator/helpers";
 import { BETA2_SURVEY_URL } from "../lib/beta/survey";
+import { seedLandingTournaments } from "./landingSeed";
 
 const PRE = `http://localhost:${GATE_PORTS.pre}`;
 const POST = `http://localhost:${GATE_PORTS.post}`;
@@ -197,6 +198,9 @@ test.describe("런칭 전 — 신청하면 바로 들어간다", () => {
     await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena");
     // 한국 날짜 16일부터는 2번 장면(영화관 스크린)이라 [참가하기] 단추가 없다 — 1번 장면으로 못 박고 같은 통과증으로 다시 연다
     // (landing-1.spec.ts 와 같은 규칙 · 시험이 도는 날짜에 흔들리지 않게).
+    // 랜딩은 대표 매치의 대회 문서를 읽어 마감 · 비공개를 빼고, 0개면 매치 장면을 그리지 않는다(LANDING-DEADLINE-1 ·
+    // 대표 2026-12-27) — 대표 대회 5개를 진행 중으로 심어 [참가하기]가 있게 한다.
+    await seedLandingTournaments();
     await page.goto(`${PRE}/?lang=ko&landing=1`);
     await expect(page.getByTestId("landing")).toHaveAttribute("data-pick-mode", "arena");
     // [참가하기] → 매치 무대 주소가 열린다(커튼이 /launch 로 되돌리지 않는다).
