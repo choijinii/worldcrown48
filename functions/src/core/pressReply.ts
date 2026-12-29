@@ -103,8 +103,9 @@ function rewriteReplyOf(v: unknown): string | undefined {
  * 뼈대 = lead 1 → paragraph 1개 이상(사이에 그림 조각 0~2개 · NEWS-12 · D-172) → closer 1. 그 밖 블록 종류는 외신 종합에 쓰지 않는다.
  * 그림 조각은 먼저 초안과 같은 그물(netAiFigures)로 거른다 — 모양이 틀린 그림은 빼고 기사는 남긴다.
  */
-function checkSkeleton(raw: ArticleBlock[], lang: string): ArticleBlock[] {
-  const blocks = netAiFigures(raw);
+function checkSkeleton(raw: ArticleBlock[], lang: string, ctx: { title?: string; subhead?: string } = {}): ArticleBlock[] {
+  // NEWS-13 — 거름이 그림 숫자를 기사 글(제목 · 부제 · 문단)과 맞댄다(초안과 같은 길).
+  const blocks = netAiFigures(raw, ctx);
   const v = validateBlocks(blocks);
   if (!v.ok) throw new PressReplyError(`${lang} blocks invalid: ${v.error}`);
   const types = blocks.map((b) => b.type);
@@ -138,7 +139,8 @@ export function parsePressReply(text: string): ParsedPressReply {
     const t = typeof part?.title === "string" ? part.title.trim() : "";
     if (!t) throw new PressReplyError(`${l} title is empty`);
     const blocks = (Array.isArray(part?.blocks) ? part.blocks : []) as ArticleBlock[];
-    body[l] = checkSkeleton(blocks, l);
+    const sub = typeof part?.subhead === "string" ? part.subhead.trim() : "";
+    body[l] = checkSkeleton(blocks, l, { title: t, subhead: sub });
     title[l] = t;
     subhead[l] = typeof part?.subhead === "string" ? part.subhead.trim() : "";
   }

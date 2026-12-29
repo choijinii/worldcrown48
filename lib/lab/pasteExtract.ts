@@ -75,12 +75,15 @@ export function applyExtractions(
     const found = byVideoId.get(assignment.videoId);
 
     const operatorNamed = (next[index].name ?? "").trim() !== "";
+    const pastedName = !operatorNamed && found?.confident === true && found.name.trim() !== "";
     // 소속·국가는 확신 여부와 상관없이 읽어 둔 것이 있으면 빈 칸에만 채운다(규칙 ②·③).
     next[index] = {
       ...next[index],
       name: found?.confident ? keep(next[index].name, found.name) : next[index].name,
       affiliation: keep(next[index].affiliation, found?.affiliation ?? ""),
       nationality: keep(next[index].nationality, found?.nationality ?? ""),
+      // ENTRY-NAME 화면 PR A (D-170) — 링크에서 읽어 넣은 이름 = 덮지 않는 칸(paste).
+      ...(pastedName ? { nameSource: "paste" as const } : {}),
     };
     // 운영자가 이름을 이미 적은 칸은 배지 없이 둔다(규칙 ④).
     if (operatorNamed) continue;

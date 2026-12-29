@@ -26,6 +26,8 @@ on:
       - 'firestore.rules'
       - 'public/landing/**'
       - 'e2e/landing-1.spec.ts'
+      - 'e2e/landing-deadline-1.spec.ts'
+      - 'e2e/landingSeed.ts'
       - 'playwright.landing.config.ts'
       - 'scripts/e2e-emulator.sh'
       - 'package.json'

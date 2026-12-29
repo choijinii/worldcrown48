@@ -79,6 +79,9 @@ const seq = (l: Lang): Block[] => [
   { type: "closer", text: { ko: "무대는 이어집니다.", en: "The stage goes on.", es: "El escenario sigue." }[l] },
 ];
 const BODY: Body = { ko: seq("ko"), en: seq("en"), es: seq("es") };
+/** NEWS-13 — AI 가 만든 그림(고치기의 출발점). 숫자는 글에 있는 것. */
+const AI_BAR: Block = { type: "infographic", chart: "bar", title: "AI 막대", items: [{ label: "엔트리 A", value: 812, highlight: true }, { label: "엔트리 B", value: 640 }] };
+const AI_LIST: Block = { type: "infographic", chart: "list", title: "AI 요점", items: [{ label: "첫 요점" }, { label: "둘째 요점" }, { label: "셋째 요점" }] };
 
 async function seed(slug: string, over: Record<string, unknown> = {}): Promise<void> {
   const text = {
@@ -121,11 +124,12 @@ async function openDesk(page: Page, slug: string): Promise<void> {
 
 const types = async (page: Page) => page.getByTestId("editor-paper").getByTestId("edit-block").evaluateAll((els) => els.map((e) => e.getAttribute("data-block-type")));
 const blockAt = (page: Page, i: number) => page.getByTestId("editor-paper").getByTestId("edit-block").nth(i);
+/** NEWS-13(쪽지 D-182) — ＋ 로는 그림을 넣지 못한다. AI 가 만든 그림(i 자리)을 눌러 고치는 칸을 연다. */
 async function openFigure(page: Page, i: number): Promise<Locator> {
-  await blockAt(page, i).getByTestId("para-add").click();
-  await expect(page.getByTestId("insert-menu")).toBeVisible();
-  await page.getByTestId("insert-infographic").click();
-  return page.getByTestId("figure-form");
+  await blockAt(page, i).getByTestId("edit-figure").click();
+  const form = page.getByTestId("figure-form");
+  await expect(form).toBeVisible();
+  return form;
 }
 
 type ValueChart = "bar" | "pie" | "ribbon" | "column" | "donut";
@@ -146,6 +150,13 @@ async function fillValue(form: Locator, chart: ValueChart, title: string, desc: 
     await row.getByTestId("figure-item-label").fill(rows[i][0]);
     await row.getByTestId("figure-item-value").fill(rows[i][1]);
     if (rows[i][2]) await row.getByTestId("figure-item-highlight").check();
+    else await row.getByTestId("figure-item-highlight").uncheck();
+  }
+  // 고치는 그림에서 온 남는 줄은 비운다(비운 줄은 빠진다).
+  for (let i = rows.length; i < (await form.getByTestId("figure-item").count()); i++) {
+    const row = form.getByTestId("figure-item").nth(i);
+    await row.getByTestId("figure-item-label").fill("");
+    await row.getByTestId("figure-item-value").fill("");
   }
 }
 type Series = { label: string; values: string[]; hl?: boolean };
@@ -187,6 +198,12 @@ async function fillList(form: Locator, title: string, desc: string, rows = LIST)
     await row.getByTestId("figure-item-label").fill(rows[i][0]);
     await row.getByTestId("figure-item-text").fill(rows[i][1]);
     if (rows[i][2]) await row.getByTestId("figure-item-highlight").check();
+    else await row.getByTestId("figure-item-highlight").uncheck();
+  }
+  for (let i = rows.length; i < (await form.getByTestId("figure-item").count()); i++) {
+    const row = form.getByTestId("figure-item").nth(i);
+    await row.getByTestId("figure-item-label").fill("");
+    await row.getByTestId("figure-item-text").fill("");
   }
 }
 
@@ -230,19 +247,24 @@ for (const vp of [
   { name: "1440", width: 1440, height: 900 },
   { name: "390", width: 390, height: 844 },
 ]) {
-  test(`① 다섯 모양 넣기 · 고치기 · 빼기 · 종류 바꾸기 · 상한 · 저장 뒤 세 언어 (${vp.name})`, async ({ page }) => {
+  test(`① 다섯 모양 고치기 · 종류 바꾸기 · 저장 뒤 세 언어 (${vp.name})`, async ({ page }) => {
     test.setTimeout(300_000);
     const errors = collectConsoleErrors(page);
     const slug = `20261214-n6a${vp.name.slice(0, 3)}`;
-    await seed(slug);
+    // NEWS-13(쪽지 D-182) — 그림은 AI 가 만든다: AI 그림 둘(막대 · 번호 목록)이 든 초안에서 시작해 눌러서 고친다.
+    const aiBody = (l: Lang): Block[] => {
+      const s = seq(l);
+      return [s[0], s[1], { ...AI_BAR }, s[2], { ...AI_LIST }, s[3]];
+    };
+    await seed(slug, { body: { ko: aiBody("ko"), en: aiBody("en"), es: aiBody("es") } });
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await openDesk(page, slug);
     await hideOverlays(page);
-    expect(await types(page)).toEqual(["lead", "paragraph", "paragraph", "closer"]);
+    expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
 
-    // 종류 줄 — §6 1번 승인 글자(막대 · 원 뒤에 다섯)
-    let form = await openFigure(page, 1);
-    await expect(form.getByTestId("figure-chart-bar").locator("..").locator("button")).toHaveText(["막대", "원", "순위 리본", "기둥", "꺾은선", "도넛", "번호 목록"]);
+    // 종류 줄 — §6 1번 승인 글자(막대 · 원 뒤에 다섯 · NEWS-13 요약 카드 · 타임라인)
+    let form = await openFigure(page, 2);
+    await expect(form.getByTestId("figure-chart-bar").locator("..").locator("button")).toHaveText(["막대", "원", "순위 리본", "기둥", "꺾은선", "도넛", "번호 목록", "요약 카드", "타임라인"]);
 
     // 종류를 바꿔도 넣은 항목이 남는다(막대 ↔ 순위 리본 ↔ 기둥 ↔ 도넛 ↔ 원)
     await fillValue(form, "bar", "상위 5개 엔트리 점수", "12월 둘째 주 · Crown Score", FIVE);
@@ -254,10 +276,10 @@ for (const vp of [
       await expect(form.getByTestId("figure-preview").getByTestId("article-infographic")).toHaveAttribute("data-chart", c);
     }
     await page.getByTestId("figure-chart-bar").click();
-    await blockAt(page, 1).getByTestId("para-add").click(); // 닫기
+    await blockAt(page, 2).getByTestId("edit-figure").click(); // 다시 누르면 닫힌다
     await expect(page.getByTestId("figure-form")).toHaveCount(0);
 
-    // 다섯 모양 각각: 넣기 → 그 자리 · 같은 모양 → 캡처 → − 로 빠짐
+    // 다섯 모양 각각: 그림을 눌러 그 모양으로 고치기 → 같은 자리 · 같은 모양 → 캡처
     const shapes: { chart: string; fill: (f: Locator) => Promise<void>; check: (fig: Locator) => Promise<void> }[] = [
       {
         chart: "ribbon",
@@ -328,32 +350,29 @@ for (const vp of [
       },
     ];
     for (const s of shapes) {
-      form = await openFigure(page, 1);
+      form = await openFigure(page, 2);
       await s.fill(form);
       await expect(form.getByTestId("figure-preview").getByTestId("article-infographic")).toHaveAttribute("data-chart", s.chart);
       await page.screenshot({ path: `${SHOTS}/form-${s.chart}-${vp.name}.png`, fullPage: true });
       await expect(form.getByTestId("insert-do")).toBeEnabled();
       await form.getByTestId("insert-do").click();
-      expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "closer"]);
+      expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
       const fig = blockAt(page, 2).getByTestId("article-infographic");
       await expect(fig).toHaveAttribute("data-chart", s.chart);
       await s.check(fig);
       await fig.screenshot({ path: `${SHOTS}/editor-${s.chart}-${vp.name}.png` });
-      await blockAt(page, 2).getByTestId("para-remove").click();
-      expect(await types(page)).toEqual(["lead", "paragraph", "paragraph", "closer"]);
     }
 
-    // 둘 남기기 — 꺾은선(첫 문단 아래) · 번호 목록(둘째 문단 아래) → 3개째는 꺼짐(번호 목록도 센다)
-    form = await openFigure(page, 1);
+    // 둘 남기기 — 꺾은선(첫 문단 아래) · 번호 목록(둘째 문단 아래) · ＋ 에는 인포그래픽이 없다(NEWS-13)
+    form = await openFigure(page, 2);
     await fillLine(form, "5주 동안의 점수 흐름", "11월 둘째 주 ~ 12월 둘째 주");
     await form.getByTestId("insert-do").click();
-    form = await openFigure(page, 3);
+    form = await openFigure(page, 4);
     await fillList(form, "이번 주 차트 세 줄 요약", "12월 둘째 주");
     await form.getByTestId("insert-do").click();
     expect(await types(page)).toEqual(["lead", "paragraph", "infographic", "paragraph", "infographic", "closer"]);
     await blockAt(page, 4).getByTestId("para-add").click();
-    await expect(page.getByTestId("insert-infographic")).toBeDisabled();
-    await expect(page.getByTestId("insert-figure-limit")).toHaveText("인포그래픽은 기사 한 건에 2개까지입니다");
+    await expect(page.getByTestId("insert-menu").locator("button")).toHaveText(["문단", "요약 띠", "사진", "닫기"]);
     await blockAt(page, 4).getByTestId("para-add").click();
 
     // 누르면 고치기 — 꺾은선 입력 칸이 채워져 열리고, 강조 선을 바꾼다
@@ -492,10 +511,15 @@ for (const kind of ["ribbon", "column", "donut", "line", "list"] as const) {
   test(`② ${kind} — 글에 없는 숫자(번호 목록은 금지 낱말) → 빨강 · [발행] 잠김`, async ({ page }) => {
     test.setTimeout(240_000);
     const slug = `20261214-n6b${kind.slice(0, 3)}`;
-    await seed(slug);
+    // NEWS-13 — AI 그림을 눌러 글에 없는 숫자로 고친다(＋ 로는 넣지 못한다).
+    const withAi = (l: Lang): Block[] => {
+      const s = seq(l);
+      return [s[0], s[1], { ...AI_BAR }, s[2], s[3]];
+    };
+    await seed(slug, { body: { ko: withAi("ko"), en: withAi("en"), es: withAi("es") } });
     await page.setViewportSize({ width: 1440, height: 900 });
     await openDesk(page, slug);
-    const form = await openFigure(page, 1);
+    const form = await openFigure(page, 2);
     if (kind === "line") await fillLine(form, "흐름", "", { points: ["1주", "2주"], series: [{ label: "엔트리 A", values: ["812", "777"] }] });
     else if (kind === "list") await fillList(form, "요약", "", [["투표 소식", "", false], ["둘째", "", false]]);
     else await fillValue(form, kind, "없는 숫자", "", [["엔트리 A", "812", false], ["엔트리 Z", "999", false]]);

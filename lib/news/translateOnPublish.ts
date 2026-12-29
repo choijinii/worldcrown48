@@ -58,15 +58,25 @@ type Labelled = { label?: unknown; text?: unknown };
  */
 function figureWords(b: ArticleBlock): unknown {
   if (b.type !== "infographic") return b;
-  const f = b as unknown as { title?: unknown; desc?: unknown; note?: unknown; items?: Labelled[]; points?: unknown[]; series?: Labelled[] };
+  const f = b as unknown as {
+    title?: unknown;
+    desc?: unknown;
+    note?: unknown;
+    items?: (Labelled & { unit?: unknown; note?: unknown })[];
+    points?: unknown[];
+    series?: Labelled[];
+    events?: { title?: unknown; note?: unknown }[];
+  };
   return {
     type: b.type,
     title: f.title,
     desc: f.desc,
     note: f.note,
-    items: f.items?.map((it) => ({ label: it.label, text: it.text })),
+    // NEWS-13 — 요약 카드 단위 · 덧붙이는 글(unit · note) · 타임라인 사건 제목 · 덧붙이는 글(날짜는 데이터).
+    items: f.items?.map((it) => ({ label: it.label, text: it.text, unit: it.unit, note: it.note })),
     points: f.points,
     series: f.series?.map((s) => s.label),
+    events: f.events?.map((e) => ({ title: e.title, note: e.note })),
   };
 }
 /** 번역 대상 글만 — 사진 조각(데이터 · 번역하지 않음)은 빼고 · 그림 조각은 글자만. */

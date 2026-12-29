@@ -411,11 +411,10 @@ export const MESSAGES = {
     en: "Play again ({n}/{limit})",
     es: "Jugar otra vez ({n}/{limit})",
   },
-  "arena.run.pastCards": {
-    ko: "이전 참여의 Crown Card",
-    en: "Your earlier Crown Cards",
-    es: "Tus Crown Cards anteriores",
-  },
+  // ENTER-FIX-1 §2-B — 완주 화면에서 옮겨 갈 곳 셋. 메뉴바 · 서랍 낱말 그대로 세 언어 같음(대표 승인 2026-12-27).
+  "arena.run.nav.charts": { ko: "Charts", en: "Charts", es: "Charts" },
+  "arena.run.nav.newsroom": { ko: "Newsroom", en: "Newsroom", es: "Newsroom" },
+  "arena.run.nav.locker": { ko: "Locker Room", en: "Locker Room", es: "Locker Room" },
   // AC 9·16. 2026-09-06 P0의 직접 대응 — 마감 거부가 "투표에 실패했어요"로 보이던 자리다.
   "arena.run.deadlinePassed": {
     ko: "이 Tournament는 마감됐어요. 다른 Tournament에 참여해 보세요.",
@@ -1529,6 +1528,16 @@ export const MESSAGES = {
   // 32
   "lab.badge.nameVideo": { ko: "이름↔영상 불일치", en: "Name ≠ video", es: "Nombre ≠ video" },
   "lab.badge.nameVideoDesc": { ko: "영상 제목·채널에 이 엔트리 이름이 없어요", en: "the entry name isn't in the video title or channel", es: "el nombre de la entrada no está en el título ni el canal" },
+  // ENTRY-NAME 화면 PR A — 공식 이름 찾기 문구 8줄(대표 승인 2026-12-21 · 원장 D-170 · 글자 그대로).
+  "lab.officialName.check": { ko: "이름 확인 필요", en: "Check name", es: "Revisar nombre" },
+  "lab.officialName.checkDesc": { ko: "공식 이름을 찾지 못했거나, 찾은 이름이 영상 · 검색어 속 사람과 달라요.", en: "We couldn't find the official name, or it doesn't match the person in the video or search term.", es: "No encontramos el nombre oficial o no coincide con la persona del video o del término de búsqueda." },
+  "lab.officialName.renamed": { ko: "공식 이름으로 바꿈", en: "Set to official name", es: "Cambiado al nombre oficial" },
+  "lab.officialName.renamedDesc": { ko: "AI가 쓴 이름: {name}", en: "Name written by AI: {name}", es: "Nombre escrito por la IA: {name}" },
+  "lab.officialName.progress": { ko: "공식 이름 찾는 중… ({n}/{total})", en: "Finding official names… ({n}/{total})", es: "Buscando nombres oficiales… ({n}/{total})" },
+  "lab.officialName.done": { ko: "공식 이름 {n}개 찾음 · 확인 필요 {m}개", en: "{n} official names found · {m} to check", es: "{n} nombres oficiales encontrados · {m} por revisar" },
+  "lab.officialName.budgetReached": { ko: "이번 달 이름 검색비 한도({amount}달러)에 닿아 이름 찾기를 멈췄습니다. 다음 달 1일에 다시 켜집니다.", en: "Name search stopped: this month's budget (${amount}) has been reached. It restarts on the 1st of next month.", es: "La búsqueda de nombres se detuvo: se alcanzó el límite de este mes (${amount} USD). Se reanuda el día 1 del próximo mes." },
+  "lab.officialName.budgetLabel": { ko: "이름 검색비 한 달 한도(달러)", en: "Monthly name-search budget (USD)", es: "Límite mensual de búsqueda de nombres (USD)" },
+  "lab.officialName.budgetSave": { ko: "저장", en: "Save", es: "Guardar" },
   // 33
   "arena.stage.source": { ko: "출처: {도메인}", en: "Source: {domain}", es: "Fuente: {dominio}" },
   "arena.confirm.waiting": { ko: "확인 중", en: "Confirming", es: "Confirmando" },
@@ -2213,6 +2222,11 @@ export const MESSAGES = {
   "newsdesk.fig.line": { ko: "꺾은선", en: "Line", es: "Líneas" },
   "newsdesk.fig.donut": { ko: "도넛", en: "Donut", es: "Anillo" },
   "newsdesk.fig.list": { ko: "번호 목록", en: "Numbered list", es: "Lista numerada" },
+  // NEWS-13 — 요약 카드 · 타임라인 · 입력 칸 단위 · 날짜(지시서 §6 · 대표 승인 2026-12-26 글자 그대로).
+  "newsdesk.fig.summary": { ko: "요약 카드", en: "Summary cards", es: "Tarjetas resumen" },
+  "newsdesk.fig.timeline": { ko: "타임라인", en: "Timeline", es: "Línea de tiempo" },
+  "newsdesk.fig.unit": { ko: "단위", en: "Unit", es: "Unidad" },
+  "newsdesk.fig.date": { ko: "날짜", en: "Date", es: "Fecha" },
   "newsdesk.fig.pointLabel": { ko: "가로 칸 이름", en: "Point label", es: "Etiqueta del punto" },
   "newsdesk.fig.lineName": { ko: "선 이름", en: "Line name", es: "Nombre de la línea" },
   "newsdesk.fig.addPoint": { ko: "가로 칸 더하기", en: "Add point", es: "Añadir punto" },

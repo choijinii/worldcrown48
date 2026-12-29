@@ -136,6 +136,10 @@ async function openComplete(page: Page, base: string, tid: string, champion: str
   batch.set(db().doc(`roundProgress/${uid}_${tid}`), { userId: uid, tournamentId: tid, runIndex: 1, complete: true, championId: champion, updatedAt: now });
   await batch.commit();
   await page.goto(`${base}/arena/${tid}?lang=ko`);
+  // ENTER-FIX-1 — 다른 곳에서 끝낸 대회 주소를 새로 열면 새 판 첫 매치가 열린다. 완주 화면은 그 자리 새로고침으로 본다.
+  // 첫 화면(새 판 무대)이 다 그려진 뒤 새로고침한다 — 불러오는 중에 끊으면 Firestore 가 콘솔 오류를 찍는다.
+  await expect(page.locator('[data-arena-surface="vs"]')).toBeVisible({ timeout: 30_000 });
+  await page.reload();
   await expect(page.getByTestId("crown-modal")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /다시 참여/ })).toBeEnabled({ timeout: 30_000 });
 }

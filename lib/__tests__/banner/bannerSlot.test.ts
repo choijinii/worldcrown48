@@ -352,3 +352,16 @@ describe("NEWS-4 PR 3 — news-side-tall · news-section-below", () => {
     }
   });
 });
+
+describe("NEWS-14 — news-section-hero-below", () => {
+  it("자리 목록에 있고 기존 자리도 남아 있다", () => {
+    expect(BANNER_SLOT_NAMES).toContain("news-section-hero-below");
+    expect(BANNER_SLOT_NAMES).toContain("news-section-below");
+  });
+
+  it("기본 공지는 홈 전광판 아래 자리와 같다", () => {
+    for (const audience of ["guest", "member"] as const) {
+      expect(resolveBanner([], "news-section-hero-below", NOW, audience)).toEqual(resolveBanner([], "newsroom-hero-below", NOW, audience));
+    }
+  });
+});

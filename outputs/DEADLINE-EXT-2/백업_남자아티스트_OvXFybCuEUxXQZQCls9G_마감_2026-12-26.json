@@ -1,0 +1,13 @@
+{
+  "tournamentId": "OvXFybCuEUxXQZQCls9G",
+  "title": "2026년 가장 많은 사랑받은 남자 아티스트에게 크라운을! (솔로·그룹 멤버 포함)",
+  "status": "active",
+  "field": "tournamentDeadline",
+  "type": "Timestamp",
+  "oldIso": "2026-12-26T14:59:59.999Z",
+  "oldKst": "2026-12-26 23:59 KST",
+  "newIso": "2026-12-31T14:59:59.999Z",
+  "newKst": "2026-12-31 23:59 KST",
+  "approvedBy": "대표 2026-12-27",
+  "revert": "node outputs/DEADLINE-EXT-1/extend-deadline.cjs OvXFybCuEUxXQZQCls9G 2026-12-26T14:59:59.999Z --expect-old 2026-12-31T14:59:59.999Z --allow-public --write"
+}

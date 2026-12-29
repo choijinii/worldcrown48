@@ -65,3 +65,16 @@
   margin: 0;
   font-size: 14px;
 }
+
+/* STAGE-EDGE-FADE-LAB — 묶음 제목 · 앞 사진(칸 안에서 차지하는 크기 그대로 가운데 · 크기와 자리는 인라인) */
+.sectionTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+img.edgeFront {
+  position: absolute;
+  display: block;
+  object-fit: fill;
+}

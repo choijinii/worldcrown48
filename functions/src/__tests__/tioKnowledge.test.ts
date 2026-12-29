@@ -221,4 +221,18 @@ describe("출력 모양 — 새 초안은 stats · matchups 를 쓸 수 없다(�
     expect(OUTPUT_SPEC).not.toContain('"bar"|"pie"');
     for (const l of FIGURE_SPEC_LINES) expect(OUTPUT_SPEC).toContain(l);
   });
+  // NEWS-13(쪽지 D-183) — 요약 카드 · 타임라인: 형식 한 줄 · 언제 쓰는지 · 쓰면 안 되는 경우.
+  it("OUTPUT_SPEC — 9모양 · 요약 카드 · 타임라인 형식과 쓰는 때 · 쓰지 않는 때", async () => {
+    const { OUTPUT_SPEC } = await import("../core/tioKnowledge");
+    expect(OUTPUT_SPEC).toContain("9가지");
+    expect(OUTPUT_SPEC).toContain('"chart":"summary"');
+    expect(OUTPUT_SPEC).toContain('"unit":string');
+    expect(OUTPUT_SPEC).toContain('"chart":"timeline"');
+    expect(OUTPUT_SPEC).toContain('"date":{ "y":number, "m":number, "d":number }');
+    expect(OUTPUT_SPEC).toContain("단위가 서로 다른 핵심 숫자 2~4개");
+    expect(OUTPUT_SPEC).toContain("날짜가 기사 글에 적힌 사건 3~6개");
+    expect(OUTPUT_SPEC).toContain("같은 단위 숫자의 크기 비교는 요약 카드가 아니라 막대 · 기둥");
+    expect(OUTPUT_SPEC).toContain("날짜마다 같은 단위 값이 있는 흐름은 타임라인이 아니라 꺾은선");
+    expect(OUTPUT_SPEC).toContain("모두 연도를 쓰거나 모두 쓰지 않는다");
+  });
 });

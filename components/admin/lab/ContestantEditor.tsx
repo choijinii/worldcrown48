@@ -276,6 +276,10 @@ export function ContestantEditor({
   const hint = (contestant.imageSearchKeyword ?? "").trim();
   const duplicate = reviewFlags?.find((f) => f.kind === "duplicate-suspect");
   const mismatch = reviewFlags?.find((f) => f.kind === "name-hint-mismatch");
+  // ENTRY-NAME 화면 PR A (원장 D-170) — 공식 이름 찾기 배지(문구 1~4).
+  const nameMark = contestant.nameLookup;
+  const nameCheck = nameMark?.status === "check";
+  const nameRenamed = nameMark?.status === "found" && Boolean(nameMark.aiName);
   const hasReview = Boolean(duplicate || mismatch || videoMismatch);
   // The ✕ clears the WHOLE card back to an empty slot — LAB-FIX-4 결정 B: 영상 · 그림까지(onClear).
   // Shown whenever the card holds anything to clear (영상만 · 그림만 있는 칸도).
@@ -570,6 +574,33 @@ export function ContestantEditor({
       {/* LAB-FIX-3b — 칸 줄: 리뷰 표시(왼쪽) + [영상]·[이미지]·[이미지 파일](오른쪽 끝) 한 줄.
           리뷰 표시가 없어도 줄과 버튼 자리는 같다. 주소 칸은 이 줄 바로 밑(slot-line)에서 열린다 —
           열고 닫아도 버튼은 움직이지 않는다. */}
+      {/* ENTRY-NAME 화면 PR A (D-170) — 공식 이름 찾기 배지는 따로 한 줄(버튼 줄과 나누면 칸이 좁아도 글이 꺾이지 않는다). */}
+      {(nameCheck || nameRenamed) && (
+        <div
+          data-testid={`contestant-name-badges-${index}`}
+          style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 3 }}
+        >
+          {nameCheck && (
+            <span
+              data-review-flag="official-name-check"
+              data-reason={nameMark?.status === "check" ? nameMark.reason : undefined}
+              title={t("lab.officialName.checkDesc")}
+              style={{ ...badgeStyle(ORANGE), cursor: "help" }}
+            >
+              {t("lab.officialName.check")}
+            </span>
+          )}
+          {nameRenamed && nameMark?.status === "found" && (
+            <span
+              data-review-flag="official-name-renamed"
+              title={t("lab.officialName.renamedDesc", { name: nameMark.aiName ?? "" })}
+              style={{ ...badgeStyle(TONE_COLOR.ok), cursor: "help" }}
+            >
+              {t("lab.officialName.renamed")}
+            </span>
+          )}
+        </div>
+      )}
       {(hasReview || hasToggles) && (
         <>
           <div

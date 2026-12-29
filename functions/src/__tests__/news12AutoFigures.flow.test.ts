@@ -129,10 +129,15 @@ describe("NEWS-12 흐름 — AI 초안 그림 7모양 → 숫자 검사 → 발�
     });
   }
 
-  it("글에 없는 숫자를 그림에 넣으면 저장 뒤 검사가 빨강(wrong_number)", () => {
-    const parsed = parseNewsDraftReply(aiReply({ ...SEVEN[1], items: [{ label: "가수 가", value: 999 }, { label: "가수 나", value: 640 }] }));
-    const ko = { title: { ko: parsed.title, en: "", es: "" }, subhead: { ko: parsed.subhead, en: "", es: "" }, body: { ko: parsed.body, en: [], es: [] } };
+  it("글에 없는 숫자가 든 그림이 저장돼 있으면(편집기에서 고친 그림) 저장 뒤 검사가 빨강(wrong_number)", () => {
+    const parsed = parseNewsDraftReply(aiReply(SEVEN[1]));
+    const body = parsed.body.map((b) => (b.type === "infographic" ? ({ ...SEVEN[1], items: [{ label: "가수 가", value: 999 }, { label: "가수 나", value: 640 }] } as unknown as ArticleBlock) : b));
+    const ko = { title: { ko: parsed.title, en: "", es: "" }, subhead: { ko: parsed.subhead, en: "", es: "" }, body: { ko: body, en: [], es: [] } };
     expect(checkDraftText(ko).filter((w) => w.rule === "wrong_number").map((w) => w.match)).toContain("999");
+  });
+  it("NEWS-13 — AI 답의 글에 없는 숫자는 거름이 뺀다(기둥 999 → 항목 1개 → 그림 없음 · 빨강 없음)", () => {
+    const parsed = parseNewsDraftReply(aiReply({ ...SEVEN[1], items: [{ label: "가수 가", value: 999 }, { label: "가수 나", value: 640 }] }));
+    expect(parsed.body.some((b) => b.type === "infographic")).toBe(false);
   });
 });
 
