@@ -225,6 +225,11 @@
   pointer-events: none;
 }
 
+/* STAGE-EDGE-FADE — 그림 엔트리 칸만: 칸 크기를 사진 끝 부드럽게(6cqw)의 기준으로 쓴다. 영상 칸에는 걸지 않는다. */
+.poster[data-still="true"] {
+  container-type: size;
+}
+
 .poster[data-ready="true"] {
   opacity: 0;
 }
@@ -255,6 +260,29 @@
 .poster img.stillFit {
   position: relative;
   object-fit: contain;
+}
+
+/* STAGE-EDGE-FADE (대표 2026-12-29) — 사진 끝을 부드럽게: 칸 너비의 6%(6cqw · lib/arena/stageEdgeFade.ts).
+   앞 사진을 사진 크기 그대로(통째로 · 자르지 않음) 칸 가운데에 두고, 흐린 배경과 맞닿는 두 끝만 서서히 투명하게 한다.
+   세로 사진(x) = 왼쪽·오른쪽 · 가로 사진(y) = 위·아래. 맞닿지 않는 끝은 그대로. 크기를 모를 때(그림 오기 전)는 위 contain 그대로. */
+.poster img.stillFit[data-fade] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100cqw, calc(100cqh * var(--still-ratio)));
+  height: min(100cqh, calc(100cqw / var(--still-ratio)));
+  object-fit: fill;
+}
+
+.poster img.stillFit[data-fade="x"] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 6cqw, black calc(100% - 6cqw), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, black 6cqw, black calc(100% - 6cqw), transparent 100%);
+}
+
+.poster img.stillFit[data-fade="y"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 6cqw, black calc(100% - 6cqw), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, black 6cqw, black calc(100% - 6cqw), transparent 100%);
 }
 
 .initial {
