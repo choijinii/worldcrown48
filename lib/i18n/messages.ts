@@ -560,6 +560,8 @@ export const MESSAGES = {
   "nav.sub.arenaHome": { ko: "Arena Home", en: "Arena Home", es: "Arena Home" },
   "nav.sub.kpop": { ko: "K-POP", en: "K-POP", es: "K-POP" },
   "nav.sub.creator": { ko: "CREATOR", en: "CREATOR", es: "CREATOR" },
+  // CELEB-1A — 3언어 같음(대표 승인 2026-12-27).
+  "nav.sub.celeb": { ko: "CELEB", en: "CELEB", es: "CELEB" },
   "nav.sub.charts": { ko: "Charts", en: "Charts", es: "Charts" },
   "nav.sub.hallOfFame": { ko: "Hall of Fame", en: "Hall of Fame", es: "Hall of Fame" },
   "nav.sub.allArticles": { ko: "전체 기사", en: "All Articles", es: "Todos los artículos" },

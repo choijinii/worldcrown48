@@ -29,6 +29,7 @@ export type NavSubKey =
   | "arenaHome"
   | "kpop"
   | "creator"
+  | "celeb"
   | "charts"
   | "hallOfFame"
   | "allArticles"
@@ -99,6 +100,25 @@ export function newsroomSubs(live: readonly NewsSection[]): NavSub[] {
   ];
 }
 
+/** CELEB 줄을 켜는 카테고리 문서 id. */
+const CELEB_CATEGORY_ID = "CELEB";
+
+/**
+ * The Arena 하위 = 아레나 홈 + K-POP · CREATOR(언제나) + CELEB(카테고리가 공개일 때만 · CELEB-1A · 대표 2026-12-27).
+ * `live` = 공개 카테고리 id(lib/taxonomy/liveCategories). CELEB 이 없으면 흐린 줄도 두지 않는다 — 빈 링크를 먼저 보이지 않는다.
+ */
+export function arenaSubs(live: readonly string[]): NavSub[] {
+  return [
+    { key: "arenaHome", labelKey: "nav.sub.arenaHome", href: "/arena", inDropdown: true },
+    // ARENA-2 — 아레나 홈 카테고리 주소(소문자 · 원장 D-63). 탭 하나가 진행 중·마감을 함께 거른다.
+    { key: "kpop", labelKey: "nav.sub.kpop", href: "/arena?cat=kpop" },
+    { key: "creator", labelKey: "nav.sub.creator", href: "/arena?cat=creator" },
+    ...(live.includes(CELEB_CATEGORY_ID)
+      ? [{ key: "celeb", labelKey: "nav.sub.celeb", href: "/arena?cat=celeb" } satisfies NavSub]
+      : []),
+  ];
+}
+
 export const NAV_ITEMS: readonly NavItem[] = [
   // LANDING-1 — 첫 화면(/)은 랜딩 페이지. 대회 목록 피치는 /pitch (대표 확정 2026-12-06).
   { key: "pitch", label: "The Pitch", href: "/pitch" },
@@ -106,12 +126,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     key: "arena",
     label: "The Arena",
     href: "/arena",
-    children: [
-      { key: "arenaHome", labelKey: "nav.sub.arenaHome", href: "/arena", inDropdown: true },
-      // ARENA-2 — 아레나 홈 카테고리 주소(소문자 · 원장 D-63). 탭 하나가 진행 중·마감을 함께 거른다.
-      { key: "kpop", labelKey: "nav.sub.kpop", href: "/arena?cat=kpop" },
-      { key: "creator", labelKey: "nav.sub.creator", href: "/arena?cat=creator" },
-    ],
+    // 고정 지도에는 CELEB 이 없다 — 서랍만 `drawerItems` 에서 공개일 때 더한다.
+    children: arenaSubs([]),
   },
   {
     key: "records",
@@ -159,10 +175,18 @@ export function menubarItems(opts: { admin: boolean; labPublic: boolean }): NavI
 /**
  * 서랍의 팬 항목. 스위치가 켜지면 The Lab 이 팬 항목이 된다.
  * `liveSections` = 발행 기사가 있는 뉴스 분류 — 그 분류 줄만 링크가 된다. 없으면(아직 못 받음 · 실패) 7줄 모두 흐림.
+ * `liveCategories` = 공개 카테고리 id — CELEB 이 있으면 The Arena 아래 CELEB 줄이 생긴다. 없으면 줄이 없다.
  */
-export function drawerItems(opts: { labPublic: boolean; liveSections?: readonly NewsSection[] }): NavItem[] {
-  const live = opts.liveSections ?? [];
-  const items = NAV_ITEMS.map((n) => (n.key === "newsroom" ? { ...n, children: newsroomSubs(live) } : n));
+export function drawerItems(opts: {
+  labPublic: boolean;
+  liveSections?: readonly NewsSection[];
+  liveCategories?: readonly string[];
+}): NavItem[] {
+  const items = NAV_ITEMS.map((n) => {
+    if (n.key === "arena") return { ...n, children: arenaSubs(opts.liveCategories ?? []) };
+    if (n.key === "newsroom") return { ...n, children: newsroomSubs(opts.liveSections ?? []) };
+    return n;
+  });
   return opts.labPublic ? withLab(items) : items;
 }
 
