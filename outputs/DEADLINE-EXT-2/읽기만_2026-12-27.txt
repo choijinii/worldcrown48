@@ -1,0 +1,52 @@
+{
+ "id": "XxMGGw1EXxMyh5wXW25N",
+ "title": "K-pop의 전설이 될 최고의 무대! 그 주인공이 될 팀은?",
+ "status": "active",
+ "mediaKind": "video",
+ "oldType": "Timestamp",
+ "oldIso": "2026-12-26T14:59:59.999Z",
+ "oldKst": "2026-12-26 23:59 KST",
+ "newIso": "2026-12-31T14:59:59.999Z",
+ "newKst": "2026-12-31 23:59 KST",
+ "closedEarlyAt": null
+}
+읽기만 했다(--write 없음).
+{
+ "id": "XF9qSbsbpxibPjye3Tf8",
+ "title": "4·5세대 아이돌 중 올 한 해 최고의 퍼포먼스를 보여준 아티스트는 누구일까?",
+ "status": "active",
+ "mediaKind": "video",
+ "oldType": "Timestamp",
+ "oldIso": "2026-12-26T14:59:59.999Z",
+ "oldKst": "2026-12-26 23:59 KST",
+ "newIso": "2026-12-31T14:59:59.999Z",
+ "newKst": "2026-12-31 23:59 KST",
+ "closedEarlyAt": null
+}
+읽기만 했다(--write 없음).
+{
+ "id": "OvXFybCuEUxXQZQCls9G",
+ "title": "2026년 가장 많은 사랑받은 남자 아티스트에게 크라운을! (솔로·그룹 멤버 포함)",
+ "status": "active",
+ "mediaKind": "video",
+ "oldType": "Timestamp",
+ "oldIso": "2026-12-26T14:59:59.999Z",
+ "oldKst": "2026-12-26 23:59 KST",
+ "newIso": "2026-12-31T14:59:59.999Z",
+ "newKst": "2026-12-31 23:59 KST",
+ "closedEarlyAt": null
+}
+읽기만 했다(--write 없음).
+{
+ "id": "ELDhvFlYtUtt4KQwlKhr",
+ "title": "올 한 해 가장 빛난 K-pop 댄스 크루는 누구일까?",
+ "status": "active",
+ "mediaKind": "video",
+ "oldType": "Timestamp",
+ "oldIso": "2026-12-26T14:59:59.999Z",
+ "oldKst": "2026-12-26 23:59 KST",
+ "newIso": "2026-12-31T14:59:59.999Z",
+ "newKst": "2026-12-31 23:59 KST",
+ "closedEarlyAt": null
+}
+읽기만 했다(--write 없음).
