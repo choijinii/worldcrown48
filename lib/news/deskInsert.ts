@@ -1,7 +1,8 @@
 /**
- * deskInsert — 뉴스데스크 편집기의 ＋ 고르기(문단 · 인포그래픽 · 요약 띠 · 사진 — NEWS-11)와 입력 칸 판단 (NEWS-5 · 대표 2026-12-13 · 12-14). 순수 모듈.
+ * deskInsert — 뉴스데스크 편집기의 ＋ 고르기(문단 · 요약 띠 · 사진 — NEWS-11)와 입력 칸 판단 (NEWS-5 · 대표 2026-12-13 · 12-14). 순수 모듈.
+ * NEWS-13(쪽지 D-182) — ＋ 에서 인포그래픽 직접 넣기를 뺐다. 그림은 AI 가 만들고, 그림을 누르면 열리는 칸(고치기)은 그대로.
  *
- *   insertKinds            고르기 창에서 켜진 것 — 그림 2개(INFOGRAPHIC_MAX_PER_ARTICLE)면 인포그래픽 꺼짐 · 띠 1개면 요약 띠 꺼짐
+ *   insertKinds            고르기 창에서 켜진 것 — 띠 1개면 요약 띠 꺼짐 · 사진 3장이면 사진 꺼짐
  *   *Form / *FromForm      입력 칸(글자 그대로) ↔ 조각. 넣을 수 없으면 null([넣기] 꺼짐)
  *   insertBlockAcrossLangs 그 조각 바로 아래 · 세 언어 순서가 같으면 같은 자리에 함께(대표 2026-12-06 (가)와 같은 규칙)
  *   replaceBlockAcrossLangs 고치기 — 보는 판은 통째로 · 다른 판은 숫자 · 종류 · 강조 · 항목 수만 맞추고 그 판 글자는 남긴다
@@ -21,10 +22,15 @@ import {
   isInfographicBlock,
   isValueChart,
   itemLimit,
+  parseTimelineDate,
+  timelineDateInput,
   type InfographicBlock,
   type InfographicChart,
   type LineInfographic,
   type ListInfographic,
+  type SummaryInfographic,
+  type TimelineEvent,
+  type TimelineInfographic,
   type ValueInfographic,
 } from "./infographic";
 import { applyAcrossLangs, canRemoveBlock } from "./blockEdit";
@@ -34,10 +40,9 @@ const LANG_LIST: Lang[] = ["ko", "en", "es"];
 
 const countOf = (blocks: readonly ArticleBlock[], type: ArticleBlock["type"]) => blocks.filter((b) => b.type === type).length;
 
-export function insertKinds(blocks: readonly ArticleBlock[]): { paragraph: true; infographic: boolean; band: boolean; photo: boolean } {
+export function insertKinds(blocks: readonly ArticleBlock[]): { paragraph: true; band: boolean; photo: boolean } {
   return {
     paragraph: true,
-    infographic: countOf(blocks, "infographic") < INFOGRAPHIC_MAX_PER_ARTICLE,
     band: countOf(blocks, "hero") < SUMMARY_BAND_MAX_PER_ARTICLE,
     photo: countOf(blocks, "photo") < BODY_PHOTO_MAX_PER_ARTICLE,
   };
@@ -56,8 +61,12 @@ export interface FigureFormItem {
   label: string;
   /** 입력한 글자 그대로(쉼표 허용) — 숫자로 읽을 수 없으면 [넣기]가 꺼진다. 번호 목록은 쓰지 않는다. */
   value: string;
-  /** 번호 목록의 덧붙이는 글(NEWS-6). */
+  /** 번호 목록 · 요약 카드 · 타임라인의 덧붙이는 글(NEWS-6 · NEWS-13). */
   text?: string;
+  /** NEWS-13 요약 카드 "단위". */
+  unit?: string;
+  /** NEWS-13 타임라인 "날짜" — 입력 글자 그대로(2026.12.3 · 2026.12 · 12.3). label 은 사건 제목. */
+  date?: string;
   highlight: boolean;
   /** 고치는 그림에서 온 줄이면 그 그림의 항목 번호(다른 언어 판 이름을 맞출 때 쓴다) · 새 줄은 없음. */
   src?: number;
@@ -115,6 +124,15 @@ export function formFromInfographic(b: InfographicBlock): FigureForm {
   if (b.chart === "list") {
     return { ...base, items: b.items.map((it, src) => ({ label: it.label, value: "", text: it.text ?? "", highlight: it.highlight === true, src })) };
   }
+  if (b.chart === "summary") {
+    return {
+      ...base,
+      items: b.items.map((it, src) => ({ label: it.label, value: formatInfographicValue(it.value), unit: it.unit, text: it.note ?? "", highlight: it.highlight === true, src })),
+    };
+  }
+  if (b.chart === "timeline") {
+    return { ...base, items: b.events.map((e, src) => ({ label: e.title, value: "", date: timelineDateInput(e.date), text: e.note ?? "", highlight: false, src })) };
+  }
   return { ...base, items: b.items.map((it, src) => ({ label: it.label, value: formatInfographicValue(it.value), highlight: it.highlight === true, src })) };
 }
 
@@ -138,7 +156,12 @@ function readNumber(raw: string): number | null {
 const blank = (s: string | undefined) => (s ?? "").trim() === "";
 /** 남는 항목 줄 — 값 그림은 이름 · 숫자, 번호 목록은 제목 · 덧붙이는 글을 모두 비운 줄을 버린다. */
 const keptRows = (form: FigureForm) =>
-  form.items.filter((it) => (form.chart === "list" ? !blank(it.label) || !blank(it.text) : !blank(it.label) || !blank(it.value)));
+  form.items.filter((it) => {
+    if (form.chart === "list") return !blank(it.label) || !blank(it.text);
+    if (form.chart === "summary") return !blank(it.label) || !blank(it.value) || !blank(it.unit) || !blank(it.text);
+    if (form.chart === "timeline") return !blank(it.label) || !blank(it.date) || !blank(it.text);
+    return !blank(it.label) || !blank(it.value);
+  });
 /** 남는 가로 칸 번호 — 이름과 모든 선의 그 칸 숫자를 비운 칸은 버린다. */
 const keptColumns = (form: FigureForm) =>
   form.points.map((p, j) => j).filter((j) => !blank(form.points[j].label) || form.series.some((s) => !blank(s.values[j])));
@@ -190,6 +213,33 @@ export function infographicFromForm(form: FigureForm, keep?: InfographicBlock): 
       ...(r.highlight ? { highlight: true } : {}),
     }));
     block = { ...head, chart: "list", items, ...note };
+  } else if (form.chart === "summary") {
+    const rows = keptRows(form);
+    if (rows.length < limit.min || rows.length > limit.max) return null;
+    const items: SummaryInfographic["items"] = [];
+    for (const r of rows) {
+      const value = readNumber(r.value);
+      if (blank(r.label) || value === null) return null;
+      items.push({
+        value,
+        unit: (r.unit ?? "").trim(),
+        label: r.label.trim(),
+        ...(!blank(r.text) ? { note: (r.text ?? "").trim() } : {}),
+        ...(r.highlight ? { highlight: true } : {}),
+      });
+    }
+    block = { ...head, chart: "summary", items, ...note };
+  } else if (form.chart === "timeline") {
+    const rows = keptRows(form);
+    if (rows.length < limit.min || rows.length > limit.max) return null;
+    const events: TimelineEvent[] = [];
+    for (const r of rows) {
+      const date = parseTimelineDate(r.date ?? "");
+      if (blank(r.label) || !date) return null;
+      events.push({ date, title: r.label.trim(), ...(!blank(r.text) ? { note: (r.text ?? "").trim() } : {}) });
+    }
+    // 보탬 ②(2026-12-29) — 날짜 모양이 섞이면 isInfographicBlock 이 막는다([넣기] 꺼짐).
+    block = { ...head, chart: "timeline", events, ...note };
   } else {
     const rows = keptRows(form);
     if (rows.length < limit.min || rows.length > limit.max) return null;
@@ -234,7 +284,8 @@ const insertable = (b: ArticleBlock) => b.type === "paragraph" || b.type === "in
 export function insertBlockAcrossLangs(body: LocalizedBlocks, lang: Lang, index: number, block: ArticleBlock): LocalizedBlocks {
   if (!insertable(block)) return body;
   const kinds = insertKinds(body[lang] ?? []);
-  if ((block.type === "infographic" && !kinds.infographic) || (block.type === "hero" && !kinds.band) || (block.type === "photo" && !kinds.photo)) return body;
+  const figureFull = countOf(body[lang] ?? [], "infographic") >= INFOGRAPHIC_MAX_PER_ARTICLE;
+  if ((block.type === "infographic" && figureFull) || (block.type === "hero" && !kinds.band) || (block.type === "photo" && !kinds.photo)) return body;
   return applyAcrossLangs(body, lang, (bs) => {
     const next = [...bs];
     next.splice(index + 1, 0, JSON.parse(JSON.stringify(block)) as ArticleBlock);
@@ -264,7 +315,7 @@ function syncFigure(other: InfographicBlock, next: InfographicBlock, origins: Fi
     ...(other.desc !== undefined ? { desc: other.desc } : {}),
     ...(other.note !== undefined ? { note: other.note } : {}),
   };
-  const otherItems = other.chart === "line" ? undefined : (other.items as { label: string; text?: string }[]);
+  const otherItems = other.chart === "line" || other.chart === "timeline" ? undefined : (other.items as { label: string; text?: string }[]);
   if (next.chart === "line") {
     const op = other.chart === "line" ? other.points : undefined;
     const os = other.chart === "line" ? other.series : undefined;
@@ -277,6 +328,36 @@ function syncFigure(other: InfographicBlock, next: InfographicBlock, origins: Fi
         values: [...s.values],
         ...(s.highlight ? { highlight: true } : {}),
       })),
+    };
+  }
+  if (next.chart === "summary") {
+    return {
+      ...head,
+      chart: "summary",
+      items: next.items.map((it, i) => {
+        const o = pick(otherItems, origins.items, i) as Partial<SummaryInfographic["items"][number]> | undefined;
+        const same = other.chart === "summary" && o;
+        const note = same ? o.note : it.note;
+        return {
+          value: it.value,
+          unit: same ? (o.unit ?? it.unit) : it.unit,
+          label: o?.label ?? it.label,
+          ...(note !== undefined ? { note } : {}),
+          ...(it.highlight ? { highlight: true } : {}),
+        };
+      }),
+    };
+  }
+  if (next.chart === "timeline") {
+    const otherEvents = other.chart === "timeline" ? other.events : undefined;
+    return {
+      ...head,
+      chart: "timeline",
+      events: next.events.map((e, i) => {
+        const o = pick(otherEvents, origins.items, i);
+        const note = o ? o.note : e.note;
+        return { date: { ...e.date }, title: o?.title ?? e.title, ...(note !== undefined ? { note } : {}) };
+      }),
     };
   }
   if (next.chart === "list") {
@@ -292,13 +373,13 @@ function syncFigure(other: InfographicBlock, next: InfographicBlock, origins: Fi
   }
   return {
     ...head,
-    chart: next.chart,
-    items: next.items.map((it, i) => ({
+    chart: (next as ValueInfographic).chart,
+    items: (next as ValueInfographic).items.map((it, i) => ({
       label: pick(otherItems, origins.items, i)?.label ?? it.label,
       value: it.value,
       ...(it.highlight ? { highlight: true } : {}),
     })),
-    ...(next.max !== undefined ? { max: next.max } : {}),
+    ...((next as ValueInfographic).max !== undefined ? { max: (next as ValueInfographic).max } : {}),
   };
 }
 

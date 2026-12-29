@@ -3,11 +3,14 @@
  */
 import { describe, expect, it } from "vitest";
 import type { HomeArticle } from "@/lib/pitch/home";
+import { heroArticles } from "@/lib/news/newsroom";
 import {
+  SECTION_HERO_SIZE,
   SECTION_PAGE_SIZE,
   pageNumbers,
   pageOf,
   readSectionParams,
+  sectionHero,
   sectionLatest,
   sectionListHref,
   sectionPopular,
@@ -93,5 +96,29 @@ describe("주소 — ?cat= · ?p=(Latest) · ?pp=(Most Popular)", () => {
     expect(sectionListHref("weekly", { cat: null, latestPage: 1, popularPage: 1 })).toBe("/news/section/weekly");
     expect(sectionListHref("weekly", { cat: "CREATOR", latestPage: 2, popularPage: 1, lang: "en" })).toBe("/news/section/weekly?cat=creator&p=2&lang=en");
     expect(sectionListHref("world", { cat: null, latestPage: 1, popularPage: 3 })).toBe("/news/section/world?pp=3");
+  });
+});
+
+describe("sectionHero — 분류 목록 전광판은 그 분류 최신 5장까지 (NEWS-14)", () => {
+  const weekly = (n: number) => Array.from({ length: n }, (_, i) => art(`w${i + 1}`, "weekly", 100 - i));
+  const heroOf = (list: HomeArticle[], cat: string | null = null, categoryOf: Record<string, string> = {}) =>
+    sectionHero(sectionLatest(list, "weekly", categoryOf, cat)).map((a) => a.slug);
+
+  it("5장까지", () => {
+    expect(SECTION_HERO_SIZE).toBe(5);
+    expect(heroOf([])).toEqual([]);
+    expect(heroOf(weekly(1))).toEqual(["w1"]);
+    expect(heroOf(weekly(5))).toEqual(["w1", "w2", "w3", "w4", "w5"]);
+    expect(heroOf(weekly(6))).toEqual(["w1", "w2", "w3", "w4", "w5"]);
+  });
+  it("섞여 들어와도 최신순 · 다른 분류는 한 장도 없다", () => {
+    expect(heroOf([art("o1", "open", 999), art("old", "weekly", 1), art("new", "weekly", 9), art("p1", "world", 500)])).toEqual(["new", "old"]);
+  });
+  it("분야를 고르면 그 분야 안에서만", () => {
+    const list = [art("k", "weekly", 9, { tournamentId: "t-kp" }), art("c", "weekly", 1, { tournamentId: "t-cr" })];
+    expect(heroOf(list, "CREATOR", { "t-kp": "KPOP", "t-cr": "CREATOR" })).toEqual(["c"]);
+  });
+  it("홈 전광판 규칙(분류마다 최신 한 장)은 그대로", () => {
+    expect(heroArticles([...weekly(3), art("o1", "open", 1)]).map((a) => a.slug)).toEqual(["o1", "w1"]);
   });
 });

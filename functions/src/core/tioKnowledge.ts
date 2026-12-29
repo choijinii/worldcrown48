@@ -208,19 +208,20 @@ export const TIO_KIND_SKILLS: Record<NewsKind, string> = {
 /**
  * 출력 모양 — NEWS-4 PR 4a(원장 D-137): 자동 초안이 처음부터 템플릿대로 나온다.
  * 흐름 = 헤드라인(title) → 서브라인(subhead) → [첫 그림 — 지면이 맡는다] → 리드 훅(lead) → 데이터(paragraph) →
- * 뒷받침 자료(infographic — 지면이 7모양 가운데 하나를 그린다 · NEWS-12) → 킥(마지막 paragraph) → 클로저(closer).
+ * 뒷받침 자료(infographic — 지면이 9모양 가운데 하나를 그린다 · NEWS-12 · NEWS-13) → 킥(마지막 paragraph) → 클로저(closer).
  * 외신 종합은 자기 출력 모양(pressPrompt.ts)을 쓴다 — 이 글을 쓰지 않는다.
  */
 /** 값의 단일 진실 = lib/news/infographic.ts(편집기 상한과 같은 값 · NEWS-5). 지시문 글자는 그대로. */
 export { INFOGRAPHIC_MAX_PER_ARTICLE };
 /**
- * NEWS-12(원장 D-172) — 그림 조각 7모양의 자료 모양(lib/news/infographic.ts 형식 그대로 · 한 모양 한 줄) + 언제 쓰는지 · 규칙.
+ * NEWS-12(원장 D-172) — 그림 조각 모양의 자료 모양(lib/news/infographic.ts 형식 그대로 · 한 모양 한 줄) + 언제 쓰는지 · 규칙.
+ * NEWS-13(쪽지 D-183) — 요약 카드 · 타임라인을 더해 9가지 · 두 그릇은 형식 · 언제 · 쓰면 안 되는 경우 한 줄씩.
  * 외신 출력 모양(pressPrompt.ts)도 이 줄을 함께 쓴다.
  */
 const HEAD = '"title":string, "desc":string, "note":string';
 const VALUE_ITEMS = '"items":[{ "label":string, "value":number, "highlight":boolean }]';
 export const FIGURE_SPEC_LINES: readonly string[] = [
-  "infographic 모양(chart) 7가지 — 아래 자료 모양 그대로:",
+  "infographic 모양(chart) 9가지 — 아래 자료 모양 그대로:",
   `  { "type":"infographic", "chart":"bar", ${HEAD}, ${VALUE_ITEMS} }  막대 = 크기 비교(항목 2~8개)`,
   `  { "type":"infographic", "chart":"column", ${HEAD}, ${VALUE_ITEMS} }  기둥 = 5개 안팎 크기 비교(항목 2~6개)`,
   `  { "type":"infographic", "chart":"ribbon", ${HEAD}, ${VALUE_ITEMS} }  순위 리본 = 순위 차례대로(첫 항목이 첫째 · 등수는 넣은 차례 · 글에 숫자를 쓴 엔트리만 — 다섯 자리까지)`,
@@ -228,6 +229,10 @@ export const FIGURE_SPEC_LINES: readonly string[] = [
   `  { "type":"infographic", "chart":"donut", ${HEAD}, ${VALUE_ITEMS} }  도넛 = 합이 전체가 되는 몫(가운데에 강조 항목의 몫)`,
   `  { "type":"infographic", "chart":"line", ${HEAD}, "points":[string], "series":[{ "label":string, "values":[number], "highlight":boolean }] }  꺾은선 = 같은 것의 시간 흐름(가로 칸 points 2~8개 · 선 1~3개 · values 개수 = points 개수)`,
   `  { "type":"infographic", "chart":"list", ${HEAD}, "items":[{ "label":string, "text":string, "highlight":boolean }] }  번호 목록 = 숫자 없이 요점 3~5개(value 칸 없음)`,
+  `  { "type":"infographic", "chart":"summary", ${HEAD}, "items":[{ "value":number, "unit":string, "label":string, "note":string, "highlight":boolean }] }  요약 카드 = 단위가 서로 다른 핵심 숫자 2~4개(예: 순위 · 횟수 · 기간 — unit 은 위 · 회 · 년 같은 단위 글자 · 강조는 하나만)`,
+  "    요약 카드를 쓰지 않을 때: 같은 단위 숫자의 크기 비교는 요약 카드가 아니라 막대 · 기둥 · 숫자 5개 이상은 만들지 않는다.",
+  `  { "type":"infographic", "chart":"timeline", ${HEAD}, "events":[{ "date":{ "y":number, "m":number, "d":number }, "title":string, "note":string }] }  타임라인 = 날짜가 기사 글에 적힌 사건 3~6개(시간 순서 · date 는 숫자 — 모르는 칸은 빼고, 모두 연도를 쓰거나 모두 쓰지 않는다)`,
+  "    타임라인을 쓰지 않을 때: 날짜마다 같은 단위 값이 있는 흐름은 타임라인이 아니라 꺾은선 · 글에 날짜가 적히지 않은 사건은 넣지 않는다.",
   "그림 조각 규칙: 그림 조각의 숫자는 이 기사 글(문단)에 쓴 숫자만 담는다 — 글에 없는 숫자를 그림에 넣지 않는다. 항목을 채우려고 글에 쓰지 않은 엔트리 · 숫자를 더하지 않는다. 같은 숫자를 두 그림에 되풀이하지 않는다.",
   "  비교할 숫자가 둘 이상 없으면 숫자 그림을 만들지 않는다(번호 목록은 예외 — 요점이 셋 이상일 때만). 둘째 그림 조각은 데이터가 많을 때만.",
   "  value 는 숫자만(단위 · 기호 없이) · 강조할 한 항목(선)만 highlight true · desc = 범위 · 발표 시각 한 줄 · note = 그림 아래 설명 한 줄.",

@@ -21,13 +21,14 @@ function server(port: number, env: Record<string, string>) {
     url: `http://localhost:${port}/launch`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { ...env, BETA_PASS_SECRET: E2E_BETA_SECRET },
+    // LANDING-DEADLINE-1 — 시험이 대회 마감을 바꾼 즉시 랜딩에 보이게 기억하지 않는다(실서비스 기본 60초).
+    env: { ...env, BETA_PASS_SECRET: E2E_BETA_SECRET, LANDING_MATCH_CACHE_SECONDS: "0" },
   };
 }
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "landing-1.spec.ts",
+  testMatch: /landing-(1|deadline-1)\.spec\.ts$/,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

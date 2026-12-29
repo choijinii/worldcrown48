@@ -90,7 +90,7 @@ describe("parseNewsDraftReply — 템플릿 그물", () => {
   const types = (blocks: unknown[]) => parseNewsDraftReply(reply(blocks)).body.map((b) => b.type);
 
   it("hero 는 빼고 나머지 순서는 그대로", () => {
-    expect(types([{ type: "hero", kicker: "k", title: "t", subtitle: "s" }, { type: "lead", text: "훅" }, { type: "paragraph", text: "812" }, fig("그림"), { type: "closer", text: "끝" }])).toEqual([
+    expect(types([{ type: "hero", kicker: "k", title: "t", subtitle: "s" }, { type: "lead", text: "훅" }, { type: "paragraph", text: "812점과 640점" }, fig("그림"), { type: "closer", text: "끝" }])).toEqual([
       "lead",
       "paragraph",
       "infographic",
@@ -98,7 +98,8 @@ describe("parseNewsDraftReply — 템플릿 그물", () => {
     ]);
   });
   it("그림 조각이 셋이면 앞의 둘만 남긴다", () => {
-    const body = parseNewsDraftReply(reply([{ type: "lead", text: "훅" }, fig("1"), fig("2"), fig("3"), { type: "closer", text: "끝" }])).body;
+    // NEWS-13 — 그림 숫자는 글에 있어야 거름을 지난다.
+    const body = parseNewsDraftReply(reply([{ type: "lead", text: "훅 812점 · 640점" }, fig("1"), fig("2"), fig("3"), { type: "closer", text: "끝" }])).body;
     expect(body.filter((b) => b.type === "infographic").map((b) => (b as { title: string }).title)).toEqual(["1", "2"]);
   });
   it("모양이 틀린 그림 조각은 빼고 초안은 만든다", () => {
@@ -138,7 +139,7 @@ describe("NEWS-5 — AI 답의 hero 는 빠진다", () => {
         subhead: "",
         blocks: [
           { type: "hero", kicker: "CHART", title: "띠", subtitle: "s" },
-          { type: "lead", text: "훅" },
+          { type: "lead", text: "훅 A 1 · B 2" },
           { type: "infographic", chart: "bar", title: "점수", items: [{ label: "A", value: 1 }, { label: "B", value: 2 }] },
           { type: "closer", text: "끝" },
         ],
@@ -152,7 +153,8 @@ describe("NEWS-5 — AI 답의 hero 는 빠진다", () => {
 describe("NEWS-12 — AI 답의 그림 7모양", () => {
   const items = [{ label: "A", value: 1 }, { label: "B", value: 2 }];
   const reply = (figs: unknown[]) =>
-    parseNewsDraftReply(JSON.stringify({ title: "제목", subhead: "", blocks: [{ type: "lead", text: "훅" }, ...figs, { type: "closer", text: "끝" }] }));
+    // NEWS-13 — 그림 숫자(1 · 2)는 글에 있어야 거름을 지난다.
+    parseNewsDraftReply(JSON.stringify({ title: "제목", subhead: "", blocks: [{ type: "lead", text: "훅 1과 2" }, ...figs, { type: "closer", text: "끝" }] }));
   const charts = (r: ReturnType<typeof reply>) => r.body.map((b) => (b.type === "infographic" ? b.chart : b.type));
   const SEVEN = [
     { type: "infographic", chart: "bar", title: "b", items },

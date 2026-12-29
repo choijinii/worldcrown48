@@ -89,7 +89,8 @@ for (const pc of PAGES) {
 test("뉴스 기사 390 · 768 — 기사 카드 바깥 여백도 20", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, baseURL, "/news");
-  const href = await page.locator('a[href^="/news/"]').first().getAttribute("href");
+  // NEWS-14 — 뉴스룸 홈의 첫 링크는 이제 분류 탭(/news/section/…)이라 기사 링크만 고른다.
+  const href = await page.locator('a[href^="/news/"]:not([href^="/news/section/"])').first().getAttribute("href");
   test.skip(!href, "공개 기사가 없다");
   for (const w of [390, 768]) {
     await page.setViewportSize({ width: w, height: 900 });

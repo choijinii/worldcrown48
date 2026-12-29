@@ -3,7 +3,7 @@
 /**
  * 뉴스룸 홈 `/news` (NEWS-4 PR 2 · 원장 D-136 · 캔버스 ① `outputs/design/NEWS-4_canvas_2026-12-09/Newsroom.dc.html`).
  *
- *   NEWS ROOM 제목 → 분야 탭(ALL · 공개 분야) + 기사 검색창
+ *   NEWS ROOM 제목 → 분야 탭(ALL · 공개 분야) → 분류 7개 탭 + 기사 검색창(SectionBar — 켜진 탭 없음 · NEWS-14)
  *   → [왼쪽] 히어로(분류마다 최신 기사 · 5초) → 배너 `newsroom-hero-below`(728×90) → Latest News · Most Popular(칸마다 5)
  *     [오른쪽 372 · 세로선] 최신 차트 → 배너 `news-side`(300×250) → Global Trending   (NewsSide — 세 화면 공통)
  *   → 배너 `newsroom-list`(970×90) → 인기 토너먼트 4장
@@ -12,7 +12,7 @@
  * 분야 탭과 검색어는 주소(`?cat=` · `?q=`)에 남는다. 검색은 발행 기사 제목 · 부제 단순 거름(3언어 · 검색 서버 없음).
  * 기사가 하나도 없으면 히어로 · 두 칸 자리에 안내 하나만(빈 카드 금지).
  */
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BannerSlot } from "@/components/layout/BannerSlot";
 import { usePageBannerVariant } from "@/components/layout/useBannerVariant";
 import { useT } from "@/lib/i18n/useT";
@@ -33,6 +33,7 @@ import { categoryChip } from "@/lib/records/chartList";
 import { todayKST } from "@/lib/run/kstReset";
 import { NewsHero } from "./NewsHero";
 import { NewsSide } from "./NewsSide";
+import { SectionBar } from "./SectionBar";
 import { ArticleRow, LeadCard, TournamentCard, plainClick } from "./parts";
 import { useNewsroomData } from "./useNewsroomData";
 import styles from "./newsroom.module.css";
@@ -60,7 +61,6 @@ export function NewsroomHome(): JSX.Element {
   const bannerVariant = usePageBannerVariant();
   const [cat, setCat] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [typed, setTyped] = useState("");
   const [urlLang, setUrlLang] = useState<string | null>(null);
 
   const categoryIds = useMemo(() => data.categories.map((c) => c.id), [data.categories]);
@@ -69,7 +69,6 @@ export function NewsroomHome(): JSX.Element {
     const p = readNewsroomParams(window.location.search, categoryIds);
     setCat(p.cat);
     setQ(p.q);
-    setTyped(p.q);
     setUrlLang(new URLSearchParams(window.location.search).get("lang"));
   }, [categoryIds]);
 
@@ -77,10 +76,6 @@ export function NewsroomHome(): JSX.Element {
     setCat(next.cat);
     setQ(next.q);
     window.history.replaceState(window.history.state, "", newsroomHref({ ...next, lang: urlLang }));
-  };
-  const onSearch = (e: FormEvent) => {
-    e.preventDefault();
-    go({ cat, q: typed.trim() });
   };
 
   const areaOf = useCallback(
@@ -135,24 +130,8 @@ export function NewsroomHome(): JSX.Element {
               </a>
             ))}
           </nav>
-          <form className={styles.search} role="search" onSubmit={onSearch} data-testid="newsroom-search">
-            <input
-              type="search"
-              className={styles.searchInput}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder={t("news.home.search")}
-              aria-label={t("news.home.search")}
-              data-testid="newsroom-search-input"
-            />
-            <button type="submit" className={styles.searchBtn} aria-label={t("news.home.search")}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-4-4" />
-              </svg>
-            </button>
-          </form>
         </div>
+        <SectionBar section={null} lang={urlLang} q={q} onSearch={(next) => go({ cat, q: next })} searchTestId="newsroom-search" />
 
         <div className={styles.two}>
           <div className={styles.main}>

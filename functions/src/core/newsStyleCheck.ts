@@ -49,7 +49,15 @@ function styledTexts(b: ArticleBlock): string[] {
   if (b.type === "lead" || b.type === "paragraph" || b.type === "closer") return [b.text];
   if (b.type === "hero") return [b.subtitle];
   if (b.type === "infographic") {
-    const list = b.chart === "list" ? b.items.map((it) => it.text ?? "") : [];
+    // NEWS-13 — 요약 카드 · 타임라인의 덧붙이는 글도 문체를 본다.
+    const list =
+      b.chart === "list"
+        ? b.items.map((it) => it.text ?? "")
+        : b.chart === "summary"
+          ? b.items.map((it) => it.note ?? "")
+          : b.chart === "timeline"
+            ? b.events.map((e) => e.note ?? "")
+            : [];
     return [b.desc ?? "", b.note ?? "", ...list];
   }
   return [];

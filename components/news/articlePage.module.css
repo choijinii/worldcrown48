@@ -378,6 +378,115 @@
   overflow-wrap: anywhere;
 }
 
+/* NEWS-13 요약 카드(시안 8번) — 칸 2~4개 가로 · 강조 칸 하나만 진한 남색 바탕 흰 글자 · 나머지는 흰 바탕 테두리 · 모서리 2px · 그림자 없음 */
+.cards {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+  gap: 8px;
+}
+.cardOff {
+  padding: 16px 14px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 2px;
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+.cardOn {
+  composes: cardOff;
+  border-color: var(--color-royal);
+  background: var(--color-royal);
+  color: var(--color-white);
+}
+.cardNum {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.cardValue {
+  font-family: var(--font-mono);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.cardUnit {
+  font-size: 15px;
+  font-weight: 700;
+}
+.cardLabel {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cardNote {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.8;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* NEWS-13 타임라인(시안 9번) — 가는 선 위 빈 점 · 마지막 점만 찬 점 · 점 아래 날짜와 사건 제목 */
+.timeline {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(var(--events), minmax(0, 1fr));
+  gap: 12px;
+  position: relative;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 6px;
+  height: 2px;
+  background: var(--color-royal);
+}
+.tlEvent {
+  position: relative;
+}
+.tlDot {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-royal);
+  border-radius: 50%;
+  background: var(--color-white);
+}
+.tlDotOn {
+  composes: tlDot;
+  background: var(--color-royal);
+}
+.tlBody {
+  margin-top: 10px;
+}
+.tlDate {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.tlTitle {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.tlNote {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-ink-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* ── [이 대회 차트 보기] · 배너 · 꼬리 ── */
 .cta {
   display: flex;
@@ -505,5 +614,32 @@
     width: 44px;
     height: 44px;
     font-size: 17px;
+  }
+  /* NEWS-13 — 요약 카드는 2열로 접는다 · 타임라인은 세로 흐름(왼쪽 선) */
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cardValue {
+    font-size: 28px;
+  }
+  .timeline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .timeline::before {
+    left: 6px;
+    right: auto;
+    top: 7px;
+    bottom: 7px;
+    width: 2px;
+    height: auto;
+  }
+  .tlEvent {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .tlBody {
+    margin-top: -2px;
   }
 }

@@ -465,6 +465,10 @@ test.describe("길 B — [참가하기]로 먼저 해 보고, 끝나고 베타�
     await batch.commit();
 
     await page.goto(`${POST}/arena/${tid}?lang=ko`);
+    // ENTER-FIX-1 — 다른 곳에서 끝낸 대회 주소를 새로 열면 새 판 첫 매치가 열린다. 완주 화면은 그 자리 새로고침으로 본다.
+    // 첫 화면(새 판 무대)이 다 그려진 뒤 새로고침한다 — 불러오는 중에 끊으면 Firestore 가 콘솔 오류를 찍는다.
+    await expect(page.locator('[data-arena-surface="vs"]')).toBeVisible({ timeout: 30_000 });
+    await page.reload();
     await expect(page.getByTestId("crown-modal")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("run-survey-link")).toBeVisible();
     await expect(gate(page)).toHaveCount(0); // 완주했다고 큰 창이 저절로 뜨지 않는다
@@ -628,6 +632,10 @@ test.describe("마감 뒤", () => {
     await db().doc(`tournament_runs/${uid}_${tid}`).set({ runIndex: 1, runsToday: 1, lastRunDate: kstToday(), updatedAt: now });
     await db().doc(`roundProgress/${uid}_${tid}`).set({ userId: uid, tournamentId: tid, runIndex: 1, complete: true, championId: contestantIds[0], updatedAt: now });
     await page.goto(`${CLOSED}/arena/${tid}?lang=ko`);
+    // ENTER-FIX-1 — 다른 곳에서 끝낸 대회 주소를 새로 열면 새 판 첫 매치가 열린다. 완주 화면은 그 자리 새로고침으로 본다.
+    // 첫 화면(새 판 무대)이 다 그려진 뒤 새로고침한다 — 불러오는 중에 끊으면 Firestore 가 콘솔 오류를 찍는다.
+    await expect(page.locator('[data-arena-surface="vs"]')).toBeVisible({ timeout: 30_000 });
+    await page.reload();
     await expect(page.getByTestId("crown-modal")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: /다시 참여/ })).toBeVisible();
     await expect(page.getByTestId("run-survey")).toHaveCount(0);

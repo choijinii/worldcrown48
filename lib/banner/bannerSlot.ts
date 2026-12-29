@@ -50,6 +50,8 @@ export const BANNER_SLOT_NAMES = [
   "news-side-tall",
   /** NEWS-4 PR 3 — 분류 목록 두 칸 아래 가운데(728×90 · 휴대폰 320×100 · D-74 · D-136). */
   "news-section-below",
+  /** NEWS-14 — 분류 목록 전광판 바로 아래(728×90 · 휴대폰 320×100 · `newsroom-hero-below` 와 같은 크기 · 공지 · 기사가 없으면 그리지 않는다). */
+  "news-section-hero-below",
 ] as const;
 
 export type BannerSlotName = (typeof BANNER_SLOT_NAMES)[number];

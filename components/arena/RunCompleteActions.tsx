@@ -1,85 +1,76 @@
 /**
- * RunCompleteActions — 완주 화면의 액션 영역 (RUN-1 §6).
+ * RunCompleteActions — 완주 화면의 액션 영역 (RUN-1 §6 · ENTER-FIX-1 §2-B).
  *
- * Crown Card 아래에 얹는 것까지가 이 킥의 범위다(§5 DON'T 6: Arena UI 대수술 금지).
- * 새 색·새 컴포넌트를 만들지 않고 `crown.module.css` 의 기존 버튼 스타일을 재사용한다
- * (§5 DON'T 7). 색은 전부 `var(--color-…)` 토큰이다(불변 원칙 #2-1).
+ * Crown Card 아래에 얹는다. 새 색·새 부품을 만들지 않고 `crown.module.css` 의 기존 버튼 스타일을 쓴다
+ * (색은 전부 `var(--color-…)` 토큰 · 불변 원칙 #2-1).
  *
- *   [ 다시 참여 (2/5) ]            ← 한도·마감·게스트 한도에 걸리면 비활성 + 이유 한 줄
- *   ▸ 이전 참여의 Crown Card (1장)  ← 접힘 목록, 각 카드 조회
+ *   [ 다시 참여 (2/5) ]                    ← 주 버튼 하나. 한도·마감·게스트 한도면 비활성 + 이유 한 줄
+ *   [ Charts ][ Newsroom ][ Locker Room ]  ← 옮겨 갈 곳 셋(ENTER-FIX-1). 새 판을 못 할 때도 **항상** 보인다
  *
  * 막힘을 **버튼과 한 줄 안내**로만 표현하는 것이 설계다. 완주 화면을 차단 화면으로 갈아치우면
  * 팬이 방금 만든 Crown Card를 못 본다(차단 문구 원칙: 막고 나서 길을 열어준다).
  *
- * 이전 카드는 `crown_cards` 를 **쿼리하지 않고** 회차별 get 으로 집는다 — 규칙이 문서 id
- * 접두사로 소유자를 판정해 list 를 거부하기 때문이다(`lib/crown/pastCards.ts` 주석 참조).
+ * ENTER-FIX-1 — "이전 참여의 Crown Card (N)" 접힘 목록은 뺐다. 지난 카드는 Locker Room 에서 본다
+ * (`components/locker/LockerCards.tsx`). `/arena/{id}/champion?run=N` 과 `lib/crown/pastCards.ts` 는 그대로다.
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { getDb } from "@/lib/firebase";
+import Link from "next/link";
 import { useT } from "@/lib/i18n/useT";
-import { runDocId } from "@/lib/run/runDocId";
+import { trackWithConsent } from "@/lib/analytics";
 import type { ActiveRunState } from "@/lib/run/activeRun";
-import { pastRunIndices, type PastCard } from "@/lib/crown/pastCards";
+import {
+  NEWSROOM_HOME,
+  fetchTournamentArticles,
+  latestArticleHref,
+} from "@/lib/news/tournamentArticle";
 import styles from "@/components/crown/crown.module.css";
 
 interface RunCompleteActionsProps {
   run: ActiveRunState;
-  uid: string;
   tournamentId: string;
+  /** 계측 공통 파라미터용(commonEventParams 와 같은 모양). */
+  category: string;
   isGuest: boolean;
-  /** Contestant id → 표시 이름. 이미 로드된 목록에서 뽑아 넘긴다. */
-  nameOf: (contestantId: string) => string | undefined;
   onPlayAgain: () => void;
   /** 게스트가 한도로 막혔을 때 — 로그인 모달을 연다(Google 버튼이 있는 전환 지점). */
   onSignIn: () => void;
 }
 
+export type RunNavTarget = "charts" | "newsroom" | "locker";
+
 export function RunCompleteActions({
   run,
-  uid,
   tournamentId,
+  category,
   isGuest,
-  nameOf,
   onPlayAgain,
   onSignIn,
 }: RunCompleteActionsProps): JSX.Element {
-  const { t } = useT();
-  const [pastCards, setPastCards] = useState<PastCard[]>([]);
+  const { t, lang } = useT();
 
+  // [Newsroom] — 완주 화면이 뜬 뒤 한 번만 읽는다. 읽기 전 · 실패 · 기사 없음은 뉴스룸 홈(버튼은 항상 눌린다).
+  const [newsHref, setNewsHref] = useState(NEWSROOM_HOME);
   useEffect(() => {
-    const indices = pastRunIndices(run.displayRunIndex);
-    if (indices.length === 0) {
-      setPastCards([]);
-      return;
-    }
     let cancelled = false;
-    void (async () => {
-      const found: PastCard[] = [];
-      for (const runIndex of indices) {
-        try {
-          const snap = await getDoc(
-            doc(getDb(), "crown_cards", runDocId(uid, tournamentId, runIndex)),
-          );
-          const championContestantId = snap.data()?.championContestantId;
-          if (snap.exists() && typeof championContestantId === "string") {
-            found.push({ runIndex, championContestantId });
-          }
-        } catch {
-          // 한 장을 못 읽는다고 목록 전체를 잃지 않는다 — 나머지는 그대로 보여준다.
-        }
-      }
-      if (!cancelled) setPastCards(found);
-    })();
+    void fetchTournamentArticles(tournamentId).then((rows) => {
+      if (!cancelled) setNewsHref(latestArticleHref(rows, lang));
+    });
     return () => {
       cancelled = true;
     };
-  }, [uid, tournamentId, run.displayRunIndex]);
+  }, [tournamentId, lang]);
 
   // 게스트에게 보이는 남은 횟수 — 안내 3지점 중 ②(1판 완주 후 Crown Card 화면).
   const remaining = Math.max(0, run.limit - run.runsToday);
+
+  const navLinks: { target: RunNavTarget; href: string; label: string }[] = [
+    { target: "charts", href: `/arena/${tournamentId}/ranking`, label: t("arena.run.nav.charts") },
+    { target: "newsroom", href: newsHref, label: t("arena.run.nav.newsroom") },
+    // 게스트는 /account 의 기존 로그인 안내 화면이 나온다 — 그대로.
+    { target: "locker", href: "/account", label: t("arena.run.nav.locker") },
+  ];
 
   return (
     <div
@@ -130,33 +121,30 @@ export function RunCompleteActions({
         <p style={subStyle}>{t("arena.guest.remaining", { n: remaining })}</p>
       ) : null}
 
-      {pastCards.length > 0 ? (
-        <details style={{ marginTop: "var(--space-2)" }}>
-          <summary
-            style={{
-              cursor: "pointer",
-              fontSize: 13,
-              color: "var(--color-text-muted)",
-              padding: "var(--space-2) 0",
+      {/* ENTER-FIX-1 §2-B — 옮겨 갈 곳 셋. 한 줄 같은 너비 3칸(390 폭에서도) · 기존 선 버튼(shareBtn) 그대로. */}
+      <nav aria-label="Next" data-testid="run-nav" style={{ display: "flex", gap: "var(--space-2)" }}>
+        {navLinks.map((l) => (
+          <Link
+            key={l.target}
+            href={l.href}
+            data-testid={`run-nav-${l.target}`}
+            className={styles.shareBtn}
+            style={{ flex: "1 1 0", minWidth: 0, textDecoration: "none", textAlign: "center", whiteSpace: "nowrap" }}
+            onClick={() => {
+              // 동의한 팬만(trackWithConsent) · 한 이벤트 + 어느 버튼인지 target.
+              void trackWithConsent("run_complete_nav", {
+                is_guest: isGuest,
+                tournament_id: tournamentId,
+                category,
+                lang,
+                target: l.target,
+              });
             }}
           >
-            {t("arena.run.pastCards")} ({pastCards.length})
-          </summary>
-          <ul style={{ listStyle: "none", margin: "var(--space-2) 0 0", padding: 0 }}>
-            {pastCards.map((card) => (
-              <li key={card.runIndex} style={{ marginTop: "var(--space-2)" }}>
-                <a
-                  href={`/arena/${tournamentId}/champion?run=${card.runIndex}`}
-                  className={styles.shareBtn}
-                  style={{ textDecoration: "none", display: "flex" }}
-                >
-                  {nameOf(card.championContestantId) ?? card.championContestantId}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
+            {l.label}
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }
