@@ -24,7 +24,7 @@ import {
   NON_CANONICAL_RATE_NAMES_KO,
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
-import { figureDataNumbers, figureShownNumbers, figureTexts } from "../_news/infographic";
+import { figureDataNumbers, figureDateNumbers, figureShownNumbers, figureTexts, type FigureTextNumbers } from "../_news/infographic";
 
 export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo";
 
@@ -321,25 +321,41 @@ const LANGS: Lang[] = ["ko", "en", "es"];
  * 없으면 틀린 숫자(wrong_number)로 적는다. field = 그 그림 조각 자리(body.N) · match = 그 숫자.
  * "1,204" 와 1204 · "31.0%" 와 31 은 같은 수로 본다(normNum).
  */
+/**
+ * 그림 숫자를 맞댈 근거 글 — 제목 · 부제 · 그림이 아닌 조각(번호 목록 그림은 지면에 보이는 글이라 근거 글로 센다).
+ * NEWS-13 — 거름(newsDraftAssembly netAiFigures)도 이 범위 · 이 맞대기를 그대로 쓴다(거름을 지난 그림은 빨강이 나지 않게).
+ *   number = 그림에 보이는 숫자(normNum 으로 같은 수) · date = 타임라인 연 · 월 · 일(글의 숫자 덩어리 — "2026년 12월 3일" · "12.3").
+ */
+export function figureTextNumbers(title: string, subhead: string, blocks: readonly ArticleBlock[]): FigureTextNumbers {
+  const parts = [title, subhead];
+  for (const b of blocks) {
+    // 숫자 그림은 근거 글이 아니다 · 번호 목록(NEWS-6)은 지면에 보이는 글이라 근거 글로 센다.
+    if (!b || (b.type === "infographic" && b.chart !== "list")) continue;
+    const { prose, labels } = blockTexts(b);
+    parts.push(...prose.map((x) => x ?? ""), ...labels.map((x) => x ?? ""));
+    if (b.type === "stats") parts.push(...b.items.map((i) => i.n));
+  }
+  const text = parts.join("\n");
+  const inText = numbersOf(text, false);
+  const ints = new Set([...text.matchAll(/\d+/g)].map((m) => Number(m[0])));
+  return { number: (n) => inText.has(normNum(String(n))), date: (n) => ints.has(n) };
+}
+
 export function findFigureNumbers(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, lang: Lang): CheckWarning[] {
   const blocks = d.body?.[lang] ?? [];
   if (!blocks.some((b) => b.type === "infographic")) return [];
-  const parts = [d.title?.[lang] ?? "", d.subhead?.[lang] ?? ""];
-  for (const b of blocks) {
-    // 숫자 그림은 근거 글이 아니다 · 번호 목록(NEWS-6)은 지면에 보이는 글이라 근거 글로 센다.
-    if (b.type === "infographic" && b.chart !== "list") continue;
-    const { prose, labels } = blockTexts(b);
-    parts.push(...prose, ...labels);
-    if (b.type === "stats") parts.push(...b.items.map((i) => i.n));
-  }
-  const inText = numbersOf(parts.join("\n"), false);
+  const has = figureTextNumbers(d.title?.[lang] ?? "", d.subhead?.[lang] ?? "", blocks);
   const out: CheckWarning[] = [];
   blocks.forEach((b, i) => {
     if (b.type !== "infographic") return;
     // 그림에 글자로 보이는 숫자만(꺾은선 = 선 끝 마지막 값 · 번호 목록 = 없음 — NEWS-6 §5).
     for (const v of figureShownNumbers(b)) {
       const shown = String(v);
-      if (!inText.has(normNum(shown))) out.push({ rule: "wrong_number", lang, field: `body.${i}`, match: shown });
+      if (!has.number(v)) out.push({ rule: "wrong_number", lang, field: `body.${i}`, match: shown });
+    }
+    // NEWS-13(쪽지 D-183) — 타임라인 날짜는 한국어 판에서만 글과 맞댄다(영어 · 스페인어는 월 이름에 숫자 글자가 없어 거짓 빨강).
+    if (lang === "ko") {
+      for (const v of new Set(figureDateNumbers(b))) if (!has.date(v)) out.push({ rule: "wrong_number", lang, field: `body.${i}`, match: String(v) });
     }
   });
   return out;
