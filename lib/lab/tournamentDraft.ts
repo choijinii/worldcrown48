@@ -10,7 +10,7 @@
  *
  * 일시 상태(바쁨 표시·할당량 미리보기·소싱 배지)는 싣지 않는다.
  */
-import type { ContestantDraft, ContestantImageSource } from "@/lib/lab/tournamentDoc";
+import type { ContestantDraft, ContestantImageSource, NameLookupMark } from "@/lib/lab/tournamentDoc";
 import { ENTRY_IMAGE_ORIGINS, type EmbedOrientation, type EntryImageOrigin } from "@/lib/media/mediaSlot";
 import { EMPTY_PICK, type PairPick } from "@/lib/thumbnail/pick";
 import { DEFAULT_ENTRY_UNIT, ENTRY_UNITS, type EntryUnit } from "@/lib/types/tournament";
@@ -163,7 +163,21 @@ function toContestant(raw: unknown): ContestantDraft {
     manualVideo: r.manualVideo === true ? true : undefined,
     manualVideoUrl: optStr(r.manualVideoUrl),
     manualImageUrl: optStr(r.manualImageUrl),
+    // ENTRY-NAME 화면 PR A (D-170) — 이름 출처 · 찾은 영어 · 찾기 표시. 모양이 다르면 버린다.
+    nameSource: r.nameSource === "ai" || r.nameSource === "paste" || r.nameSource === "manual" ? r.nameSource : undefined,
+    officialEn: optStr(r.officialEn),
+    nameLookup: toNameLookup(r.nameLookup),
   });
+}
+
+function toNameLookup(v: unknown): NameLookupMark | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const r = v as Record<string, unknown>;
+  if (r.status === "found") return stripUndefined({ status: "found" as const, aiName: optStr(r.aiName) });
+  if (r.status === "check" && (r.reason === "not-found" || r.reason === "mismatch" || r.reason === "kept-name")) {
+    return { status: "check", reason: r.reason };
+  }
+  return undefined;
 }
 
 const SLOT_COUNT = 48;
