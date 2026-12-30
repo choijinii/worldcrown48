@@ -81,3 +81,19 @@ describe("이미지 대회 → 정사각형 무대", () => {
     expect(final(videos, {})).toContain('data-stage-shape="wide"');
   });
 });
+
+describe("사진 끝을 부드럽게 (STAGE-EDGE-FADE · 대표 2026-12-29)", () => {
+  it("그림 칸은 크기 기준 칸(data-still) · 사진 크기를 알기 전에는 부드럽게 표시 없음(지금 contain 그대로)", () => {
+    const images = [1, 2, 3].map(imageEntry);
+    const m = match(images, { mediaKind: "image" });
+    expect(m.match(/data-still="true"/g)).toHaveLength(2);
+    expect(m).not.toContain("data-fade");
+    expect(final(images, { mediaKind: "image" }).match(/data-still="true"/g)).toHaveLength(3);
+  });
+  it("영상 대회 칸에는 data-still · data-fade 가 없다", () => {
+    const videos = [1, 2, 3].map(videoEntry);
+    const m = match(videos, { mediaKind: "video" });
+    expect(m).not.toContain("data-still");
+    expect(m).not.toContain("data-fade");
+  });
+});

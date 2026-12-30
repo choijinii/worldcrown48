@@ -6,6 +6,11 @@
  * (cover) 세로 사진은 위아래 띠가, 가로 사진은 좌우 띠가 칸 밖으로 잘려 나간다 — 칸 캡처에 네 끝 띠가 모두 보여야 통과.
  * 흐린 배경은 밝기 0.85(대표 2026-12-27)라 가장 밝아도 채널 216 — 띠 색 기준(채널 230 넘음)에 걸리지 않는다.
  * 칸마다 흐린 배경 필터가 blur(9px) brightness(0.85) 인지도 본다(결승 세 칸 포함).
+ *
+ * STAGE-EDGE-FADE (대표 2026-12-29) — 사진 끝을 부드럽게 6%: 흐린 배경과 맞닿는 두 끝(세로 사진 = 좌우 · 가로 사진 = 위아래)만
+ * 칸 너비의 6% 에 걸쳐 투명해진다. 같은 띠 그림으로 잰다 — 세로 사진의 빨강 띠(맞닿지 않는 위 끝)는 가운데에선 빨강 그대로,
+ * 맞닿는 왼쪽·오른쪽 끝 바로 안쪽에선 흐린 배경이 비쳐 빨강이 아니다. 가로 사진의 초록 띠(왼쪽 끝)는 가운데 높이에선 초록,
+ * 맞닿는 위·아래 끝 바로 안쪽에선 초록이 아니다. 앞 사진 크기는 통째로(contain) 크기와 같다.
  */
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -107,6 +112,7 @@ async function expectWholePhoto(box: Locator): Promise<void> {
     .poll(async () => box.getByTestId("stage-still").evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))
     .toBe(true);
   expect(await box.getByTestId("stage-still-blur").evaluate((el) => getComputedStyle(el).filter)).toBe("blur(9px) brightness(0.85)");
+  await expectEdgeFade(box);
   const bands = await bandsIn(box);
   if (await isPortraitEntry(box)) {
     expect(bands.red, JSON.stringify(bands)).toBeGreaterThan(50);
@@ -114,6 +120,54 @@ async function expectWholePhoto(box: Locator): Promise<void> {
   } else {
     expect(bands.green, JSON.stringify(bands)).toBeGreaterThan(50);
     expect(bands.magenta, JSON.stringify(bands)).toBeGreaterThan(50);
+  }
+}
+
+/** 사진 끝을 부드럽게 6% — 맞닿는 두 끝만 투명 · 앞 사진 = 통째로 크기 · 맞닿지 않는 끝의 띠는 그대로. */
+async function expectEdgeFade(box: Locator): Promise<void> {
+  const portrait = await isPortraitEntry(box);
+  const still = box.getByTestId("stage-still");
+  await expect(still).toHaveAttribute("data-fade", portrait ? "x" : "y");
+  const boxR = await rect(box);
+  const img = await rect(still);
+  // 그림 600×900 / 900×600 → 정사각형 칸 안 통째로 = 긴 쪽이 칸에 맞고 짧은 쪽은 2/3.
+  const longSide = Math.min(boxR.width, boxR.height);
+  const [ew, eh] = portrait ? [longSide * (2 / 3), longSide] : [longSide, longSide * (2 / 3)];
+  expect(Math.abs(img.width - ew), `앞 사진 너비 ${img.width} ≠ ${ew}`).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(img.height - eh), `앞 사진 높이 ${img.height} ≠ ${eh}`).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(img.x + img.width / 2 - (boxR.x + boxR.width / 2))).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(img.y + img.height / 2 - (boxR.y + boxR.height / 2))).toBeLessThanOrEqual(1.5);
+  const mask = await still.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return cs.maskImage || cs.webkitMaskImage || "";
+  });
+  // 브라우저는 방향을 "90deg"(왼→오) 로 적고, 기본 방향(위→아래)은 빼고 적는다. 6cqw 는 칸 너비의 6% px 로 바뀐다.
+  expect(mask).toMatch(/^linear-gradient\(/);
+  if (portrait) expect(mask).toMatch(/^linear-gradient\((to right|90deg), /);
+  else expect(mask).not.toMatch(/to right|90deg/);
+  const fadePx = Number(mask.match(/rgb\(0, 0, 0\) ([\d.]+)px/)?.[1] ?? "NaN");
+  expect(Math.abs(fadePx - boxR.width * 0.06), `부드럽게 너비 ${fadePx}px ≠ 칸 ${boxR.width} × 6%`).toBeLessThanOrEqual(0.5);
+
+  const png = await box.screenshot({ animations: "disabled" });
+  const shotImg = await loadImage(png);
+  const c = createCanvas(shotImg.width, shotImg.height);
+  const ctx = c.getContext("2d");
+  ctx.drawImage(shotImg, 0, 0);
+  const sx = shotImg.width / boxR.width;
+  const at = (x: number, y: number): Rgb => {
+    const d = ctx.getImageData(Math.round((x - boxR.x) * sx), Math.round((y - boxR.y) * sx), 1, 1).data;
+    return [d[0], d[1], d[2]];
+  };
+  if (portrait) {
+    const y = img.y + img.height * BAND * 0.5; // 위 빨강 띠 가운데 높이
+    expect(isRed(at(img.x + img.width / 2, y)), `가운데 ${at(img.x + img.width / 2, y)}`).toBe(true);
+    expect(isRed(at(img.x + 1, y)), `왼쪽 끝 ${at(img.x + 1, y)}`).toBe(false);
+    expect(isRed(at(img.x + img.width - 2, y)), `오른쪽 끝 ${at(img.x + img.width - 2, y)}`).toBe(false);
+  } else {
+    const x = img.x + img.width * BAND * 0.5; // 왼쪽 초록 띠 가운데
+    expect(isGreen(at(x, img.y + img.height / 2)), `가운데 ${at(x, img.y + img.height / 2)}`).toBe(true);
+    expect(isGreen(at(x, img.y + 1)), `위 끝 ${at(x, img.y + 1)}`).toBe(false);
+    expect(isGreen(at(x, img.y + img.height - 2)), `아래 끝 ${at(x, img.y + img.height - 2)}`).toBe(false);
   }
 }
 
@@ -320,5 +374,8 @@ test("④ 영상 대회 무대는 그대로 — 16:9 · wide", async ({ page }) 
   const l = await rect(page.getByTestId("stage-box-L"));
   expect(Math.abs(l.width / l.height - 16 / 9)).toBeLessThan(0.02);
   await expect(page.getByTestId("stage-still")).toHaveCount(0);
+  // STAGE-EDGE-FADE — 영상 칸에는 사진 끝 부드럽게 표시가 없다(크기 기준 칸 · 투명 끝 모두 그림 칸에만).
+  await expect(page.locator("[data-still]")).toHaveCount(0);
+  await expect(page.locator("[data-fade]")).toHaveCount(0);
   await page.screenshot({ path: shot("video-stage-1440x900.png") });
 });

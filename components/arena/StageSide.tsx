@@ -15,7 +15,7 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Contestant } from "@/lib/types/tournament";
 import { contestantAffiliation } from "@/lib/types/tournament";
 import { displayRegion } from "@/lib/i18n/regionName";
@@ -23,6 +23,7 @@ import { useT } from "@/lib/i18n/useT";
 import { localizedName } from "@/lib/contestantName";
 import { posterSources, resolveStageImage, resolveStageMedia } from "@/lib/media/stageCrop";
 import { isFanMuted, setFanMuted } from "@/lib/arena/stageSound";
+import { stillFadeSides } from "@/lib/arena/stageEdgeFade";
 import type { StageBox as StageBoxSize } from "@/lib/arena/stageLayout";
 import type { StagePointer, StageSideKey } from "@/lib/arena/stageState";
 import { LoopPlayer } from "@/components/embed/LoopPlayer";
@@ -97,6 +98,18 @@ export function StageBox({
   const [videoReady, setVideoReady] = useState(false);
   const [posterGone, setPosterGone] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  // STAGE-EDGE-FADE (대표 2026-12-29) — 실제로 받은 그림 크기. 알아야 맞닿는 쪽 끝(세로 = 좌우 · 가로 = 위아래)을 정한다.
+  // 그림 주소와 함께 적어 두어, 다음 매치로 그림이 바뀌면 새 그림이 올 때까지 옛 크기를 쓰지 않는다.
+  const [loadedStill, setLoadedStill] = useState<{ url: string; w: number; h: number } | null>(null);
+  const readStillSize = (img: HTMLImageElement | null) => {
+    if (!img || !img.complete || !(img.naturalWidth > 0)) return;
+    const url = img.getAttribute("src") ?? "";
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    setLoadedStill((prev) => (prev && prev.url === url && prev.w === w && prev.h === h ? prev : { url, w, h }));
+  };
+  const stillSize = still && loadedStill && loadedStill.url === still.url ? loadedStill : null;
+  const fade = stillSize ? stillFadeSides(stillSize.w, stillSize.h) : "none";
 
   // 다음 매치로 넘어가 참가자가 바뀌면 포스터·재생 상태를 새로 시작한다.
   useEffect(() => {
@@ -159,6 +172,7 @@ export function StageBox({
           className={styles.poster}
           data-portrait={media?.orientation === "portrait"}
           data-ready={videoReady}
+          data-still={still ? "true" : undefined}
           data-testid="stage-poster"
         >
           {still ? (
@@ -173,6 +187,15 @@ export function StageBox({
                 alt=""
                 className={styles.stillFit}
                 data-testid="stage-still"
+                // STAGE-EDGE-FADE — 흐린 배경과 맞닿는 두 끝만 칸 너비의 6% 에 걸쳐 투명하게(stage.module.css).
+                data-fade={fade === "none" ? undefined : fade}
+                style={
+                  fade === "none" || !stillSize
+                    ? undefined
+                    : ({ "--still-ratio": String(stillSize.w / stillSize.h) } as CSSProperties)
+                }
+                ref={readStillSize}
+                onLoad={(e) => readStillSize(e.currentTarget)}
                 {...HIGH_PRIORITY}
               />
             </>
