@@ -327,3 +327,24 @@ describe("서랍 — 누르면 닫히는 줄 (DRAWER-FIX-1 · 대표 2026-12-12 
     expect(closesDrawer(press)).toBe(false);
   });
 });
+
+describe("The Arena 하위 CELEB — 카테고리가 공개(live)일 때만 (CELEB-1A · 대표 2026-12-27)", () => {
+  const arena = (liveCategories?: readonly string[]) =>
+    drawerItems({ labPublic: false, liveCategories }).find((n) => n.key === "arena")?.children ?? [];
+
+  it("CELEB 공개 → CREATOR 바로 다음 · /arena?cat=celeb", () => {
+    const subs = arena(["KPOP", "CREATOR", "CELEB"]);
+    expect(keys(subs)).toEqual(["arenaHome", "kpop", "creator", "celeb"]);
+    expect(subs[3]).toMatchObject({ labelKey: "nav.sub.celeb", href: "/arena?cat=celeb" });
+  });
+  it("공개 아님 · 자료 없음 → 줄이 없다(흐린 줄도 아님) · K-POP · CREATOR 는 그대로", () => {
+    for (const live of [undefined, [], ["KPOP", "CREATOR"]]) {
+      expect(keys(arena(live))).toEqual(["arenaHome", "kpop", "creator"]);
+      expect(arena(live).some(isDimmed)).toBe(false);
+    }
+  });
+  it("라벨은 3언어 모두 CELEB", () => {
+    expect(MESSAGES["nav.sub.celeb" as keyof typeof MESSAGES]).toEqual({ ko: "CELEB", en: "CELEB", es: "CELEB" });
+  });
+  it("메뉴바의 The Arena 는 그대로 — 펼침 없음", () => expect(hasDropdown("arena")).toBe(false));
+});

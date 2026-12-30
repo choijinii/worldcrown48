@@ -20,22 +20,28 @@ import { validateCategoryDoc, type CategoryDoc } from "./category";
 let cache: CategoryDoc[] | null = null;
 let inflight: Promise<CategoryDoc[]> | null = null;
 
+/** One uncached read. The server route `/api/categories/live` uses this directly (a module cache there would never expire). */
+export async function readCategories(): Promise<CategoryDoc[]> {
+  const snap = await getDocs(collection(getDb(), "categories"));
+  const cats: CategoryDoc[] = [];
+  for (const d of snap.docs) {
+    try {
+      // Doc id is the canonical category id — it wins over any stored `id`.
+      cats.push(validateCategoryDoc({ ...d.data(), id: d.id }));
+    } catch (err) {
+      if (process.env.NODE_ENV !== "production") {
+        console.warn(`[taxonomy] skipping malformed category ${d.id}:`, err);
+      }
+    }
+  }
+  return cats;
+}
+
 export async function loadCategories(): Promise<CategoryDoc[]> {
   if (cache) return cache;
   if (inflight) return inflight;
   inflight = (async () => {
-    const snap = await getDocs(collection(getDb(), "categories"));
-    const cats: CategoryDoc[] = [];
-    for (const d of snap.docs) {
-      try {
-        // Doc id is the canonical category id — it wins over any stored `id`.
-        cats.push(validateCategoryDoc({ ...d.data(), id: d.id }));
-      } catch (err) {
-        if (process.env.NODE_ENV !== "production") {
-          console.warn(`[taxonomy] skipping malformed category ${d.id}:`, err);
-        }
-      }
-    }
+    const cats = await readCategories();
     cache = cats;
     inflight = null;
     return cats;

@@ -261,6 +261,32 @@ test.describe("데스크톱 1280", () => {
     expect(errors).toEqual([]);
   });
 
+  // CELEB-1A — 미리보기의 진짜 카테고리 상태(예정 → 공개)는 날마다 달라질 수 있어 목록 응답을 정해 두고 본다.
+  // 진짜 데이터로 보는 시험 = e2e/emulator/celeb-1a.spec.ts.
+  for (const size of [WIDE, PORTRAIT]) {
+    test(`서랍 CELEB — 공개일 때만 CREATOR 다음 (${size.width})`, async ({ page, baseURL }) => {
+      await page.setViewportSize(size);
+      await prime(page, baseURL);
+      let live = ["KPOP", "CREATOR"];
+      await page.route("**/api/categories/live", (r) => r.fulfill({ json: { live } }));
+      const subs = page.locator('#wc-drawer-sub-arena [data-testid^="drawer-sub-"]');
+      await page.goto("/arena?lang=en");
+      const answered = page.waitForResponse("**/api/categories/live");
+      await page.getByTestId("nav-burger").click();
+      await answered;
+      await expect(subs).toHaveText(["Arena Home", "K-POP", "CREATOR"]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("nav-drawer")).toHaveCount(0);
+
+      live = ["KPOP", "CREATOR", "CELEB"];
+      await page.getByTestId("nav-burger").click();
+      await expect(subs).toHaveText(["Arena Home", "K-POP", "CREATOR", "CELEB"]);
+      await page.getByTestId("drawer-sub-celeb").click();
+      await expect(page).toHaveURL(/\/arena\?cat=celeb$/);
+      await expect(page.getByTestId("nav-drawer")).toHaveCount(0);
+    });
+  }
+
   test("알약 — 메모가 있으면 메뉴바 안 언어 토글 바로 앞 · 마우스 올림 때 설명 · 그 대회 매치 화면에서는 숨김", async ({ page, baseURL }) => {
     await prime(page, baseURL, "nav1-e2e-tid");
     await page.goto("/records?lang=en");

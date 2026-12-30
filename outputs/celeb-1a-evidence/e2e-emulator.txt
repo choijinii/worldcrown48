@@ -1,0 +1,42 @@
+  ✓   1 [chromium] › e2e/emulator/celeb-1a.spec.ts:59:9 › 1440 › ① 공개 아님 → CELEB 줄 없음 · K-POP · CREATOR 그대로 (1440) (6.5s)
+  ✓   2 [chromium] › e2e/emulator/celeb-1a.spec.ts:83:9 › 1440 › ② 공개 → CREATOR 다음 CELEB · 도착 + 서랍 닫힘 · 되돌리면 없음 (1440) (11.8s)
+  ✓   3 [chromium] › e2e/emulator/celeb-1a.spec.ts:106:9 › 1440 › ③ 목록 경로가 막히면 CELEB 만 없다 (1440) (4.4s)
+  ✓   4 [chromium] › e2e/emulator/celeb-1a.spec.ts:59:9 › 390 › ① 공개 아님 → CELEB 줄 없음 · K-POP · CREATOR 그대로 (390) (6.1s)
+  ✓   5 [chromium] › e2e/emulator/celeb-1a.spec.ts:83:9 › 390 › ② 공개 → CREATOR 다음 CELEB · 도착 + 서랍 닫힘 · 되돌리면 없음 (390) (11.7s)
+  ✓   6 [chromium] › e2e/emulator/celeb-1a.spec.ts:106:9 › 390 › ③ 목록 경로가 막히면 CELEB 만 없다 (390) (4.2s)
+  ✓   7 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:82:9 › 1440 › ① 기사 있는 분류만 링크 · 눌러 도착 + 서랍 닫힘 · 흐린 분류는 눌러도 그대로 (1440) (4.7s)
+  ✓   8 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:128:9 › 1440 › ② 0건 분류에 기사가 생기면 서랍을 다시 열 때 링크 · 내리면 다시 흐림 (1440) (5.8s)
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+  ✓   9 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:163:9 › 1440 › ③ 이동하는 줄은 서랍 닫힘 · 펼치기 줄과 언어 칩은 서랍 그대로 (1440) (9.4s)
+  ✓  10 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:233:9 › 1440 › ④ 목록 경로가 막히면 7줄 모두 흐림 · 깨짐 없음 (1440) (12.0s)
+  ✓  11 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:260:9 › 1440 › ⑤ 바깥 · ✕ · Esc 닫기 그대로 (1440) (5.4s)
+  ✓  12 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:82:9 › 390 › ① 기사 있는 분류만 링크 · 눌러 도착 + 서랍 닫힘 · 흐린 분류는 눌러도 그대로 (390) (4.6s)
+  ✓  13 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:128:9 › 390 › ② 0건 분류에 기사가 생기면 서랍을 다시 열 때 링크 · 내리면 다시 흐림 (390) (5.8s)
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+  ✓  14 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:163:9 › 390 › ③ 이동하는 줄은 서랍 닫힘 · 펼치기 줄과 언어 칩은 서랍 그대로 (390) (9.1s)
+  ✓  15 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:233:9 › 390 › ④ 목록 경로가 막히면 7줄 모두 흐림 · 깨짐 없음 (390) (12.1s)
+  ✓  16 [chromium] › e2e/emulator/drawer-fix-1.spec.ts:260:9 › 390 › ⑤ 바깥 · ✕ · Esc 닫기 그대로 (390) (5.2s)
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+  ✓  17 [chromium] › e2e/emulator/news4-pr1-sections.spec.ts:72:7 › ① 초안 대기함 — 거름 단추 8개 · 분류마다 그 기사만 (1440) (4.4s)
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+  ✓  18 [chromium] › e2e/emulator/news4-pr1-sections.spec.ts:72:7 › ① 초안 대기함 — 거름 단추 8개 · 분류마다 그 기사만 (390) (4.4s)
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+>  {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+  ✓  19 [chromium] › e2e/emulator/news4-pr1-sections.spec.ts:110:5 › ① 초안 대기함 — 영어 · 스페인어 이름(지면 이름과 같다) (4.1s)
+  ✓  20 [chromium] › e2e/emulator/news4-pr1-sections.spec.ts:125:7 › ② 서랍 Newsroom 하위 = 전체 기사 + 분류 7개 (1440) (4.1s)
+  ✓  21 [chromium] › e2e/emulator/news4-pr1-sections.spec.ts:125:7 › ② 서랍 Newsroom 하위 = 전체 기사 + 분류 7개 (390) (4.1s)
+  21 passed (2.4m)

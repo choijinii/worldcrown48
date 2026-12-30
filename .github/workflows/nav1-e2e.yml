@@ -23,6 +23,8 @@ on:
       - 'app/records/**'
       - 'app/arena/page.tsx'
       - 'lib/layout/**'
+      - 'lib/taxonomy/**'
+      - 'app/api/categories/**'
       - 'lib/records/**'
       - 'lib/run/continueMemo.ts'
       - 'lib/i18n/messages.ts'
@@ -66,7 +68,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Unit tests (vitest) — NAV-1
-        run: npm run test:unit -- lib/__tests__/layout lib/__tests__/records lib/__tests__/account lib/__tests__/banner lib/__tests__/run/continueMemo.test.ts lib/__tests__/seo
+        run: npm run test:unit -- lib/__tests__/layout lib/__tests__/records lib/__tests__/account lib/__tests__/banner lib/__tests__/run/continueMemo.test.ts lib/__tests__/seo lib/__tests__/taxonomy
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
