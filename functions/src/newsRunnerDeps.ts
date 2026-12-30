@@ -7,8 +7,9 @@
 import { logger } from "firebase-functions";
 import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
-import type { AfterChartDeps, NewsRunnerBase } from "./core/newsDraftRunners";
+import type { AfterChartDeps, NewsRunnerBase, WeeklyDeps } from "./core/newsDraftRunners";
 import { NEWS_INTERIM_DOC, interimSettingsFrom, type ArchiveGenLike } from "./core/newsAfterChartCore";
+import { makeWeeklyStore } from "./core/newsWeeklyStore";
 import type { AutoGate } from "./core/newsAutoQuota";
 import { ARCHIVE } from "./core/rankingArchive";
 import { kstDate } from "./core/voteRecord";
@@ -70,27 +71,6 @@ export function afterChartDeps(apiKey: string, gate: AutoGate): AfterChartDeps {
   };
 }
 
-export function weeklyDeps(apiKey: string, gate: AutoGate) {
-  return {
-    ...runnerBase(apiKey, gate),
-    // Idempotency — skip if a weekly draft already exists for today (KST).
-    weeklyDraftExistsToday: async (date: string) => {
-      const dupe = await adminDb
-        .collection("news")
-        .where("origin", "==", "cron_weekly")
-        .where("slug", ">=", date.replace(/-/g, ""))
-        .where("slug", "<", date.replace(/-/g, "") + "z")
-        .limit(1)
-        .get();
-      return !dupe.empty;
-    },
-    loadRankingCaches: async () => (await adminDb.collection("ranking_cache").get()).docs.map((d) => ({ id: d.id, data: d.data() as Doc })),
-    loadTournaments: async (ids: string[]) => {
-      const map = new Map<string, Doc | undefined>();
-      if (ids.length === 0) return map;
-      const snaps = await adminDb.getAll(...ids.map((id) => adminDb.collection("tournaments").doc(id)));
-      for (const s of snaps) map.set(s.id, s.exists ? s.data() : undefined);
-      return map;
-    },
-  };
+export function weeklyDeps(apiKey: string, gate: AutoGate): WeeklyDeps {
+  return { ...runnerBase(apiKey, gate), ...makeWeeklyStore(adminDb) };
 }

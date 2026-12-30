@@ -140,6 +140,13 @@ jobs:
           NEWS_DRAFT_AI: 'on'
         run: bash scripts/e2e-emulator.sh e2e/emulator/news3b-server.spec.ts
 
+      # WEEKLY-1(원장 D-178 · D-179) — 대기함 "주간 차트"에 대회별 초안 · 그림에 한 대회 엔트리만 · 편집 방침 날짜(1440 · 390). AI 는 spec 안의 가짜.
+      - name: Emulator E2E — WEEKLY-1 (e2e/emulator/weekly-1.spec.ts)
+        env:
+          CI: '1'
+          SKIP_BUILD: '1'
+        run: bash scripts/e2e-emulator.sh e2e/emulator/weekly-1.spec.ts
+
       # NEWS-4 PR 4b — 뉴스데스크 문서 편집기 화면(1440 · 390). [템플릿 다시 적용]이 AI 를 불러 이 단계만 켠다(가짜 AI 9313 · [발행]은 누르지 않는다).
       - name: Emulator E2E — NEWS-4 PR 4b (e2e/emulator/news4-pr4b-doc-editor.spec.ts)
         env:

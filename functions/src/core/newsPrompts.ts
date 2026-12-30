@@ -49,9 +49,10 @@ function pct(r: number): string {
  * 결과 기사만 대회 전체 참여 횟수. 두 비율은 Crown Score 와 같은 줄에만 싣는다.
  */
 export function evidenceLines(digest: NewsDigest): string {
-  const stats = digest.stats
-    .map((s) => `  - ${s.label}: ${s.value}`)
-    .join("\n");
+  const stats = [
+    ...(digest.tournamentTitle ? [`  - 대회: ${digest.tournamentTitle}`] : []),
+    ...digest.stats.map((s) => `  - ${s.label}: ${s.value}`),
+  ].join("\n");
   const leaders =
     digest.leaders.length > 0
       ? (digest.scoresWaiting
@@ -66,8 +67,7 @@ export function evidenceLines(digest: NewsDigest): string {
               (l.crownScore !== undefined
                 ? ` Crown Score ${l.crownScore} · ${CHART_RATE_TERMS.place.ko} ${pct(l.placementRate ?? 0)}% · ${CHART_RATE_TERMS.win.ko} ${pct(l.winRate ?? 0)}% · ${CHART_RATE_TERMS.pick.ko} ${pct(l.shareRate ?? 0)}%`
                 : "") +
-              (l.isChampion ? " (Champion)" : "") +
-              (l.tournamentTitle ? ` [${l.tournamentTitle}]` : ""),
+              (l.isChampion ? " (Champion)" : ""),
           )
           .join("\n")
       : "";
@@ -115,8 +115,9 @@ export function buildResultPrompt(
   );
 }
 
-export function buildWeeklyPrompt(args: { digest: NewsDigest } & Policy): string {
-  return assemble("weekly", "[주간 랭킹 동향] 아래 근거 데이터로 이번 주 기사를 쓴다.", args.digest, args);
+/** 주간 차트 기사 — 대회 하나(WEEKLY-1). */
+export function buildWeeklyPrompt(args: { title: string; digest: NewsDigest } & Policy): string {
+  return assemble("weekly", `[주간 차트] Tournament "${args.title}"의 이번 주 차트로 기사를 쓴다.`, args.digest, args);
 }
 
 export function buildColumnPrompt(args: { topic: string; digest: NewsDigest } & Policy): string {

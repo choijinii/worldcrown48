@@ -22,7 +22,7 @@ export type PolicySaveResult = { ok: true; lines: NewsPolicyLine[] } | { ok: fal
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** 저장 요청 { lines } → 검사 · 다듬은 줄. todayKst = "YYYY-MM-DD"(날짜 없는 새 줄에 붙인다). */
+/** 저장 요청 { lines } → 검사 · 다듬은 줄. todayKst = "YYYY-MM-DD"(날짜 없는 새 줄에 붙인다). 저장할 날짜는 datePolicyLines 가 정한다. */
 export function normalizePolicySave(input: unknown, todayKst: string): PolicySaveResult {
   const raw = (input as { lines?: unknown } | null)?.lines;
   if (!Array.isArray(raw)) return { ok: false, code: "bad-shape" };
@@ -53,6 +53,19 @@ export function normalizePolicySave(input: unknown, todayKst: string): PolicySav
     lines.push(line);
   }
   return { ok: true, lines };
+}
+
+/**
+ * 줄의 날짜 = 규칙 글이나 이유 글을 쓴(고친) 날 (WEEKLY-1 · 대표 결정 2026-12-28). 저장돼 있던 줄 가운데 글 · 이유가 똑같은 줄이
+ * 있으면 그 날짜를 지키고, 없으면(새 줄 · 고친 줄) 오늘이다. 줄 번호로 견주지 않는다 — 줄을 빼면 자리가 당겨진다.
+ * 종류 · 켬/끔만 바꾼 것은 고친 것이 아니다. 화면이 보낸 날짜는 쓰지 않는다. 저장된 줄 하나는 한 번만 짝짓는다.
+ */
+export function datePolicyLines(next: readonly NewsPolicyLine[], saved: readonly NewsPolicyLine[], todayKst: string): NewsPolicyLine[] {
+  const left = [...saved];
+  return next.map((line) => {
+    const i = left.findIndex((s) => s.text === line.text && s.reason === line.reason);
+    return { ...line, addedAt: i < 0 ? todayKst : left.splice(i, 1)[0].addedAt };
+  });
 }
 
 /** 문서에서 읽은 줄 — 모양이 틀린 줄은 버린다(초안 생성은 멈추지 않는다). */

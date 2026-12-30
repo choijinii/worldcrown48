@@ -30,7 +30,7 @@ const prompts: Record<string, string> = {
     championName: "Blue Flame",
     digest: { ...digestStub, leaders: [{ rank: 1, contestantId: "c1", name: "Blue Flame", crownScore: 812, winRate: 0.333, shareRate: 0.5, isChampion: true }] },
   }),
-  weekly: buildWeeklyPrompt({ digest: { ...digestStub, leaders: [] } }),
+  weekly: buildWeeklyPrompt({ title: "여름 48", digest: { ...digestStub, leaders: [] } }),
   column: buildColumnPrompt({ topic: "여름 플레이리스트의 심리학", digest: digestStub }),
 };
 

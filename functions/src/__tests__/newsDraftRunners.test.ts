@@ -3,7 +3,7 @@
  * 판정은 하나(lib/ops/e2eLeftovers isTestTournament — 빌드 때 _news 로 복사).
  */
 import { describe, expect, it, vi } from "vitest";
-import { runOpenDraft, runResultDraft, runWeeklyDraft, type NewsRunnerBase } from "../core/newsDraftRunners";
+import { runOpenDraft, runResultDraft, runWeeklyDrafts, type NewsRunnerBase } from "../core/newsDraftRunners";
 
 /** 가짜 AI — 초안 단계와 번역 단계(en · es)의 답 모양(newsTriggers.core.test 와 같은 흉내). */
 function fakeAi(prompt: string): string {
@@ -98,41 +98,7 @@ describe("runResultDraft — 결과 초안", () => {
   });
 });
 
-describe("runWeeklyDraft — 주간 초안", () => {
-  const caches = [
-    { id: "real1", data: cache },
-    { id: "test1", data: cache },
-    { id: "lab1", data: cache },
-    { id: "gone1", data: cache },
-  ];
-  const tournaments = new Map<string, Record<string, unknown> | undefined>([
-    ["real1", real],
-    ["test1", { ...real, e2e: true }],
-    ["lab1", { ...real, title: "E2E Tournament #9.1.0" }],
-  ]);
-  it("시험 대회 · 문서 없는 대회의 순위 기록은 빼고 진짜 대회만으로 쓴다", async () => {
-    const b = base();
-    const prompts: string[] = [];
-    b.createMessage = vi.fn(async (p: string) => { prompts.push(p); return fakeAi(p); });
-    const r = await runWeeklyDraft({
-      ...b,
-      weeklyDraftExistsToday: async () => false,
-      loadRankingCaches: async () => caches,
-      loadTournaments: async () => tournaments,
-    });
-    expect(r).toEqual({ outcome: "written", tournaments: 1 });
-    // NEWS-2 — 이름은 순위 기록의 대회 id 가 아니라 대회 문서 제목
-    expect(prompts[0]).toContain(`[${real.title}]`);
-    expect(b.written[0]).toMatchObject({ template: "weekly" });
-    expect(prompts[0]).not.toContain("test1");
-    expect(prompts[0]).not.toContain("lab1");
-  });
-  it("오늘 주간 초안이 이미 있으면 만들지 않는다(지금과 같음)", async () => {
-    const b = base();
-    const r = await runWeeklyDraft({ ...b, weeklyDraftExistsToday: async () => true, loadRankingCaches: async () => caches, loadTournaments: async () => tournaments });
-    expect(r.outcome).toBe("exists");
-  });
-});
+// 주간 초안(대회 하나에 하나)의 시험 = newsWeeklyRun.test.ts · 고르기 = newsWeeklyPick.test.ts (WEEKLY-1)
 
 // ── NEWS-1 · 다섯 층 + 생성 뒤 검사(통합 · 주입식 · AI 가짜) ─────────────────────────────
 import { TIO_FACT_SHEET, TIO_KIND_SKILLS, TIO_STYLE_SKILL } from "../core/tioKnowledge";
@@ -195,12 +161,7 @@ describe("NEWS-1 — 신호 셋의 지시문에 1~4층", () => {
 
   it("주간 — 주간 장 · 주간 방침 줄", async () => {
     const { b, prompts } = withPolicy();
-    await runWeeklyDraft({
-      ...b,
-      weeklyDraftExistsToday: async () => false,
-      loadRankingCaches: async () => [{ id: "t1", data: cache }],
-      loadTournaments: async () => new Map([["t1", real]]),
-    });
+    await runWeeklyDrafts({ ...b, loadRankingCaches: async () => [{ id: "t1", data: cache }], loadActiveTournaments: async () => [{ id: "t1", data: real }], loadWeeklyArticles: async () => [] });
     expectLayers(prompts[0], "weekly");
     expect(prompts[0]).toContain("[방침] 주간에만");
   });
@@ -243,49 +204,6 @@ describe("NEWS-1 — 생성 뒤 검사(checkWarnings · 발행을 막지 않음)
     await runOpenDraft("t1", real, { ...b, existingDraftKeys: async () => [] });
     expect((b.written[0] as unknown as { checkWarnings: unknown[] }).checkWarnings).toEqual([]);
     expect((b.written[0] as unknown as { checkBlocked: boolean }).checkBlocked).toBe(false);
-  });
-});
-
-// ── NEWS-2 · 결정(주간 대회 세기) — 숨김 · 시험 · 없는 대회 빼기 · 진행 중인 대회 수 = 공개된 진행 중 대회만 ──
-import { selectWeeklyCaches } from "../core/newsDraftRunners";
-
-const rows = (name: string) => ({ rankings: [{ rank: 1, contestantId: "c", name, crownScore: 500, winRate: 0.2, shareRate: 0.3 }], runsTotal: 20 });
-const weeklyAll = [
-  { id: "live", data: rows("진행 중 1위") },
-  { id: "ended", data: rows("마감 1위") },
-  { id: "hidden", data: rows("숨김 1위") },
-  { id: "seed", data: rows("시드 1위") },
-  { id: "e2e", data: rows("시험 1위") },
-  { id: "gone", data: rows("없는 대회 1위") },
-];
-const weeklyDocs = new Map<string, Record<string, unknown> | undefined>([
-  ["live", { ...real, status: "active", title: "진행 중 대회" }],
-  ["ended", { ...real, status: "ended", title: "마감 대회" }],
-  ["hidden", { ...real, status: "hidden", title: "숨김 대회" }],
-  ["seed", { ...real, status: "active", hostUid: "seed-operator", title: "Admin Preview" }],
-  ["e2e", { ...real, status: "active", e2e: true, title: "시험" }],
-  ["gone", undefined],
-]);
-
-describe("selectWeeklyCaches — 자동 · 손 두 길이 같은 기준", () => {
-  it("숨김 · 시험 · 없는 대회는 뺀다 · 진행 중인 대회 수는 공개된 진행 중 대회만 · 이름은 대회 제목", () => {
-    const r = selectWeeklyCaches(weeklyAll, weeklyDocs);
-    expect(r.caches.map((c) => c.tournamentId)).toEqual(["live", "ended"]);
-    expect(r.caches.map((c) => c.title)).toEqual(["진행 중 대회", "마감 대회"]);
-    expect(r.activeCount).toBe(1);
-  });
-
-  it("주간 신호 — 근거 칸 ACTIVE TOURNAMENTS = 1 · 지시문에 숨김 · 시험 대회 선두 없음", async () => {
-    const { b, prompts } = withPolicy();
-    await runWeeklyDraft({
-      ...b,
-      weeklyDraftExistsToday: async () => false,
-      loadRankingCaches: async () => weeklyAll,
-      loadTournaments: async () => weeklyDocs,
-    });
-    expect(prompts[0]).toContain("ACTIVE TOURNAMENTS: 1");
-    for (const no of ["숨김 1위", "시드 1위", "시험 1위", "없는 대회 1위"]) expect(prompts[0]).not.toContain(no);
-    expect(prompts[0]).toContain("진행 중 1위");
   });
 });
 
@@ -416,12 +334,6 @@ describe("기사거리 켬 · 끔", () => {
     expect(b.written).toHaveLength(0);
     expect(b.createMessage).not.toHaveBeenCalled();
   });
-  it("주간 꺼짐 → 주간 초안 0", async () => {
-    const b = base();
-    const r = await runWeeklyDraft({ ...b, weeklyDraftExistsToday: async () => false, loadRankingCaches: async () => [], loadTournaments: async () => new Map(), loadTopics: async () => ({ ...TOPIC_DEFAULTS, weekly: false }) });
-    expect(r.outcome).toBe("topic-off");
-    expect(b.written).toHaveLength(0);
-  });
   it("마감 결과 꺼짐 · 장기 1위 꺼짐 → 그 종류만 0", async () => {
     const x = afterChartDeps({ tournaments: [{ id: "t1", data: closed }, { id: "t2", data: open }], gens: Array(14).fill(g("c1", 700, 500)) });
     await runAfterChart({ ...x.deps, loadTopics: async () => ({ ...TOPIC_DEFAULTS, result: false, streak: false }) });
@@ -452,14 +364,6 @@ describe("자동 초안의 문 — 자리가 없으면 AI 를 부르지 않고 �
     expect(r).toBe("deferred");
     expect(b.createMessage).not.toHaveBeenCalled();
     expect(g.asked).toEqual([{ kind: "result", tournamentId: "t1", fans: 12 }]);
-  });
-  it("주간 — deferred", async () => {
-    const b = base();
-    const g = closedGate();
-    const r = await runWeeklyDraft({ ...b, gate: g.gate, weeklyDraftExistsToday: async () => false, loadRankingCaches: async () => [], loadTournaments: async () => new Map() });
-    expect(r.outcome).toBe("deferred");
-    expect(b.createMessage).not.toHaveBeenCalled();
-    expect(g.asked).toEqual([{ kind: "weekly" }]);
   });
   it("이미 있는 초안 · 시험 대회는 문을 두드리지 않는다(자리를 쓰지 않는다)", async () => {
     const b = base();

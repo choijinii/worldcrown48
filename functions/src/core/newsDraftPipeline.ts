@@ -77,9 +77,9 @@ export async function assembleLocalizedDraft(
   });
   // 4. NEWS-1 5층 생성 뒤 검사 — 한국어 판(빈 판은 검사할 것이 없다). 상태(draft)는 그대로.
   //    NEWS-2 결정 J — 검사한 글(checkedText)과 잠금(checkBlocked)도 함께 적는다: 경고가 남으면 발행 규칙이 막는다.
-  return {
+  const doc = {
     ...draft,
     ...(args.seed ? { draftSeed: { ...args.seed, ...(args.names && args.names.length > 0 ? { names: args.names } : {}) } } : {}),
-    ...checkPatchFor(draft as unknown as Record<string, unknown>),
   };
+  return { ...doc, ...checkPatchFor(doc as unknown as Record<string, unknown>) };
 }

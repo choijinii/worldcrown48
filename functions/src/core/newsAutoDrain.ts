@@ -57,7 +57,8 @@ export async function drainAutoQueue(deps: DrainDeps): Promise<{ written: string
 export interface QueueRunners {
   open: (tournamentId: string) => Promise<string>;
   result: (tournamentId: string) => Promise<string>;
-  weekly: () => Promise<string>;
+  /** 대회 하나짜리 주간(WEEKLY-1) — queuedAt = 줄 선 시각(ms). */
+  weekly: (tournamentId: string, queuedAt: number) => Promise<string>;
   press: (category: string) => Promise<string>;
   interim: (kind: "streak" | "runaway", tournamentId: string) => Promise<string>;
   planning: (planningId: string) => Promise<string>;
@@ -70,7 +71,8 @@ async function dispatch(item: QueuedDoc, r: QueueRunners): Promise<string> {
     case "result":
       return item.tournamentId ? r.result(item.tournamentId) : "gone";
     case "weekly":
-      return r.weekly();
+      // 대회 이름이 없는 옛 줄(여러 대회를 섞던 때)은 만들지 않는다.
+      return item.tournamentId ? r.weekly(item.tournamentId, item.queuedAt ?? 0) : "gone";
     case "press":
       return item.category ? r.press(item.category) : "gone";
     case "streak":

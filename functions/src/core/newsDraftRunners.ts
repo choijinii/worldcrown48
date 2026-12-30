@@ -8,7 +8,7 @@
  * AI 를 부르기 **전에** 거른다 — 비용이 새지 않게.
  */
 import { isTestTournament } from "../_news/e2eLeftovers";
-import type { ArticleDoc } from "../_news/articleDoc";
+import type { ArticleDoc, ForeignNames } from "../_news/articleDoc";
 import {
   buildOpenDigest,
   buildResultDigest,
@@ -25,7 +25,9 @@ import { assembleLocalizedDraft } from "./newsDraftPipeline";
 import { newsDraftExists, type ExistingDraftKey } from "./newsDraftAssembly";
 import type { NewsPolicyLine } from "./tioKnowledge";
 import { TOPIC_DEFAULTS, type NewsTopics } from "./newsSettingsCore";
-import { buildDraftFacts } from "./newsFacts";
+import { buildDraftFacts, tournamentNames } from "./newsFacts";
+import { foreignNamesFor } from "./newsForeignNames";
+import { lastWeeklyDays, pickWeekly, weeklyEligible, weeklyPool, type WeeklyTournament } from "./newsWeeklyPick";
 
 type Doc = Record<string, unknown>;
 
@@ -186,65 +188,108 @@ export async function runResultDraft(
   return "written";
 }
 
-/**
- * 주간 초안에 넣을 대회 — 자동(scheduleWeeklyNews) · 대기 줄(scheduleNewsAutoQueue)이 이 함수 하나를 쓴다(옛 손 생성 콜러블은 NEWS-4 PR 4b 에서 없앴다)
- * (NEWS-2 · 대표 2026-11-27). 시험 대회 · 문서가 없는 대회 · 숨김 대회(status hidden)는 뺀다.
- * activeCount("진행 중인 대회 수") = 공개된 진행 중 대회만(status active · 시험 아님 — 공개 목록 isPublicTournament 와 같은 기준).
- * 이름은 대회 문서의 제목(옛 코드는 순위 기록의 대회 id 를 이름으로 썼다).
- */
-export function selectWeeklyCaches(
-  all: { id: string; data: Doc }[],
-  docs: Map<string, Doc | undefined>,
-): { caches: { tournamentId: string; title: string; rankings: RankingRowLike[]; runsTotal?: number }[]; activeCount: number } {
-  const keep = all.filter((c) => {
-    const t = docs.get(c.id);
-    return t !== undefined && !isTestTournament(t) && t.status !== "hidden";
-  });
-  const caches = keep.map((c) => ({
-    tournamentId: c.id,
-    title: String(docs.get(c.id)?.title ?? c.data.tournamentId ?? c.id),
-    rankings: rankingsOf(c.data),
-    // 차트 기준(10) 미만 대회는 선두에서 빠진다.
-    runsTotal: runsTotalFromCache(c.data),
-  }));
-  const activeCount = keep.filter((c) => docs.get(c.id)?.status === "active").length;
-  return { caches, activeCount };
+export interface WeeklyDeps extends NewsRunnerBase {
+  /** status 가 active 인 대회 모두(숨김은 여기서 빠진다 · 시험 · 마감은 newsWeeklyPick 이 거른다). */
+  loadActiveTournaments: () => Promise<{ id: string; data: Doc }[]>;
+  loadRankingCaches: () => Promise<{ id: string; data: Doc }[]>;
+  /** 주간 기사 모두의 slug(앞 8자리 = 날짜) · 대회 id — 돌아가는 순서와 "이 대회의 초안이 이미 있나"를 여기서 읽는다. */
+  loadWeeklyArticles: () => Promise<{ slug: string; tournamentId?: string }[]>;
 }
 
-/** 주간 초안 — selectWeeklyCaches 가 고른 대회만 센다. */
-export async function runWeeklyDraft(
-  deps: NewsRunnerBase & {
-    weeklyDraftExistsToday: (kstDay: string) => Promise<boolean>;
-    loadRankingCaches: () => Promise<{ id: string; data: Doc }[]>;
-    loadTournaments: (ids: string[]) => Promise<Map<string, Doc | undefined>>;
-  },
-): Promise<{ outcome: "exists" | "written" | "topic-off" | "deferred"; tournaments: number }> {
-  if (!(await topicsOf(deps)).weekly) return { outcome: "topic-off", tournaments: 0 };
-  const day = deps.kstDay();
-  if (await deps.weeklyDraftExistsToday(day)) return { outcome: "exists", tournaments: 0 };
+const titlesOf = (t: WeeklyTournament): string[] => {
+  const n = tournamentNames(t.data);
+  return [t.title, ...(n ? [n.ko, n.en, n.es] : [])];
+};
+/** 다른 대회 이름 검사의 목록(draftSeed.foreign) — 다른 진행 중 대회의 제목 · 차트 1위 이름. 참여가 아직 없는 차트는 모두 1위라 보지 않는다. */
+function foreignOf(t: WeeklyTournament, pool: WeeklyTournament[]): ForeignNames {
+  const names = (rows: RankingRowLike[]) => rows.flatMap((r) => [r.name, r.nameEn ?? ""]);
+  return foreignNamesFor(
+    { titles: titlesOf(t), names: names(t.rankings) },
+    pool.filter((o) => o.id !== t.id).sort((a, b) => (b.runsTotal ?? 0) - (a.runsTotal ?? 0)).map((o) => ({ titles: titlesOf(o), names: (o.runsTotal ?? 0) > 0 ? names(o.rankings.filter((r) => r.rank === 1)) : [] })),
+  );
+}
 
-  if (!(await pass(deps, { kind: "weekly" }))) return { outcome: "deferred", tournaments: 0 };
-  const all = await deps.loadRankingCaches();
-  const docs = await deps.loadTournaments(all.map((c) => c.id));
-  const { caches, activeCount } = selectWeeklyCaches(all, docs);
-  const digest = buildWeeklyDigest({ caches, activeCount, asOf: deps.stamp(deps.nowMs()) });
-  const prompt = buildWeeklyPrompt({ digest, policyLines: await policyOf(deps) });
+async function writeWeekly(t: WeeklyTournament, pool: WeeklyTournament[], deps: WeeklyDeps): Promise<void> {
+  const digest = buildWeeklyDigest({ tournamentId: t.id, title: t.title, rankings: t.rankings, asOf: deps.stamp(deps.nowMs()) });
+  const prompt = buildWeeklyPrompt({ title: t.title, digest, policyLines: await policyOf(deps) });
   const draft = await assembleLocalizedDraft(
     {
-      slug: deps.newSlug(day),
+      slug: deps.newSlug(deps.kstDay()),
       template: "weekly",
       origin: "cron_weekly",
       sourceLang: "ko",
       prompt,
-      evidence: { asOf: digest.asOf, stats: digest.stats },
+      evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: t.id },
+      tournamentId: t.id,
       names: nameGlossaryOf(digest),
-      seed: { kind: "weekly", data: evidenceLines(digest) },
+      seed: {
+        kind: "weekly",
+        data: evidenceLines(digest),
+        facts: buildDraftFacts({ tournament: { ...t.data, deadlineMs: toMs(t.data.tournamentDeadline) } }),
+        foreign: foreignOf(t, pool),
+      },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
   await deps.writeNewsDraft(draft);
-  deps.logInfo(`scheduleWeeklyNews: weekly draft ${draft.slug} (real tournaments ${caches.length})`);
-  return { outcome: "written", tournaments: caches.length };
+  deps.logInfo(`scheduleWeeklyNews: weekly draft ${draft.slug} for ${t.id}`);
+}
+
+async function loadWeeklyPool(deps: WeeklyDeps): Promise<WeeklyTournament[]> {
+  const [tournaments, caches] = await Promise.all([deps.loadActiveTournaments(), deps.loadRankingCaches()]);
+  return weeklyPool(tournaments, caches, deps.nowMs());
+}
+
+export interface WeeklyRunResult {
+  /** none = 기사 대상 대회가 없다(빈 기사를 만들지 않는다). */
+  outcome: "topic-off" | "none" | "done";
+  written: string[];
+  exists: string[];
+  deferred: string[];
+  failed: string[];
+}
+
+/**
+ * 주간 초안 — 대회 하나에 하나(WEEKLY-1 · 대표 결정 2026-12-28). 고르기 = newsWeeklyPick.
+ * 문(하루 한도)은 건마다 차례로 두드리고(참여 많은 대회 먼저), 통과한 건은 함께 만든다 — 크론 제한 시간 안에 끝나게.
+ * 한 건이 실패해도 나머지는 저장된다.
+ */
+export async function runWeeklyDrafts(deps: WeeklyDeps): Promise<WeeklyRunResult> {
+  const out: WeeklyRunResult = { outcome: "done", written: [], exists: [], deferred: [], failed: [] };
+  if (!(await topicsOf(deps)).weekly) return { ...out, outcome: "topic-off" };
+  const day = deps.kstDay();
+  const [pool, articles] = await Promise.all([loadWeeklyPool(deps), deps.loadWeeklyArticles()]);
+  const picked = pickWeekly(weeklyEligible(pool), lastWeeklyDays(articles, day)).sort((a, b) => (b.runsTotal ?? 0) - (a.runsTotal ?? 0));
+  if (picked.length === 0) return { ...out, outcome: "none" };
+  const last = lastWeeklyDays(articles);
+  const go: WeeklyTournament[] = [];
+  for (const t of picked) {
+    if (last.get(t.id) === day) out.exists.push(t.id);
+    else if (await pass(deps, { kind: "weekly", tournamentId: t.id, fans: t.runsTotal ?? 0 })) go.push(t);
+    else out.deferred.push(t.id);
+  }
+  const done = await Promise.allSettled(go.map((t) => writeWeekly(t, pool, deps)));
+  done.forEach((r, i) => {
+    if (r.status === "fulfilled") return void out.written.push(go[i].id);
+    out.failed.push(go[i].id);
+    deps.logError(`scheduleWeeklyNews: failed for ${go[i].id}`, r.reason);
+  });
+  return out;
+}
+
+/**
+ * 대기 줄의 주간 한 건(다음 날 00:05) — 같은 대회 하나짜리 재료를 그 순간에 다시 읽는다. 그 사이 마감 · 숨김이 됐거나,
+ * 줄 선 날부터 지금까지 이 대회의 주간 초안이 이미 있으면 "gone".
+ */
+export async function runQueuedWeekly(tournamentId: string, queuedAtMs: number, deps: WeeklyDeps): Promise<"written" | "deferred" | "gone"> {
+  if (!(await topicsOf(deps)).weekly) return "gone";
+  const [pool, articles] = await Promise.all([loadWeeklyPool(deps), deps.loadWeeklyArticles()]);
+  const t = weeklyEligible(pool).find((x) => x.id === tournamentId);
+  const queuedDay = new Date(queuedAtMs + 9 * 3_600_000).toISOString().slice(0, 10);
+  if (!t || (lastWeeklyDays(articles).get(tournamentId) ?? "") >= queuedDay) return "gone";
+  if (!(await pass(deps, { kind: "weekly", tournamentId, fans: t.runsTotal ?? 0 }))) return "deferred";
+  await writeWeekly(t, pool, deps);
+  return "written";
 }
 
 export interface AfterChartDeps extends NewsRunnerBase {

@@ -278,6 +278,12 @@ export interface Evidence {
   tournamentId?: string;
 }
 
+/** WEEKLY-1 — 주간 차트 초안에 나오면 안 되는 다른 진행 중 대회의 제목 · 차트 1위 이름(functions/src/core/newsForeignNames.ts). */
+export interface ForeignNames {
+  titles: string[];
+  names: string[];
+}
+
 /**
  * NEWS-4 PR 4a — 초안을 처음 만들 때의 재료(서버만 씀). [템플릿 다시 적용]이 같은 재료로 다시 쓴다.
  * kind = TIO 종류별 스킬 이름 · data = AI 에게 준 근거 글 그대로 · names = 엔트리 이름 대응(한글 → 공식 영어).
@@ -291,6 +297,8 @@ export interface DraftSeed {
    * 서버만 쓴다 · 화면 없음. 만드는 곳 = functions/src/core/newsFacts.ts. 없는 옛 초안은 노랑 지시문이 지금 그대로.
    */
   facts?: string[];
+  /** WEEKLY-1(2026-12-29) — 주간 차트 초안만: 나오면 빨강(other_tournament)인 다른 대회 이름. 서버만 쓴다 · 화면 없음. */
+  foreign?: ForeignNames;
 }
 
 /** 초안 한 건의 [템플릿 다시 적용] 상한(원장 D-137). */
@@ -344,7 +352,7 @@ export interface ArticleDoc {
 
 /** 생성 뒤 검사 경고 한 칸 — rule 금지 낱말 · 틀린 숫자 · 비정본 비율 이름 · 순위를 정한다는 비율 / field "title" · "subhead" · "body.N". */
 export interface ArticleCheckWarning {
-  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo";
+  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament";
   lang: Lang;
   field: string;
   match: string;

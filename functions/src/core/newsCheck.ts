@@ -9,13 +9,14 @@
  *   검사 3 rate_name      — 순위를 정하는 세 비율을 정본이 아닌 이름(선택 비율 · 점유율 · 승률 · 득표율 · 1등 비율 등)으로 쓴 것
  *   검사 4 win_loss       — 승패 낱말(결정 N · 대표 2026-11-29) — winLossWords.ts 목록
  *          rate_claim     — 세 비율이 아닌 비율을 순위나 Crown Score를 정하거나 영향을 주는 것처럼 쓴 것("순위를 결정한 화제율")
+ *   검사 6 other_tournament(원장 D-178) — 주간 차트 초안에 다른 진행 중 대회의 제목 · 1위 이름(WEEKLY-1 · 목록은 draftSeed.foreign)
  *   (대표 2026-11-28 · D-108: 옛 "허용 목록 밖 퍼센트는 모두 경고"는 잘못 만든 규칙이라 없앴다 — 외신 인용 "수익 25%" 같은
  *    순위와 관계없는 퍼센트는 경고하지 않는다. 모든 기사(외신 포함)에 같은 검사.)
  *
  * 잘못 걸리지 않게: 한국어 "표"는 낱말로 따로 쓰였을 때만("대표 · 발표 · 표시" ×) · "Official / Oficial" 은
  * 대문자로 시작할 때만 · "이상형 월드컵" 은 통과 · "경기도" 는 통과.
  */
-import type { ArticleBlock, ArticlePhoto, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
+import type { ArticleBlock, ArticlePhoto, ForeignNames, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
 import { photoCredited } from "../_news/articlePhoto";
 import {
   CHART_RATE_TERMS,
@@ -24,9 +25,10 @@ import {
   NON_CANONICAL_RATE_NAMES_KO,
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
+import { findForeignNames } from "./newsForeignNames";
 import { figureDataNumbers, figureDateNumbers, figureShownNumbers, figureTexts, type FigureTextNumbers } from "../_news/infographic";
 
-export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo";
+export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament";
 
 /** 초안 문서 checkWarnings[] 한 칸 — A줄 newsdesk 탭이 이 모양을 읽는다. */
 export interface CheckWarning {
@@ -391,6 +393,28 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
     (d.body?.[lang] ?? []).forEach((b, i) => {
       const { prose, labels } = blockTexts(b);
       scan(lang, `body.${i}`, prose, labels);
+    });
+  }
+  return out;
+}
+
+/**
+ * 검사 6 other_tournament(WEEKLY-1 · 대표 결정 2026-12-28 · 빨강) — 주간 차트 기사는 대회 하나만 다룬다. 글과 그림 글자(항목 이름)에
+ * 다른 진행 중 대회의 제목 · 차트 1위 이름이 있으면 자리마다 적는다. 목록이 없는 초안(다른 종류 · 옛 초안)은 보지 않는다.
+ */
+export function checkForeignNames(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, foreign: ForeignNames | undefined): CheckWarning[] {
+  if (!foreign || !Array.isArray(foreign.titles) || !Array.isArray(foreign.names)) return [];
+  const out: CheckWarning[] = [];
+  for (const lang of LANGS) {
+    const scan = (field: string, texts: string[]) => {
+      // 조각의 글을 한 줄씩 나눠 본다 — 이어 붙이면 없던 제목이 생길 수 있다.
+      for (const match of new Set(texts.flatMap((t) => findForeignNames(t ?? "", foreign)))) out.push({ rule: "other_tournament", lang, field, match });
+    };
+    scan("title", [d.title?.[lang] ?? ""]);
+    scan("subhead", [d.subhead?.[lang] ?? ""]);
+    (d.body?.[lang] ?? []).forEach((b, i) => {
+      const { prose, labels } = blockTexts(b);
+      scan(`body.${i}`, [...prose, ...labels]);
     });
   }
   return out;
