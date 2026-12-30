@@ -2,11 +2,19 @@
  * LANDING-DEADLINE-1 통합 — 대회 문서 상태(4개 마감 · 1개 진행) → 서버 거르기 → 두 시안 서버 렌더.
  * 2026-12-27 실제 상황(5개 중 4개가 12/26 마감)을 그대로 옮겼다: 목록이 5 → 1개로 줄고, 남은 매치의 [참가하기]는 매치 무대.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// LandingView 머리(LandingHeader)의 언어 단추가 앱 길잡이를 쓴다 — 서버 렌더 시험에는 없으므로 빈 것을 준다.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {}, replace: () => {}, push: () => {} }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RisingMatch } from "@/components/landing/RisingMatch";
 import { CinemaScreens } from "@/components/landing/CinemaScreens";
+import { LandingView } from "@/components/landing/LandingView";
 import { LANDING_MATCHES } from "@/lib/landing/matches";
 import { loadLandingMatches, type LandingDocState } from "@/lib/landing/liveMatches";
 
@@ -45,5 +53,33 @@ describe("목록 5 → 1개", async () => {
     const orders = Array.from(cinema.matchAll(/data-testid="landing-screen-\d+"[^>]*data-order="(\d)"/g)).map((m) => m[1]);
     expect(orders).toEqual([String(LIVE_ORDER), String(LIVE_ORDER)]);
     for (const m of LANDING_MATCHES) if (m.order !== LIVE_ORDER) expect(cinema).not.toContain(m.tournamentId);
+  });
+});
+
+describe("목록 5 → 0개 — 장면 없이 신청 상자부터(대표 2026-12-27 · LandingView)", async () => {
+  const allClosed = async (ids: string[]): Promise<Record<string, LandingDocState>> =>
+    Object.fromEntries(ids.map((id) => [id, { kind: "ok", doc: { id, status: "active", deadlineMs: CLOSED_1226 } } satisfies LandingDocState]));
+  const matches = await loadLandingMatches(NOW, allClosed, "production");
+
+  it("서버 거르기가 빈 목록을 넘긴다", () => {
+    expect(matches).toEqual([]);
+  });
+
+  it.each([1, 2] as const)("%s번 시안 — 매치 장면이 없고 2차 베타 신청 상자가 맨 앞", (variant) => {
+    const html = renderToStaticMarkup(
+      createElement(LandingView, {
+        variant,
+        phase: "post",
+        beta2Open: true,
+        pickMode: "arena",
+        anchor: "beta",
+        afterApply: "beta-page",
+        navHidden: false,
+        matches,
+      }),
+    );
+    expect(html).not.toContain('data-testid="landing-scene"');
+    expect(html).not.toContain("/arena/");
+    expect(html).toContain('data-testid="landing-box-beta"');
   });
 });

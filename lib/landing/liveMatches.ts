@@ -9,7 +9,7 @@
  *   · 공개 = `isPublicTournament`(피치 · 기록실 · 아레나 홈 · 사이트맵과 같은 함수).
  *   · 문서 없음 · 읽기 권한 없음(공개 규칙상 비공개) = `absent` → 뺀다.
  *   · 그 밖의 읽기 실패 · 시간 초과 = `unknown` → 그대로(모르는 대회를 마감으로 오독하지 않는다 · deadline.ts 와 같은 쪽).
- *   · 남는 매치가 0개면 원래 목록 그대로 — 0개일 때의 모습은 대표 결정 대기.
+ *   · 남는 매치가 0개면 빈 목록 — 랜딩은 장면 없이 신청 상자부터 보여 준다(LandingView · 대표 2026-12-27).
  *
  * 읽기는 lib/landing/liveMatchesData.ts(서버 전용 · Firestore).
  */
@@ -40,8 +40,7 @@ export function selectLiveMatches(
   nowMs: number,
   env: DeployEnv,
 ): readonly LandingMatch[] {
-  const live = matches.filter((m) => isLive(states[m.tournamentId], nowMs, env));
-  return live.length > 0 ? live : matches;
+  return matches.filter((m) => isLive(states[m.tournamentId], nowMs, env));
 }
 
 /** 대표 매치를 읽어 거른다. 읽기가 실패하거나 5초를 넘으면 원래 목록. */

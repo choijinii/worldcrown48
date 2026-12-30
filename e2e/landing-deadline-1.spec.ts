@@ -115,3 +115,19 @@ test("마감 시각이 지나면 다음 방문에서 바로 빠진다(서버가 
   await expect(page.locator('[data-testid^="landing-match-"]')).toHaveCount(4);
   await expect(page.getByTestId("landing-title-2")).toContainText("01 / 04");
 });
+
+for (const variant of [1, 2] as const) {
+  test(`5개 모두 마감 · ${variant}번 시안 — 매치 장면 없이 신청 상자부터(대표 2026-12-27)`, async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await seedLandingTournaments({ closedOrders: LANDING_MATCHES.map((m) => m.order) });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${POST}/?lang=ko&landing=${variant}`);
+    await expect(page.getByTestId("landing-box-beta")).toBeVisible();
+    await expect(page.getByTestId("landing-scene")).toHaveCount(0);
+    await expect(page.locator('[data-testid^="landing-match-"]')).toHaveCount(0);
+    await expect(page.locator('a[href^="/arena/"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await shot(page, `deadline-none-${variant}-1440`);
+    await expectNoConsoleErrors(errors);
+  });
+}

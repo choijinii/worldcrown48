@@ -65,9 +65,9 @@ describe("selectLiveMatches — 판정", () => {
     expect(orders(selectLiveMatches(LANDING_MATCHES, s, NOW, "preview"))).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it("남는 매치가 0개면 — 대표 결정 전까지 원래 5개 그대로", () => {
+  it("남는 매치가 0개면 빈 목록 — 랜딩은 장면 없이 신청 상자부터(대표 2026-12-27)", () => {
     const s = states({ 0: { kind: "absent" }, 1: { kind: "absent" }, 2: { kind: "absent" }, 3: { kind: "absent" }, 4: { kind: "absent" } });
-    expect(orders(selectLiveMatches(LANDING_MATCHES, s, NOW, "production"))).toEqual([1, 2, 3, 4, 5]);
+    expect(orders(selectLiveMatches(LANDING_MATCHES, s, NOW, "production"))).toEqual([]);
   });
 });
 
