@@ -1,0 +1,27 @@
+{
+ "var(--landing-glow-6)": [
+  91,
+  6,
+  38
+ ],
+ "var(--landing-glow-5)": [
+  3,
+  24,
+  80
+ ],
+ "var(--landing-glow-1)": [
+  34,
+  17,
+  95
+ ],
+ "var(--landing-glow-2)": [
+  70,
+  6,
+  37
+ ],
+ "var(--landing-glow-4)": [
+  52,
+  11,
+  72
+ ]
+}

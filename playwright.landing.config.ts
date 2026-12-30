@@ -28,7 +28,7 @@ function server(port: number, env: Record<string, string>) {
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: /landing-(1|deadline-1)\.spec\.ts$/,
+  testMatch: /landing-(1|deadline-1|rs-1)\.spec\.ts$/,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

@@ -1,12 +1,13 @@
 /**
  * 랜딩 페이지 대표 매치 — **5개(고정)** (LANDING-1 §4-3 · LANDING-PERF-1). 더 늘리지 않는다 — 새 대회가 생기면 5개 중 하나와 바꾼다.
  * **다음 토너먼트 때 이 파일과 `public/landing/` 그림만 바꾼다.** 떠오르는 순서 = 이 배열 순서(`order`). 그림 폴더 번호는 순서와 따로다.
- * 1번 = 베스티 커버 대회(추가 지시 2 · 2026-12-14 · 그림 폴더 m5) · 2~5번 = 기존 4개(그림 폴더 m1~m4).
+ * 1번 = 라이징 스타(이미지 대회 · LANDING-RS-1 · 2026-12-30 · 그림 폴더 m6) · 2번 = 베스티 커버(m5) · 3~5번 = 런칭 대회 셋(m1 · m2 · m4).
+ * 뺀 대회 = 남자 아티스트(판수가 가장 적음 · 2026-12-30) — 그림 폴더 m3 은 남겨 둔다.
  *
- * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(2~5번 2026-12-06 · 1번 2026-12-14). [참가하기]가 `/arena/{id}` 로 간다.
- * - `title.ko` — 2~5번은 대표 승인 화면 제목(지시서 §4-3) · 2번 · 4번은 대회 문서 제목과 다르다(화면 제목이 우선).
- *   1번은 대회 문서 제목 그대로. `title.en` · `title.es` — 2~5번은 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
- *   1번 영어 · 스페인어는 대표가 고친 글자(2026-12-15) — 대회 문서 `titleI18n`(자동 번역)과 다르다. 대회 문서는 따로 고친다.
+ * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(3~5번 2026-12-06 · 2번 2026-12-14 · 1번 2026-12-30). [참가하기]가 `/arena/{id}` 로 간다.
+ * - `title.ko` — 3~5번은 대표 승인 화면 제목(지시서 §4-3) · 3번은 대회 문서 제목과 다르다(화면 제목이 우선).
+ *   1번 · 2번은 대회 문서 제목 그대로. `title.en` · `title.es` — 1번 · 3~5번은 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
+ *   2번 영어 · 스페인어는 대표가 고친 글자(2026-12-15) — 대회 문서 `titleI18n`(자동 번역)과 다르다. 대회 문서는 따로 고친다.
  * - `art` — 그림 재료. fA · fB = 오려 낸 엔트리(왼쪽 · 오른쪽) · bA · bB = 엔트리를 지우고 메운 배경 · s = 두 엔트리 붙인 그림 960×540.
  *   `baked: true` = 가장자리 흐림을 그림에 미리 넣은 그림(알파 webp) — 이 매치는 화면에서 가림막(mask)을 쓰지 않는다.
  *   없거나 false 면 지금처럼 가림막으로 흐린다.
@@ -42,6 +43,19 @@ function art(folder: number): LandingMatch["art"] {
 export const LANDING_MATCHES: readonly LandingMatch[] = [
   {
     order: 1,
+    tournamentId: "wnOUAYRlSph66q9ihguH",
+    title: {
+      ko: "2027년이 가장 기대되는 K-pop 라이징 스타는 누구일까?",
+      en: "Who is the K-pop Rising Star You're Most Excited About in 2027?",
+      es: "¿Quién es la K-pop Rising Star más esperada en 2027?",
+    },
+    // 이미지 대회 · 상반신 그림 · 밝은 배경(대표 합격 2026-12-30). 그림 모두 880×690 · 아래 흐림이 그림 안에 들어 있다.
+    art: art(6),
+    geo: { A: { w: 880, l: -80, t: -260 }, B: { w: 880, l: -80, t: -260 } },
+    glow: "var(--landing-glow-6)",
+  },
+  {
+    order: 2,
     tournamentId: "tuINHUkLVJOrQQCTXzmW",
     title: {
       ko: "13년 만의 역주행! 베스티 '연애의 조건' 커버 댄스 최강전 48",
@@ -54,7 +68,7 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     glow: "var(--landing-glow-5)",
   },
   {
-    order: 2,
+    order: 3,
     tournamentId: "XxMGGw1EXxMyh5wXW25N",
     title: {
       ko: "K-pop의 전설이 될 최고의 무대를 연출한 팀은 누구?",
@@ -66,7 +80,7 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     glow: "var(--landing-glow-1)",
   },
   {
-    order: 3,
+    order: 4,
     tournamentId: "XF9qSbsbpxibPjye3Tf8",
     title: {
       ko: "4·5세대 아이돌 중 올 한 해 최고의 퍼포먼스를 보여준 아티스트는 누구일까?",
@@ -76,18 +90,6 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     art: art(2),
     geo: { A: { w: 720, l: 0, t: -94 }, B: { w: 720, l: 0, t: -110 } },
     glow: "var(--landing-glow-2)",
-  },
-  {
-    order: 4,
-    tournamentId: "OvXFybCuEUxXQZQCls9G",
-    title: {
-      ko: "2026년 가장 많은 사랑받은 남자 아티스트에게 크라운을!",
-      en: "Crown the Most Beloved Male Artist of 2026! (Solo Artists & Group Members Included)",
-      es: "¡Coronemos al artista masculino más amado de 2026! (Incluye miembros solistas y grupos)",
-    },
-    art: art(3),
-    geo: { A: { w: 877, l: 0, t: -139 }, B: { w: 765, l: -42, t: -116 } },
-    glow: "var(--landing-glow-3)",
   },
   {
     order: 5,
