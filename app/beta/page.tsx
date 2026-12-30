@@ -176,7 +176,8 @@ export default function BetaPage() {
 
       <footer className={s.footer}>
         <p className={s.footerLine}>
-          WHO RULES THE WORLD? <span className={s.gold}>YOU DECIDE.</span>
+          {/* SLOGAN-1 (쪽지 D-185) — 사이트 구호 */}
+          최애를 고르는 아레나! <span className={s.gold}>월드크라운48!</span>
         </p>
         <p className={s.footerNote}>감사합니다. 성실한 모습으로 보답하겠습니다. · worldcrown48.com</p>
       </footer>
