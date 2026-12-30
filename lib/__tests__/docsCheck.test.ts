@@ -9,6 +9,9 @@ import {
   ledgerPrinciple,
   missingPaths,
   languageChecks,
+  changedLines,
+  claudeMdEditChecks,
+  isClaudeMdVersionLine,
   ledgerEditChecks,
   ledgerNumbers,
   numberChecks,
@@ -285,5 +288,58 @@ describe("ledgerEditChecks — ⓒ 옮겨 적기 PR 이 아니면 원장을 고�
   });
   it("제목에 '원장 옮겨 적기'가 있으면 통과", () => {
     expect(ledgerEditChecks([LEDGER_PATH], "원장 옮겨 적기 · D-176~D-181")).toEqual([]);
+  });
+});
+
+describe("isClaudeMdVersionLine — CLAUDE.md 의 버전 줄 · 개정 이력 줄 가리기", () => {
+  it.each([
+    "# v2.52 (2026-12-30): 원장 D-186 전파",
+    "# WorldCrown48 — CLAUDE.md v2.13 (핵심 압축판)",
+    "*© 2026 WorldCrown48 | CLAUDE.md v2.51 (2026-12-29) | CONFIDENTIAL*",
+    "| **v2.51** | **2026-12-29** | **★ D-180 반영** |",
+    "| v2.2 | 2026-07-11 | 대개편 반영 |",
+  ])("버전 · 이력 줄: %s", (l) => expect(isClaudeMdVersionLine(l)).toBe(true));
+  it.each([
+    "- 기능 PR 은 결정 원장을 고치지 않는다.",
+    "| 6 | 이미지 소싱 | 원칙 |",
+    "| 버전 | 날짜 | 주요 변경 |",
+    "> v2.51 에서 바뀐 규칙",
+  ])("본문 줄: %s", (l) => expect(isClaudeMdVersionLine(l)).toBe(false));
+});
+
+describe("changedLines — diff 의 더한 줄 · 뺀 줄", () => {
+  it("+ · - 줄만, 파일 머리는 빼고", () => {
+    const diff = ["--- a/CLAUDE.md", "+++ b/CLAUDE.md", "@@ -1 +1 @@", "-옛 줄", "+새 줄", " 그대로"].join("\n");
+    expect(changedLines(diff)).toEqual(["옛 줄", "새 줄"]);
+  });
+});
+
+describe("claudeMdEditChecks — ⓓ 개정 이력 · 버전 줄 ⓔ 본문 (원장 D-186)", () => {
+  const ROW = "| **v2.52** | **2026-12-30** | **★ D-186 전파** |";
+  const BODY = "- 새 규칙 한 줄";
+  it("CLAUDE.md 를 안 고친 PR 은 통과", () => {
+    expect(claudeMdEditChecks([], "NEWS-15", "결정 번호: D-187")).toEqual([]);
+  });
+  it("개정 이력 한 줄 덧붙인 기능 PR 은 실패(ⓓ)", () => {
+    const r = claudeMdEditChecks([ROW], "WEEKLY-1 · 주간 차트", "쓴 번호: D-178");
+    expect(r.join()).toContain("ⓓ");
+  });
+  it("본문 예외 표시가 있어도 개정 이력 · 버전 줄은 실패(ⓓ)", () => {
+    const r = claudeMdEditChecks([ROW, BODY], "X", "결정 번호: D-186 · CLAUDE.md 본문 고침 — 이유");
+    expect(r.join()).toContain("ⓓ");
+    expect(r.join()).not.toContain("ⓔ");
+  });
+  it("본문만 고치고 본문 첫 줄에 표시가 없으면 실패(ⓔ)", () => {
+    const r = claudeMdEditChecks([BODY], "X", "결정 번호: D-186\nCLAUDE.md 본문 고침");
+    expect(r.join()).toContain("ⓔ");
+  });
+  it("본문만 고치고 본문 첫 줄에 'CLAUDE.md 본문 고침'이 있으면 통과", () => {
+    expect(claudeMdEditChecks([BODY, ""], "X", "결정 번호: D-186 · CLAUDE.md 본문 고침 — 이유\n...")).toEqual([]);
+  });
+  it("빈 줄만 바뀐 것은 본 고침으로 치지 않는다", () => {
+    expect(claudeMdEditChecks(["", "  "], "X", "")).toEqual([]);
+  });
+  it("제목에 '원장 옮겨 적기'가 있으면 이력 · 본문 모두 통과", () => {
+    expect(claudeMdEditChecks([ROW, BODY], "원장 옮겨 적기 · D-176~D-186", "")).toEqual([]);
   });
 });
