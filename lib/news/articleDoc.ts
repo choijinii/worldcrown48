@@ -49,7 +49,7 @@ export type ArticleOrigin = (typeof ARTICLE_ORIGINS)[number];
 // ── PRESS-1 3-1 — 외신 종합 기사 칸 (옛 기사에는 없다) ───────────────────────
 /**
  * 분야 = Firestore `categories` 의 카테고리 id 를 소문자로(PRESS-1 PR 2-1 · 결정 A · F — 새 분야가 열리면 코드를 고치지
- * 않고 늘어난다). 매일 자동으로 쓰는 분야 목록은 functions `PRESS_CATEGORIES`(kpop · creator) 따로.
+ * 않고 늘어난다). 매일 자동으로 쓰는 분야 목록은 functions `PRESS_CATEGORIES`(kpop · creator · celeb) 따로.
  */
 export type ArticleCategory = string;
 const CATEGORY_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -65,6 +65,8 @@ export function isValidArticleCategory(v: unknown): v is ArticleCategory {
 export const PRESS_PHOTO_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   kpop: ["default", "comeback", "chart", "reverse-run", "debut", "stage", "broadcast", "award", "concert", "fandom", "challenge"],
   creator: ["default", "record", "collab", "youtube", "sns", "cover", "revenue", "business", "event", "challenge"],
+  // 쪽지 D-184 — default 하나로 시작한다(대표가 쓰면서 폴더를 더한다).
+  celeb: ["default"],
 };
 
 const DEFAULT_ONLY: readonly string[] = ["default"];

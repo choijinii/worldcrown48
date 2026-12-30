@@ -66,10 +66,11 @@ interface Fake {
   calls: { priorContent?: unknown[]; followUp?: string }[];
   runs: Set<string>;
   errors: string[];
+  infos: string[];
 }
 
 function fake(
-  opts: { responses?: PressAiResponse[]; spent?: number; limit?: number; throwAi?: boolean; policy?: NewsPolicyLine[] } = {},
+  opts: { responses?: PressAiResponse[]; spent?: number; limit?: number; throwAi?: boolean; policy?: NewsPolicyLine[]; live?: string[] } = {},
 ): Fake {
   const saved: Fake["saved"] = [];
   const usage: PressUsageRecord[] = [];
@@ -78,6 +79,7 @@ function fake(
   const calls: Fake["calls"] = [];
   const runs = new Set<string>();
   const errors: string[] = [];
+  const infos: string[] = [];
   const queue = [...(opts.responses ?? [])];
   let spent = opts.spent ?? 0;
   let n = 0;
@@ -106,17 +108,19 @@ function fake(
       saved.push(doc);
     },
     loadPolicyLines: async () => opts.policy ?? [],
-    logInfo: () => {},
+    // 기본 = 실서비스 2026-12-29 모양(CELEB 은 아직 예정).
+    isCategoryLive: async (c) => (opts.live ?? ["kpop", "creator"]).includes(c),
+    logInfo: (m) => infos.push(m),
     logError: (m) => errors.push(m),
   };
-  return { deps, saved, usage, prompts, maxUses, calls, runs, errors };
+  return { deps, saved, usage, prompts, maxUses, calls, runs, errors, infos };
 }
 
 describe("runDailyPress — 06:40 크론 한 번", () => {
   it("분야마다 초안 정확히 1건 · 3언어 · 출처는 검색 결과에 있던 주소만 · 키워드 · 초안 상태", async () => {
     const f = fake();
     const out = await runDailyPress(f.deps);
-    expect(out).toEqual({ kpop: "created", creator: "created" });
+    expect(out).toEqual({ kpop: "created", creator: "created", celeb: "not_live" });
     expect(f.saved.map((d) => d.category)).toEqual(["kpop", "creator"]);
     const d = f.saved[0];
     expect(d.status).toBe("draft");
@@ -153,7 +157,7 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
     const f = fake();
     await runDailyPress(f.deps);
     const second = await runDailyPress(f.deps);
-    expect(second).toEqual({ kpop: "skipped_exists", creator: "skipped_exists" });
+    expect(second).toEqual({ kpop: "skipped_exists", creator: "skipped_exists", celeb: "not_live" });
     expect(f.saved).toHaveLength(2);
     expect(f.prompts).toHaveLength(2);
   });
@@ -161,7 +165,7 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
   it("깨진 응답이 한 번 더 보내도 깨지면 저장 0 · 오류 기록 · 비용은 기록(돈은 이미 썼다) · 다른 분야는 계속", async () => {
     const f = fake({ responses: [aiResponse("JSON 아님"), aiResponse("또 JSON 아님"), aiResponse(reply())] });
     const out = await runDailyPress(f.deps);
-    expect(out).toEqual({ kpop: "error", creator: "created" });
+    expect(out).toEqual({ kpop: "error", creator: "created", celeb: "not_live" });
     expect(f.saved.map((d) => d.category)).toEqual(["creator"]);
     expect(f.usage).toHaveLength(3);
     expect(f.errors.some((e) => e.includes("kpop"))).toBe(true);
@@ -181,14 +185,14 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
 
   it("AI 호출이 실패해도 멈추지 않고 그 분야만 error · 비용 기록 없음", async () => {
     const f = fake({ throwAi: true });
-    expect(await runDailyPress(f.deps)).toEqual({ kpop: "error", creator: "error" });
+    expect(await runDailyPress(f.deps)).toEqual({ kpop: "error", creator: "error", celeb: "not_live" });
     expect(f.saved).toHaveLength(0);
     expect(f.usage).toHaveLength(0);
   });
 
   it("한 달 한도에 닿았으면 AI 호출 0 · 그날 표지도 만들지 않는다(한도를 올리면 다시 돌릴 수 있게)", async () => {
     const f = fake({ spent: 15, limit: 15 });
-    expect(await runDailyPress(f.deps)).toEqual({ kpop: "limit", creator: "limit" });
+    expect(await runDailyPress(f.deps)).toEqual({ kpop: "limit", creator: "limit", celeb: "not_live" });
     expect(f.prompts).toHaveLength(0);
     expect(f.runs.size).toBe(0);
   });
@@ -196,8 +200,34 @@ describe("runDailyPress — 06:40 크론 한 번", () => {
   it("첫 분야가 한도를 넘기면 둘째 분야는 AI 를 부르지 않는다", async () => {
     const f = fake({ spent: 14.98, limit: 15 });
     const out = await runDailyPress(f.deps);
-    expect(out).toEqual({ kpop: "created", creator: "limit" });
+    expect(out).toEqual({ kpop: "created", creator: "limit", celeb: "not_live" });
     expect(f.prompts).toHaveLength(1);
+  });
+});
+
+describe("CELEB — 공개(live)된 뒤부터 하루 1건(쪽지 D-184)", () => {
+  it("live 면 K-POP · CREATOR · CELEB 순서로 3건", async () => {
+    const f = fake({ live: ["kpop", "creator", "celeb"] });
+    expect(await runDailyPress(f.deps)).toEqual({ kpop: "created", creator: "created", celeb: "created" });
+    expect(f.saved.map((d) => d.category)).toEqual(["kpop", "creator", "celeb"]);
+    expect(f.saved[2].photoKeyword).toBe("default");
+  });
+
+  it("예정이면 AI 0 · 그날 표지 0 · 자동 초안 자리 0 · 건너뜀 기록 — 공개한 날 다시 돌면 만든다", async () => {
+    const f = fake();
+    const gated: unknown[] = [];
+    await runDailyPress(f.deps, async (item) => (gated.push(item), true));
+    expect(f.prompts).toHaveLength(2);
+    expect([...f.runs].some((r) => r.endsWith("_celeb"))).toBe(false);
+    expect(gated).toHaveLength(2);
+    expect(f.infos.some((m) => m.includes("celeb") && m.includes("not live"))).toBe(true);
+    expect((await runDailyPress({ ...f.deps, isCategoryLive: async () => true })).celeb).toBe("created");
+  });
+
+  it("카테고리를 읽지 못하면 그 분야만 error · 나머지는 계속", async () => {
+    const f = fake();
+    const deps: PressDeps = { ...f.deps, isCategoryLive: async (c) => { if (c === "celeb") throw new Error("down"); return true; } };
+    expect(await runDailyPress(deps)).toEqual({ kpop: "created", creator: "created", celeb: "error" });
   });
 });
 

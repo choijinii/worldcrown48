@@ -38,10 +38,11 @@ export const PRESS_KEYWORD_MEANING: Readonly<Record<string, string>> = {
 const KNOWN_CATEGORY_LABEL: Readonly<Record<string, string>> = {
   kpop: "K-POP(케이팝 가수 · 그룹 · 음악 산업)",
   creator: "CREATOR(유튜버 · 스트리머 · 틱톡 등 온라인 크리에이터)",
+  celeb: "CELEB(배우 · 방송인 · 가수 등 국내외 유명인 — 아이돌만 다루는 소식은 K-POP)",
 };
 
 /**
- * 지시문의 "분야:" 글자. kpop · creator 는 풀이 붙은 지금 글자, 새 분야는 카테고리 이름("K-DRAMA(케이드라마)"),
+ * 지시문의 "분야:" 글자. kpop · creator · celeb 은 풀이 붙은 지금 글자, 새 분야는 카테고리 이름("K-DRAMA(케이드라마)"),
  * 이름을 못 받으면 id 대문자.
  */
 export function pressCategoryLabel(category: ArticleCategory, name?: { ko?: string; en?: string } | null): string {

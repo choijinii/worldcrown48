@@ -267,6 +267,15 @@ describe("photoScopeOf — 사진 칸이 쓰는 분야 · 키워드 폴더 (모�
     expect(photoScopeOf({ origin: "cron_weekly" }, "constructor")).toEqual(kpop);
     expect(photoScopeOf({}, undefined)).toEqual(kpop);
   });
+  it("CELEB(쪽지 D-184) — 대회 기사도 외신도 celeb/default · 비어 있으면 kpop 으로 넘어가지 않고 사진 없음", () => {
+    const tour = photoScopeOf({ origin: "event_deadline" }, "CELEB");
+    const press = photoScopeOf({ origin: "cron_press", category: "celeb", photoKeyword: "chart" }, null);
+    expect(tour).toEqual({ press: false, category: "celeb", keyword: "default" });
+    expect(press).toEqual({ press: true, category: "celeb", keyword: "default" });
+    const kpopOnly = [doc("kpop", "default", "a")];
+    expect(pickDefaultPhoto({ ...tour, photos: kpopOnly, rand: first })).toBeNull();
+    expect(pickDefaultPhoto({ ...tour, photos: [...kpopOnly, doc("celeb", "default", "b")], rand: first })?.category).toBe("celeb");
+  });
   it("외신인데 분야 칸이 틀렸으면 외신이 아닌 기사처럼", () => {
     expect(photoScopeOf({ origin: "cron_press", category: "K POP" }, null)).toEqual({ press: false, category: "kpop", keyword: "default" });
   });

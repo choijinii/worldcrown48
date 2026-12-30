@@ -78,6 +78,13 @@ describe("buildPressPrompt", () => {
     expect(c).not.toContain("reverse-run");
   });
 
+  it("CELEB 분야 풀이(쪽지 D-184) — 아이돌만 다루는 소식은 K-POP · 사진 키워드는 default 만", () => {
+    const c = buildPressPrompt({ category: "celeb", todayKst: "2026-12-29", policyLines: [] });
+    expect(c).toContain("분야: CELEB(배우 · 방송인 · 가수 등 국내외 유명인 — 아이돌만 다루는 소식은 K-POP)");
+    expect(c).toContain("default(맞는 키워드가 없을 때)");
+    expect(c).not.toContain("comeback(");
+  });
+
   it("사생활 주제는 고르지 않는다 — 대표 문장(2026-11-26) 글자 그대로", () => {
     const rule =
       "열애 · 결혼 · 이혼 · 건강 · 가족 같은 사생활 소식은 기사의 주제로 고르지 않는다. 음악 · 활동 · 기록 · 사업 소식을 주제로 고른다. 다만 그런 기사 안에서, 본인이 공개 발표한 사실을 배경 설명으로 한두 문장 언급하는 것은 된다.";

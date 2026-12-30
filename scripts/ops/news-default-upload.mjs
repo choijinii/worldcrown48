@@ -3,9 +3,10 @@
  *
  *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더>            # 미리 보기(기본) — 아무것도 올리지 않는다
  *   node scripts/ops/news-default-upload.mjs --dir <후보 폴더> --apply    # 실제 올림 — **대표 허락 뒤에만**
+ *   … --only celeb                                                        # 그 분야만(다른 분야 사진은 다시 올리지 않는다)
  *
  * 후보 폴더 = `{분야}/{폴더}/`(폴더 안 폴더도 — NEWS-11 · 원장 D-166) 아래 그림 파일 + 출처. 대표 컴퓨터의
- * `outputs/news-default-candidates`(git 밖). 분야 = kpop · creator. 걷지 않는 폴더 = 점 · `_d` · `_t` · `*_files`(웹 페이지 저장).
+ * `outputs/news-default-candidates`(git 밖). 분야 = kpop · creator · celeb. 걷지 않는 폴더 = 점 · `_d` · `_t` · `*_files`(웹 페이지 저장).
  *
  *   출처 순서: ① 파일 이름 "사진=…" ② 그 폴더의 `출처.txt` 첫 줄 ③ `_sources.csv`(file · title · creator · license ·
  *   license_version · source · landing_url · query — CC 라이선스) ④ 셋 다 없으면 **출처 빈칸으로 올리고** "출처 빈칸"으로 보고
@@ -36,10 +37,17 @@ const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const dirArg = args.indexOf("--dir");
 const DIR = dirArg >= 0 ? args[dirArg + 1] : join(root, "outputs", "news-default-candidates");
+const onlyArg = args.indexOf("--only");
+const ONLY = onlyArg >= 0 ? (args[onlyArg + 1] ?? "") : null;
 const EMU = !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_STORAGE_EMULATOR_HOST;
 
 if (!existsSync(DIR)) {
   console.error(`후보 폴더가 없다: ${DIR} — --dir 로 자리를 알려 준다`);
+  process.exit(1);
+}
+
+if (ONLY !== null && !ALLOWED_KEYWORDS[ONLY]) {
+  console.error(`--only 뒤에 분야가 없다: "${ONLY}" (${Object.keys(ALLOWED_KEYWORDS).join(" · ")})`);
   process.exit(1);
 }
 
@@ -77,6 +85,7 @@ const plans = [];
 const notCategory = [];
 for (const catDir of subdirs(DIR)) {
   const category = nfc(catDir);
+  if (ONLY !== null && category !== ONLY) continue;
   if (!ALLOWED_KEYWORDS[category]) {
     notCategory.push(catDir);
     continue;
@@ -153,5 +162,5 @@ for (const plan of plans) {
 }
 console.log(`올림: ${done}장`);
 
-const stale = (await db.collection("news_default_photos").get()).docs.map((d) => d.id).filter((id) => !keep.has(id));
+const stale = (await db.collection("news_default_photos").get()).docs.filter((d) => ONLY === null || d.get("category") === ONLY).map((d) => d.id).filter((id) => !keep.has(id));
 if (stale.length) console.log(`Firestore 에만 있는 사진(지우지 않음 · 내리려면 news-default-takedown.mjs): ${stale.join(", ")}`);

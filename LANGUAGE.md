@@ -458,7 +458,7 @@ LIVE · VOTE RATE · VS
 | **English Term** | `Category Taxonomy` |
 | **한국어** | 카테고리 분류 체계 |
 | **정의** | 카테고리를 코드 enum이 아닌 **Firestore `categories` 컬렉션 데이터**로 관리하는 체계. 필드: `id` · `name{ko,en,es}` · `status(hidden\|scheduled\|live)` · `phase` · `order`. 카테고리 추가·숨김·순서 변경 = 배포 없이 데이터 수정 |
-| **런칭 단계** | 1차 KPOP·CREATOR(live) → 2차 KDRAMA·ESPORTS → 3차 ANIME_WEBTOON·GLOBAL_POP·HOLLYWOOD. FOOTBALL·GAMING·OTHER = hidden 보존 |
+| **런칭 단계** | 1차 KPOP·CREATOR(live) · CELEB(2026-12-29 더함 · 예정 → 첫 셀럽 대회 발행 날 live · §32) → 2차 KDRAMA·ESPORTS → 3차 ANIME_WEBTOON·GLOBAL_POP·HOLLYWOOD. FOOTBALL·GAMING·OTHER = hidden 보존 |
 | **구현** | TX-0 모듈 (기존 6종 enum 폐지·마이그레이션) |
 
 ### ANIME & WEBTOON
@@ -917,3 +917,13 @@ LIVE · VOTE RATE · VS
 | **타임라인** | 타임라인 / Timeline / Línea de tiempo | 날짜가 기사 글에 적힌 사건 3~6개를 가는 선 위의 점으로 시간 순서대로 보이는 인포그래픽 모양 · 마지막 점만 찬 점 · 날짜는 연 · 월 · 일 숫자로 저장하고 지면이 언어마다 적는다 · 한 타임라인의 사건은 모두 연도가 있거나 모두 없어야 한다 · 날짜 숫자는 한국어 판에서만 글과 맞댄다 (코드 값 `timeline`) |
 
 화면 표기 승인 문구: `newsdesk.fig.summary` · `newsdesk.fig.timeline` · `newsdesk.fig.unit`(단위 / Unit / Unidad) · `newsdesk.fig.date`(날짜 / Date / Fecha).
+
+---
+
+## 32. 셀럽 카테고리 (2026-12-27 대표 확정 · 추가만)
+
+> 근거: 쪽지 D-184(CELEB-1B). 기존 낱말(Category Taxonomy — §13 · 엔트리 — §15)을 다시 정의하지 않는다(RULE 1) — 새 낱말만 올린다.
+
+| 낱말 | ko / en / es | 정의 |
+|---|---|---|
+| **셀럽 (CELEB)** | CELEB / CELEB / CELEB (탭처럼 카테고리가 나뉘는 곳) · 그 밖의 한국어 글은 "셀럽" | 아이돌 · 배우 · 방송인(외국 포함)이 섞인 엔트리의 대회를 담는 카테고리(id `CELEB` · 기사 분야 · 사진 폴더 이름 `celeb`). 엔트리가 모두 K-pop 아티스트면 K-POP — 쪽지 D-184 |
