@@ -107,5 +107,14 @@ describe("2027-01-01 — 런칭 대회가 모두 마감된 뒤(LANDING-RS-1)", a
     const matches = await at("2027-01-01T00:00:00+09:00");
     const html = renderToStaticMarkup(createElement(RisingMatch, { variant: 1, pickMode: "arena", anchor: null, matches }));
     expect(Array.from(html.matchAll(/>(\d\d) \/ (\d\d)</g)).map((m) => m[0].slice(1, -1))).toEqual(["01 / 02", "02 / 02"]);
+    // 매치가 2개여도 [참가하기] · 제목은 같은 자리 규칙(작은 그림 줄 아랫변 · D-188).
+    expect(html).toContain("--pick-bottom:104px");
+    expect(html).toContain("--caption-bottom:229px");
+  });
+
+  it("2번 시안 — 스크린 4장 · 두 매치가 번갈아 두 번씩", async () => {
+    const matches = await at("2027-01-01T00:00:00+09:00");
+    const html = renderToStaticMarkup(createElement(CinemaScreens, { variant: 2, pickMode: "arena", anchor: null, matches }));
+    expect(Array.from(html.matchAll(/href="\/arena\/([A-Za-z0-9]+)"/g)).map((m) => m[1])).toEqual([RISING_STAR, BESTIE, RISING_STAR, BESTIE]);
   });
 });

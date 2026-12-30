@@ -1,5 +1,6 @@
 /**
- * LANDING-1 PR B — 2번 "영화관 스크린" 자리 계산 (지시서 §4-6 · §11 유닛: 이웃 스크린 사이 틈 0 ± 1px).
+ * LANDING-1 PR B — 2번 "영화관 스크린" 자리 계산 (지시서 §4-6 · §11 유닛: 이웃 스크린 사이 틈).
+ * 틈 20 = 대표 2026-12-30(원장 D-188 — 2026-12-05 "끝이 이어지게"가 일부 바뀜).
  * 값 = 클로드 디자인 확정 시안 Cinema.dc.html 의 renderVals · onMove · componentDidMount.
  */
 import { describe, expect, it } from "vitest";
@@ -19,8 +20,9 @@ import {
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe("CINEMA — 시안 값", () => {
-  it("스크린 580×326 · 46° · 반지름 683 · 원근 1100", () => {
-    expect(CINEMA).toMatchObject({ w: 580, h: 326, stepDeg: 46, radius: 683, perspective: 1100 });
+  it("스크린 580×326 · 46° · 원근 1100 은 시안 그대로 · 틈 20 → 반지름 약 709", () => {
+    expect(CINEMA).toMatchObject({ w: 580, h: 326, stepDeg: 46, gap: 20, perspective: 1100 });
+    expect(CINEMA.radius).toBeCloseTo(708.8, 1);
     expect(CINEMA.idleSpeed).toBe(0.07);
   });
 });
@@ -47,8 +49,8 @@ describe("screenPose", () => {
   it("오른쪽 이웃은 +46° 자리 · 화면 쪽으로 다가오고 · 안쪽을 본다(rotateY -46°)", () => {
     const p = screenPose(1, 0, 8);
     expect(p.u).toBe(1);
-    expect(p.x).toBeCloseTo(683 * Math.sin((46 * Math.PI) / 180), 6);
-    expect(p.z).toBeCloseTo(683 * (1 - Math.cos((46 * Math.PI) / 180)), 6);
+    expect(p.x).toBeCloseTo(CINEMA.radius * Math.sin((46 * Math.PI) / 180), 6);
+    expect(p.z).toBeCloseTo(CINEMA.radius * (1 - Math.cos((46 * Math.PI) / 180)), 6);
     expect(p.rotY).toBeCloseTo(-46, 6);
     expect(p.zIndex).toBe(110);
     expect(p.brightness).toBeCloseTo(0.82, 6);
@@ -109,31 +111,52 @@ describe("screenPose", () => {
   });
 });
 
-describe("이웃 스크린 — 끝과 끝이 맞닿는다(틈 0 ± 1px · 겹치면 불합격)", () => {
+describe("이웃 스크린 — 사이가 20px 벌어진다(± 1px · 겹치면 불합격)", () => {
   it.each([
     [8, 0], [8, 0.2], [8, 0.5], [8, 0.77], [8, 3.3], [8, -1.4],
+    [4, 0], [4, 0.2], [4, 0.5], [4, 0.77], [4, 3.3], [4, -1.4],
     [10, 0], [10, 0.2], [10, 0.5], [10, 0.77], [10, 3.3], [10, -1.4],
   ])("%i장 · o=%f", (n, o) => {
     // 보이는 스크린(가운데 ±2.3칸) 이웃끼리만 본다 — 뒤쪽에서 한 바퀴가 넘어가는 자리는 가려져 있다.
     const poses = Array.from({ length: n }, (_, i) => screenPose(i, o, n))
       .filter((p) => Math.abs(p.u) < 2.3 + 1)
       .sort((a, b) => a.u - b.u);
-    expect(poses.length).toBeGreaterThanOrEqual(5);
+    expect(poses.length).toBeGreaterThanOrEqual(Math.min(n, 5));
     for (let k = 0; k < poses.length - 1; k++) {
       const gap = dist(screenEdges(poses[k]).right, screenEdges(poses[k + 1]).left);
-      expect(gap).toBeLessThanOrEqual(1);
+      expect(Math.abs(gap - 20)).toBeLessThanOrEqual(1);
+      // 겹침이 아니라 벌어짐 — 오른쪽 이웃의 왼쪽 끝이 더 바깥 각도에 있다.
+      const ang = (e: { x: number; z: number }) => Math.atan2(e.x, CINEMA.radius - e.z);
+      if (Math.abs(poses[k].u) < 1.5) expect(ang(screenEdges(poses[k + 1]).left)).toBeGreaterThan(ang(screenEdges(poses[k]).right));
     }
   });
 
-  it("스크린 너비 = 원기둥 접선 길이 2·R·tan(23°) ± 1px", () => {
-    expect(Math.abs(2 * CINEMA.radius * Math.tan((23 * Math.PI) / 180) - CINEMA.w)).toBeLessThanOrEqual(1);
+  it.each([1440, 1920])("화면(%i 폭)에 보이는 틈도 정면에서 20 ± 1px", () => {
+    const e = screenEdges(screenPose(1, 0, 10)).left;
+    const shownX = (e.x * CINEMA.perspective) / (CINEMA.perspective - e.z);
+    expect(Math.abs(shownX - CINEMA.w / 2 - 20)).toBeLessThanOrEqual(1);
+  });
+
+  // 매치 2개(4장) · 5개(10장) — 한 바퀴가 넘어가는 자리는 화면(가장 넓을 때 1920) 밖이라 이음매가 보이지 않는다.
+  it.each([4, 10])("%i장 — 한 바퀴(장수만큼) 돌면 제자리 · 보이는 폭 1920 이 늘 스크린으로 이어진다", (n) => {
+    for (const o of [0, 0.25, 0.5, 0.99, 1.5]) {
+      for (let i = 0; i < n; i++) expect(screenTransform(screenPose(i, o + n, n))).toBe(screenTransform(screenPose(i, o, n)));
+      const shown = Array.from({ length: n }, (_, i) => screenPose(i, o, n)).filter((p) => p.opacity > 0);
+      const xAt = (e: { x: number; z: number }) => (e.x * CINEMA.perspective) / (CINEMA.perspective - e.z);
+      const right = shown.reduce((a, b) => (b.u > a.u ? b : a));
+      const left = shown.reduce((a, b) => (b.u < a.u ? b : a));
+      // 가장 바깥 스크린의 안쪽 끝 또는 바깥 끝이 화면 밖(±960)이면 빈 곳이 보이지 않는다.
+      const out = (e: { x: number; z: number }) => e.z >= CINEMA.perspective || Math.abs(xAt(e)) >= 960;
+      expect(out(screenEdges(right).right), `오른쪽 o=${o}`).toBe(true);
+      expect(out(screenEdges(left).left), `왼쪽 o=${o}`).toBe(true);
+    }
   });
 });
 
 describe("screenTransform — 시안의 글자 그대로", () => {
   it("translate3d(x,0,z) rotateY(deg)", () => {
     expect(screenTransform(screenPose(0, 0, 8))).toBe("translate3d(0.0px,0,0.0px) rotateY(0.00deg)");
-    expect(screenTransform(screenPose(1, 0, 8))).toBe("translate3d(491.3px,0,208.5px) rotateY(-46.00deg)");
+    expect(screenTransform(screenPose(1, 0, 8))).toBe("translate3d(509.9px,0,216.4px) rotateY(-46.00deg)");
   });
 });
 

@@ -1,8 +1,10 @@
 /**
  * LANDING-RS-1 E2E — 라이징 스타(이미지 대회)가 랜딩 첫 장면 · 크림슨 빛 · 뺀 대회 없음 · [참가하기] → 이미지 대회 무대.
  *
+ * 추가 지시 1(대표 2026-12-30 · 원장 D-188): [참가하기] 아랫변 = 작은 그림 줄 아랫변 · 영화관 스크린 사이 20px · 매치 2개일 때.
+ *
  * playwright.landing.config.ts 의 런칭 뒤 서버(3401). 라이징 스타만 그림 대회로 심는다(실서비스와 같은 종류).
- * 글자 대비와 빛 색은 화면 픽셀로 재서 test-results-landing/precheck/rs1-*.json 에 적는다(사전 점검 표의 숫자).
+ * 글자 대비와 빛 색은 화면 픽셀로 재서 test-results-landing/precheck/rs1-* 에 적는다(사전 점검 표의 숫자).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -105,7 +107,7 @@ for (const width of [1440, 390] as const) {
     await expectNoConsoleErrors(errors);
   });
 
-  test(`2번 시안 · ${width} — 매치 5개가 두 번씩 · 이웃 스크린이 맞닿는다 · 뺀 대회 없음`, async ({ page }) => {
+  test(`2번 시안 · ${width} — 매치 5개가 두 번씩 · 이웃 스크린 사이 20px(휴대폰은 같은 비율) · 뺀 대회 없음`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height });
     await page.goto(`${POST}/?lang=ko&landing=2`);
@@ -115,40 +117,111 @@ for (const width of [1440, 390] as const) {
     expect(ids[0]).toBe(RISING_STAR);
     expect(ids).not.toContain(REMOVED);
     await expect(page.getByTestId("landing-screen-0").locator("img")).toHaveAttribute("src", "/landing/m6/s.jpg");
+    const [c, r, l] = await Promise.all([0, 1, 9].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!));
+    const want = 20 * (c.width / 580); // 390 폭은 장면을 통째로 줄인다 — 약 12px
+    expect(Math.abs(r.x - (c.x + c.width) - want)).toBeLessThanOrEqual(1);
+    expect(Math.abs(c.x - (l.x + l.width) - want)).toBeLessThanOrEqual(1);
+    console.log(`틈 ${width}`, (r.x - (c.x + c.width)).toFixed(1), (c.x - (l.x + l.width)).toFixed(1));
     await shot(page, `rs1-cinema-${width}`);
   });
 }
 
+/** 움직임 줄이기 화면에서 매치 k 를 멈춘 모습으로 보인다(기본은 1번만 보인다). */
+const showMatch = (k: number) => `
+  [data-testid^="landing-match-"],[data-testid^="landing-info-"]{visibility:hidden!important}
+  [data-testid="landing-match-${k}"]{display:block!important;visibility:visible!important}
+  [data-testid="landing-info-${k}"]{visibility:visible!important}
+  [data-testid="landing-match-${k}"] *,[data-testid="landing-info-${k}"] *{opacity:1}`;
+
 for (const [width, lang] of [[1440, "ko"], [1440, "en"], [1440, "es"], [390, "ko"]] as const) {
-  test(`글자 대비 · ${width} · ${lang} — 제목 · 번호 · [참가하기] · VS 뒤 바탕을 잰다`, async ({ page }) => {
+  test(`자리 · 대비 · ${width} · ${lang} — 다섯 매치 모두 버튼 아랫변 = 작은 그림 줄 아랫변 · 눌리는 자리 · 제목 대비를 잰다`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto(`${POST}/?lang=${lang}&landing=1`);
-    await page.getByTestId("landing-match-1").locator("img").evaluateAll((els) => Promise.all(els.map((el) => (el as HTMLImageElement).decode())));
-    const boxes = await page.evaluate(() => {
-      const box = (el: Element) => {
-        const r = document.createRange();
-        r.selectNodeContents(el);
-        const b = r.getBoundingClientRect();
-        const c = getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
-        return { clip: { x: b.x, y: b.y, width: b.width, height: b.height }, color: c };
-      };
-      const q = (id: string) => document.querySelector(`[data-testid="${id}"]`)!;
-      const spans = q("landing-title-1").querySelectorAll("span");
-      return { tag: box(spans[0]), title: box(spans[1]), vs: box(q("landing-vs-1")), pick: box(q("landing-pick-1")) };
-    });
-    // 글자만 지우고 그 자리의 바탕을 잰다(글자 그림자는 남기지 않는다 — 엄한 쪽). 단추는 금색 바탕을 남긴다.
-    await page.addStyleTag({ content: '[data-testid="landing-title-1"],[data-testid="landing-vs-1"]{visibility:hidden!important} [data-testid="landing-pick-1"]{color:transparent!important}' });
-    const out: Record<string, unknown> = {};
-    for (const [k, b] of Object.entries(boxes)) {
-      const r = await region(page, b.clip);
-      out[k] = { color: b.color, ...r, worst: Math.min(contrast(b.color, r.bright), contrast(b.color, r.dark)), avg: contrast(b.color, r.mean) };
+    const rows: string[] = [];
+    for (const m of LANDING_MATCHES) {
+      const k = m.order;
+      await page.goto(`${POST}/?lang=${lang}&landing=1`);
+      await page.addStyleTag({ content: showMatch(k) });
+      await page.getByTestId(`landing-match-${k}`).locator("img").evaluateAll((els) => Promise.all(els.map((el) => (el as HTMLImageElement).decode())));
+      const g = await page.evaluate((k) => {
+        const q = (id: string) => document.querySelector(`[data-testid="${id}-${k}"]`)!;
+        const text = (el: Element) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const b = r.getBoundingClientRect();
+          const color = getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).map(Number) as [number, number, number];
+          return { clip: { x: b.x, y: b.y, width: b.width, height: b.height }, color };
+        };
+        const spans = q("landing-title").querySelectorAll("span");
+        const p = q("landing-pick").getBoundingClientRect();
+        const t = q("landing-title").getBoundingClientRect();
+        const v = q("landing-vs").getBoundingClientRect();
+        const th = Array.from(q("landing-thumbs").children).map((el) => el.getBoundingClientRect().bottom);
+        const pts = [[4, 4], [p.width - 4, 4], [4, p.height - 4], [p.width - 4, p.height - 4], [p.width / 2, p.height / 2]];
+        return {
+          tag: text(spans[0]), title: text(spans[1]), pick: text(q("landing-pick")),
+          pickTop: p.top, pickBottom: p.bottom, titleTop: t.top, titleBottom: t.bottom, vsBottom: v.bottom, thumbBottoms: th,
+          lines: Math.round(spans[1].getBoundingClientRect().height / parseFloat(getComputedStyle(spans[1]).lineHeight)),
+          hit: pts.every(([x, y]) => document.elementFromPoint(p.left + x, p.top + y)?.closest("a") === q("landing-pick")),
+        };
+      }, k);
+      if (width === 1440) {
+        for (const b of g.thumbBottoms) expect(Math.abs(g.pickBottom - b), `매치 ${k} 아랫변`).toBeLessThanOrEqual(1);
+        expect(Math.abs(g.pickTop - g.titleBottom - 69), `매치 ${k} 제목 ↔ 버튼`).toBeLessThanOrEqual(1);
+        expect(g.titleTop, `매치 ${k} 제목이 VS 아래`).toBeGreaterThanOrEqual(g.vsBottom);
+        // 버튼 네 귀퉁이와 가운데가 모두 버튼으로 눌린다(작은 그림에 가려지지 않는다).
+        expect(g.hit, `매치 ${k} 눌림`).toBe(true);
+      }
+      await shot(page, `rs1-place-${width}-${lang}-${k}`);
+      // 글자 색만 지우고(그림자는 남긴다 — 눈에 보이는 바탕) 그 자리를 잰다.
+      await page.addStyleTag({ content: '[data-testid^="landing-title-"] span,[data-testid^="landing-pick-"]{color:transparent!important}' });
+      const v: Record<string, string> = {};
+      for (const key of ["tag", "title", "pick"] as const) {
+        const r = await region(page, g[key].clip);
+        v[key] = `평균 ${contrast(g[key].color, r.mean)} · 가장 밝은 곳 ${contrast(g[key].color, r.bright)}`;
+        if (key === "pick" || width === 390) expect(contrast(g[key].color, r.mean), `매치 ${k} ${key}`).toBeGreaterThanOrEqual(4.5);
+      }
+      rows.push(`${k}번(${g.lines}줄) | 번호 ${v.tag} | 제목 ${v.title} | 버튼 ${v.pick}`);
     }
-    writeFileSync(path.join(SHOTS, `rs1-contrast-${width}-${lang}.json`), JSON.stringify(out, null, 1));
-    console.log(`대비 ${width} ${lang}`, JSON.stringify(out));
-    // [참가하기]는 금색 단추 위라 늘 읽힌다. 휴대폰은 제목이 장면 아래 어두운 바탕에 있다.
-    expect((out.pick as { worst: number }).worst).toBeGreaterThanOrEqual(4.5);
-    if (width === 390) expect((out.title as { worst: number }).worst).toBeGreaterThanOrEqual(4.5);
+    writeFileSync(path.join(SHOTS, `rs1-contrast-${width}-${lang}.txt`), rows.join("\n") + "\n");
+    for (const r of rows) console.log(`대비 ${width} ${lang} ${r}`);
+  });
+}
+
+for (const width of [1440, 390] as const) {
+  test(`12/31 마감 뒤 매치 2개 · ${width} — 두 시안 모두 모양이 깨지지 않는다`, async ({ page }) => {
+    const errors = collectConsoleErrors(page);
+    await seedLandingTournaments({ closedOrders: [3, 4, 5] });
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${POST}/?lang=ko&landing=1`);
+    await expect(page.getByTestId("landing-title-1")).toContainText("01 / 02");
+    await expect(page.getByTestId("landing-thumbs-1").locator("img")).toHaveCount(2);
+    if (width === 1440) {
+      const p = (await page.getByTestId("landing-pick-1").boundingBox())!;
+      const th = (await page.getByTestId("landing-thumbs-1").locator("> span").first().boundingBox())!;
+      expect(Math.abs(p.y + p.height - (th.y + th.height))).toBeLessThanOrEqual(1);
+    }
+    await shot(page, `rs1-two-rising-${width}`);
+    await page.goto(`${POST}/?lang=ko&landing=2`);
+    await expect(page.locator('a[data-testid^="landing-screen-"]')).toHaveCount(4);
+    const [c, r, l] = await Promise.all([0, 1, 3].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!));
+    const want = 20 * (c.width / 580);
+    expect(Math.abs(r.x - (c.x + c.width) - want)).toBeLessThanOrEqual(1);
+    expect(Math.abs(c.x - (l.x + l.width) - want)).toBeLessThanOrEqual(1);
+    await shot(page, `rs1-two-cinema-${width}`);
+    // 커서(컴퓨터)로 한 바퀴(4칸) 넘게 돌아도 멈추지 않는다.
+    if (width === 1440) {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto(`${POST}/?lang=ko&landing=2`);
+      const root = page.getByTestId("landing-cinema");
+      await expect(root).toHaveAttribute("data-ready", "true");
+      const box = (await root.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.99, box.y + box.height * 0.9, { steps: 4 });
+      await expect.poll(async () => Number(await root.getAttribute("data-offset")), { timeout: 15_000 }).toBeGreaterThan(4.4);
+      await shot(page, "rs1-two-cinema-1440-spun");
+    }
+    await expectNoConsoleErrors(errors);
   });
 }
 

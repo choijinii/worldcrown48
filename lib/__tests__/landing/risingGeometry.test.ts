@@ -2,7 +2,7 @@
  * LANDING-1 §4-5 — 1번 "떠오르는 매치" 무대의 자리 값. 확정 시안(Main.dc.html)의 숫자와 같아야 한다.
  */
 import { describe, expect, it } from "vitest";
-import { STAGE, backdropImagePos, cycleS, entryImagePos, thumbLeft } from "@/lib/landing/risingGeometry";
+import { STAGE, backdropImagePos, captionBottom, cycleS, entryImagePos, pickBottom, thumbLeft } from "@/lib/landing/risingGeometry";
 import { LANDING_MATCHES } from "@/lib/landing/matches";
 
 describe("무대 값", () => {
@@ -20,6 +20,29 @@ describe("무대 값", () => {
 
   it("엔트리 창은 틀 위로 올라온다 — 창 800×690 · top -260", () => {
     expect(STAGE.entry).toEqual({ w: 800, h: 690, top: -260, leftA: -80, leftB: 560 });
+  });
+});
+
+describe("[참가하기] · 제목 자리 — 작은 그림 줄 아랫변에 맞춘다(대표 2026-12-30 · 원장 D-188)", () => {
+  const thumbBottom = STAGE.thumb.top + STAGE.thumb.h;
+  const pickBottomY = STAGE.h - pickBottom();
+  const pickTopY = pickBottomY - STAGE.pick.h;
+
+  it("버튼 아랫변 = 작은 그림 줄 아랫변(696) · 버튼 크기 320×56 그대로", () => {
+    expect(thumbBottom).toBe(696);
+    expect(pickBottomY).toBe(thumbBottom);
+    expect(STAGE.pick).toMatchObject({ w: 320, h: 56 });
+  });
+
+  it("버튼과 작은 그림 줄은 옆으로 겹치지 않는다(5장일 때 줄이 가장 왼쪽까지 온다)", () => {
+    expect(STAGE.pick.left + STAGE.pick.w).toBeLessThan(thumbLeft(0, 5));
+  });
+
+  it.each([1, 2, 3])("제목 %i줄 — 제목 아래 끝과 버튼 위 사이는 늘 69 · 위로 자라고 VS 아래에 머문다", (lines) => {
+    const bottomY = STAGE.h - captionBottom();
+    expect(pickTopY - bottomY).toBe(69);
+    // 번호 줄 약 24 + 여백 8 + 제목 줄 31.2 — VS 상자(위 290 · 높이 150)의 아랫변 440 아래.
+    expect(bottomY - (32 + lines * 31.2)).toBeGreaterThan(440);
   });
 });
 

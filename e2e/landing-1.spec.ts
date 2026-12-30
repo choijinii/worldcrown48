@@ -423,7 +423,7 @@ test.describe("1번 휴대폰 배치 (시안 M-mobile)", () => {
     expect(pick2.y).toBeGreaterThanOrEqual(title2.y + title2.height - 1);
   });
 
-  test("㉓ 1440 — 컴퓨터 배치는 그대로(제목 · [참가하기] · 작은 그림이 장면 안)", async ({ page }) => {
+  test("㉓ 1440 — [참가하기] 아랫변 = 작은 그림 줄 아랫변 · 제목은 버튼 위 69(원장 D-188) · 모두 장면 안", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${PRE}/launch?lang=ko&landing=1`);
@@ -438,9 +438,9 @@ test.describe("1번 휴대폰 배치 (시안 M-mobile)", () => {
     );
     expect(frame.height).toBeCloseTo(800, 0);
     expect(title.x).toBeCloseTo(128, 0);
-    expect(title.y - frame.y).toBeCloseTo(436, 0);
+    expect(Math.abs(pick.y - (title.y + title.height) - 69)).toBeLessThanOrEqual(1);
     expect(pick.x).toBeCloseTo(128, 0);
-    expect(pick.y - frame.y).toBeCloseTo(568, 0);
+    expect(pick.y + pick.height - frame.y).toBeCloseTo(696, 0);
     expect(pick.width).toBeCloseTo(320, 0);
     expect(thumbs).toEqual([[150, 84], [150, 84], [150, 84], [150, 84], [150, 84]]);
   });
@@ -455,7 +455,7 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
     await page.mouse.move(box.x + box.width * p, box.y + box.height * 0.9, { steps: 4 });
   }
 
-  test("⑮ 스크린 10장 · 머리글 세 언어 · 스크린 안 제목과 참가하기 → · 이웃 스크린이 맞닿는다", async ({ page }) => {
+  test("⑮ 스크린 10장 · 머리글 세 언어 · 스크린 안 제목과 참가하기 → · 이웃 스크린 사이 20px", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
     const rows = [
@@ -473,12 +473,12 @@ test.describe("2번 영화관 스크린 (PR B)", () => {
       await expect(center).toContainText(pick);
       await shot(page, `cinema-lang-${lang}`);
     }
-    // 가운데 스크린(0번)과 오른쪽 이웃(1번) · 왼쪽 이웃(마지막 9번)의 끝이 화면에서 맞닿는다(틈 · 겹침 1.5px 이내).
+    // 가운데 스크린(0번)과 오른쪽 이웃(1번) · 왼쪽 이웃(마지막 9번) 사이가 화면에서 20px 벌어진다(± 1px · 대표 2026-12-30 · 원장 D-188).
     const [c, r, l] = await Promise.all(
       [0, 1, 9].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!),
     );
-    expect(Math.abs(c.x + c.width - r.x)).toBeLessThanOrEqual(1.5);
-    expect(Math.abs(l.x + l.width - c.x)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(r.x - (c.x + c.width) - 20)).toBeLessThanOrEqual(1);
+    expect(Math.abs(c.x - (l.x + l.width) - 20)).toBeLessThanOrEqual(1);
     // 박스 · 소개는 1번과 같다. 배너 자리 없음.
     await expect(page.locator("#beta")).toBeVisible();
     await expect(page.locator("#preregister")).toBeVisible();
