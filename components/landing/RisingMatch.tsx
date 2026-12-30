@@ -23,6 +23,8 @@
  * [참가하기](D-23 — 참가하기 / Pick Now / Elige ahora):
  *   pickMode "arena"  → 그 대회의 매치 무대 `/arena/{tournamentId}`
  *   pickMode "scroll" → 런칭 전 커튼 때문에 무대에 못 들어간다 — 페이지 아래 신청 박스로 부드럽게 스크롤
+ * 넓은 화면의 [참가하기]는 아랫변을 작은 그림 줄 아랫변에 맞추고, 번호 · 제목은 그 위에 같은 간격으로 놓는다 —
+ *   제목 줄이 늘면 위로 자란다. 다섯 매치 모두 같은 자리(대표 2026-12-30 · 원장 D-188).
  * 휴대폰(좁은 화면): 장면(배경 · 엔트리 · VS)만 위에 잘라 넣고, 제목 → 폭 전체 [참가하기] → 작은 그림 줄을
  *   장면 아래로 내린다(클로드 디자인 시안 M-mobile · 대표 2026-12-06). 그래서 겹 3 은 장면 밖 `.info` 에 둔다.
  * 엔트리 이름은 화면에 쓰지 않는다(대표 2026-12-05). 익명 계정을 만들지 않는다(원장 D-41).
@@ -31,7 +33,7 @@ import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties } 
 import { useT } from "@/lib/i18n/useT";
 import { LANDING_MATCHES, type LandingMatch } from "@/lib/landing/matches";
 import type { PickMode } from "@/lib/landing/phase";
-import { backdropImagePos, entryImagePos, thumbLeft } from "@/lib/landing/risingGeometry";
+import { backdropImagePos, captionBottom, entryImagePos, pickBottom, thumbLeft } from "@/lib/landing/risingGeometry";
 import type { LandingVariant } from "@/lib/landing/variant";
 import { onPick, pickHref } from "./pick";
 import s from "./RisingMatch.module.css";
@@ -192,7 +194,7 @@ export function RisingMatch({ variant, pickMode, anchor, matches = LANDING_MATCH
 
       {/* 겹 3 — 제목 · [참가하기] · 작은 그림 줄.
           넓은 화면: 장면 위에 같은 1440×800 좌표로 겹친다. 좁은 화면(휴대폰): 장면 아래로 내려 폭 가득(시안 M-mobile). */}
-      <div className={s.info}>
+      <div className={s.info} style={{ "--pick-bottom": `${pickBottom()}px`, "--caption-bottom": `${captionBottom()}px` } as CSSProperties}>
         {matches.map((m, i) => (
           <div
             key={keyOf(m)}

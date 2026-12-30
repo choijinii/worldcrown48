@@ -83,3 +83,38 @@ describe("목록 5 → 0개 — 장면 없이 신청 상자부터(대표 2026-12
     expect(html).toContain('data-testid="landing-box-beta"');
   });
 });
+
+describe("2027-01-01 — 런칭 대회가 모두 마감된 뒤(LANDING-RS-1)", async () => {
+  const RISING_STAR = "wnOUAYRlSph66q9ihguH";
+  const BESTIE = "tuINHUkLVJOrQQCTXzmW";
+  const CLOSED_1231 = Date.parse("2026-12-31T23:59:59.999+09:00");
+  const OPEN_0131 = Date.parse("2027-01-31T23:59:00+09:00");
+  const readAfterLaunch = async (ids: string[]): Promise<Record<string, LandingDocState>> =>
+    Object.fromEntries(
+      ids.map((id) => {
+        const deadlineMs = id === RISING_STAR || id === BESTIE ? OPEN_0131 : CLOSED_1231;
+        return [id, { kind: "ok", doc: { id, status: "active", deadlineMs } } satisfies LandingDocState];
+      }),
+    );
+  const at = (t: string) => loadLandingMatches(Date.parse(t), readAfterLaunch, "production");
+
+  it("마감 1분 전에는 5개 · 자정이 지나면 라이징 스타 · 베스티 커버 2개만", async () => {
+    expect(await at("2026-12-31T23:58:59+09:00")).toHaveLength(5);
+    expect((await at("2027-01-01T00:00:00+09:00")).map((m) => m.tournamentId)).toEqual([RISING_STAR, BESTIE]);
+  });
+
+  it("번호는 01 / 02 · 02 / 02", async () => {
+    const matches = await at("2027-01-01T00:00:00+09:00");
+    const html = renderToStaticMarkup(createElement(RisingMatch, { variant: 1, pickMode: "arena", anchor: null, matches }));
+    expect(Array.from(html.matchAll(/>(\d\d) \/ (\d\d)</g)).map((m) => m[0].slice(1, -1))).toEqual(["01 / 02", "02 / 02"]);
+    // 매치가 2개여도 [참가하기] · 제목은 같은 자리 규칙(작은 그림 줄 아랫변 · D-188).
+    expect(html).toContain("--pick-bottom:104px");
+    expect(html).toContain("--caption-bottom:229px");
+  });
+
+  it("2번 시안 — 스크린 4장 · 두 매치가 번갈아 두 번씩", async () => {
+    const matches = await at("2027-01-01T00:00:00+09:00");
+    const html = renderToStaticMarkup(createElement(CinemaScreens, { variant: 2, pickMode: "arena", anchor: null, matches }));
+    expect(Array.from(html.matchAll(/href="\/arena\/([A-Za-z0-9]+)"/g)).map((m) => m[1])).toEqual([RISING_STAR, BESTIE, RISING_STAR, BESTIE]);
+  });
+});

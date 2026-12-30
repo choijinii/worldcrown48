@@ -1,16 +1,26 @@
 /**
  * 2번 "영화관 스크린" 자리 계산 (LANDING-1 §4-6 · PR B) — 클로드 디자인 확정 시안 `Cinema.dc.html` 의 숫자.
  *
- * 스크린이 반지름 683 원기둥 안쪽 벽에 46° 간격으로 붙어 있다. 스크린 너비 580 = 2·R·tan(23°) 이라
- * 이웃 스크린의 끝과 끝이 맞닿는다(대표 2026-12-05 — 겹치면 불합격). 흐름 값 `o` 가 1 늘면 한 칸 돈다.
+ * 스크린이 원기둥 안쪽 벽에 46° 간격으로 붙어 있다. 이웃 스크린 사이는 20px 띄운다(대표 2026-12-30 · 원장 D-188 —
+ * 2026-12-05 "끝이 이어지게"가 일부 바뀜 · 겹치면 불합격은 그대로). 각도 · 크기 · 원근은 두고 반지름만 틈에서 구한다
+ * (틈 0 이면 시안 값 683) — 정면 스크린의 자리와 크기는 그대로다. 휴대폰은 장면을 통째로 줄여 틈도 같은 비율. 흐름 값 `o` 가 1 늘면 한 칸 돈다.
  * 스크린 수 = 대표 매치 수 × 2 — 매치마다 두 번 놓인다(`i % 매치 수` · 4개 8장 · 5개 10장 · LANDING-PERF-1).
  * 8 × 46° = 368° 라 지금도 한 바퀴가 딱 맞지 않고 가려진 뒤쪽에서 넘어간다 — 장수를 늘려도 보이는 모양은 같다.
  */
+const RAD = Math.PI / 180;
+const W = 580;
+const STEP_DEG = 46;
+const GAP = 20;
+const HALF = (STEP_DEG / 2) * RAD;
+
 export const CINEMA = {
-  w: 580,
+  w: W,
   h: 326,
-  stepDeg: 46,
-  radius: 683,
+  stepDeg: STEP_DEG,
+  /** 이웃 스크린 끝과 끝 사이(px). */
+  gap: GAP,
+  /** 2 · (R·tan23° − w/2) · cos23° = gap 을 R 로 푼 값(약 709). */
+  radius: (W / 2 + GAP / 2 / Math.cos(HALF)) / Math.tan(HALF),
   perspective: 1100,
   /** 커서가 없을 때 천천히 흐르는 빠르기(칸/초). */
   idleSpeed: 0.07,
@@ -41,8 +51,6 @@ export interface ScreenPose {
   brightness: number;
 }
 
-const RAD = Math.PI / 180;
-
 /** 모두 n장 중 i번째(0부터) 스크린의 자리. 시안 renderVals 그대로(시안은 n = 8). */
 export function screenPose(i: number, o: number, n: number): ScreenPose {
   const u = ((((i - o) % n) + n + n / 2) % n) - n / 2;
@@ -64,7 +72,7 @@ export function screenTransform(p: ScreenPose): string {
   return `translate3d(${p.x.toFixed(1)}px,0,${p.z.toFixed(1)}px) rotateY(${p.rotY.toFixed(2)}deg)`;
 }
 
-/** 스크린 왼쪽 · 오른쪽 끝이 놓이는 자리(위에서 내려다본 x · z). 이웃과 맞닿는지 시험이 본다. */
+/** 스크린 왼쪽 · 오른쪽 끝이 놓이는 자리(위에서 내려다본 x · z). 이웃과의 틈을 시험이 본다. */
 export function screenEdges(p: ScreenPose): { left: { x: number; z: number }; right: { x: number; z: number } } {
   const a = p.rotY * RAD;
   const dx = (CINEMA.w / 2) * Math.cos(a);

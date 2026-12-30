@@ -183,7 +183,8 @@
 .caption {
   animation-name: tt;
   left: 128px;
-  top: 436px;
+  /* 자리 = risingGeometry captionBottom() · pickBottom() — 작은 그림 줄 아랫변에 맞춘다(원장 D-188). */
+  bottom: var(--caption-bottom);
   width: 600px;
   margin: 0;
 }
@@ -207,7 +208,7 @@
 .pick {
   animation-name: tt;
   left: 128px;
-  top: 568px;
+  bottom: var(--pick-bottom);
   width: 320px;
   min-height: 56px;
   display: inline-flex;
@@ -412,7 +413,7 @@
   .caption {
     position: relative;
     left: auto;
-    top: auto;
+    bottom: auto;
     width: auto;
     min-height: 78px;
   }
@@ -428,7 +429,7 @@
   .pick {
     position: relative;
     left: auto;
-    top: auto;
+    bottom: auto;
     width: auto;
     display: flex;
     margin-top: 4px;

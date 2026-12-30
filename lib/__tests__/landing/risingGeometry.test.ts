@@ -2,7 +2,7 @@
  * LANDING-1 §4-5 — 1번 "떠오르는 매치" 무대의 자리 값. 확정 시안(Main.dc.html)의 숫자와 같아야 한다.
  */
 import { describe, expect, it } from "vitest";
-import { STAGE, backdropImagePos, cycleS, entryImagePos, thumbLeft } from "@/lib/landing/risingGeometry";
+import { STAGE, backdropImagePos, captionBottom, cycleS, entryImagePos, pickBottom, thumbLeft } from "@/lib/landing/risingGeometry";
 import { LANDING_MATCHES } from "@/lib/landing/matches";
 
 describe("무대 값", () => {
@@ -23,9 +23,32 @@ describe("무대 값", () => {
   });
 });
 
+describe("[참가하기] · 제목 자리 — 작은 그림 줄 아랫변에 맞춘다(대표 2026-12-30 · 원장 D-188)", () => {
+  const thumbBottom = STAGE.thumb.top + STAGE.thumb.h;
+  const pickBottomY = STAGE.h - pickBottom();
+  const pickTopY = pickBottomY - STAGE.pick.h;
+
+  it("버튼 아랫변 = 작은 그림 줄 아랫변(696) · 버튼 크기 320×56 그대로", () => {
+    expect(thumbBottom).toBe(696);
+    expect(pickBottomY).toBe(thumbBottom);
+    expect(STAGE.pick).toMatchObject({ w: 320, h: 56 });
+  });
+
+  it("버튼과 작은 그림 줄은 옆으로 겹치지 않는다(5장일 때 줄이 가장 왼쪽까지 온다)", () => {
+    expect(STAGE.pick.left + STAGE.pick.w).toBeLessThan(thumbLeft(0, 5));
+  });
+
+  it.each([1, 2, 3])("제목 %i줄 — 제목 아래 끝과 버튼 위 사이는 늘 69 · 위로 자라고 VS 아래에 머문다", (lines) => {
+    const bottomY = STAGE.h - captionBottom();
+    expect(pickTopY - bottomY).toBe(69);
+    // 번호 줄 약 24 + 여백 8 + 제목 줄 31.2 — VS 상자(위 290 · 높이 150)의 아랫변 440 아래.
+    expect(bottomY - (32 + lines * 31.2)).toBeGreaterThan(440);
+  });
+});
+
 describe("그림 자리 — geo(l · t · w)에서", () => {
-  // 시안 1번 · 2번 매치 = 지금 순서 2번 · 3번(1번은 베스티 커버 — 추가 지시 2).
-  const [m5, m1, m2] = LANDING_MATCHES;
+  // 시안 1번 · 2번 매치 = 지금 순서 3번 · 4번(1번 라이징 스타 · 2번 베스티 커버 — LANDING-RS-1).
+  const [m6, m5, m1, m2] = LANDING_MATCHES;
 
   it("배경 그림은 geo 값 그대로", () => {
     expect(backdropImagePos(m1.geo.A)).toEqual({ left: -97, top: -210, width: 948 });
@@ -43,6 +66,7 @@ describe("그림 자리 — geo(l · t · w)에서", () => {
     expect(entryImagePos(m5.geo.A, "A")).toEqual({ left: 0, top: 0, width: 880 });
     expect(entryImagePos(m5.geo.B, "B")).toEqual({ left: -80, top: 0, width: 880 });
     expect(backdropImagePos(m5.geo.A)).toEqual({ left: -80, top: -260, width: 880 });
+    expect(m6.geo).toEqual(m5.geo); // 라이징 스타도 같은 자리
   });
 
   it("작은 그림 4장 — 150 폭 · 160 간격 · 682 부터(지금과 같음)", () => {
