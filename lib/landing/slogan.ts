@@ -18,11 +18,8 @@ export const SLOGAN: ByLang = {
   es: "¡Elige tu favorito! ¡WorldCrown48!",
 };
 
-export const TAB_TITLE: ByLang = {
-  ko: "월드크라운48 — 최애를 고르는 아레나!",
-  en: "WorldCrown48 — Pick your fave!",
-  es: "WorldCrown48 — ¡Elige tu favorito!",
-};
+/** 탭 제목 = 구호 그대로(SLOGAN-1b · 대표 2026-12-30 — 이름을 앞으로 빼지 않는다). */
+export const TAB_TITLE: ByLang = SLOGAN;
 
 /** 검색 · 공유 미리보기 글 — meta · og · twitter 세 곳에 같은 글(대표 승인 2026-12-29). */
 export const META_DESCRIPTION: ByLang = {
@@ -40,7 +37,8 @@ export function langFromSearchParams(
 }
 
 /**
- * 랜딩 페이지(`/` · `/launch`)의 탭 제목 · 미리보기. og 의 다른 칸(제목 · 그림 · 사이트 이름)은 예전 그대로다 —
+ * 랜딩 페이지(`/` · `/launch`)의 탭 제목 · 미리보기. 제목 세 곳(탭 · og · twitter) = 구호(SLOGAN-1b).
+ * og 의 다른 칸(그림 · 사이트 이름)은 예전 그대로다 —
  * 페이지 메타는 레이아웃의 openGraph 를 통째로 덮으므로 여기서 다 적는다.
  */
 export function landingMetadata(lang: Lang, url: string): Metadata {
@@ -48,7 +46,7 @@ export function landingMetadata(lang: Lang, url: string): Metadata {
     title: TAB_TITLE[lang],
     description: META_DESCRIPTION[lang],
     openGraph: {
-      title: "전 세계 팬들의 선택이 모이는 곳",
+      title: SLOGAN[lang],
       description: META_DESCRIPTION[lang],
       url,
       siteName: "WorldCrown48",
@@ -57,6 +55,7 @@ export function landingMetadata(lang: Lang, url: string): Metadata {
     },
     twitter: {
       card: "summary_large_image",
+      title: SLOGAN[lang],
       description: META_DESCRIPTION[lang],
     },
   };

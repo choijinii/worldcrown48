@@ -43,11 +43,17 @@ for (const width of [1440, 390] as const) {
         return {
           title: document.title,
           description: meta('meta[name="description"]'),
+          ogTitle: meta('meta[property="og:title"]'),
+          twitterTitle: meta('meta[name="twitter:title"]'),
           ogDescription: meta('meta[property="og:description"]'),
           twitterDescription: meta('meta[name="twitter:description"]'),
         };
       });
       expect(head.description).toBe(META_DESCRIPTION[lang]);
+      // SLOGAN-1b — 탭 제목 · og:title · twitter:title 모두 구호 그대로
+      expect(head.title).toBe(SLOGAN[lang]);
+      expect(head.ogTitle).toBe(SLOGAN[lang]);
+      expect(head.twitterTitle).toBe(SLOGAN[lang]);
       expect(head.ogDescription).toBe(META_DESCRIPTION[lang]);
       expect(head.twitterDescription).toBe(META_DESCRIPTION[lang]);
 
@@ -86,4 +92,6 @@ test("?lang= 없이 열면 탭 제목 · 미리보기는 영어 구호", async (
   await expect(page).toHaveTitle(TAB_TITLE.en);
   const d = await page.locator('meta[name="description"]').getAttribute("content");
   expect(d).toBe(META_DESCRIPTION.en);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", SLOGAN.en);
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", SLOGAN.en);
 });
