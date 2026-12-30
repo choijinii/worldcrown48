@@ -195,3 +195,68 @@ export function autoProceedChecks(files, must = AUTO_PROCEED_MUST) {
   if (blocks[0]) for (const w of must) if (!blocks[0].includes(w)) fails.push(`⑨ 결정 자동 진행 규칙에 '${w}' 없음`);
   return fails;
 }
+
+/* ── LEDGER-SLIP-1(원장 D-180) — 결정은 쪽지 파일로 ─────────────────────────
+ * 쪽지 = outputs/decisions/ 안의 D-번호_짧은-제목_날짜.md 하나 · 네 줄(무엇 · 정의 · 왜 · 아니라고 한 것).
+ * 원장 + 아직 안 옮긴 쪽지 = 결정 원장. 원장 파일은 "원장 옮겨 적기" PR 만 고친다. */
+export const LEDGER_PATH = "outputs/DECISIONS_결정원장_v1.0_2026-09-11.md";
+export const SLIP_DIR = "outputs/decisions";
+export const SLIP_MOVED = "_옮김";
+export const TRANSFER_MARK = "원장 옮겨 적기";
+const FOUR = ["무엇", "정의", "왜", "아니라고 한 것"];
+
+/** "D-180_짧은-제목_2026-12-29.md" → { num, title, date } · 틀리면 null. */
+export function slipName(name) {
+  const m = /^D-(\d+)_(.+)_(\d{4})-(\d{2})-(\d{2})\.md$/.exec(name);
+  if (!m) return null;
+  const [, n, title, y, mo, d] = m;
+  if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return null;
+  return { num: Number(n), title, date: `${y}-${mo}-${d}` };
+}
+
+/** ⓐ 쪽지마다 이름 · 제목 줄 번호 · 네 줄. slips = [{ name, text }] (README.md 는 넣지 않는다). */
+export function slipChecks(slips) {
+  const fails = [];
+  for (const { name, text } of slips) {
+    const p = slipName(name);
+    if (!p) {
+      fails.push(`ⓐ 쪽지 이름이 'D-번호_짧은-제목_날짜.md' 가 아님: ${name}`);
+      continue;
+    }
+    const head = text.split("\n").find((l) => l.startsWith("## D-")) ?? "";
+    if (!new RegExp(`^## D-${p.num}(?!\\d)`).test(head)) fails.push(`ⓐ ${name}: 제목 줄이 '## D-${p.num} …' 로 시작하지 않음`);
+    for (const k of FOUR) {
+      const line = text.split("\n").find((l) => l.startsWith(`- **${k}**`));
+      const body = line?.slice(`- **${k}**`.length).replace(/^[\s—:-]+/, "").trim();
+      if (!body) fails.push(`ⓐ ${name}: '${k}' 줄이 없거나 비었음`);
+    }
+  }
+  return fails;
+}
+
+/** 원장 본문의 결정 번호('## D-번호' 머리만). */
+export function ledgerNumbers(ledger) {
+  return [...ledger.matchAll(/^## D-(\d+)(?!\d)/gm)].map((m) => Number(m[1]));
+}
+
+/** ⓑ 쪽지 번호가 원장 번호와 겹치거나 쪽지끼리 겹치면 실패. */
+export function numberChecks(ledger, slips) {
+  const fails = [];
+  const inLedger = new Set(ledgerNumbers(ledger));
+  const seen = new Map();
+  for (const { name } of slips) {
+    const p = slipName(name);
+    if (!p) continue;
+    if (inLedger.has(p.num)) fails.push(`ⓑ D-${p.num} 이 원장에 이미 있음: ${name}`);
+    if (seen.has(p.num)) fails.push(`ⓑ D-${p.num} 쪽지가 둘: ${seen.get(p.num)} · ${name}`);
+    else seen.set(p.num, name);
+  }
+  return fails;
+}
+
+/** ⓒ PR 이 원장 파일을 고쳤는데 제목에 '원장 옮겨 적기'가 없으면 실패. */
+export function ledgerEditChecks(changedFiles, prTitle = "") {
+  if (!changedFiles.includes(LEDGER_PATH)) return [];
+  if (prTitle.includes(TRANSFER_MARK)) return [];
+  return [`ⓒ 원장 파일을 고쳤음 — 새 결정은 ${SLIP_DIR}/ 쪽지로 적는다(원장은 제목에 '${TRANSFER_MARK}'가 있는 PR 만 고친다)`];
+}

@@ -15,6 +15,7 @@
  *   · 그 밖의 닫힘은 바깥(어두운 막) 누르기 · ✕ · Esc. 펼치기 줄 · 흐린 줄 · 언어 칩은 닫지 않는다.
  *   · Newsroom 분류 7줄 = 발행 기사가 있는 분류만 링크, 없는 분류는 흐린 줄(원장 D-151). 서랍이 열릴 때마다 작은 목록을
  *     받는다(lib/news/useLiveSections) — 못 받으면 7줄 모두 흐림.
+ *   · The Arena 아래 CELEB 줄 = CELEB 카테고리가 공개(live)일 때만(CELEB-1A). 못 받으면 줄이 없다(lib/taxonomy/useLiveCategories).
  *   · 흐린 줄 = 링크 아님 · `aria-disabled` · 초점은 받되 Enter 로 이동 없음 · 화면 낭독기에만
  *     안내(R3). 통계 없음.
  *   · 관리자 묶음은 구분선 아래(정본 5) — 관리자에게만.
@@ -47,6 +48,7 @@ import {
   type NavSub,
 } from "@/lib/layout/navMap";
 import { useLiveSections } from "@/lib/news/useLiveSections";
+import { useLiveCategories } from "@/lib/taxonomy/useLiveCategories";
 import { NavBrand } from "./NavBrand";
 import { NavIcon } from "./NavIcon";
 
@@ -75,6 +77,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
   const current = activeNavKey(pathname);
   const currentSub = activeSubKey(pathname);
   const liveSections = useLiveSections(isOpen);
+  const liveCategories = useLiveCategories(isOpen);
   const [expanded, setExpanded] = useState<Partial<Record<NavKey, boolean>>>({});
   // mounted = DOM 에 있음(닫히는 움직임 동안에도) · shown = 열린 모양(움직임의 목표).
   const [mounted, setMounted] = useState(isOpen);
@@ -101,7 +104,7 @@ export function NavDrawer({ isOpen, onClose, pathname, admin, labPublic }: NavDr
 
   if (!mounted || typeof document === "undefined") return null;
 
-  const items = drawerItems({ labPublic, liveSections });
+  const items = drawerItems({ labPublic, liveSections, liveCategories });
   const adminItems = drawerAdminItems({ admin, labPublic });
   const signedIn = Boolean(user && !user.isAnonymous);
   const toggle = (key: NavKey) => setExpanded((e) => ({ ...e, [key]: !e[key] }));

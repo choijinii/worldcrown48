@@ -111,7 +111,12 @@ const APPROVED: Record<string, Row> = {
     es: "Ya te apuntaste. Para guardar tu registro de beta tester, inicia sesión con Google, por favor.",
   },
   "landing.beta.signIn": { ko: "구글로 로그인하기", en: "Sign in with Google", es: "Iniciar sesión con Google" },
-  "landing.intro.tagline": { ko: "Crown what you love.", en: "Crown what you love.", es: "Crown what you love." },
+  // SLOGAN-1 (쪽지 D-185 · 대표 확정 2026-12-29) — 사이트 구호. 정본 = lib/landing/slogan.ts 의 SLOGAN.
+  "landing.intro.tagline": {
+    ko: "최애를 고르는 아레나! 월드크라운48!",
+    en: "Pick your fave! WorldCrown48!",
+    es: "¡Elige tu favorito! ¡WorldCrown48!",
+  },
   "landing.intro.body1": {
     ko: "누가 더 나은지 겨루는 곳이 아니라, 내가 가장 사랑하는 것을 축하하는 곳.",
     en: "Not a contest of who's better, but a celebration of what you love most.",

@@ -14,22 +14,9 @@ import { PREVIEW_COOKIE, hideNavOnLaunch } from "@/lib/launch/curtain";
  * stay in the root layout and continue to wrap this subtree.
  */
 export const metadata: Metadata = {
-  title: "WorldCrown48 — Who Rules the World?",
-  description:
-    "WorldCrown48 — the global fan arena. A WorldCrown48 tournament is open. Pick who you love. Crown your Champion.",
+  // SLOGAN-1 (쪽지 D-185) — 탭 제목 · 미리보기 글은 page.tsx 의 generateMetadata(사이트 구호 · ?lang=)가 정한다.
   // LANDING-1 — `/launch` 와 `/` 는 같은 랜딩 페이지다. 검색에는 `/` 를 대표 주소로 알린다.
   alternates: { canonical: "https://www.worldcrown48.com/" },
-  openGraph: {
-    title: "전 세계 팬들의 선택이 모이는 곳",
-    description: "A global fan arena where every pick counts toward crowning one Champion.",
-    url: "https://worldcrown48.com/launch",
-    siteName: "WorldCrown48",
-    type: "website",
-    images: [{ url: "/og.jpg", width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: "summary_large_image",
-  },
 };
 
 /**
