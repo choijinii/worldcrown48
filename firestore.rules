@@ -81,9 +81,10 @@ service cloud.firestore {
       // IMAGE-1 PR 3 (원장 D-77 · D-93) — 발행된 엔트리의 그림·영상(media)은 브라우저에서 바꾸지 않는다.
       // 내리기(media.takedown)는 관리자 함수 takeDownEntry 로만 — 주인이 내린 그림을 되살리거나 표시를 지우는 길을 닫는다.
       // 이름 3언어(nameI18n) 고치기처럼 media 를 건드리지 않는 수정은 그대로 된다.
+      // NEWS-15 — 주인(hostUid) · 대회(tournamentId) 칸도 만든 뒤 바꾸지 않는다: 자기 엔트리를 남의 대회 엔트리로 둔갑시키는 길.
       allow update: if request.auth != null
                     && resource.data.hostUid == request.auth.uid
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['media']);
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['media', 'hostUid', 'tournamentId']);
       allow delete: if request.auth != null
                     && resource.data.hostUid == request.auth.uid;
     }

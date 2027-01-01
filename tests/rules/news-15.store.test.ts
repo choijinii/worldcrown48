@@ -12,8 +12,8 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteApp, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
-import { assertFails, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { runResultDraft } from "../../functions/src/core/newsDraftRunners";
 import { resolveKoNames, type KoEntry } from "../../functions/src/core/officialNames/koNameCore";
 import { KO_NAMES_COLLECTION, loadSavedKoNames, saveKoNames, tournamentNamePairs, withEntryDetails } from "../../functions/src/core/officialNames/koNameStore";
@@ -170,5 +170,12 @@ describe("③ 규칙", () => {
         await assertFails(setDoc(doc(ctx.firestore(), path), { locked: false, unlockedAt: 1 }));
       }
     }
+  });
+  it("엔트리의 주인 · 대회 칸은 만든 뒤 바꾸지 못한다 — 남의 대회 이름표에 끼어드는 길 · 이름 고치기는 그대로", async () => {
+    await db.doc("contestants/own").set({ tournamentId: "mine", hostUid: "fan", name: "가" });
+    const me = doc(testEnv.authenticatedContext("fan").firestore(), "contestants/own");
+    await assertFails(updateDoc(me, { hostUid: "host" }));
+    await assertFails(updateDoc(me, { tournamentId: TID }));
+    await assertSucceeds(updateDoc(me, { name: "나" }));
   });
 });
