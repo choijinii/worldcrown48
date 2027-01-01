@@ -7,7 +7,7 @@
  *     · locked  = 원장 원칙 · 금지 줄(🔒 · 읽기 전용) { group, source, locked: true, text }[]
  *     · policy  = 원칙 · 금지 줄(config/newsPolicy · group · enabled) — 저장은 지금처럼 saveNewsPolicy
  *     · auto    = { max, day, count, waiting } — 하루 자동 초안 한도 · 오늘(KST) 만든 수 · 대기 줄 수(NEWS-4 PR 4a · 원장 D-137)
- *     · crownLock = { locked, fans, tournaments, unlockedAt, countedAt } — 크라운 카드 언급 잠금(NEWS-15 · 보기만 · 손 스위치 없음)
+ *     · crownUnlockedAt = 기사의 크라운 카드 언급이 풀린 시각(ms) · 잠긴 동안 null(NEWS-15 · 숫자는 보내지 않는다 · 대표 2027-01-02)
  *   saveNewsSettings { autoDraftMax?: 1~50 정수 } 도 받는다(config/newsAuto · 기록 key "auto.max")
  *   saveNewsSettings { topics?: 일부, interim?: 일부, reason } → { topics, interim }
  *     · 이유 필수 · 바뀐 것만 news_settings_log 에 { by, at, reason, changes[{ key, from, to }] }
@@ -16,9 +16,8 @@
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { FieldValue } from "firebase-admin/firestore";
-import { logger } from "firebase-functions";
-import { adminAuth, adminDb } from "./admin";
-import { readCrownLock, refreshCrownLock } from "./core/newsCrownLockStore";
+import { adminDb } from "./admin";
+import { readCrownLock } from "./core/newsCrownLockStore";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { NEWS_INTERIM_DOC, interimSettingsFrom } from "./core/newsAfterChartCore";
@@ -37,10 +36,8 @@ export const getNewsSettings = onCall({ secrets: ["ADMIN_UID"], cors: ALLOWED_OR
     readCrownLock(adminDb),
   ]);
   const at = (p.data()?.updatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null;
-  // 아직 한 번도 세지 않았으면(배포 첫날 00:05 전) 지금 한 번 센다 — 화면이 0 / 1,000 으로 보이지 않게.
-  const crownLock = crown.countedAt === null ? await refreshCrownLock(adminDb, (n, pt) => adminAuth.listUsers(n, pt), Date.now()).catch((e) => (logger.error("news crown lock: first count failed", e), crown)) : crown;
   return {
-    crownLock,
+    crownUnlockedAt: crown.unlockedAt,
     topics: topicsFrom(t.data()),
     interim: interimSettingsFrom(i.data()),
     locked: LOCKED_RULES,

@@ -337,16 +337,10 @@ export async function getAutoDraftStatus(): Promise<AutoDraftStatus> {
   return (await c({})).data.auto;
 }
 
-/** NEWS-15 — 크라운 카드 언급 잠금 상태(getNewsSettings 의 crownLock 칸 · 보기만). */
-export interface CrownLockStatus {
-  locked: boolean;
-  fans: number;
-  tournaments: number;
-  unlockedAt: number | null;
-}
-export async function getCrownLockStatus(): Promise<CrownLockStatus> {
-  const c = httpsCallable<Record<string, never>, { crownLock: CrownLockStatus }>(getFunctionsInstance(), "getNewsSettings");
-  return (await c({})).data.crownLock;
+/** NEWS-15 — 기사의 크라운 카드 언급이 풀린 시각(ms). 잠긴 동안 null. */
+export async function getCrownUnlockedAt(): Promise<number | null> {
+  const c = httpsCallable<Record<string, never>, { crownUnlockedAt?: number | null }>(getFunctionsInstance(), "getNewsSettings");
+  return (await c({})).data.crownUnlockedAt ?? null;
 }
 
 /** [템플릿 다시 적용] — 초안 한 건에 3번. 거절 details.code: not-found · not-draft · reapply-limit. */

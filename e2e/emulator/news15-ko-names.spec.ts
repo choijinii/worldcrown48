@@ -4,7 +4,7 @@
  *   마감 초안(몸통 runResultDraft 를 에뮬레이터에 붙여 만든다 · AI 는 이 파일 안의 가짜 — 영어 이름으로 쓴다) →
  *   뉴스데스크에서 열면 한국어 글 · 그림이 한글 이름 · 한글을 확인하지 못한 이름은 노랑([그대로 두기]만) →
  *   영어 이름과 "크라운 카드"를 손으로 써 넣고 저장 → 노랑([제안대로 고치기]) · 금지 경고 · [발행] 꺼짐 →
- *   고치면 TV 는 그대로 이름만 한글 → 편집 방침 화면에 잠금 상태 한 줄(ko · en · es) · 풀림 글
+ *   고치면 TV 는 그대로 이름만 한글 → 편집 방침 화면에 잠긴 동안 크라운 카드 줄 없음 · 풀린 뒤에만 알림 한 줄(ko · en · es)
  *
  * [발행] · [경고 풀기]는 누르지 않는다. `bash scripts/e2e-emulator.sh e2e/emulator/news15-ko-names.spec.ts`
  */
@@ -80,7 +80,7 @@ for (const vp of [
   { name: "1440", width: 1440, height: 900 },
   { name: "390", width: 390, height: 844 },
 ]) {
-  test(`마감 초안 한글 이름 → 크라운 카드 금지 경고 → 설정창 상태 (${vp.name})`, async ({ page }) => {
+  test(`마감 초안 한글 이름 → 크라운 카드 금지 경고 → 설정창 알림 줄 (${vp.name})`, async ({ page }) => {
     test.setTimeout(240_000);
     const errors = collectConsoleErrors(page);
     await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -116,16 +116,18 @@ for (const vp of [
     await v.getByTestId("proof-fix").click();
     await expect.poll(async () => (await news(slug).get()).get("body.ko")[2].text, { timeout: 20_000 }).toBe("TV에서 뷔의 크라운 카드를 보았습니다.");
 
-    // 편집 방침 화면 — 상태 한 줄(문서가 없으면 그 자리에서 센다: 로그인 팬 0~1 · 공개 대회 1)
-    for (const [lang, re] of [
-      ["ko", /^크라운 카드 언급: 잠김 · 한 달 로그인 팬 \d \/ 1,000 · 대회 1 \/ 100$/],
-      ["en", /^Crown Card mentions: locked · monthly signed-in fans \d \/ 1,000 · tournaments 1 \/ 100$/],
-      ["es", /^Menciones de Crown Card: bloqueadas · fans con sesión al mes \d \/ 1\.000 · torneos 1 \/ 100$/],
-    ] as const) {
+    // 편집 방침 화면 — 잠긴 동안에는 크라운 카드 줄이 없다(대표 2027-01-02). 답을 받은 뒤에 없음을 본다.
+    const openPolicy = async (lang: string) => {
+      const answered = page.waitForResponse((r) => r.url().endsWith("/getNewsSettings") && r.request().method() === "POST");
       await page.goto(`/admin/newsdesk/policy?lang=${lang}`);
-      await expect(page.getByTestId("crown-lock")).toHaveText(re, { timeout: 30_000 });
-      // 방침 목록까지 받은 뒤 다음 페이지로 — 먼저 떠나면 끊긴 요청이 콘솔에 "internal" 로 남는다.
+      const body = (await (await answered).json()) as { result: { crownUnlockedAt: number | null } };
       await expect(page.getByTestId("policy-add")).toBeEnabled();
+      return body.result.crownUnlockedAt;
+    };
+    for (const lang of ["ko", "en", "es"]) {
+      expect(await openPolicy(lang)).toBeNull();
+      await expect(page.getByTestId("crown-lock")).toHaveCount(0);
+      await expect(page.getByTestId("news-policy")).not.toContainText(/크라운 카드|Crown Card/);
       if (lang === "ko") await page.screenshot({ path: `${SHOTS}/3-policy-locked-${vp.name}.png` });
     }
     const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -133,9 +135,14 @@ for (const vp of [
 
     // 조건이 찬 뒤 — 풀림 글 · 같은 글을 다시 저장하면 경고가 사라진다
     await db().doc("config/newsCrownLock").set({ locked: false, fans: 1204, tournaments: 101, unlockedAt: Date.parse("2027-03-02T00:05:00+09:00"), countedAt: Date.now() });
-    await page.goto("/admin/newsdesk/policy?lang=ko");
-    await expect(page.getByTestId("crown-lock")).toHaveText("크라운 카드 언급: 풀림 (2027-03-02)", { timeout: 30_000 });
-    await expect(page.getByTestId("policy-add")).toBeEnabled();
+    for (const [lang, text] of [
+      ["en", "Crown Card mentions: unlocked (2027-03-02)"],
+      ["es", "Menciones de Crown Card: desbloqueadas (2027-03-02)"],
+      ["ko", "크라운 카드 언급: 풀림 (2027-03-02)"],
+    ]) {
+      expect(await openPolicy(lang)).not.toBeNull();
+      await expect(page.getByTestId("crown-lock")).toHaveText(text);
+    }
     await page.screenshot({ path: `${SHOTS}/4-policy-unlocked-${vp.name}.png` });
     await news(slug).update({ touchedAt: new Date() });
     await expect.poll(async () => ((await news(slug).get()).get("checkWarnings") ?? []).filter((w: { rule: string }) => w.rule === "crown_card").length, { timeout: 30_000 }).toBe(0);
