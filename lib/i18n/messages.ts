@@ -2154,6 +2154,32 @@ export const MESSAGES = {
   // 11-27 승인 · NEWS-2 [경고 풀기]
   "newsdesk.clearWarning": { ko: "경고 풀기", en: "Clear warning", es: "Quitar aviso" },
   // 추가지시1 결정 K — 승인 자리 표시 {걸린 말} · {term} · {término} 은 코드에서 {term} 하나로 넣는다(보이는 글은 같음)
+  // NEWS-15 — 문구 승인 대기(지시서 §6)
+  "newsdesk.warning.crownCard": {
+    ko: "지금은 기사에 크라운 카드를 쓰지 않습니다",
+    en: "Crown Card is not mentioned in articles for now",
+    es: "Por ahora no se menciona Crown Card en los artículos",
+  },
+  "newsdesk.proof.englishName": {
+    ko: "한국어판에 영어 이름이 쓰였습니다: {en} → {ko}",
+    en: "English name used in the Korean edition: {en} → {ko}",
+    es: "Nombre en inglés en la edición coreana: {en} → {ko}",
+  },
+  "newsdesk.proof.noKoreanName": {
+    ko: "한글 이름을 확인하지 못했습니다: {en}",
+    en: "Korean name not confirmed: {en}",
+    es: "Nombre coreano sin confirmar: {en}",
+  },
+  "newsdesk.crownLock.locked": {
+    ko: "크라운 카드 언급: 잠김 · 한 달 로그인 팬 {n} / 1,000 · 대회 {m} / 100",
+    en: "Crown Card mentions: locked · monthly signed-in fans {n} / 1,000 · tournaments {m} / 100",
+    es: "Menciones de Crown Card: bloqueadas · fans con sesión al mes {n} / 1.000 · torneos {m} / 100",
+  },
+  "newsdesk.crownLock.unlocked": {
+    ko: "크라운 카드 언급: 풀림 ({date})",
+    en: "Crown Card mentions: unlocked ({date})",
+    es: "Menciones de Crown Card: desbloqueadas ({date})",
+  },
   "newsdesk.warning": { ko: "확인 필요: {term}", en: "Check: {term}", es: "Revisar: {term}" },
   // NEWS-4 PR 1 — 뉴스 분류 7개(결정 A · B · 대표 승인 2026-12-09 11:48 KST). 지면(뉴스룸 · 기사 · 분류 목록 · 서랍) 이름.
   "news.section.open": { ko: "개막", en: "Opening", es: "Apertura" },

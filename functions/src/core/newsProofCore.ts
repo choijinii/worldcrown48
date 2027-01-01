@@ -14,6 +14,8 @@ import type { ArticleBlock, Lang, LocalizedBlocks, LocalizedText } from "../_new
 import { sameValue } from "./newsCheckState";
 import { figureTexts, mapFigureText } from "../_news/infographic";
 import { findPlainEndings } from "./newsStyleCheck";
+import { findKoNameIssues } from "./newsKoTable";
+import { nameUsed, replaceName } from "./koNames";
 
 export const PROOF_DAILY_LIMIT = 200;
 export const PROOF_USAGE_COLLECTION = "news_proof_usage";
@@ -26,6 +28,8 @@ export interface ProofFinding {
   original: string;
   suggestion: string;
   reason: string;
+  /** NEWS-15 — 이름 노랑(영어 이름 · 한글 이름 — 빈칸 = 확인하지 못함). 고칠 때 낱말로 쓰인 자리만 모두 바꾼다. */
+  name?: { en: string; ko: string };
 }
 export interface ProofItem extends ProofFinding {
   id: string;
@@ -152,7 +156,7 @@ export function mergeProof(d: Doc, langs: Lang[], findings: ProofFinding[] | nul
   const checked = { ...((d.proofCheckedText ?? {}) as Partial<Record<Lang, LangText>>) };
   for (const l of langs) checked[l] = langText(d, l);
   // 원장 D-155 보충 — 한국어 판을 다시 볼 때 "-다." 문장 끝 노랑(코드 · AI 실패 · 꺼짐과 상관없이)을 더한다. 같은 노랑은 하나.
-  const all = [...(findings ?? []), ...(langs.includes("ko") ? findPlainEndings(d) : [])];
+  const all = [...(findings ?? []), ...(langs.includes("ko") ? [...findKoNameIssues(d), ...findPlainEndings(d)] : [])];
   const unique = [...new Map(all.map((f) => [proofItemId(f), f] as const)).values()];
   const fresh: ProofItem[] = unique.map((f) => ({
     ...f,
@@ -198,7 +202,7 @@ export function planProofResolve(d: Doc, input: { itemId: string; action: string
   const subhead = { ...(d.subhead as LocalizedText) };
   const body = { ...(d.body as LocalizedBlocks), [it.lang]: [...((d.body as LocalizedBlocks)[it.lang] ?? [])] } as LocalizedBlocks;
   const all = input.all === true;
-  const fixText = (s: string) => replaceIn(s, it.original, it.suggestion, all);
+  const fixText = (s: string) => (it.name ? replaceName(s, it.original, it.suggestion) : replaceIn(s, it.original, it.suggestion, all));
   const fixBlock = (b: ArticleBlock): ArticleBlock => {
     if ("text" in b) return { ...b, text: fixText(b.text) };
     if (b.type === "hero") return { ...b, kicker: fixText(b.kicker), title: fixText(b.title), subtitle: fixText(b.subtitle) };
@@ -206,7 +210,7 @@ export function planProofResolve(d: Doc, input: { itemId: string; action: string
     if (b.type === "infographic") return mapFigureText(b, fixText);
     return b;
   };
-  const has = (s: string) => s.includes(it.original);
+  const has = (s: string) => (it.name ? nameUsed(s, it.original) : s.includes(it.original));
   const blockHas = (b: ArticleBlock) =>
     "text" in b
       ? has(b.text)

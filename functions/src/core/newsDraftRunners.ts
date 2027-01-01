@@ -14,6 +14,8 @@ import {
   buildResultDigest,
   buildWeeklyDigest,
   nameGlossaryOf,
+  withKoreanNames,
+  type NewsDigest,
   rankingRowFromCache,
   runsTotalFromCache,
   type RankingRowLike,
@@ -23,6 +25,8 @@ import { sortByValue, type AutoGate, type AutoQueueItem } from "./newsAutoQuota"
 import { decideInterim, resultDue, type ArchiveGenLike, type InterimSettings } from "./newsAfterChartCore";
 import { assembleLocalizedDraft } from "./newsDraftPipeline";
 import { newsDraftExists, type ExistingDraftKey } from "./newsDraftAssembly";
+import type { KoPair } from "./koNames";
+import type { KoEntry, KoName } from "./officialNames/koNameCore";
 import type { NewsPolicyLine } from "./tioKnowledge";
 import { TOPIC_DEFAULTS, type NewsTopics } from "./newsSettingsCore";
 import { buildDraftFacts, tournamentNames } from "./newsFacts";
@@ -52,6 +56,30 @@ export interface NewsRunnerBase {
    * 없으면 늘 만든다(옛 동작 · 시험).
    */
   gate?: AutoGate;
+  /** NEWS-15 가 — 선두 엔트리의 한글 공식 이름(newsKoNames). 없거나 실패하면 이름 그대로 · 확인 안 됨. */
+  koNames?: (tournamentId: string, entries: KoEntry[]) => Promise<KoName[]>;
+  /** NEWS-15 가 — 개막 기사의 이름표(그 대회 엔트리 중 한글 · 영어 이름이 둘 다 있는 것 · 검색하지 않는다). */
+  openNames?: (tournamentId: string) => Promise<KoPair[]>;
+  /** NEWS-15 나 — 크라운 카드 언급 잠금. 없으면 잠김. */
+  loadCrownLocked?: () => Promise<boolean>;
+}
+
+/** 재료의 이름을 한글로 · 이름표 · 잠금 — 결과 · 주간 · 장기 1위 · 독주가 함께 쓴다. */
+async function koreanDraftArgs(tournamentId: string, raw: NewsDigest, title: string, deps: NewsRunnerBase) {
+  let rows: KoName[] = [];
+  if (deps.koNames && raw.leaders.length > 0) {
+    try {
+      rows = await deps.koNames(tournamentId, raw.leaders.map((l) => ({ id: l.contestantId, name: l.name, nameEn: l.nameEn })));
+    } catch (e) {
+      deps.logError("korean names failed — drafting with names as they are", e);
+    }
+  }
+  const { digest, missing } = withKoreanNames(raw, rows);
+  return { digest, extra: { names: nameGlossaryOf(digest), koMissing: missing, keepText: [title], crownLocked: await crownLockedOf(deps) } };
+}
+
+async function crownLockedOf(deps: NewsRunnerBase): Promise<boolean> {
+  return deps.loadCrownLocked ? deps.loadCrownLocked().catch(() => true) : true;
 }
 
 async function pass(deps: NewsRunnerBase, item: AutoQueueItem): Promise<boolean> {
@@ -108,6 +136,12 @@ export async function runOpenDraft(
   };
   if (!(await pass(deps, { kind: "open", tournamentId, fans: 0 }))) return "deferred";
   const digest = buildOpenDigest(meta, deps.stamp(deps.nowMs()));
+  let names: KoPair[] = [];
+  try {
+    names = (await deps.openNames?.(tournamentId)) ?? [];
+  } catch (e) {
+    deps.logError("open names failed — drafting without the name list", e);
+  }
   const prompt = buildOpenPrompt({ title: meta.title, category: meta.category, digest, policyLines: await policyOf(deps) });
   const draft = await assembleLocalizedDraft(
     {
@@ -118,6 +152,9 @@ export async function runOpenDraft(
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
+      names,
+      keepText: [meta.title],
+      crownLocked: await crownLockedOf(deps),
       seed: { kind: "open", data: evidenceLines(digest), facts: buildDraftFacts({ tournament: { ...data, deadlineMs: meta.deadlineMs } }) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
@@ -161,11 +198,10 @@ export async function runResultDraft(
   // 대회 전체 참여 횟수 — AI 재료 줄에만(기사 숫자 허용 목록 · 2026-11-25).
   const runsTotal = runsTotalFromCache(cacheData);
   if (!(await pass(deps, { kind: "result", tournamentId, fans: runsTotal ?? 0 }))) return "deferred";
-  const digest = buildResultDigest({ meta, rankings, championId, asOf: deps.stamp(deps.nowMs()), runsTotal });
+  const { digest, extra } = await koreanDraftArgs(tournamentId, buildResultDigest({ meta, rankings, championId, asOf: deps.stamp(deps.nowMs()), runsTotal }), meta.title, deps);
   const prompt = buildResultPrompt({
     title: meta.title,
     championName: digest.leaders[0]?.name ?? "",
-    championNameEn: digest.leaders[0]?.nameEn,
     digest,
     policyLines: await policyOf(deps),
   });
@@ -178,7 +214,7 @@ export async function runResultDraft(
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
-      names: nameGlossaryOf(digest),
+      ...extra,
       seed: { kind: "result", data: evidenceLines(digest), facts: buildDraftFacts({ tournament: { ...t, deadlineMs: toMs(t.tournamentDeadline) } }) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
@@ -210,7 +246,7 @@ function foreignOf(t: WeeklyTournament, pool: WeeklyTournament[]): ForeignNames 
 }
 
 async function writeWeekly(t: WeeklyTournament, pool: WeeklyTournament[], deps: WeeklyDeps): Promise<void> {
-  const digest = buildWeeklyDigest({ tournamentId: t.id, title: t.title, rankings: t.rankings, asOf: deps.stamp(deps.nowMs()) });
+  const { digest, extra } = await koreanDraftArgs(t.id, buildWeeklyDigest({ tournamentId: t.id, title: t.title, rankings: t.rankings, asOf: deps.stamp(deps.nowMs()) }), t.title, deps);
   const prompt = buildWeeklyPrompt({ title: t.title, digest, policyLines: await policyOf(deps) });
   const draft = await assembleLocalizedDraft(
     {
@@ -221,7 +257,7 @@ async function writeWeekly(t: WeeklyTournament, pool: WeeklyTournament[], deps: 
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: t.id },
       tournamentId: t.id,
-      names: nameGlossaryOf(digest),
+      ...extra,
       seed: {
         kind: "weekly",
         data: evidenceLines(digest),
@@ -333,12 +369,15 @@ async function writeInterim(
   settings: InterimSettings,
   deps: AfterChartDeps,
 ): Promise<void> {
-  const { meta, digest, deadlineMs } = plan;
+  const { meta, deadlineMs } = plan;
+  const { digest, extra } = await koreanDraftArgs(id, plan.digest, meta.title, deps);
+  /** 차트 사진의 이름 → 재료와 같은 이름(한글). */
+  const nameOf = (p: { contestantId: string; name: string }) => digest.leaders.find((l) => l.contestantId === p.contestantId)?.name ?? p.name;
   const policyLines = await policyOf(deps);
   const prompt =
     kind === "streak"
-      ? buildStreakPrompt({ title: meta.title, name: plan.streak!.name, count: plan.streak!.count, deadlineMs, digest, policyLines })
-      : buildRunawayPrompt({ title: meta.title, name: plan.runaway!.name, count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, deadlineMs, digest, policyLines });
+      ? buildStreakPrompt({ title: meta.title, name: nameOf(plan.streak!), count: plan.streak!.count, deadlineMs, digest, policyLines })
+      : buildRunawayPrompt({ title: meta.title, name: nameOf(plan.runaway!), count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, deadlineMs, digest, policyLines });
   const origin = INTERIM_ORIGIN[kind];
   const draft = await assembleLocalizedDraft(
     {
@@ -349,15 +388,15 @@ async function writeInterim(
       prompt,
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: id },
       tournamentId: id,
-      names: nameGlossaryOf(digest),
+      ...extra,
       seed: {
         kind,
         data: evidenceLines(digest),
         facts: buildDraftFacts({
           tournament: { ...plan.doc, deadlineMs },
           ...(kind === "streak"
-            ? { streak: { name: plan.streak!.name, count: plan.streak!.count, atLeast: plan.streak!.count >= plan.loaded } }
-            : { runaway: { name: plan.runaway!.name, count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, atLeast: plan.runaway!.count >= plan.loaded } }),
+            ? { streak: { name: nameOf(plan.streak!), count: plan.streak!.count, atLeast: plan.streak!.count >= plan.loaded } }
+            : { runaway: { name: nameOf(plan.runaway!), count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, atLeast: plan.runaway!.count >= plan.loaded } }),
         }),
       },
     },

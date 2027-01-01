@@ -160,20 +160,19 @@ describe("이름 3언어 — 근거 줄", () => {
     const p = buildResultPrompt({
       title: "여름 48",
       championName: "뉴진스",
-      championNameEn: "NewJeans",
       digest: { ...digestStub, leaders: [leader] },
     });
-    expect(p).toContain("1위 뉴진스 (공식 영어 이름: NewJeans) Crown Score 900 · 순위점수율 0.0% · 우승율 40.0% · 선택율 60.0%");
-    expect(p).toContain('Champion은 "뉴진스"(공식 영어 이름 "NewJeans")이다');
+    expect(p).toContain("1위 뉴진스 (영어 · 스페인어 기사 이름: NewJeans) Crown Score 900 · 순위점수율 0.0% · 우승율 40.0% · 선택율 60.0%");
+    expect(p).toContain('Champion은 "뉴진스"이다');
   });
 
-  it("영어 이름이 없거나 같으면 지금 줄 그대로", () => {
+  it("한글 이름이 확인되지 않은 엔트리는 그렇게 적는다(NEWS-15)", () => {
     const p = buildResultPrompt({
       title: "여름 48",
       championName: "Blue Flame",
       digest: { ...digestStub, leaders: [{ rank: 1, contestantId: "c1", name: "Blue Flame", crownScore: 812, winRate: 0.333, shareRate: 0.5, isChampion: true }] },
     });
-    expect(p).toContain("1위 Blue Flame Crown Score 812 · 순위점수율 0.0% · 우승율 33.3% · 선택율 50.0%");
+    expect(p).toContain("1위 Blue Flame (한글 이름 확인 안 됨 — 영어 그대로) Crown Score 812 · 순위점수율 0.0% · 우승율 33.3% · 선택율 50.0%");
     expect(p).toContain('Champion은 "Blue Flame"이다');
     expect(p).toBe(prompts.result);
   });

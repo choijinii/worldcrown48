@@ -104,7 +104,6 @@ const weeklyDigest = buildWeeklyDigest({ tournamentId: "t1", title: "여름 컴�
 const resultPrompt = buildResultPrompt({
   title: meta.title,
   championName: resultDigest.leaders[0].name,
-  championNameEn: resultDigest.leaders[0].nameEn,
   digest: resultDigest,
 });
 const allPrompts = [
@@ -196,9 +195,9 @@ describe("기사 숫자 허용 목록 — AI 재료(evidence 줄)", () => {
       }
     }
     expect(evidenceLines(resultDigest)).toContain(
-      "  - 1위 블루 플레임 (공식 영어 이름: Blue Flame) Crown Score 812 · 순위점수율 77.0% · 우승율 31.0% · 선택율 64.2% (Champion)",
+      "  - 1위 블루 플레임 (영어 · 스페인어 기사 이름: Blue Flame) Crown Score 812 · 순위점수율 77.0% · 우승율 31.0% · 선택율 64.2% (Champion)",
     );
-    expect(evidenceLines(weeklyDigest)).toContain("  - 1위 블루 플레임 (공식 영어 이름: Blue Flame) Crown Score 812 · 순위점수율 77.0% · 우승율 31.0% · 선택율 64.2%\n");
+    expect(evidenceLines(weeklyDigest)).toContain("  - 1위 블루 플레임 (영어 · 스페인어 기사 이름: Blue Flame) Crown Score 812 · 순위점수율 77.0% · 우승율 31.0% · 선택율 64.2%\n");
     expect(evidenceLines(resultDigest)).toContain("선두(차트 순위 · Crown Score · 순위점수율 · 우승율 · 선택율):");
   });
 
@@ -383,7 +382,7 @@ describe("10판 기준 — 차트가 점수를 감추는 동안 기사도 점수
       }
       const ev = evidenceLines(d);
       // 최종 검토 I-2: 차트가 순위를 감추는 동안 선두 줄은 이름(+Champion)만 — "N위" 없음.
-      expect(ev).toContain("  - 블루 플레임 (공식 영어 이름: Blue Flame) (Champion)");
+      expect(ev).toContain("  - 블루 플레임 (영어 · 스페인어 기사 이름: Blue Flame) (Champion)");
       expect(ev).not.toMatch(/^ {2}- \d+위/m);
       expect(ev).not.toMatch(/Crown Score \d|순위점수율 \d|우승율 \d|선택율 \d|812/);
       expect(ev).toContain(CHART_WAITING_LINE);
@@ -397,12 +396,11 @@ describe("10판 기준 — 차트가 점수를 감추는 동안 기사도 점수
       const prompt = buildResultPrompt({
         title: "여름 컴백 48",
         championName: "블루 플레임",
-        championNameEn: "Blue Flame",
         digest: d,
       });
       expect(prompt).toContain(TIO_KIND_SKILLS.result);
       expect(prompt).toContain(
-          '[결과 기사] Tournament "여름 컴백 48"가 끝났고 Champion은 "블루 플레임"(공식 영어 이름 "Blue Flame")이다. ' +
+          '[결과 기사] Tournament "여름 컴백 48"가 끝났고 Champion은 "블루 플레임"이다. ' +
           "차트는 아직 참여가 적어 순위와 점수를 쓰지 않는다.",
       );
       // 공통 층(사실표 · 문체 — 허용 목록 설명 "1위를 지킨 기간" 등)은 모든 기사에 같은 글이라 빼고 본다.

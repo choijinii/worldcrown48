@@ -12,6 +12,7 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./admin";
+import { loadCrownLocked } from "./newsShared";
 import { missingBodyPhotoIds } from "./core/bodyPhotoLookup";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
@@ -86,7 +87,7 @@ export const onNewsRevisionCheck = onDocumentWritten({ document: `${REVISIONS_CO
     articleSnap.exists ? (articleSnap.data() as Record<string, unknown>) : null,
     event.data?.before?.exists ? (event.data.before.data() as Record<string, unknown>) : null,
     after.data() as Record<string, unknown>,
-    { proof: proofDeps(apiKey), missingPhotoIds: missingBodyPhotoIds },
+    { proof: proofDeps(apiKey), missingPhotoIds: missingBodyPhotoIds, crownLocked: await loadCrownLocked() },
   );
   if (!step) return;
   try {

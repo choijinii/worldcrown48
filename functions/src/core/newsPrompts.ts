@@ -11,6 +11,7 @@
  *     closer{text}
  */
 import { chartScoresShown, type NewsDigest } from "./newsDigestCore";
+import { koNameNote } from "./newsKoTable";
 import { CHART_RATE_TERMS } from "./displayTerms";
 import { buildTioPrompt, type NewsKind, type NewsPolicyLine } from "./tioKnowledge";
 
@@ -29,15 +30,6 @@ export {
  */
 export const CHART_WAITING_LINE =
   "차트는 아직 참여가 적어 순위와 점수를 공개하지 않는다 — 순위 · Crown Score · 비율을 쓰지 않는다.";
-
-/**
- * NAME-I18N-1 (원장 D-61) — 한글 이름 옆에 공식 영어 이름을 덧붙인다. en·es 기사가
- * 발음 옮겨 적기 대신 공식 철자를 쓰게 하는 근거 데이터다(지침·구조는 그대로).
- * 영어 이름이 없거나 한글 이름과 같으면 아무것도 붙이지 않는다 — 지금 줄 그대로.
- */
-function englishNameNote(name: string, nameEn?: string): string {
-  return nameEn && nameEn !== name ? ` (공식 영어 이름: ${nameEn})` : "";
-}
 
 /** 0~1 비율 → 소수 첫째 자리 퍼센트 글자("31.0"). */
 function pct(r: number): string {
@@ -63,7 +55,7 @@ export function evidenceLines(digest: NewsDigest): string {
             (l) =>
               // 점수를 감추는 동안은 "N위" 도 싣지 않는다 — 차트가 목록을 감추고, runsTotal 0 이면
               // 점수가 전부 0 이라 모두 "1위" 가 된다(최종 검토 I-2).
-              `  - ${digest.scoresWaiting ? "" : `${l.rank}위 `}${l.name}${englishNameNote(l.name, l.nameEn)}` +
+              `  - ${digest.scoresWaiting ? "" : `${l.rank}위 `}${l.name}${koNameNote(l.name, l.nameEn)}` +
               (l.crownScore !== undefined
                 ? ` Crown Score ${l.crownScore} · ${CHART_RATE_TERMS.place.ko} ${pct(l.placementRate ?? 0)}% · ${CHART_RATE_TERMS.win.ko} ${pct(l.winRate ?? 0)}% · ${CHART_RATE_TERMS.pick.ko} ${pct(l.shareRate ?? 0)}%`
                 : "") +
@@ -92,15 +84,9 @@ export function buildResultPrompt(
   args: {
     title: string;
     championName: string;
-    /** 공식 영어 이름(NAME-I18N-1) — 없으면 지금 문장 그대로. */
-    championNameEn?: string;
     digest: NewsDigest;
   } & Policy,
 ): string {
-  const en =
-    args.championNameEn && args.championNameEn !== args.championName
-      ? `(공식 영어 이름 "${args.championNameEn}")`
-      : "";
   // 결과 기사는 대회의 첫 Champion 확정 직후 만들어져 대개 10판 미만이다 — 그때는 차트처럼
   // 순위 · 점수를 말하지 않는다(최종 검토 I-2). 선두가 없어도 runsTotal 로 판정한다.
   const waiting = args.digest.scoresWaiting === true || !chartScoresShown(args.digest.runsTotal);
@@ -109,7 +95,7 @@ export function buildResultPrompt(
     : "상위 순위를 Crown Score 순위로 전한다.";
   return assemble(
     "result",
-    `[결과 기사] Tournament "${args.title}"가 끝났고 Champion은 "${args.championName}"${en}이다. ` + tail,
+    `[결과 기사] Tournament "${args.title}"가 끝났고 Champion은 "${args.championName}"이다. ` + tail,
     args.digest,
     args,
   );

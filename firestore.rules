@@ -664,6 +664,14 @@ service cloud.firestore {
     match /config/newsInterim {
       allow read, write: if false;
     }
+    // NEWS-15 — 크라운 카드 언급 잠금(하루 한 번 세는 수와 풀린 날) · 기사가 찾은 엔트리 한글 이름. 서버(admin SDK)만 읽고 쓴다:
+    // 브라우저가 쓰면 조건이 차기 전에 풀리거나 근거 없는 이름이 기사에 들어간다.
+    match /config/newsCrownLock {
+      allow read, write: if false;
+    }
+    match /news_ko_names/{entryId} {
+      allow read, write: if false;
+    }
     // ── NEWS-4 PR 4a(원장 D-137) — 하루 자동 초안 한도 · 그날 잡은 자리 수 · 넘친 일의 대기 줄 — 트리거 · 크론 · 콜러블만.
     // 뉴스데스크는 getNewsSettings 콜러블로 숫자만 본다. 브라우저가 쓰면 한도가 무의미해진다.
     match /config/newsAuto {

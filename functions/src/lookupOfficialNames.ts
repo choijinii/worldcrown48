@@ -20,8 +20,7 @@ import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { consumeAiDailyQuota } from "./aiQuota";
 import { HAIKU_MODEL } from "./core/models";
-import { braveDecision } from "./core/imageSearchCore";
-import { parseBraveWeb, type WebSearchOutcome } from "./core/entryWebSearch";
+import { braveKoSearch } from "./braveKoSearch";
 import { lookupOfficialNamesCore, summarize, type LookupEntry, type LookupOutput } from "./core/officialNames/lookupCore";
 import type { WikidataEntity } from "./core/officialNames/wikidata";
 import {
@@ -35,50 +34,13 @@ const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 const BRAVE_SEARCH_API_KEY = defineSecret("BRAVE_SEARCH_API_KEY");
 
 const EMULATOR = process.env.FUNCTIONS_EMULATOR === "true";
-const BRAVE_BASE = (EMULATOR && process.env.BRAVE_API_BASE) || "https://api.search.brave.com";
 /** 에뮬레이터 시험은 위키데이터를 부르지 않는다(바깥 네트워크) — 가짜 주소가 있을 때만. */
 const WIKIDATA_BASE = EMULATOR ? process.env.WIKIDATA_API_BASE ?? "" : "https://www.wikidata.org";
 const WIKIDATA_UA = "WorldCrown48NameLookup/1.0 (https://www.worldcrown48.com)";
 
 const MAX_ENTRIES = 48;
-const SNIPPETS_PER_ENTRY = 5;
 const PICK_MAX_TOKENS = 4096;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function braveKoSearch(key: string): (query: string) => Promise<WebSearchOutcome> {
-  return async (query) => {
-    const u = new URL("/res/v1/web/search", BRAVE_BASE);
-    u.searchParams.set("q", query);
-    u.searchParams.set("count", String(SNIPPETS_PER_ENTRY));
-    u.searchParams.set("search_lang", "ko");
-    u.searchParams.set("country", "KR");
-    u.searchParams.set("safesearch", "strict");
-    for (let attempt = 0; attempt <= 2; attempt++) {
-      let res: Response;
-      try {
-        res = await fetch(u, { headers: { Accept: "application/json", "X-Subscription-Token": key }, signal: AbortSignal.timeout(10_000) });
-      } catch {
-        return { kind: "error" };
-      }
-      const decision = braveDecision(res.status, {
-        limit: res.headers.get("x-ratelimit-limit"),
-        remaining: res.headers.get("x-ratelimit-remaining"),
-      });
-      if (decision === "ok") {
-        try {
-          return { kind: "ok", snippets: parseBraveWeb(await res.json(), SNIPPETS_PER_ENTRY) };
-        } catch {
-          return { kind: "error" };
-        }
-      }
-      void res.body?.cancel().catch(() => undefined);
-      if (decision === "limit") return { kind: "limit" };
-      if (decision === "error") return { kind: "error" };
-      await sleep(1100);
-    }
-    return { kind: "error" };
-  };
-}
 
 /** 위키데이터 — 이름으로 찾고(한국어) 항목 이름표(ko · en)를 읽는다. 한도가 낮아 부를 때마다 0.5초 쉰다. */
 async function wikidataLookup(name: string): Promise<WikidataEntity[]> {

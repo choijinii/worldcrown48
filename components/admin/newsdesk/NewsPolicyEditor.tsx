@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { showToast } from "@/lib/toast";
-import { getNewsPolicy, saveNewsPolicy, type NewsPolicyLine } from "@/lib/news/newsClient";
+import { getCrownLockStatus, getNewsPolicy, saveNewsPolicy, type CrownLockStatus, type NewsPolicyLine } from "@/lib/news/newsClient";
 import { errorToastText, togglePolicyKind } from "@/lib/news/deskState";
 import styles from "./newsdesk.module.css";
 
@@ -22,9 +22,11 @@ export const POLICY_MAX_LINES = 30;
 const KIND_CHOICES = ["press", "open", "result", "weekly"] as const;
 
 export function NewsPolicyEditor(): JSX.Element {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [lines, setLines] = useState<NewsPolicyLine[] | null>(null);
   const [busy, setBusy] = useState(false);
+  /** NEWS-15 — 크라운 카드 언급 잠금(보기만). 못 불러오면 줄을 그리지 않는다. */
+  const [crown, setCrown] = useState<CrownLockStatus | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -35,11 +37,16 @@ export function NewsPolicyEditor(): JSX.Element {
         console.error("[NewsPolicyEditor] load", e);
         showToast(errorToastText(e));
       });
+    void getCrownLockStatus()
+      .then((c) => alive && setCrown(c ?? null))
+      .catch((e) => console.error("[NewsPolicyEditor] crown lock", e));
     return () => {
       alive = false;
     };
   }, []);
 
+  /** 천 단위 구분 — 스페인어는 점(1.204), 한국어 · 영어는 쉼표. */
+  const num = (v: number) => String(v).replace(/\B(?=(\d{3})+$)/g, lang === "es" ? "." : ",");
   const list = lines ?? [];
   const set = (i: number, patch: Partial<NewsPolicyLine>) =>
     setLines((ls) => (ls ?? []).map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -63,6 +70,13 @@ export function NewsPolicyEditor(): JSX.Element {
       <div className={styles.usage} data-testid="policy-count">
         {t("newsdesk.policy.count", { n: list.length })}
       </div>
+      {crown ? (
+        <div className={styles.usage} data-testid="crown-lock">
+          {crown.locked || crown.unlockedAt === null
+            ? t("newsdesk.crownLock.locked", { n: num(crown.fans), m: num(crown.tournaments) })
+            : t("newsdesk.crownLock.unlocked", { date: new Date(crown.unlockedAt + 9 * 3_600_000).toISOString().slice(0, 10) })}
+        </div>
+      ) : null}
 
       {list.map((line, i) => (
         <div key={i} className={styles.policyRow} data-testid="policy-row">
