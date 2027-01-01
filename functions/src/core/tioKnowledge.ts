@@ -8,6 +8,7 @@
  * 층마다 상한(TIO_LAYER_LIMITS)은 시험(tioKnowledge.test.ts)이 막는다 — 길면 AI 가 뒤쪽 규칙을 덜 지킨다.
  * 외신(press) 장 = pressChapter.ts(PRESS-1 PR 2-1 · A줄 newsdesk 탭이 옮김).
  */
+import { CROWN_CARD_BAN_LINE, CROWN_CARD_LAST_CHECK } from "./newsCrownLock";
 import { INFOGRAPHIC_MAX_PER_ARTICLE } from "../_news/infographic";
 import { PRESS_KIND_SKILL } from "./pressChapter";
 import { WIN_LOSS_WORDS } from "./winLossWords";
@@ -300,5 +301,7 @@ export function buildTioPrompt(args: {
     args.data,
     "",
     args.outputSpec ?? OUTPUT_SPEC,
+    // NEWS-15 나 — 잠긴 동안만.
+    ...(args.policyLines.some((l) => l.text === CROWN_CARD_BAN_LINE) ? ["", CROWN_CARD_LAST_CHECK] : []),
   ].join("\n");
 }

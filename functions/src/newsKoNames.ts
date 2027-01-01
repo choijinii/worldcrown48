@@ -15,13 +15,13 @@ import { hasHangul } from "./core/koNames";
 const TOP_N = 3;
 
 export function newsKoNames(createMessage: (prompt: string) => Promise<string>): (tournamentId: string, entries: KoEntry[]) => Promise<KoName[]> {
-  return async (_tournamentId, entries) => {
+  return async (tournamentId, entries) => {
     // 이미 모두 한글이면 아무것도 읽지 않는다.
     const full = entries.every((e) => hasHangul(e.name)) ? entries : await withEntryDetails(adminDb, entries);
     const key = process.env.BRAVE_SEARCH_API_KEY;
     return resolveKoNames(full, {
       loadSaved: (ids) => loadSavedKoNames(adminDb, ids),
-      save: (rows) => saveKoNames(adminDb, rows),
+      save: (rows) => saveKoNames(adminDb, rows, tournamentId),
       loadDictionary: () => loadNameDictionary(adminDb),
       webSearch: key ? braveKoSearch(key) : undefined,
       createMessage,

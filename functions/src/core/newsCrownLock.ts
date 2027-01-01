@@ -57,6 +57,10 @@ export function countPublicTournaments(docs: readonly Record<string, unknown>[])
 export const CROWN_CARD_BAN_LINE =
   "지금은 기사에 크라운 카드(Crown Card · Tarjeta Crown)를 쓰지 않는다 — 제목 · 부제 · 본문 · 그림 글자 모두, 세 언어 모두. 사실표에 나와도 기사에는 쓰지 않는다. 마무리(closer)는 크라운 카드 대신 팬과 엔트리의 이야기로 닫는다.";
 
+/** 지시문 맨 끝 줄(buildTioPrompt) — 사실표가 크라운 카드를 설명하고 있어, 가운데의 금지 줄만으로는 마무리에서 되살아났다. */
+export const CROWN_CARD_LAST_CHECK =
+  "내보내기 전 마지막 확인: 제목부터 마지막 마무리 블록까지 '크라운 카드' · 'Crown Card' · 'Tarjeta Crown'이 한 번도 없어야 한다. 카드가 만들어졌다 · 카드를 공유한다는 문장도 쓰지 않는다. 있으면 그 문장을 팬과 엔트리의 이야기로 바꿔 쓴다.";
+
 /** 편집 방침 줄 맨 앞에 금지 줄 — 초안 · 외신 · 사설 · 기획 · 다시 쓰기 · 다시 적용이 모두 이 줄들을 받는다. */
 export function withCrownBan(lines: readonly NewsPolicyLine[], locked: boolean): NewsPolicyLine[] {
   return locked ? [{ text: CROWN_CARD_BAN_LINE, reason: "NEWS-15 · 대표 2027-01-01", addedAt: "2027-01-01", group: "ban" }, ...lines] : [...lines];

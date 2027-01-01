@@ -1,6 +1,6 @@
 /** NEWS-15 나 — 크라운 카드 언급 잠금(대표 2027-01-01). */
 import { describe, expect, it } from "vitest";
-import { CROWN_CARD_BAN_LINE, countPublicTournaments, countSignedInFans, crownLockFrom, findCrownCard, nextCrownLock, withCrownBan } from "../core/newsCrownLock";
+import { CROWN_CARD_BAN_LINE, CROWN_CARD_LAST_CHECK, countPublicTournaments, countSignedInFans, crownLockFrom, findCrownCard, nextCrownLock, withCrownBan } from "../core/newsCrownLock";
 import { buildTioPrompt, TIO_KIND_SKILLS, type NewsKind } from "../core/tioKnowledge";
 import { checkPatchFor, recheckPatch } from "../core/newsCheckState";
 
@@ -69,7 +69,10 @@ describe("지시문 줄", () => {
   it("잠긴 동안 모든 종류에 금지 줄 · 풀리면 없음", () => {
     for (const kind of Object.keys(TIO_KIND_SKILLS) as NewsKind[]) {
       expect(prompt(kind, true), kind).toContain(CROWN_CARD_BAN_LINE);
+      // 가운데 한 번만 적으면 AI 가 놓쳤다(2027-01-02 실자료 2번 중 1번) — 맨 끝 줄에서 다시 확인시킨다.
+      expect(prompt(kind, true).split("\n").at(-1), kind).toBe(CROWN_CARD_LAST_CHECK);
       expect(prompt(kind, false), kind).not.toContain(CROWN_CARD_BAN_LINE);
+      expect(prompt(kind, false), kind).not.toContain(CROWN_CARD_LAST_CHECK);
     }
   });
 });
