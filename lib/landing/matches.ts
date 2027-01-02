@@ -1,13 +1,14 @@
 /**
  * 랜딩 페이지 대표 매치 — **5개(고정)** (LANDING-1 §4-3 · LANDING-PERF-1). 더 늘리지 않는다 — 새 대회가 생기면 5개 중 하나와 바꾼다.
  * **다음 토너먼트 때 이 파일과 `public/landing/` 그림만 바꾼다.** 떠오르는 순서 = 이 배열 순서(`order`). 그림 폴더 번호는 순서와 따로다.
- * 1번 = 라이징 스타(이미지 대회 · LANDING-RS-1 · 2026-12-30 · 그림 폴더 m6) · 2번 = 베스티 커버(m5) · 3~5번 = 런칭 대회 셋(m1 · m2 · m4).
- * 뺀 대회 = 남자 아티스트(판수가 가장 적음 · 2026-12-30) — 그림 폴더 m3 은 남겨 둔다.
+ * 1번 = '체포하겠어' 커버(LANDING-ARREST-1 · 2027-01-02 · 그림 폴더 m7) · 2번 = 라이징 스타(이미지 대회 · m6) · 3번 = 베스티 커버(m5) ·
+ * 4 · 5번 = 런칭 대회 둘(m2 · m4 · 2026-12-31 마감 — 화면에는 나오지 않는다).
+ * 뺀 대회 = 남자 아티스트(2026-12-30) · 전설 무대(2027-01-02 · 마감된 셋 중 판수가 가장 적음) — 그림 폴더 m3 · m1 은 남겨 둔다.
  *
- * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(3~5번 2026-12-06 · 2번 2026-12-14 · 1번 2026-12-30). [참가하기]가 `/arena/{id}` 로 간다.
- * - `title.ko` — 3~5번은 대표 승인 화면 제목(지시서 §4-3) · 3번은 대회 문서 제목과 다르다(화면 제목이 우선).
- *   1번 · 2번은 대회 문서 제목 그대로. `title.en` · `title.es` — 1번 · 3~5번은 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
- *   2번 영어 · 스페인어는 대표가 고친 글자(2026-12-15) — 대회 문서 `titleI18n`(자동 번역)과 다르다. 대회 문서는 따로 고친다.
+ * - `tournamentId` — 실서비스 `tournaments`(status active)에서 제목으로 찾은 값(4 · 5번 2026-12-06 · 3번 2026-12-14 · 2번 2026-12-30 · 1번 2027-01-02). [참가하기]가 `/arena/{id}` 로 간다.
+ * - `title.ko` — 4 · 5번은 대표 승인 화면 제목(LANDING-1 지시서 §4-3).
+ *   1~3번은 대회 문서 제목 그대로. `title.en` · `title.es` — 1 · 2 · 4 · 5번은 그 대회 문서의 `titleI18n` 글자 그대로(새로 번역하지 않는다).
+ *   3번 영어 · 스페인어는 대표가 고친 글자(2026-12-15) — 대회 문서 `titleI18n`(자동 번역)과 다르다. 대회 문서는 따로 고친다.
  * - `art` — 그림 재료. fA · fB = 오려 낸 엔트리(왼쪽 · 오른쪽) · bA · bB = 엔트리를 지우고 메운 배경 · s = 두 엔트리 붙인 그림 960×540.
  *   `baked: true` = 가장자리 흐림을 그림에 미리 넣은 그림(알파 webp) — 이 매치는 화면에서 가림막(mask)을 쓰지 않는다.
  *   없거나 false 면 지금처럼 가림막으로 흐린다.
@@ -43,6 +44,20 @@ function art(folder: number): LandingMatch["art"] {
 export const LANDING_MATCHES: readonly LandingMatch[] = [
   {
     order: 1,
+    tournamentId: "TKxEtZwkEEkGGOAxXgzs",
+    title: {
+      ko: "아일릿 '체포하겠어' 커버 댄스 최강전 48",
+      en: "ILLIT 'You're Under Arrest' Cover Dance Championship 48",
+      es: "ILLIT 'You're Under Arrest' - Torneo de Covers de Baile 48",
+    },
+    // 영상 대회 · 팀 전원 전신(왼쪽 4명 · 오른쪽 5명 · 대표 합격 2027-01-02). 그림 모두 880×690 · 아래 흐림이 그림 안에 들어 있다.
+    // 높이 든 손은 판 위 약 112px 까지 올라오고, 왼쪽 팀은 장화에서 끝난다 — 정상이다(자르지 않는다).
+    art: art(7),
+    geo: { A: { w: 880, l: -80, t: -260 }, B: { w: 880, l: -80, t: -260 } },
+    glow: "var(--landing-glow-7)",
+  },
+  {
+    order: 2,
     tournamentId: "wnOUAYRlSph66q9ihguH",
     title: {
       ko: "2027년이 가장 기대되는 K-pop 라이징 스타는 누구일까?",
@@ -55,7 +70,7 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     glow: "var(--landing-glow-6)",
   },
   {
-    order: 2,
+    order: 3,
     tournamentId: "tuINHUkLVJOrQQCTXzmW",
     title: {
       ko: "13년 만의 역주행! 베스티 '연애의 조건' 커버 댄스 최강전 48",
@@ -66,18 +81,6 @@ export const LANDING_MATCHES: readonly LandingMatch[] = [
     art: art(5),
     geo: { A: { w: 880, l: -80, t: -260 }, B: { w: 880, l: -80, t: -260 } },
     glow: "var(--landing-glow-5)",
-  },
-  {
-    order: 3,
-    tournamentId: "XxMGGw1EXxMyh5wXW25N",
-    title: {
-      ko: "K-pop의 전설이 될 최고의 무대를 연출한 팀은 누구?",
-      en: "The Greatest Stage to Become a Legend in K-pop! Which Team Will Be the Star?",
-      es: "¡El mejor escenario que se convertirá en una leyenda del K-pop! ¿Cuál será el equipo protagonista?",
-    },
-    art: art(1),
-    geo: { A: { w: 948, l: -97, t: -210 }, B: { w: 894, l: -92, t: -167 } },
-    glow: "var(--landing-glow-1)",
   },
   {
     order: 4,

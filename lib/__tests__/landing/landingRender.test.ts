@@ -112,15 +112,15 @@ describe("그림 주소 — 5벌이 모두 불린다(없는 파일 = 404 없음)
     renderToStaticMarkup(createElement(CinemaScreens, { ...target1, variant: 2 as const, matches: LANDING_MATCHES }));
   const srcs = new Set(Array.from(html.matchAll(/\/landing\/m\d\/[A-Za-z]+\.(?:webp|jpg)/g)).map((m) => m[0]));
 
-  it("1번 · 2번 장면이 쓰는 그림은 m1 · m2 · m4 · m5 · m6 다섯 폴더 · 파일이 모두 public/ 에 있다", () => {
-    expect(new Set(Array.from(srcs, (s) => s.split("/")[2]))).toEqual(new Set(["m1", "m2", "m4", "m5", "m6"]));
+  it("1번 · 2번 장면이 쓰는 그림은 m2 · m4 · m5 · m6 · m7 다섯 폴더 · 파일이 모두 public/ 에 있다", () => {
+    expect(new Set(Array.from(srcs, (s) => s.split("/")[2]))).toEqual(new Set(["m2", "m4", "m5", "m6", "m7"]));
     srcs.forEach((s) => expect(existsSync(path.join(ROOT, "public", s)), s).toBe(true));
   });
 
-  it("첫 장면(1번 매치)은 라이징 스타 그림(m6)이고 [참가하기]는 그 대회 무대로 간다", () => {
+  it("첫 장면(1번 매치)은 '체포하겠어' 커버 그림(m7)이고 [참가하기]는 그 대회 무대로 간다", () => {
     const first = html.slice(html.indexOf('data-testid="landing-match-1"'), html.indexOf('data-testid="landing-match-2"'));
-    expect(first).toContain("/landing/m6/fA.webp");
-    expect(first).toContain("/landing/m6/bB.jpg");
-    expect(tag(html, "landing-pick-1")).toContain('href="/arena/wnOUAYRlSph66q9ihguH"');
+    expect(first).toContain("/landing/m7/fA.webp");
+    expect(first).toContain("/landing/m7/bB.jpg");
+    expect(tag(html, "landing-pick-1")).toContain('href="/arena/TKxEtZwkEEkGGOAxXgzs"');
   });
 });

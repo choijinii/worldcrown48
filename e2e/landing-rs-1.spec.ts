@@ -1,5 +1,6 @@
 /**
- * LANDING-RS-1 E2E — 라이징 스타(이미지 대회)가 랜딩 첫 장면 · 크림슨 빛 · 뺀 대회 없음 · [참가하기] → 이미지 대회 무대.
+ * LANDING-RS-1 E2E — 다섯 매치 공통 자리 · 글자 대비 · 매치 2개일 때 모양 · 라이징 스타의 크림슨 빛.
+ * (첫 장면 · 영화관 · 무대 도착 시험은 첫 장면이 바뀌며 landing-arrest-1.spec.ts 로 옮겼다 — LANDING-ARREST-1.)
  *
  * 추가 지시 1(대표 2026-12-30 · 원장 D-188): [참가하기] 아랫변 = 작은 그림 줄 아랫변 · 영화관 스크린 사이 20px · 매치 2개일 때.
  *
@@ -17,8 +18,7 @@ import { LANDING_MATCHES } from "../lib/landing/matches";
 const POST = `http://localhost:${LANDING_PORTS.post}`;
 const SHOTS = path.join(__dirname, "..", "test-results-landing", "precheck");
 const RISING_STAR = "wnOUAYRlSph66q9ihguH";
-const BESTIE = "tuINHUkLVJOrQQCTXzmW";
-const REMOVED = "OvXFybCuEUxXQZQCls9G";
+const RISING = LANDING_MATCHES.find((m) => m.tournamentId === RISING_STAR)!;
 mkdirSync(SHOTS, { recursive: true });
 
 async function shot(page: Page, name: string) {
@@ -68,63 +68,11 @@ test.beforeEach(async ({ page }) => {
   await resetEmulators();
   await seedLandingTournaments();
   await seedImageTournament(RISING_STAR);
-  await db().collection("tournaments").doc(RISING_STAR).update({ title: LANDING_MATCHES[0].title.ko, titleI18n: LANDING_MATCHES[0].title, mediaKind: "image", featured: false, e2e: true });
+  await db().collection("tournaments").doc(RISING_STAR).update({ title: RISING.title.ko, titleI18n: RISING.title, mediaKind: "image", featured: false, e2e: true });
   await page.context().addCookies([{ name: "wc48_consent", value: `1.0.${Date.now() - 86_400_000}`, url: POST }]);
   await stubYouTubeImages(page);
   await stubYouTubePlayer(page);
 });
-
-for (const width of [1440, 390] as const) {
-  const height = width === 390 ? 844 : 1000;
-
-  test(`1번 시안 · ${width} — 첫 장면 = 라이징 스타 · 01 / 05 · 작은 그림 5장 한 줄 · 뺀 대회 없음 · [참가하기] → 이미지 대회 무대`, async ({ page }) => {
-    const errors = collectConsoleErrors(page);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width, height });
-    await page.goto(`${POST}/?lang=ko&landing=1`);
-    await expect(page.getByTestId("landing-title-1")).toContainText("01 / 05");
-    await expect(page.getByTestId("landing-title-1")).toContainText("2027년이 가장 기대되는 K-pop 라이징 스타는 누구일까?");
-    const imgs = page.getByTestId("landing-match-1").locator("img");
-    expect(await imgs.evaluateAll((els) => els.map((el) => [el.getAttribute("src"), (el as HTMLImageElement).naturalWidth]))).toEqual([
-      ["/landing/m6/bA.jpg", 880],
-      ["/landing/m6/bB.jpg", 880],
-      ["/landing/m6/fA.webp", 880],
-      ["/landing/m6/fB.webp", 880],
-    ]);
-    const thumbs = await page.getByTestId("landing-thumbs-1").locator("> span").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().y)));
-    expect(thumbs).toHaveLength(5);
-    expect(new Set(thumbs).size).toBe(1);
-    expect(await page.locator('a[data-testid^="landing-pick-"]').evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual(
-      [RISING_STAR, BESTIE, "XxMGGw1EXxMyh5wXW25N", "XF9qSbsbpxibPjye3Tf8", "ELDhvFlYtUtt4KQwlKhr"].map((id) => `/arena/${id}`),
-    );
-    expect(await page.content()).not.toContain(REMOVED);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await shot(page, `rs1-rising-${width}`);
-    await page.getByTestId("landing-pick-1").click();
-    await page.waitForURL(`**/arena/${RISING_STAR}**`);
-    await expect(page.getByTestId("stage-name").first()).toBeVisible({ timeout: 30_000 });
-    await shot(page, `rs1-arena-${width}`);
-    await expectNoConsoleErrors(errors);
-  });
-
-  test(`2번 시안 · ${width} — 매치 5개가 두 번씩 · 이웃 스크린 사이 20px(휴대폰은 같은 비율) · 뺀 대회 없음`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width, height });
-    await page.goto(`${POST}/?lang=ko&landing=2`);
-    const ids = await page.locator('a[data-testid^="landing-screen-"]').evaluateAll((els) => els.map((el) => el.getAttribute("href")!.split("/").pop()));
-    expect(ids).toHaveLength(10);
-    expect(new Set(ids).size).toBe(5);
-    expect(ids[0]).toBe(RISING_STAR);
-    expect(ids).not.toContain(REMOVED);
-    await expect(page.getByTestId("landing-screen-0").locator("img")).toHaveAttribute("src", "/landing/m6/s.jpg");
-    const [c, r, l] = await Promise.all([0, 1, 9].map(async (i) => (await page.getByTestId(`landing-screen-${i}`).boundingBox())!));
-    const want = 20 * (c.width / 580); // 390 폭은 장면을 통째로 줄인다 — 약 12px
-    expect(Math.abs(r.x - (c.x + c.width) - want)).toBeLessThanOrEqual(1);
-    expect(Math.abs(c.x - (l.x + l.width) - want)).toBeLessThanOrEqual(1);
-    console.log(`틈 ${width}`, (r.x - (c.x + c.width)).toFixed(1), (c.x - (l.x + l.width)).toFixed(1));
-    await shot(page, `rs1-cinema-${width}`);
-  });
-}
 
 /** 움직임 줄이기 화면에서 매치 k 를 멈춘 모습으로 보인다(기본은 1번만 보인다). */
 const showMatch = (k: number) => `
@@ -159,7 +107,7 @@ for (const [width, lang] of [[1440, "ko"], [1440, "en"], [1440, "es"], [390, "ko
         const th = Array.from(q("landing-thumbs").children).map((el) => el.getBoundingClientRect().bottom);
         const pts = [[4, 4], [p.width - 4, 4], [4, p.height - 4], [p.width - 4, p.height - 4], [p.width / 2, p.height / 2]];
         return {
-          tag: text(spans[0]), title: text(spans[1]), pick: text(q("landing-pick")),
+          tag: text(spans[0]), title: text(spans[1]), pick: text(q("landing-pick")), vs: text(q("landing-vs")),
           pickTop: p.top, pickBottom: p.bottom, titleTop: t.top, titleBottom: t.bottom, vsBottom: v.bottom, thumbBottoms: th,
           lines: Math.round(spans[1].getBoundingClientRect().height / parseFloat(getComputedStyle(spans[1]).lineHeight)),
           hit: pts.every(([x, y]) => document.elementFromPoint(p.left + x, p.top + y)?.closest("a") === q("landing-pick")),
@@ -174,14 +122,14 @@ for (const [width, lang] of [[1440, "ko"], [1440, "en"], [1440, "es"], [390, "ko
       }
       await shot(page, `rs1-place-${width}-${lang}-${k}`);
       // 글자 색만 지우고(그림자는 남긴다 — 눈에 보이는 바탕) 그 자리를 잰다.
-      await page.addStyleTag({ content: '[data-testid^="landing-title-"] span,[data-testid^="landing-pick-"]{color:transparent!important}' });
+      await page.addStyleTag({ content: '[data-testid^="landing-title-"] span,[data-testid^="landing-pick-"],[data-testid^="landing-vs-"]{color:transparent!important}' });
       const v: Record<string, string> = {};
-      for (const key of ["tag", "title", "pick"] as const) {
+      for (const key of ["tag", "title", "pick", "vs"] as const) {
         const r = await region(page, g[key].clip);
         v[key] = `평균 ${contrast(g[key].color, r.mean)} · 가장 밝은 곳 ${contrast(g[key].color, r.bright)}`;
-        if (key === "pick" || width === 390) expect(contrast(g[key].color, r.mean), `매치 ${k} ${key}`).toBeGreaterThanOrEqual(4.5);
+        if (key === "pick" || (width === 390 && key !== "vs")) expect(contrast(g[key].color, r.mean), `매치 ${k} ${key}`).toBeGreaterThanOrEqual(4.5);
       }
-      rows.push(`${k}번(${g.lines}줄) | 번호 ${v.tag} | 제목 ${v.title} | 버튼 ${v.pick}`);
+      rows.push(`${k}번(${g.lines}줄) | 번호 ${v.tag} | 제목 ${v.title} | 버튼 ${v.pick} | VS ${v.vs}`);
     }
     writeFileSync(path.join(SHOTS, `rs1-contrast-${width}-${lang}.txt`), rows.join("\n") + "\n");
     for (const r of rows) console.log(`대비 ${width} ${lang} ${r}`);
