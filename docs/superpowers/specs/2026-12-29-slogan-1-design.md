@@ -4,7 +4,7 @@
 
 **정해진 글자(대표 확정)**
 - 구호: ko "최애를 고르는 아레나! 월드크라운48!" · en "Pick your fave! WorldCrown48!" · es "¡Elige tu favorito! ¡WorldCrown48!"
-- 탭 제목: ko "월드크라운48 — 최애를 고르는 아레나!" · en "WorldCrown48 — Pick your fave!" · es "WorldCrown48 — ¡Elige tu favorito!"
+- 탭 제목 · og:title · twitter:title: 구호 그대로(SLOGAN-1b · 대표 2026-12-30 고침 — ~~"월드크라운48 — 최애를 고르는 아레나!" 꼴~~ 아님)
 - 미리보기 글(meta · og · twitter 같은 글 · 대표 승인 2026-12-29):
   ko "최애를 고르는 아레나! 월드크라운48! 전 세계 팬과 함께 엔트리 48개 가운데 하나를 골라 Champion에게 왕관을 씌우세요."
   en "Pick your fave! WorldCrown48! The global fan arena — crown your Champion."
