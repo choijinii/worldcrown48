@@ -4,11 +4,12 @@ name: Docs check (DOC-PR D-77)
 # 문서 PR 은 Preview 화면이 없어 E2E 대신 이 검사가 3층을 맡는다(지시서 §11).
 # 원장(outputs/DECISIONS_…)이 바뀌어도 대조 ①이 흔들리므로 원장도 경로에 넣는다.
 # LEDGER-SLIP-1(원장 D-180) — 결정 쪽지(outputs/decisions/) ⓐ 이름 · 네 줄 ⓑ 번호 겹침 ⓒ 옮겨 적기 PR 이 아닌데 원장을 고침.
+# 원장 D-186 — ⓓ 옮겨 적기 PR 이 아닌데 CLAUDE.md 개정 이력 · 버전 줄을 고침 ⓔ PR 본문 첫 줄 'CLAUDE.md 본문 고침' 없이 CLAUDE.md 본문을 고침.
 
 on:
   pull_request:
     branches: [main]
-    # 제목을 고쳐도 다시 돈다 — ⓒ 는 제목의 '원장 옮겨 적기' 로 옮겨 적기 PR 을 가린다(LEDGER-SLIP-1).
+    # 제목 · 본문을 고쳐도 다시 돈다 — ⓒ ⓓ 는 제목의 '원장 옮겨 적기', ⓔ 는 본문 첫 줄로 가린다(LEDGER-SLIP-1 · D-186).
     types: [opened, synchronize, reopened, edited]
     paths:
       - 'outputs/decisions/**'
@@ -52,4 +53,6 @@ jobs:
           DOCS_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
           # ⓒ 옮겨 적기 PR 인지 = 제목에 '원장 옮겨 적기'(원장 D-180)
           PR_TITLE: ${{ github.event.pull_request.title }}
+          # ⓔ CLAUDE.md 본문 예외 = PR 본문 첫 줄에 'CLAUDE.md 본문 고침'(원장 D-186)
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: npm run check:docs

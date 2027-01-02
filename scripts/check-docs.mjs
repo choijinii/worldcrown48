@@ -6,6 +6,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   addedLines,
   autoProceedChecks,
+  changedLines,
+  claudeMdEditChecks,
   extractPaths,
   withoutChangelogRows,
   findForbidden,
@@ -83,11 +85,20 @@ const slips = existsSync(SLIP_DIR)
   : [];
 report(`결정 쪽지 ⓐ 이름 · 네 줄 (${slips.length}장)`, slipChecks(slips));
 report("결정 쪽지 ⓑ 원장과 번호 겹침", numberChecks(readFileSync(LEDGER, "utf8"), slips));
-// ⓒ PR 에서만 — main 에 들어온 뒤(push)는 옮겨 적기 병합도 원장을 고치므로 보지 않는다.
-if (process.env.GITHUB_EVENT_NAME === "push") console.log("- 원장 직접 고침 ⓒ — main push 라 건너뜀");
+// ⓒ ⓓ ⓔ PR 에서만 — main 에 들어온 뒤(push)는 옮겨 적기 병합도 원장 · CLAUDE.md 를 고치므로 보지 않는다.
+if (process.env.GITHUB_EVENT_NAME === "push") console.log("- 원장 직접 고침 ⓒ · CLAUDE.md 고침 ⓓ ⓔ — main push 라 건너뜀");
 else {
   const changed = git("diff", "--name-only", mergeBase).split("\n").filter(Boolean);
   report("원장 직접 고침 ⓒ (옮겨 적기 PR 만 원장을 고친다)", ledgerEditChecks(changed, process.env.PR_TITLE ?? ""));
+  // ⓓ · ⓔ CLAUDE.md — 개정 이력 · 버전 줄은 옮겨 적기 PR 만, 본문은 PR 본문 첫 줄 예외 표시(원장 D-186).
+  report(
+    "CLAUDE.md 고침 ⓓ 이력 · 버전 줄 ⓔ 본문 (옮겨 적기 PR 이 함께 옮긴다)",
+    claudeMdEditChecks(
+      changedLines(git("diff", "--unified=0", mergeBase, "--", "CLAUDE.md")),
+      process.env.PR_TITLE ?? "",
+      process.env.PR_BODY ?? "",
+    ),
+  );
 }
 
 process.exit(failed ? 1 : 0);

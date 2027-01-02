@@ -260,3 +260,44 @@ export function ledgerEditChecks(changedFiles, prTitle = "") {
   if (prTitle.includes(TRANSFER_MARK)) return [];
   return [`ⓒ 원장 파일을 고쳤음 — 새 결정은 ${SLIP_DIR}/ 쪽지로 적는다(원장은 제목에 '${TRANSFER_MARK}'가 있는 PR 만 고친다)`];
 }
+
+// ── CLAUDE.md 개정 이력 · 버전 줄 (원장 D-186 · 2026-12-30) ──────────────────────
+// 기능 PR 은 CLAUDE.md 의 개정 이력 · 버전 줄을 고치지 않는다(여러 PR 이 같은 자리에 한 줄씩 덧붙여 충돌).
+// 결정은 쪽지에만 적고, CLAUDE.md 에 옮기는 일은 "원장 옮겨 적기" PR 이 함께 한다.
+// 본문 규칙을 꼭 바꿔야 하는 PR 만 예외 — PR 본문 첫 줄에 CLAUDE_BODY_MARK 를 적는다(그때도 버전 · 이력 줄은 안 고침).
+export const CLAUDE_BODY_MARK = "CLAUDE.md 본문 고침";
+
+/** 버전 줄(머리 `# v2.xx (` · 제목 `# WorldCrown48 — CLAUDE.md v` · 꼬리 `*© … CLAUDE.md v`) 또는 개정 이력 표의 행(`| v2.xx |` · `| **v2.xx** |`). */
+export function isClaudeMdVersionLine(line) {
+  return (
+    /^# v\d+\.\d+ \(/.test(line) ||
+    /^# WorldCrown48 — CLAUDE\.md v\d/.test(line) ||
+    /^\*© .*CLAUDE\.md v\d/.test(line) ||
+    /^\|\s*\**v\d+\.\d+\**\s*\|/.test(line)
+  );
+}
+
+/** unified diff 에서 더한 줄 · 뺀 줄의 글(파일 머리 +++ · --- 는 뺀다). */
+export function changedLines(diff) {
+  return diff
+    .split("\n")
+    .filter((l) => (l.startsWith("+") && !l.startsWith("+++ ")) || (l.startsWith("-") && !l.startsWith("--- ")))
+    .map((l) => l.slice(1));
+}
+
+/** ⓓ 버전 · 이력 줄은 옮겨 적기 PR 만 · ⓔ 본문 줄은 옮겨 적기 PR 또는 PR 본문 첫 줄에 CLAUDE_BODY_MARK. */
+export function claudeMdEditChecks(lines, prTitle = "", prBody = "") {
+  if (prTitle.includes(TRANSFER_MARK)) return [];
+  const real = lines.filter((l) => l.trim() !== "");
+  const version = real.filter(isClaudeMdVersionLine);
+  const body = real.filter((l) => !isClaudeMdVersionLine(l));
+  const out = [];
+  for (const l of version)
+    out.push(`ⓓ CLAUDE.md 개정 이력 · 버전 줄을 고쳤음 — '${TRANSFER_MARK}' PR 이 쪽지와 함께 옮긴다: ${l.trim().slice(0, 70)}`);
+  const firstLine = (prBody ?? "").split("\n")[0];
+  if (body.length && !firstLine.includes(CLAUDE_BODY_MARK))
+    out.push(
+      `ⓔ CLAUDE.md 본문을 ${body.length}줄 고쳤음 — 결정은 쪽지에만 적는다. 본문 규칙을 꼭 바꿔야 하면 PR 본문 첫 줄에 '${CLAUDE_BODY_MARK}'을 적는다`,
+    );
+  return out;
+}
