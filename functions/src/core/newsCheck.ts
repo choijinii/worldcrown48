@@ -5,7 +5,7 @@
  * 적는다 — **발행을 막지 않는다, 경고만.** 경고 표시(카드 위 글자)는 A줄 newsdesk 탭이 만든다.
  *
  *   검사 1 forbidden_word — 사실표 30 · 31번 낱말과 그 영어 · 스페인어 낱말
- *   검사 2 wrong_number   — 라운드와 Match 수가 맞지 않는 짝("48개 팀이 16경기") · 16강 · ROUND OF 16 · 48명
+ *   검사 2 wrong_number   — 라운드와 Match 수가 맞지 않는 짝("48개 팀이 16경기") · 16강 · ROUND OF 16 · 48명(엔트리가 사람인 대회의 기사는 빼고 — NEWS-16)
  *   검사 3 rate_name      — 순위를 정하는 세 비율을 정본이 아닌 이름(선택 비율 · 점유율 · 승률 · 득표율 · 1등 비율 등)으로 쓴 것
  *   검사 4 win_loss       — 승패 낱말(결정 N · 대표 2026-11-29) — winLossWords.ts 목록
  *          rate_claim     — 세 비율이 아닌 비율을 순위나 Crown Score를 정하거나 영향을 주는 것처럼 쓴 것("순위를 결정한 화제율")
@@ -24,10 +24,12 @@ import {
   NON_CANONICAL_RATE_NAMES_EN,
   NON_CANONICAL_RATE_NAMES_ES,
   NON_CANONICAL_RATE_NAMES_KO,
+  sameRateSpelling,
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
 import { findForeignNames } from "./newsForeignNames";
 import { findCrownCard } from "./newsCrownLock";
+import { PERSON_COUNT } from "./newsPersonEntries";
 import { figureDataNumbers, figureDateNumbers, figureShownNumbers, figureTexts, type FigureTextNumbers } from "../_news/infographic";
 
 export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament" | "crown_card";
@@ -112,9 +114,12 @@ function collect(text: string, patterns: RegExp[]): string[] {
   return [...new Set(kept.sort((a, b) => a.at - b.at).map((h) => h.s))];
 }
 
+/** NEWS-16(쪽지 D-191) — 엔트리가 사람인 대회의 기사에서는 "48명"을 잡지 않는다(금지 낱말 · 틀린 숫자 모두). */
+const exceptPersonCount = (hits: string[], personEntries: boolean) => (personEntries ? hits.filter((h) => h !== PERSON_COUNT) : hits);
+
 /** 검사 1 — 그 언어의 금지 낱말. */
-export function findForbidden(lang: Lang, text: string): string[] {
-  return collect(text, BY_LANG[lang]);
+export function findForbidden(lang: Lang, text: string, personEntries = false): string[] {
+  return exceptPersonCount(collect(text, BY_LANG[lang]), personEntries);
 }
 
 const WRONG_ROUND_NAMES = [
@@ -132,8 +137,8 @@ const PAIR =
   /(?<!\d)(48|24|12|6)(?!\d)[^.!?。\n]{0,25}?(?:Match(?:es)?\s*(\d+)|(\d+)\s*(?:개의?\s*)?(?:Match(?:es)?|경기|matches|partidos|duelos))/giu;
 
 /** 검사 2 — 사실과 다른 숫자 · 라운드 이름. */
-export function findWrongNumbers(text: string): string[] {
-  const out = collect(text, WRONG_ROUND_NAMES);
+export function findWrongNumbers(text: string, personEntries = false): string[] {
+  const out = exceptPersonCount(collect(text, WRONG_ROUND_NAMES), personEntries);
   for (const m of text.matchAll(PAIR)) {
     const r = m[1];
     const n = Number(m[2] ?? m[3]);
@@ -160,9 +165,8 @@ const atRate = (names: readonly string[]): RegExp[] => {
 /** 검사 3(가) — 세 비율을 정본이 아닌 이름으로. */
 const RATE_NAMES: Record<Lang, RegExp[]> = {
   ko: [
-    ...NON_CANONICAL_RATE_NAMES_KO.map((w) => new RegExp(w.replace(" ", "\\s?").replace(/율$/, "[율률]"), "u")),
-    // 정본 철자는 "…율"(대표 결정) — "선택률 · 우승률 · 순위점수률"도 정본이 아닌 이름으로 본다.
-    /선택률|우승률|순위점수률/u,
+    // "선택률 · 우승률 · 순위점수률"은 정본과 같은 이름이다(쪽지 D-192) — "우승률" 안의 "승률"은 잡지 않는다.
+    ...NON_CANONICAL_RATE_NAMES_KO.map((w) => new RegExp(w.replace(" ", "\\s?").replace(/율$/, "[율률]").replace(/^승률$/, "(?<!우)승률"), "u")),
   ],
   // 결정 L — "Win rate"는 승 · 패 개념이라 정본 아님(Champion rate).
   en: [word("vot(?:e|ing) rates?|win rates?|share rates?"), ...atRate(NON_CANONICAL_RATE_NAMES_EN)],
@@ -211,7 +215,7 @@ export function findRateClaims(lang: Lang, text: string): string[] {
     const rest = CANONICAL_PHRASES.reduce((acc, re) => acc.replace(re, " "), sentence);
     for (const m of rest.matchAll(RATE_TOKEN[lang])) {
       const tok = m[0];
-      if (CANONICAL.has(tok) || CANONICAL.has(tok.toLowerCase())) continue;
+      if (CANONICAL.has(sameRateSpelling(tok)) || CANONICAL.has(tok.toLowerCase())) continue;
       if (findRateNames(lang, tok).length > 0) continue; // 비정본 이름은 (가) rate_name 이 잡는다 — 두 번 적지 않는다
       out.push(tok);
     }
@@ -365,7 +369,8 @@ export function findFigureNumbers(d: { title: LocalizedText; subhead: LocalizedT
   return out;
 }
 
-export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }): CheckWarning[] {
+/** personEntries = 이어진 대회의 엔트리가 사람이다(NEWS-16). */
+export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, personEntries = false): CheckWarning[] {
   const out: CheckWarning[] = [];
   const seen = new Set<string>();
   const push = (w: CheckWarning) => {
@@ -380,8 +385,8 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
       for (const match of findRateNameLabel(lang, l ?? "")) push({ rule: "rate_name", lang, field, match });
     }
     for (const t of [...prose, ...labels]) {
-      for (const match of findForbidden(lang, t ?? "")) push({ rule: "forbidden_word", lang, field, match });
-      for (const match of findWrongNumbers(t ?? "")) push({ rule: "wrong_number", lang, field, match });
+      for (const match of findForbidden(lang, t ?? "", personEntries)) push({ rule: "forbidden_word", lang, field, match });
+      for (const match of findWrongNumbers(t ?? "", personEntries)) push({ rule: "wrong_number", lang, field, match });
       for (const match of findRateNames(lang, t ?? "")) push({ rule: "rate_name", lang, field, match });
       for (const match of findRateClaims(lang, t ?? "")) push({ rule: "rate_claim", lang, field, match });
       for (const match of findWinLoss(lang, t ?? "")) push({ rule: "win_loss", lang, field, match });

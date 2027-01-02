@@ -11,6 +11,7 @@ import type { KoTable } from "./newsKoTable";
 import { withCrownBan } from "./newsCrownLock";
 import type { ArticleDoc } from "../_news/articleDoc";
 import { assembleLocalizedDraft } from "./newsDraftPipeline";
+import { PERSON_COUNT_LINE } from "./newsPersonEntries";
 import { TIO_FACT_SHEET, TIO_STYLE_SKILL, buildTioPrompt, type NewsPolicyLine } from "./tioKnowledge";
 
 export const PLANNING_COLLECTION = "news_planning";
@@ -71,7 +72,7 @@ export function planPlanningMessage(doc: Pick<PlanningDoc, "messages" | "status"
 const KIND_KO: Record<PlanningKind, string> = { editorial: "사설", feature: "기획" };
 
 /** 대화용 TIO 지시(system) — 1 · 2층 + 기획 역할 + 폼 + 우리 데이터. */
-export function buildPlanningSystem(doc: PlanningDoc, data: string, crownLocked = true): string {
+export function buildPlanningSystem(doc: PlanningDoc, data: string, crownLocked = true, personEntries = false): string {
   return [
     TIO_FACT_SHEET,
     "",
@@ -82,6 +83,7 @@ export function buildPlanningSystem(doc: PlanningDoc, data: string, crownLocked 
     "우리 데이터(아래 근거 데이터)만 쓴다. 바깥 검색을 하지 않는다. 데이터에 없는 숫자를 만들지 않는다 — 없으면 없다고 말한다.",
     "답은 짧게(한국어 · 문단 몇 개). 아직 기사를 쓰지 않는다 — 기사는 대표가 [초안 만들기]를 누르면 쓴다.",
     ...withCrownBan([], crownLocked).map((l) => l.text),
+    ...(personEntries ? [PERSON_COUNT_LINE] : []),
     "",
     `폼 — 종류: ${KIND_KO[doc.kind]} · 분야: ${doc.category || "(없음)"} · 주제와 방향: ${doc.brief}`,
     "",
@@ -96,7 +98,7 @@ function transcript(doc: PlanningDoc): string {
 /** [초안 만들기] — 대화 기록 + 폼 → 1~4층 + 사설 · 기획 장 → 초안 1건(생성 뒤 검사 그대로 · status draft). */
 export async function runPlanningDraft(
   doc: PlanningDoc,
-  deps: { slug: string; data: string; policyLines: readonly NewsPolicyLine[]; createMessage: (prompt: string) => Promise<string>; logError?: (m: string, e: unknown) => void } & Partial<KoTable> & { crownLocked?: boolean },
+  deps: { slug: string; data: string; policyLines: readonly NewsPolicyLine[]; createMessage: (prompt: string) => Promise<string>; logError?: (m: string, e: unknown) => void } & Partial<KoTable> & { crownLocked?: boolean; personEntries?: boolean },
 ): Promise<Omit<ArticleDoc, "createdAt">> {
   if (doc.status === "drafted") throw new Error("already-drafted");
   const prompt = buildTioPrompt({
@@ -104,9 +106,10 @@ export async function runPlanningDraft(
     task: [`[${KIND_KO[doc.kind]}] 주제와 방향: ${doc.brief}`, "", "[대표와 TIO 의 기획 대화 — 여기서 정한 구성과 방향을 따른다]", transcript(doc) || "(대화 없음 — 폼만으로 쓴다)"].join("\n"),
     policyLines: deps.policyLines,
     data: deps.data || "근거 데이터: (대회를 고르지 않았다)",
+    personEntries: deps.personEntries,
   });
   return assembleLocalizedDraft(
-    { slug: deps.slug, template: doc.kind, origin: "manual_planned", sourceLang: "ko", prompt, evidence: { asOf: "", stats: [] }, names: deps.names, koMissing: deps.koMissing, crownLocked: deps.crownLocked, ...(doc.tournamentIds.length === 1 ? { tournamentId: doc.tournamentIds[0] } : {}) },
+    { slug: deps.slug, template: doc.kind, origin: "manual_planned", sourceLang: "ko", prompt, evidence: { asOf: "", stats: [] }, names: deps.names, koMissing: deps.koMissing, crownLocked: deps.crownLocked, personEntries: deps.personEntries, ...(doc.tournamentIds.length === 1 ? { tournamentId: doc.tournamentIds[0] } : {}) },
     { createMessage: deps.createMessage, logError: deps.logError },
   );
 }

@@ -9,6 +9,7 @@
  * 외신(press) 장 = pressChapter.ts(PRESS-1 PR 2-1 · A줄 newsdesk 탭이 옮김).
  */
 import { CROWN_CARD_BAN_LINE, CROWN_CARD_LAST_CHECK } from "./newsCrownLock";
+import { PERSON_COUNT_LINE } from "./newsPersonEntries";
 import { INFOGRAPHIC_MAX_PER_ARTICLE } from "../_news/infographic";
 import { PRESS_KIND_SKILL } from "./pressChapter";
 import { WIN_LOSS_WORDS } from "./winLossWords";
@@ -71,7 +72,7 @@ export const TIO_FACT_SHEET = [
   "바. 낱말과 표기",
   '28. 영문 원형으로 쓰는 고유명사: WorldCrown48 · Tournament · Contestant · Match · Champion · Crown Card · Crown Score · THE FINAL · ROUND OF 48 등. "토너먼트 · 컨테스턴트 · 매치 · 월드크라운"으로 음차하지 않는다.',
   '29. 고르는 사람은 "팬"(en · es: fan / fans), 고르는 행위는 "선택", 고르는 대상은 "엔트리"라고 쓴다.',
-  '30. 쓰지 않는 말: 표 · 투표 · 득표 · 득표율 · 참가자 · 후보자 · 48명 · 경기 · 배틀 · FIFA · Official · 월드컵(서비스 방식 설명 "이상형 월드컵"만 예외) · 예측 · 배당.',
+  '30. 쓰지 않는 말: 표 · 투표 · 득표 · 득표율 · 참가자 · 후보자 · 48명(엔트리가 사람인 대회의 기사에서는 쓴다 — 사람은 "명"으로 센다) · 경기 · 배틀 · FIFA · Official · 월드컵(서비스 방식 설명 "이상형 월드컵"만 예외) · 예측 · 배당.',
   "31. 전투 은유를 쓰지 않는다: 전쟁 · 격돌 · 혈투 · 앙숙 · 생존 · 왕좌 · 잔인한 등. Match는 싸움이 아니라 더 사랑하는 쪽을 고르는 순간이다.",
   '32. 사용 설명("참여는 무료", "~하면 시작됩니다")을 쓰지 않는다.',
   "",
@@ -163,7 +164,7 @@ export const TIO_STYLE_SKILL = [
   `   매치를 소재로 한 기사는 만들지 않는다 — 모든 엔트리가 소중하다(대표 2026-11-29). 승패 말을 어느 언어로도 쓰지 않는다: ${WIN_LOSS_WORDS.ko.join(" · ")} / ${WIN_LOSS_WORDS.en.join(" · ")} / ${WIN_LOSS_WORDS.es.join(" · ")}.`,
   "   1위를 비추어도 다른 엔트리를 뒤처졌다 · 밀려났다 · 부진 · 추락으로 쓰지 않는다. 누가 밀려났다는 쪽의 반전은 쓰지 않는다.",
   '   변환 예: "잔인한 대진"→"눈을 뗄 수 없는 만남" · "앙숙"→"나란히 차트를 달군 두 곡" · "애정 전쟁"→"애정이 모이는 자리".',
-  `   어느 언어로도 쓰지 않는 말: ${TIO_FORBIDDEN_WORDS.join(" · ")} (서비스 방식 설명 "이상형 월드컵"만 예외).`,
+  `   어느 언어로도 쓰지 않는 말: ${TIO_FORBIDDEN_WORDS.join(" · ")} (예외 둘 — 서비스 방식 설명 "이상형 월드컵" · 엔트리가 사람인 대회의 기사의 "48명").`,
   "   영어 · 스페인어도 같다: vote · voter · candidate · participant · battle · war · World Cup · prediction · betting / voto · votante · candidato · participante · batalla · guerra · Mundial · predicción · apuesta.",
   "6. LANGUAGE.md 공식 용어 준수. 고유명사는 모든 언어에서 영문 원형 그대로 쓴다 —",
   // 번역 프롬프트와 같은 목록을 쓴다 — 두 곳에 손으로 적어두면 갈라진다.
@@ -287,6 +288,8 @@ export function buildTioPrompt(args: {
   policyLines: readonly NewsPolicyLine[];
   data: string;
   outputSpec?: string;
+  /** NEWS-16 — 이 기사의 대회는 엔트리가 사람이다. */
+  personEntries?: boolean;
 }): string {
   const kindSkill = TIO_KIND_SKILLS[args.kind];
   return [
@@ -297,6 +300,7 @@ export function buildTioPrompt(args: {
     ...policyBlock(policyLinesFor(args.policyLines, args.kind)),
     "",
     args.task,
+    ...(args.personEntries ? [PERSON_COUNT_LINE] : []),
     "",
     args.data,
     "",

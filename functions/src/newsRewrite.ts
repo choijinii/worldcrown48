@@ -13,7 +13,7 @@ import { requireAdmin } from "./core/requireAdmin";
 import { NewsRewriteError, rewriteNewsDraftCore } from "./core/newsRewriteCore";
 import { articleKoTable } from "./newsKoNames";
 import { isValidSlug } from "./_news/articleDoc";
-import { loadCrownLocked, loadNewsPolicyLines, makeNewsCreateMessage, newNewsSlug } from "./newsShared";
+import { articlePersonEntries, loadCrownLocked, loadNewsPolicyLines, makeNewsCreateMessage, newNewsSlug } from "./newsShared";
 import { copyArticlePhoto, makePressPhotoDeps } from "./core/pressPhotoStore";
 import { FieldValue } from "firebase-admin/firestore";
 
@@ -38,6 +38,7 @@ export const rewriteNewsDraft = onCall(
         createMessage,
         koNames: (a) => articleKoTable(a, createMessage),
         crownLocked: loadCrownLocked,
+        personEntries: articlePersonEntries,
         loadPolicyLines: loadNewsPolicyLines,
         newSlug: () => newNewsSlug(kstDay.format(new Date()).replace(/-/g, "")),
         commit: async (doc, from, prevCount) => {
