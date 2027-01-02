@@ -11,15 +11,16 @@ import { adminDb } from "./admin";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { NewsRewriteError, rewriteNewsDraftCore } from "./core/newsRewriteCore";
+import { articleKoTable } from "./newsKoNames";
 import { isValidSlug } from "./_news/articleDoc";
-import { loadNewsPolicyLines, makeNewsCreateMessage, newNewsSlug } from "./newsShared";
+import { loadCrownLocked, loadNewsPolicyLines, makeNewsCreateMessage, newNewsSlug } from "./newsShared";
 import { copyArticlePhoto, makePressPhotoDeps } from "./core/pressPhotoStore";
 import { FieldValue } from "firebase-admin/firestore";
 
 const kstDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export const rewriteNewsDraft = onCall(
-  { secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY"], cors: ALLOWED_ORIGINS, timeoutSeconds: 180 },
+  { secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY", "BRAVE_SEARCH_API_KEY"], cors: ALLOWED_ORIGINS, timeoutSeconds: 180 },
   async (req): Promise<{ outcome: "created"; slug: string }> => {
     requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
     const data = (req.data ?? {}) as { slug?: unknown; note?: unknown };
@@ -27,13 +28,16 @@ export const rewriteNewsDraft = onCall(
     if (!isValidSlug(slug)) throw new HttpsError("not-found", "not-found", { code: "not-found" });
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new HttpsError("failed-precondition", "ANTHROPIC_API_KEY secret is not set.");
+    const createMessage = makeNewsCreateMessage(apiKey);
     try {
       return await rewriteNewsDraftCore(slug, data.note, {
         getArticle: async (s) => {
           const snap = await adminDb.doc(`news/${s}`).get();
           return snap.exists ? (snap.data() as Record<string, unknown>) : null;
         },
-        createMessage: makeNewsCreateMessage(apiKey),
+        createMessage,
+        koNames: (a) => articleKoTable(a, createMessage),
+        crownLocked: loadCrownLocked,
         loadPolicyLines: loadNewsPolicyLines,
         newSlug: () => newNewsSlug(kstDay.format(new Date()).replace(/-/g, "")),
         commit: async (doc, from, prevCount) => {

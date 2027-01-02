@@ -14,6 +14,7 @@ import { PRESS_MODEL, PRESS_THINKING } from "./core/models";
 import { resolvePressMonthlyLimit } from "./core/pressBudget";
 import type { PressDeps } from "./core/pressDraftCore";
 import { PRESS_MAX_TOKENS } from "./core/pressPrompt";
+import { loadNameDictionary } from "./core/officialNames/nameLookupStore";
 import { loadNewsPolicyLines, newNewsSlug, writeNewsDraft } from "./newsShared";
 
 export const PRESS_USAGE_COLLECTION = "press_usage";
@@ -80,6 +81,7 @@ export function makePressDeps(apiKey: string): PressDeps {
     },
     saveDraft: (doc) => writeNewsDraft(doc),
     loadPolicyLines: () => loadNewsPolicyLines(),
+    loadDictionary: () => loadNameDictionary(adminDb),
     logInfo: (m, data) => logger.info(m, data ?? {}),
     logError: (m, e) => logger.error(m, e),
   };

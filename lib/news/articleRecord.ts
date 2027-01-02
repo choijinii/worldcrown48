@@ -27,6 +27,8 @@ export interface ArticleProofItem {
   original: string;
   suggestion: string;
   reason: string;
+  /** NEWS-15 — 이름 노랑: 영어 이름 · 한글 이름(빈칸 = 확인하지 못함). 화면이 이 칸으로 그 언어 문구를 만든다. */
+  name?: { en: string; ko: string };
   state: "open" | "fixed" | "kept";
 }
 

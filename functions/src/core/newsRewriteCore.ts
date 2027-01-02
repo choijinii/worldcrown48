@@ -13,11 +13,12 @@ import { keepDeskFigures } from "../_news/deskKeep";
 import { carryBodyUploads } from "./pressPhotoCore";
 import { checkPatchFor } from "./newsCheckState";
 import { parseNewsDraftReply } from "./newsDraftAssembly";
-import { kindOf, koBlocksText, materialOf } from "./newsReapplyCore";
+import { addKoNames, kindOf, koBlocksText, materialOf } from "./newsReapplyCore";
 import { REWRITE_NOTE_MAX } from "./pressDeskCore";
 import { REWRITE_REPLY_MAX } from "./pressReply";
 import { buildTioPrompt, type NewsKind, type NewsPolicyLine } from "./tioKnowledge";
 import { koOnly } from "../_news/translateOnPublish";
+import { koTableFromDoc, koTableLines, koreanNamesIn, type KoTable } from "./newsKoTable";
 
 export type NewsRewriteErrorCode = "not-found" | "not-draft" | "use-press" | "rewrite-limit" | "bad-note";
 
@@ -59,6 +60,7 @@ export function buildNewsRewritePrompt(args: { kind: NewsKind; article: Doc; not
     `제목: ${String((a.title as { ko?: unknown } | undefined)?.ko ?? "")}`,
     `부제: ${String((a.subhead as { ko?: unknown } | undefined)?.ko ?? "")}`,
     koBlocksText(a.body),
+    ...koTableLines(koTableFromDoc(a)),
   ].join("\n");
   return buildTioPrompt({ kind: args.kind, task, policyLines: args.policyLines, data });
 }
@@ -78,6 +80,9 @@ export interface NewsRewriteDeps {
   getArticle: (slug: string) => Promise<Doc | null>;
   createMessage: (prompt: string) => Promise<string>;
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
+  /** NEWS-15 — 이름표 · 크라운 카드 잠금(newsReapplyCore 와 같은 손). */
+  koNames?: (article: Doc) => Promise<KoTable>;
+  crownLocked?: () => Promise<boolean>;
   newSlug: () => string;
   /**
    * 새 초안 쓰기 + 옛 초안 보관을 한 번에 — 어댑터는 한 트랜잭션에서 옛 초안이 아직 초안이고 rewriteCount 가 prevCount 그대로일
@@ -99,7 +104,7 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
   const raw = await deps.getArticle(slug);
   const article: Doc | null = raw ? { ...raw, slug } : null;
   const plan = planNewsRewrite(article, note);
-  const a = article!;
+  const a = await addKoNames(article!, deps);
   let policyLines: NewsPolicyLine[] = [];
   try {
     policyLines = await deps.loadPolicyLines();
@@ -107,7 +112,7 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
     deps.logError("rewriteNewsDraft: news policy read failed — without policy lines", e);
   }
   const reply = await deps.createMessage(buildNewsRewritePrompt({ kind: plan.kind, article: a, note: plan.note, policyLines }));
-  const parsed = parseNewsDraftReply(reply);
+  const parsed = koreanNamesIn(parseNewsDraftReply(reply), koTableFromDoc(a).names);
   // 대표가 넣은 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 버린다 — 다시 적용과 같다.
   const oldBody = (a.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
   const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero" || b?.type === "photo");
@@ -136,7 +141,7 @@ export async function rewriteNewsDraftCore(slug: string, note: unknown, deps: Ne
     rewriteNote: plan.note,
     ...(rewriteReply ? { rewriteReply } : {}),
   };
-  await deps.commit({ ...doc, ...checkPatchFor(doc as unknown as Doc) }, slug, plan.count - 1);
+  await deps.commit({ ...doc, ...checkPatchFor(doc as unknown as Doc, undefined, { crownLocked: await deps.crownLocked?.() }) }, slug, plan.count - 1);
   await deps.copyPhoto(slug, newSlug);
   return { outcome: "created", slug: newSlug };
 }

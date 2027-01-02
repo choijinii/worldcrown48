@@ -6,10 +6,13 @@
  *   (같은 종류끼리는 참여가 많은 대회가 위). 판단 = core/newsAutoDrain · 한도 · 대기 줄 = newsAutoStore.
  *   새 날의 자리를 대기 줄이 먼저 쓴다 — 그날 다른 자동 초안(06:40 외신 · 09:15 차트 뒤 …)은 남은 자리를 쓴다.
  *   재료는 만드는 순간에 다시 읽는다. 조건이 사라진 일(숨긴 대회 · 독주가 끝남 · 이미 있음)은 줄에서 지운다.
+ * NEWS-15 — 맨 앞에서 크라운 카드 언급 잠금의 두 수(로그인 팬 · 공개 대회)를 하루 한 번 센다(새 예약을 만들지 않는다).
  * 시험 서버에서는 뉴스 AI 스위치(NEWS_DRAFT_AI=off)면 돌지 않는다.
  */
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
+import { adminAuth, adminDb } from "./admin";
+import { refreshCrownLock } from "./core/newsCrownLockStore";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
 import { drainAutoQueue, runQueued, type QueueRunners } from "./core/newsAutoDrain";
 import { runInterimDraft, runOpenDraft, runQueuedWeekly, runResultDraft } from "./core/newsDraftRunners";
@@ -51,17 +54,27 @@ export function queueRunners(apiKey: string): QueueRunners {
   };
 }
 
+/** NEWS-15 나 — 하루 한 번 세기(AI 와 상관없이 · 실패해도 대기 줄은 돈다 · 그날은 어제 상태 그대로). */
+async function refreshCrownLockDaily(): Promise<void> {
+  try {
+    logger.info("news crown lock: counted", await refreshCrownLock(adminDb, (n, t) => adminAuth.listUsers(n, t), Date.now()));
+  } catch (e) {
+    logger.error("news crown lock: count failed — keeping the last state", e);
+  }
+}
+
 export const scheduleNewsAutoQueue = onSchedule(
   {
     schedule: "5 0 * * *",
     timeZone: "Asia/Seoul",
     region: "asia-northeast3",
-    secrets: ["ANTHROPIC_API_KEY"],
+    secrets: ["ANTHROPIC_API_KEY", "BRAVE_SEARCH_API_KEY"],
     timeoutSeconds: 540,
     // 겹쳐 돌지 않게(같은 일을 두 번 만들지 않는다 — 실행기의 "이미 있음" 검사가 최종 방어).
     maxInstances: 1,
   },
   async () => {
+    await refreshCrownLockDaily();
     if (newsDraftAiOff(process.env)) return;
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {

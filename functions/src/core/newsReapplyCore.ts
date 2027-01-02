@@ -17,6 +17,7 @@ import { parseNewsDraftReply } from "./newsDraftAssembly";
 import { TIO_KIND_SKILLS, buildTioPrompt, type NewsKind, type NewsPolicyLine } from "./tioKnowledge";
 import { koOnly } from "../_news/translateOnPublish";
 import { keepDeskFigures } from "../_news/deskKeep";
+import { koTableFromDoc, koTableLines, koreanNamesIn, withKoTable, type KoTable } from "./newsKoTable";
 
 export type ReapplyErrorCode = "not-found" | "not-draft" | "reapply-limit";
 
@@ -90,6 +91,7 @@ export function buildReapplyPrompt(args: { kind: NewsKind; article: Doc; policyL
     `제목: ${String((a.title as LocalizedText | undefined)?.ko ?? "")}`,
     `부제: ${String((a.subhead as LocalizedText | undefined)?.ko ?? "")}`,
     koBlocksText(a.body),
+    ...koTableLines(koTableFromDoc(a)),
   ].join("\n");
   return buildTioPrompt({ kind: args.kind, task, policyLines: args.policyLines, data });
 }
@@ -98,6 +100,10 @@ export interface ReapplyDeps {
   getArticle: (slug: string) => Promise<Doc | null>;
   createMessage: (prompt: string) => Promise<string>;
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
+  /** NEWS-15 가 — 그 기사의 엔트리 이름표(옛 초안엔 없다). 실패하면 있는 것만으로. */
+  koNames?: (article: Doc) => Promise<KoTable>;
+  /** NEWS-15 나 — 크라운 카드 언급 잠금. 없으면 잠김. */
+  crownLocked?: () => Promise<boolean>;
   /**
    * 쓰기 — guard.prevCount = 읽을 때의 횟수. 어댑터는 한 트랜잭션에서 아직 초안이고 횟수가 그대로일 때만 쓴다
    * (그 사이 또 눌렀거나 발행했으면 ReapplyError 로 거절 — 상한 3번이 새지 않고 발행된 글을 덮지 않는다).
@@ -106,19 +112,33 @@ export interface ReapplyDeps {
   logError: (message: string, err?: unknown) => void;
 }
 
+/** 이름표를 찾아 처음 재료 칸에 합친 기사(다시 쓰기도 쓴다). */
+export async function addKoNames(article: Doc, deps: Pick<ReapplyDeps, "koNames" | "logError">): Promise<Doc> {
+  if (!deps.koNames) return article;
+  try {
+    return withKoTable(article, await deps.koNames(article));
+  } catch (e) {
+    deps.logError("korean names failed — rewriting with the names already in the draft", e);
+    return article;
+  }
+}
+
 /** 다시 적용 한 번. AI 답이 깨지면 던진다 — 글도 횟수도 바뀌지 않는다. */
 export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Promise<{ slug: string; count: number }> {
-  const article = await deps.getArticle(slug);
-  const { kind, count } = planReapply(article);
+  const found = await deps.getArticle(slug);
+  const { kind, count } = planReapply(found);
+  const article = await addKoNames(found!, deps);
   let policyLines: NewsPolicyLine[] = [];
   try {
     policyLines = await deps.loadPolicyLines();
   } catch (e) {
     deps.logError("reapplyNewsTemplate: news policy read failed — without policy lines", e);
   }
-  const parsed = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article: article!, policyLines })));
+  const reply = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article, policyLines })));
+  // NEWS-15 가 — 외신은 이름표가 AI 가 읽은 출처의 것이라 바로잡지 않고 노랑으로만 알린다.
+  const parsed = kind === "press" ? reply : koreanNamesIn(reply, koTableFromDoc(article).names);
   // NEWS-5 — 지금 판에 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 버린다.
-  const oldBody = (article!.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
+  const oldBody = (article.body ?? { ko: [], en: [], es: [] }) as LocalizedBlocks;
   const keeps = (oldBody.ko ?? []).some((b) => b?.type === "infographic" || b?.type === "hero" || b?.type === "photo");
   const body = kind === "press" || keeps ? parsed.body.filter((b) => b.type !== "infographic") : parsed.body;
   // NEWS-10(원장 D-168) — 번역하지 않는다: 한국어 판만(영어 · 스페인어는 [발행] 때 한 번).
@@ -128,6 +148,6 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
     subhead: t.subhead,
     body: koOnly({ ...t, body: keepDeskFigures(oldBody, t.body as LocalizedBlocks) }).body,
   };
-  await deps.update(slug, { ...text, templateApplyCount: count, ...checkPatchFor({ ...article!, ...text }) }, { prevCount: count - 1 });
+  await deps.update(slug, { ...text, ...(article.draftSeed !== undefined && article.draftSeed !== found!.draftSeed ? { draftSeed: article.draftSeed } : {}), templateApplyCount: count, ...checkPatchFor({ ...article, ...text }, undefined, { crownLocked: await deps.crownLocked?.() }) }, { prevCount: count - 1 });
   return { slug, count };
 }

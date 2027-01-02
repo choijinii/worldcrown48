@@ -11,6 +11,8 @@
  *   ⑤ 초안 저장(buildLocalizedArticleDraft — status 'draft' 고정 · 자동 발행 없음)
  * 한 분야의 실패는 다른 분야를 멈추지 않는다.
  */
+import type { DictRow } from "./officialNames/nameDictionary";
+import { fillKoFromDictionary } from "./officialNames/koNameCore";
 import { buildLocalizedArticleDraft, type ArticleCategory, type ArticleDoc, type ArticleSource } from "../_news/articleDoc";
 import type { AutoGate } from "./newsAutoQuota";
 import { PRESS_MAX_SEARCHES, decidePressCall, pressMonthDocId, pressRequestCost } from "./pressBudget";
@@ -62,6 +64,8 @@ export interface PressDeps {
   saveDraft: (doc: Omit<ArticleDoc, "createdAt">) => Promise<void>;
   /** 4층 TIOZ 편집 방침 줄 전체(config/newsPolicy) — 외신 · 전체 줄만 고르는 일은 지시문 조립이 한다. */
   loadPolicyLines: () => Promise<NewsPolicyLine[]>;
+  /** NEWS-15 가 — 이름 사전(외신 이름표의 한글이 비었을 때 채운다). 없거나 실패하면 그대로. */
+  loadDictionary?: () => Promise<DictRow[]>;
   logInfo: (m: string, data?: Record<string, unknown>) => void;
   logError: (m: string, e?: unknown) => void;
 }
@@ -247,7 +251,7 @@ export async function generatePressDraft(
         category,
         sources,
         photoKeyword: parsed.photoKeyword,
-        names: parsed.names,
+        names: await pressNames(parsed.names, deps),
         rewriteCount: opts.rewrite?.count ?? 0,
         ...(opts.rewrite ? { rewriteOf: opts.rewrite.of, rewriteNote: opts.rewrite.note } : {}),
         ...(opts.rewrite && parsed.rewriteReply ? { rewriteReply: parsed.rewriteReply } : {}),
@@ -274,4 +278,15 @@ export async function runDailyPress(deps: PressDeps, gate?: AutoGate): Promise<R
     }
   }
   return out;
+}
+
+/** 외신 이름표 — 한글이 없는 이름만 사전의 한글로(노랑 · 번역이 본다). */
+async function pressNames<T extends { ko: string; en: string }>(names: T[] | undefined, deps: Pick<PressDeps, "loadDictionary" | "logError">): Promise<T[] | undefined> {
+  if (!names || names.length === 0 || !deps.loadDictionary) return names;
+  try {
+    return fillKoFromDictionary(names, await deps.loadDictionary());
+  } catch (e) {
+    deps.logError("press: name dictionary failed — keeping the names as read", e);
+    return names;
+  }
 }

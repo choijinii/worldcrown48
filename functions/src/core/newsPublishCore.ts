@@ -35,6 +35,8 @@ export interface PublishCoreDeps {
   /** 한국어 → 세 판(한국어 그대로). 한 언어라도 실패하면 null. */
   translate(input: TranslateInput): Promise<Text3 | null>;
   missingPhotoIds(body: unknown): Promise<Set<string>>;
+  /** NEWS-15 나 — 크라운 카드 언급 잠금. 없으면 잠김. */
+  crownLocked?(): Promise<boolean>;
   /**
    * TIOZ-CHECK-1(2026-12-22) — 기사 대회의 공식 이름(대회 문서 titleI18n). 이름표 맨 앞에 넣어 영어 · 스페인어 판이
    * 대회 이름을 뜻으로 옮기지 않게 한다('Love Options' → 'Love Conditions' · 20261221-d80ba3). 없으면 지금처럼.
@@ -119,7 +121,7 @@ async function translateAndCheck(slug: string, work: Doc, base: ReturnType<typeo
       };
     }
   }
-  const check = checkPatchFor({ ...work, ...text, slug }, await deps.missingPhotoIds(text.body));
+  const check = checkPatchFor({ ...work, ...text, slug }, await deps.missingPhotoIds(text.body), { crownLocked: await deps.crownLocked?.() });
   return { patch: { ...text, ...check, ...patch }, blocked: check.checkBlocked };
 }
 

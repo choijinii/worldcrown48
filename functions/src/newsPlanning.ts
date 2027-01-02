@@ -32,13 +32,15 @@ import {
   runPlanningDraft,
   type PlanningDoc,
 } from "./core/newsPlanningCore";
-import { makeNewsCreateMessage, newNewsSlug, kstStamp, loadNewsPolicyLines, writeNewsDraft } from "./newsShared";
+import { makeNewsCreateMessage, newNewsSlug, kstStamp, loadCrownLocked, loadNewsPolicyLines, writeNewsDraft } from "./newsShared";
+import { chartKoTable } from "./newsKoNames";
+import { koTableLines, type KoTable } from "./core/newsKoTable";
 import { autoDraftGate } from "./newsAutoStore";
 import type { AutoGate } from "./core/newsAutoQuota";
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 const CHAT_MAX_TOKENS = 1500;
-const opts = { secrets: [ANTHROPIC_API_KEY, "ADMIN_UID"], cors: ALLOWED_ORIGINS, timeoutSeconds: 120 };
+const opts = { secrets: [ANTHROPIC_API_KEY, "BRAVE_SEARCH_API_KEY", "ADMIN_UID"], cors: ALLOWED_ORIGINS, timeoutSeconds: 120 };
 
 function fail(code: string): never {
   if (code === "not-found") throw new HttpsError("not-found", "대화를 찾을 수 없습니다.", { code });
@@ -47,7 +49,11 @@ function fail(code: string): never {
 }
 
 /** 고른 대회들의 근거 데이터(대회 제목 · 차트 윗자리 · 정본 이름) — 우리 데이터만. */
-async function planningData(ids: string[]): Promise<string> {
+async function planningData(ids: string[], createMessage: (prompt: string) => Promise<string>): Promise<{ data: string } & KoTable> {
+  const table = await chartKoTable(ids, createMessage).catch((e) => {
+    logger.error("news planning: korean names failed", e);
+    return { names: [], koMissing: [] } as KoTable;
+  });
   const parts: string[] = [];
   for (const id of ids) {
     const [t, c] = await Promise.all([adminDb.collection("tournaments").doc(id).get(), adminDb.collection("ranking_cache").doc(id).get()]);
@@ -58,7 +64,7 @@ async function planningData(ids: string[]): Promise<string> {
     const digest = buildResultDigest({ meta, rankings: rows, asOf: kstStamp(Date.now()), runsTotal: runsTotalFromCache(c.data()) });
     parts.push(`[대회 "${meta.title}"]\n${evidenceLines(digest)}`);
   }
-  return parts.join("\n\n");
+  return { data: [parts.join("\n\n"), ...koTableLines(table)].join("\n").trim(), ...table };
 }
 
 async function loadConv(id: unknown): Promise<{ ref: FirebaseFirestore.DocumentReference; doc: PlanningDoc }> {
@@ -95,7 +101,7 @@ export const sendNewsPlanningMessage = onCall(opts, async (req) => {
     model: NEWS_AUDIT_MODEL,
     max_tokens: CHAT_MAX_TOKENS,
     thinking: NEWS_AUDIT_THINKING,
-    system: buildPlanningSystem(doc, await planningData(doc.tournamentIds)),
+    system: buildPlanningSystem(doc, (await planningData(doc.tournamentIds, makeNewsCreateMessage(ANTHROPIC_API_KEY.value()))).data, await loadCrownLocked()),
     messages: history.map((m) => ({ role: m.role, content: m.text })),
   });
   logger.info("news planning usage", { model: NEWS_AUDIT_MODEL, input: resp.usage?.input_tokens, output: resp.usage?.output_tokens });
@@ -126,11 +132,13 @@ export async function draftPlanningById(
     return { outcome: "deferred" };
   }
   const slug = newNewsSlug(kstDate());
+  const createMessage = makeNewsCreateMessage(apiKey);
   const draft = await runPlanningDraft(doc, {
     slug,
-    data: await planningData(doc.tournamentIds),
+    ...(await planningData(doc.tournamentIds, createMessage)),
+    crownLocked: await loadCrownLocked(),
     policyLines: await loadNewsPolicyLines(),
-    createMessage: makeNewsCreateMessage(apiKey),
+    createMessage,
     logError: (m, e) => logger.error(m, e),
   });
   await writeNewsDraft(draft);

@@ -20,7 +20,7 @@ export const scheduleNewsAfterChart = onSchedule(
     schedule: "15 9,21 * * *",
     timeZone: "Asia/Seoul",
     region: "asia-northeast3",
-    secrets: ["ANTHROPIC_API_KEY"],
+    secrets: ["ANTHROPIC_API_KEY", "BRAVE_SEARCH_API_KEY"],
     timeoutSeconds: 540,
   },
   async () => {

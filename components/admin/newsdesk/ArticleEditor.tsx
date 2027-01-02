@@ -465,6 +465,9 @@ export function ArticleEditor({
     setFocusAt((f) => ({ i: i + 1, n: (f?.n ?? 0) + 1 }));
   }
 
+  /** NEWS-15 — 한글 이름을 확인하지 못한 이름: 고칠 제안이 없다([그대로 두기]만). */
+  const noKoreanName = (it: ArticleProofItem) => it.name !== undefined && it.name.ko === "";
+
   const proofRows = (items: ArticleProofItem[], other = false) =>
     items.length > 0 ? (
       <div className={`${styles.proofBox} ${other ? styles.proofOther : ""}`} data-testid={other ? "editor-proof-other" : "editor-proof"}>
@@ -477,26 +480,32 @@ export function ArticleEditor({
               <span className={styles.proofText} data-testid="proof-original">
                 {it.original}
               </span>
-              <span aria-hidden="true">→</span>
-              <span className={styles.proofText} data-testid="proof-suggestion">
-                {it.suggestion}
-              </span>
+              {noKoreanName(it) ? null : (
+                <>
+                  <span aria-hidden="true">→</span>
+                  <span className={styles.proofText} data-testid="proof-suggestion">
+                    {it.suggestion}
+                  </span>
+                </>
+              )}
             </div>
-            {it.reason ? (
+            {it.name || it.reason ? (
               <div className={styles.proofReason} data-testid="proof-reason">
-                {it.reason}
+                {it.name ? t(it.name.ko ? "newsdesk.proof.englishName" : "newsdesk.proof.noKoreanName", it.name) : it.reason}
               </div>
             ) : null}
             <div className={styles.proofActions}>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
-                onClick={() => handleProof(it.id, "fix")}
-                disabled={busy || dirty}
-                data-testid="proof-fix"
-              >
-                {t("newsdesk.proof.fix")}
-              </button>
+              {noKoreanName(it) ? null : (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.small} ${styles.btnPrimary}`}
+                  onClick={() => handleProof(it.id, "fix")}
+                  disabled={busy || dirty}
+                  data-testid="proof-fix"
+                >
+                  {t("newsdesk.proof.fix")}
+                </button>
+              )}
               <button
                 type="button"
                 className={`${styles.btn} ${styles.small}`}
@@ -766,7 +775,7 @@ export function ArticleEditor({
             <div className={styles.warnBox} data-testid="editor-warnings">
               {warnings.map((w, i) => (
                 <div key={`${w.rule}|${w.lang}|${w.field}|${w.match}|${i}`} className={styles.warnLine}>
-                  {t("newsdesk.warning", { term: w.match })}
+                  {w.rule === "crown_card" ? t("newsdesk.warning.crownCard") : t("newsdesk.warning", { term: w.match })}
                 </div>
               ))}
               <button

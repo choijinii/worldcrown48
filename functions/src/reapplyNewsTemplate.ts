@@ -12,24 +12,28 @@ import { adminDb } from "./admin";
 import { ALLOWED_ORIGINS } from "./cors";
 import { requireAdmin } from "./core/requireAdmin";
 import { ReapplyError, reapplyTemplateCore } from "./core/newsReapplyCore";
+import { articleKoTable } from "./newsKoNames";
 import { isValidSlug } from "./_news/articleDoc";
-import { loadNewsPolicyLines, makeNewsCreateMessage } from "./newsShared";
+import { loadCrownLocked, loadNewsPolicyLines, makeNewsCreateMessage } from "./newsShared";
 
 export const reapplyNewsTemplate = onCall(
-  { secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY"], cors: ALLOWED_ORIGINS, timeoutSeconds: 180 },
+  { secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY", "BRAVE_SEARCH_API_KEY"], cors: ALLOWED_ORIGINS, timeoutSeconds: 180 },
   async (req): Promise<{ slug: string; count: number }> => {
     requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
     const slug = String((req.data as { slug?: unknown } | null)?.slug ?? "").trim();
     if (!isValidSlug(slug)) throw new HttpsError("not-found", "not-found", { code: "not-found" });
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new HttpsError("failed-precondition", "ANTHROPIC_API_KEY secret is not set.");
+    const createMessage = makeNewsCreateMessage(apiKey);
     try {
       return await reapplyTemplateCore(slug, {
         getArticle: async (s) => {
           const snap = await adminDb.doc(`news/${s}`).get();
           return snap.exists ? { slug: s, ...(snap.data() as Record<string, unknown>) } : null;
         },
-        createMessage: makeNewsCreateMessage(apiKey),
+        createMessage,
+        koNames: (a) => articleKoTable(a, createMessage),
+        crownLocked: loadCrownLocked,
         loadPolicyLines: loadNewsPolicyLines,
         update: async (s, patch, guard) => {
           const ref = adminDb.doc(`news/${s}`);

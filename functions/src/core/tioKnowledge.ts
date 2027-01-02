@@ -8,6 +8,7 @@
  * 층마다 상한(TIO_LAYER_LIMITS)은 시험(tioKnowledge.test.ts)이 막는다 — 길면 AI 가 뒤쪽 규칙을 덜 지킨다.
  * 외신(press) 장 = pressChapter.ts(PRESS-1 PR 2-1 · A줄 newsdesk 탭이 옮김).
  */
+import { CROWN_CARD_BAN_LINE, CROWN_CARD_LAST_CHECK } from "./newsCrownLock";
 import { INFOGRAPHIC_MAX_PER_ARTICLE } from "../_news/infographic";
 import { PRESS_KIND_SKILL } from "./pressChapter";
 import { WIN_LOSS_WORDS } from "./winLossWords";
@@ -170,6 +171,8 @@ export const TIO_STYLE_SKILL = [
   '   한글 음차 금지: "토너먼트"·"컨테스턴트"·"매치"·"월드크라운"으로 바꿔 쓰지 않는다.',
   '   단, 참여자를 부르는 지칭만은 표시 용어를 쓴다 — "팬"(ko) / "fan(s)"(en·es).',
   '   지칭에 한해 "Voter"라고 쓰지 않는다 — 위 고유명사 목록과 혼동하지 말 것.',
+  // NEWS-15(대표 2027-01-01) — AI 가 재료의 두 이름 가운데 영어를 골라 쓴 일(뷔 → V).
+  '   한국어판의 엔트리 이름은 재료의 한글 이름만 쓴다(제목 · 본문 · 그림 글자 모두). 영어 이름을 괄호로도 붙이지 않는다. 한글 이름이 없는 엔트리만 영어 그대로 — 소리 나는 대로 옮기거나 지어 쓰지 않는다.',
   ...NUMBER_RULE_LINES,
   CHART_TERM_RULE_LINE,
   "7. 킥 비트 1개 필수 — 클로저 직전에 예상을 비트는 반전, 앞 문장을 되받는 복기(콜백), 또는",
@@ -298,5 +301,7 @@ export function buildTioPrompt(args: {
     args.data,
     "",
     args.outputSpec ?? OUTPUT_SPEC,
+    // NEWS-15 나 — 잠긴 동안만.
+    ...(args.policyLines.some((l) => l.text === CROWN_CARD_BAN_LINE) ? ["", CROWN_CARD_LAST_CHECK] : []),
   ].join("\n");
 }

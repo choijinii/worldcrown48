@@ -10,6 +10,7 @@
  *   검사 4 win_loss       — 승패 낱말(결정 N · 대표 2026-11-29) — winLossWords.ts 목록
  *          rate_claim     — 세 비율이 아닌 비율을 순위나 Crown Score를 정하거나 영향을 주는 것처럼 쓴 것("순위를 결정한 화제율")
  *   검사 6 other_tournament(원장 D-178) — 주간 차트 초안에 다른 진행 중 대회의 제목 · 1위 이름(WEEKLY-1 · 목록은 draftSeed.foreign)
+ *   검사 7 crown_card(NEWS-15 · 대표 2027-01-01) — 잠긴 동안 크라운 카드 언급(newsCrownLock.ts · 풀리면 보지 않는다)
  *   (대표 2026-11-28 · D-108: 옛 "허용 목록 밖 퍼센트는 모두 경고"는 잘못 만든 규칙이라 없앴다 — 외신 인용 "수익 25%" 같은
  *    순위와 관계없는 퍼센트는 경고하지 않는다. 모든 기사(외신 포함)에 같은 검사.)
  *
@@ -26,9 +27,10 @@ import {
 } from "./displayTerms";
 import { EXTRA_WAR_WORDS, FORBIDDEN_WAR_WORDS } from "./tioKnowledge";
 import { findForeignNames } from "./newsForeignNames";
+import { findCrownCard } from "./newsCrownLock";
 import { figureDataNumbers, figureDateNumbers, figureShownNumbers, figureTexts, type FigureTextNumbers } from "../_news/infographic";
 
-export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament";
+export type CheckRule = "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament" | "crown_card";
 
 /** 초안 문서 checkWarnings[] 한 칸 — A줄 newsdesk 탭이 이 모양을 읽는다. */
 export interface CheckWarning {
@@ -398,17 +400,12 @@ export function checkDraftText(d: { title: LocalizedText; subhead: LocalizedText
   return out;
 }
 
-/**
- * 검사 6 other_tournament(WEEKLY-1 · 대표 결정 2026-12-28 · 빨강) — 주간 차트 기사는 대회 하나만 다룬다. 글과 그림 글자(항목 이름)에
- * 다른 진행 중 대회의 제목 · 차트 1위 이름이 있으면 자리마다 적는다. 목록이 없는 초안(다른 종류 · 옛 초안)은 보지 않는다.
- */
-export function checkForeignNames(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, foreign: ForeignNames | undefined): CheckWarning[] {
-  if (!foreign || !Array.isArray(foreign.titles) || !Array.isArray(foreign.names)) return [];
+/** 글 전체를 자리마다 본다(제목 · 부제 · 본문 · 그림 글자) — 조각의 글은 한 줄씩(이어 붙이면 없던 말이 생길 수 있다). */
+function scanFields(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, rule: CheckRule, find: (text: string) => string[]): CheckWarning[] {
   const out: CheckWarning[] = [];
   for (const lang of LANGS) {
     const scan = (field: string, texts: string[]) => {
-      // 조각의 글을 한 줄씩 나눠 본다 — 이어 붙이면 없던 제목이 생길 수 있다.
-      for (const match of new Set(texts.flatMap((t) => findForeignNames(t ?? "", foreign)))) out.push({ rule: "other_tournament", lang, field, match });
+      for (const match of new Set(texts.flatMap((t) => find(t ?? "")))) out.push({ rule, lang, field, match });
     };
     scan("title", [d.title?.[lang] ?? ""]);
     scan("subhead", [d.subhead?.[lang] ?? ""]);
@@ -418,6 +415,20 @@ export function checkForeignNames(d: { title: LocalizedText; subhead: LocalizedT
     });
   }
   return out;
+}
+
+/**
+ * 검사 6 other_tournament(WEEKLY-1 · 대표 결정 2026-12-28 · 빨강) — 주간 차트 기사는 대회 하나만 다룬다. 글과 그림 글자(항목 이름)에
+ * 다른 진행 중 대회의 제목 · 차트 1위 이름이 있으면 자리마다 적는다. 목록이 없는 초안(다른 종류 · 옛 초안)은 보지 않는다.
+ */
+export function checkForeignNames(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }, foreign: ForeignNames | undefined): CheckWarning[] {
+  if (!foreign || !Array.isArray(foreign.titles) || !Array.isArray(foreign.names)) return [];
+  return scanFields(d, "other_tournament", (t) => findForeignNames(t, foreign));
+}
+
+/** 검사 7 crown_card(NEWS-15 · 빨강) — 잠긴 동안만 부른다. */
+export function checkCrownCard(d: { title: LocalizedText; subhead: LocalizedText; body: LocalizedBlocks }): CheckWarning[] {
+  return scanFields(d, "crown_card", findCrownCard);
 }
 
 // ── NEWS-11 본문 사진(원장 D-167) — 빨강 rule "photo" · [경고 풀기]로 풀리지 않는다(newsCheckState) ──

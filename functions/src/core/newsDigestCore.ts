@@ -15,6 +15,7 @@
  *     rankingRowFromCache 가 읽지 않는다. (순위점수율은 D-108 · 2026-11-28 부터 쓸 수 있다 —
  *     11/25 "기사에서 뺀다"가 바뀜.)
  */
+import { hasHangul } from "./koNames";
 
 /**
  * 차트가 점수를 보이는 기준 — 대회 전체 완주 판수 10 (CLAUDE.md 대진 흐름 #8).
@@ -147,6 +148,23 @@ export function nameGlossaryOf(digest: NewsDigest): { ko: string; en: string }[]
   return digest.leaders
     .filter((l) => l.nameEn && l.nameEn !== l.name)
     .map((l) => ({ ko: l.name, en: l.nameEn as string }));
+}
+
+/**
+ * NEWS-15 가 — 선두의 이름을 확인된 한글 이름으로(영어 이름은 nameEn 에 나란히). 못 찾은 이름은 그대로 두고 missing 으로 돌려준다.
+ * 차트 · 무대의 이름은 바뀌지 않는다 — 기사 재료 안에서만.
+ */
+export function withKoreanNames(digest: NewsDigest, rows: readonly { id: string; ko: string; en: string }[]): { digest: NewsDigest; missing: string[] } {
+  const by = new Map(rows.map((r) => [r.id, r]));
+  const missing: string[] = [];
+  const leaders = digest.leaders.map((l) => {
+    if (hasHangul(l.name)) return l;
+    const r = by.get(l.contestantId);
+    if (r?.ko) return { ...l, name: r.ko, nameEn: r.en || l.nameEn || l.name };
+    if (l.name) missing.push(l.name);
+    return l;
+  });
+  return { digest: { ...digest, leaders }, missing };
 }
 
 const kstMonthDay = new Intl.DateTimeFormat("en-CA", {

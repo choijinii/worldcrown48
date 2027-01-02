@@ -12,12 +12,14 @@
  * "같은 경고" = 검사 종류 · 언어 · 자리 · 걸린 말이 모두 같은 것(warningKey). 이미 푼 같은 경고로는 다시 잠그지 않는다.
  */
 import type { DraftSeed, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
-import { checkBodyPhotos, checkDraftText, checkFirstPhoto, checkForeignNames, type CheckWarning } from "./newsCheck";
+import { checkBodyPhotos, checkCrownCard, checkDraftText, checkFirstPhoto, checkForeignNames, type CheckWarning } from "./newsCheck";
 import { koOnly } from "../_news/translateOnPublish";
 
 /** NEWS-10(D-168) — koOnly = 저장 뒤 검사: 경고는 한국어 판만 본다(옛 번역이 [발행]을 잠그지 않게). 검사한 글(checkedText)은 세 판 그대로. */
 export interface CheckOptions {
   koOnly?: boolean;
+  /** NEWS-15 — 크라운 카드 언급 잠금. false 일 때만 풀림(모르면 잠김으로 본다). */
+  crownLocked?: boolean;
 }
 
 export interface CheckedText {
@@ -86,6 +88,7 @@ export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new
     ...checkDraftText(seen),
     // WEEKLY-1 — 주간 차트 초안에 다른 대회 이름(목록은 만들 때 정한 draftSeed.foreign).
     ...checkForeignNames(seen, (d.draftSeed as DraftSeed | undefined)?.foreign),
+    ...(opts.crownLocked === false ? [] : checkCrownCard(seen)),
     ...checkBodyPhotos({ slug: String(d.slug ?? ""), body: seen.body }, missingPhotoIds),
     // 대표 2026-12-21 — 첫 사진 출처 빈칸(세 판이 함께 쓰는 한 장 · 한국어 한 줄).
     ...checkFirstPhoto(d.photo),
@@ -97,13 +100,17 @@ export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new
 /** 저장된 경고에 첫 사진 빨강이 있나. */
 const hasFirstPhotoWarning = (d: Doc) => Array.isArray(d.checkWarnings) && (d.checkWarnings as CheckWarning[]).some((w) => w.rule === "photo" && w.field === "photo");
 
+/** 잠금이 풀렸는데 잠긴 동안의 크라운 카드 경고가 남아 있나. */
+const staleCrownWarning = (d: Doc, opts: CheckOptions) =>
+  opts.crownLocked === false && Array.isArray(d.checkWarnings) && (d.checkWarnings as CheckWarning[]).some((w) => w.rule === "crown_card");
+
 /**
  * 저장 뒤 다시 검사 — 글이 검사한 글과 같고 첫 사진 빨강 여부도 저장된 경고와 같으면 null(쓰지 않음).
  * 사진만 바꿔도(출처를 비우거나 채움) 다시 검사한다(대표 2026-12-21). 상태(status)는 절대 건드리지 않는다.
  */
 export function recheckPatch(d: Doc, missingPhotoIds?: ReadonlySet<string>, opts: CheckOptions = {}): CheckPatch | null {
   const photoSame = checkFirstPhoto(d.photo).length > 0 === hasFirstPhotoWarning(d);
-  if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText) && photoSame) return null;
+  if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText) && photoSame && !staleCrownWarning(d, opts)) return null;
   return checkPatchFor(d, missingPhotoIds, opts);
 }
 

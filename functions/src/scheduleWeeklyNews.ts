@@ -17,7 +17,7 @@ export const scheduleWeeklyNews = onSchedule(
     schedule: "0 12 * * 5",
     timeZone: "Asia/Seoul",
     region: "asia-northeast3",
-    secrets: ["ANTHROPIC_API_KEY"],
+    secrets: ["ANTHROPIC_API_KEY", "BRAVE_SEARCH_API_KEY"],
     timeoutSeconds: 300,
   },
   async () => {

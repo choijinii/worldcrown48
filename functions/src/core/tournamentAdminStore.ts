@@ -52,7 +52,7 @@ export interface StoreValues {
 }
 
 /** `tournamentId` 칸으로 고르는 딸린 기록. */
-const BY_TOURNAMENT_ID = ["contestants", "roundProgress", "crown_cards", "admin_alerts"] as const;
+const BY_TOURNAMENT_ID = ["contestants", "roundProgress", "crown_cards", "admin_alerts", "news_ko_names"] as const;
 /** tournamentId 칸이 없어 문서 id(`{uid}_{tid}[_r{n}]`)로 고르는 딸린 기록. */
 const BY_RUN_DOC_ID = ["bracket_seeds", "tournament_runs"] as const;
 

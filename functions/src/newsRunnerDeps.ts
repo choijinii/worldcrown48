@@ -13,7 +13,8 @@ import { makeWeeklyStore } from "./core/newsWeeklyStore";
 import type { AutoGate } from "./core/newsAutoQuota";
 import { ARCHIVE } from "./core/rankingArchive";
 import { kstDate } from "./core/voteRecord";
-import { existingDraftKeys, kstStamp, loadNewsPolicyLines, loadNewsTopics, makeNewsCreateMessage, newNewsSlug, writeNewsDraft } from "./newsShared";
+import { existingDraftKeys, kstStamp, loadCrownLocked, loadNewsPolicyLines, loadNewsTopics, makeNewsCreateMessage, newNewsSlug, writeNewsDraft } from "./newsShared";
+import { newsKoNames, openTournamentNames } from "./newsKoNames";
 import type { ExistingDraftKey } from "./core/newsDraftAssembly";
 
 type Doc = Record<string, unknown>;
@@ -22,8 +23,12 @@ const DAY_MS = 86_400_000;
 export const RESULT_LOOKBACK_DAYS = 7;
 
 export function runnerBase(apiKey: string, gate: AutoGate): NewsRunnerBase {
+  const createMessage = makeNewsCreateMessage(apiKey);
   return {
-    createMessage: makeNewsCreateMessage(apiKey),
+    createMessage,
+    koNames: newsKoNames(createMessage),
+    openNames: openTournamentNames,
+    loadCrownLocked,
     writeNewsDraft,
     newSlug: newNewsSlug,
     kstDay: kstDate,

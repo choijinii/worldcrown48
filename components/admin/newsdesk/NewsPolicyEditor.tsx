@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/useT";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { showToast } from "@/lib/toast";
-import { getNewsPolicy, saveNewsPolicy, type NewsPolicyLine } from "@/lib/news/newsClient";
+import { getCrownUnlockedAt, getNewsPolicy, saveNewsPolicy, type NewsPolicyLine } from "@/lib/news/newsClient";
 import { errorToastText, togglePolicyKind } from "@/lib/news/deskState";
 import styles from "./newsdesk.module.css";
 
@@ -25,6 +25,8 @@ export function NewsPolicyEditor(): JSX.Element {
   const { t } = useT();
   const [lines, setLines] = useState<NewsPolicyLine[] | null>(null);
   const [busy, setBusy] = useState(false);
+  /** NEWS-15 — 기사의 크라운 카드 언급이 풀린 날. 잠긴 동안(과 못 불러왔을 때)은 아무것도 보여 주지 않는다(대표 2027-01-02). */
+  const [crownUnlockedAt, setCrownUnlockedAt] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -35,6 +37,9 @@ export function NewsPolicyEditor(): JSX.Element {
         console.error("[NewsPolicyEditor] load", e);
         showToast(errorToastText(e));
       });
+    void getCrownUnlockedAt()
+      .then((at) => alive && setCrownUnlockedAt(at))
+      .catch((e) => console.error("[NewsPolicyEditor] crown lock", e));
     return () => {
       alive = false;
     };
@@ -63,6 +68,11 @@ export function NewsPolicyEditor(): JSX.Element {
       <div className={styles.usage} data-testid="policy-count">
         {t("newsdesk.policy.count", { n: list.length })}
       </div>
+      {crownUnlockedAt !== null ? (
+        <div className={styles.usage} data-testid="crown-lock">
+          {t("newsdesk.crownLock.unlocked", { date: new Date(crownUnlockedAt + 9 * 3_600_000).toISOString().slice(0, 10) })}
+        </div>
+      ) : null}
 
       {list.map((line, i) => (
         <div key={i} className={styles.policyRow} data-testid="policy-row">

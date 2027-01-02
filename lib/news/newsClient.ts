@@ -337,6 +337,12 @@ export async function getAutoDraftStatus(): Promise<AutoDraftStatus> {
   return (await c({})).data.auto;
 }
 
+/** NEWS-15 — 기사의 크라운 카드 언급이 풀린 시각(ms). 잠긴 동안 null. */
+export async function getCrownUnlockedAt(): Promise<number | null> {
+  const c = httpsCallable<Record<string, never>, { crownUnlockedAt?: number | null }>(getFunctionsInstance(), "getNewsSettings");
+  return (await c({})).data.crownUnlockedAt ?? null;
+}
+
 /** [템플릿 다시 적용] — 초안 한 건에 3번. 거절 details.code: not-found · not-draft · reapply-limit. */
 /** NEWS-8 PR 2 ⑤ — [다시 쓰기] 외신이 아닌 초안(개막 · 차트 · 주간 차트 · 이슈 · 사설 · 기획) · 새 초안 slug. */
 export async function rewriteNewsDraft(slug: string, note: string): Promise<{ outcome: "created"; slug: string }> {

@@ -294,6 +294,8 @@ export interface DraftSeed {
   kind: string;
   data: string;
   names?: { ko: string; en: string }[];
+  /** NEWS-15 — 한글 공식 이름을 확인하지 못해 한국어판에도 영어 그대로 쓰는 엔트리 이름. 서버만 쓴다(노랑이 본다). */
+  koMissing?: string[];
   /**
    * TIOZ-CHECK-1(2026-12-22) — 노랑 검사가 맞대 볼 사실 줄(대회 공식 이름 세 언어 · 마감일 · 연속 발표 횟수와 날 · 점수 차이).
    * 서버만 쓴다 · 화면 없음. 만드는 곳 = functions/src/core/newsFacts.ts. 없는 옛 초안은 노랑 지시문이 지금 그대로.
@@ -354,7 +356,7 @@ export interface ArticleDoc {
 
 /** 생성 뒤 검사 경고 한 칸 — rule 금지 낱말 · 틀린 숫자 · 비정본 비율 이름 · 순위를 정한다는 비율 / field "title" · "subhead" · "body.N". */
 export interface ArticleCheckWarning {
-  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament";
+  rule: "forbidden_word" | "wrong_number" | "rate_name" | "rate_claim" | "win_loss" | "lang_mismatch" | "photo" | "other_tournament" | "crown_card";
   lang: Lang;
   field: string;
   match: string;

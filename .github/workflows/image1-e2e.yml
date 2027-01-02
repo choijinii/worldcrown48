@@ -147,6 +147,13 @@ jobs:
           SKIP_BUILD: '1'
         run: bash scripts/e2e-emulator.sh e2e/emulator/weekly-1.spec.ts
 
+      # NEWS-15 — 한국어판 엔트리 한글 이름 · 크라운 카드 언급 금지 경고 · 편집 방침 화면의 잠금 상태(1440 · 390). AI 는 spec 안의 가짜 · [발행]은 누르지 않는다.
+      - name: Emulator E2E — NEWS-15 (e2e/emulator/news15-ko-names.spec.ts)
+        env:
+          CI: '1'
+          SKIP_BUILD: '1'
+        run: bash scripts/e2e-emulator.sh e2e/emulator/news15-ko-names.spec.ts
+
       # NEWS-4 PR 4b — 뉴스데스크 문서 편집기 화면(1440 · 390). [템플릿 다시 적용]이 AI 를 불러 이 단계만 켠다(가짜 AI 9313 · [발행]은 누르지 않는다).
       - name: Emulator E2E — NEWS-4 PR 4b (e2e/emulator/news4-pr4b-doc-editor.spec.ts)
         env:
