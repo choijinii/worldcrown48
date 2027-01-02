@@ -67,6 +67,9 @@ export type AiCallKind =
 export const AI_DAILY_LIMIT_BY_KIND: Partial<Record<AiCallKind, number>> = {
   autoSourceVideos: 20,
   refreshSlotVideo: 30,
+  // 공식 이름 찾기 — 편집기가 채우기 한 번에 12칸씩 4번 부른다. 200 = 채우기 50번(공통 50 이던 때와 같은 횟수 · 대표 2026-12-29).
+  //   돈의 상한은 따로(이름 검색비 한 달 한도) — 이 캡은 폭주 방어.
+  lookupOfficialNames: 200,
 };
 
 export type AiCallDecision = { status: "allowed" } | { status: "limit_reached" };

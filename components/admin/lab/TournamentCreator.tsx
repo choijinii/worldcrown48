@@ -204,6 +204,8 @@ type AiSuggestion = {
  * 1회 남짓이라는 Firestore 쓰기 권장 속도 안에도 든다.
  */
 const DRAFT_SAVE_DELAY_MS = 1500;
+/** 공식 이름 찾기가 끝난 뒤 마지막 진행 숫자(48/48)를 보여 두는 시간. */
+const PROGRESS_LINGER_MS = 1200;
 /** LAB-FIX-6 3-5 — STEP 1 내용 폭. STEP 2(엔트리 칸, 가로 전체)를 출발점으로 1440 폭에서 한 줄 칸이 읽기 좋은 값. */
 const STEP1_MAX_WIDTH = 880;
 
@@ -1503,7 +1505,8 @@ export function TournamentCreator(): JSX.Element {
         failed: run.failed,
       });
     } finally {
-      setNameLookupProgress(null);
+      // 마지막 숫자(48/48)를 잠깐 보인 뒤 지운다 — 바로 지우면 끝 숫자가 화면에 그려지지 않는다(대표 2026-12-29).
+      window.setTimeout(() => setNameLookupProgress(null), PROGRESS_LINGER_MS);
     }
   }
 

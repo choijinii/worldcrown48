@@ -101,16 +101,17 @@ async function wikidataLookup(name: string): Promise<WikidataEntity[]> {
   return ids.map((id) => got.entities?.[id]).filter((x): x is WikidataEntity => Boolean(x));
 }
 
-const RATE_LIMIT = 5;
+/** 1분에 받는 호출 수 — 편집기가 12칸씩 4번 보내므로 연달아 두 번 채워도(8번) 걸리지 않게 10(대표 2026-12-29). */
+export const LOOKUP_RATE_LIMIT = 10;
 const uidBuckets = new Map<string, { count: number; windowStart: number }>();
-function checkRateLimit(uid: string, now: number): boolean {
+export function checkLookupRateLimit(uid: string, now: number): boolean {
   const b = uidBuckets.get(uid);
   if (!b || now - b.windowStart >= 60_000) {
     uidBuckets.set(uid, { count: 1, windowStart: now });
     return true;
   }
   b.count += 1;
-  return b.count <= RATE_LIMIT;
+  return b.count <= LOOKUP_RATE_LIMIT;
 }
 
 const SOURCES = new Set(["ai", "paste", "manual"]);
@@ -138,13 +139,13 @@ export const lookupOfficialNames = onCall(
   {
     secrets: [ANTHROPIC_API_KEY, BRAVE_SEARCH_API_KEY, "ADMIN_UID"],
     cors: ALLOWED_ORIGINS,
-    // 검색 48번(동시 4) + 위키데이터(그룹만 · 하나씩) + Haiku 한 번.
+    // 한 번에 최대 48칸: 검색(동시 4) + 위키데이터(그룹만 · 하나씩) + Haiku 한 번. 편집기는 12칸씩 보낸다.
     timeoutSeconds: 180,
   },
   async (req): Promise<LookupOutput> => {
     requireAdmin(req.auth?.uid, process.env.ADMIN_UID);
     const uid = req.auth!.uid;
-    if (!checkRateLimit(uid, Date.now())) {
+    if (!checkLookupRateLimit(uid, Date.now())) {
       throw new HttpsError("resource-exhausted", "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
     }
     const entries = parseLookupEntries(req.data?.entries);

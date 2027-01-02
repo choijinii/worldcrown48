@@ -3,7 +3,7 @@
  * 진짜 함수 lookupOfficialNames · getNameLookupSettings · saveNameLookupSettings(에뮬레이터) · 진짜 Firestore.
  * 명단 채우기 · 그림 찾기만 화면에서 가짜 응답. 바깥은 부르지 않는다 — 가짜 Brave(9311) · 가짜 AI(9313).
  *
- *   ① [이미지 생성] → 그림 찾기가 끝난 뒤 이름 찾기: 진행 글 → 끝 알림 · 바꾼 칸 배지(툴팁 = AI가 쓴 이름) · 못 찾은 칸 배지
+ *   ① [이미지 생성] → 그림 찾기가 끝난 뒤 이름 찾기: 진행 글 12 → 24 → 36 → 48 → 끝 알림 · 바꾼 칸 배지(툴팁 = AI가 쓴 이름) · 못 찾은 칸 배지
  *      · 초안에 찾은 영어가 남는다 · 손으로 이름을 고치면 배지가 사라진다
  *   ② 이번 달 한도에 닿았으면 편집기 위 띠 · 이름 찾기를 부르지 않는다
  *   ③ 첫 화면 맨 아래 한도 칸 — 저장하면 config/name_lookup 이 바뀐다 · 관리자가 아니면 부를 수 없다
@@ -151,9 +151,21 @@ test("① 채운 뒤 공식 이름 찾기 — 진행 · 끝 알림 · 배지 · 
   const errors = collectConsoleErrors(page);
   await stubFill(page);
   await openDraft(page);
+  // 묶음마다 1.5초 늦춰 진행 숫자를 하나씩 본다(진짜 함수로 넘긴다).
+  await page.route(LOOKUP_ROUTE, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
   await page.getByTestId("lab-generate-images").click();
 
-  await expect(page.getByTestId("official-name-progress")).toHaveText(/^공식 이름 찾는 중… \(\d+\/48\)$/, { timeout: 120_000 });
+  // 진행 숫자 12 → 24 → 36 → 48 (대표 2026-12-29 '가' — 12칸씩 4번)
+  const progress = page.getByTestId("official-name-progress");
+  for (const n of [12, 24, 36, 48]) {
+    await expect(progress).toHaveText(`공식 이름 찾는 중… (${n}/48)`, { timeout: 120_000 });
+    await page.getByTestId("contestant-grid").scrollIntoViewIfNeeded();
+    await progress.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: `test-results-emulator/entry-name-progress-${n}.png`, clip: { x: 0, y: 300, width: 1440, height: 300 } });
+  }
   await expect(page.getByTestId("toast").filter({ hasText: "공식 이름 47개 찾음 · 확인 필요 1개" })).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("official-name-progress")).toHaveCount(0);
 
@@ -172,7 +184,7 @@ test("① 채운 뒤 공식 이름 찾기 — 진행 · 끝 알림 · 배지 · 
 
   // 로마자 46칸은 검색하지 않는다 — 검색은 근거가 없던 두 칸뿐.
   expect(braveQueries).toHaveLength(2);
-  expect(lookupCalls).toBe(1); // 채우기 한 번에 호출 한 번
+  expect(lookupCalls).toBe(4); // 12칸씩 4번
 
   // 자동 저장 — 찾은 영어 · 표시가 초안에 남는다.
   await expect
