@@ -60,10 +60,34 @@ export function advanceToNextRun(run: ActiveRunState | null): ActiveRunState | n
 // 이 모듈은 문서 하나(탭의 한 번 불러오기)에 한 번 실행된다 — 페이지 이동(메뉴 · 링크)으로는 다시 실행되지 않는다.
 let arenaMountedInThisDocument = false;
 
-/** 아레나 페이지 마운트 뒤 첫 불러오기 직전에 한 번 부른다. 서버(window 없음)에서는 "fresh". */
-export function readEntryMode(currentPath: string): EntryMode {
+// ENTER-FIX-1b 후속 — 언어를 바꾸면 주소의 ?lang= 만 바뀌는데도 아레나 화면이 다시 마운트된다. 같은 주소에서
+// 나갔다가 같은 주소로 다시 마운트되는 것은 "다른 곳에서 다시 들어옴"이 아니다 — 완주 화면이면 카드가 그대로다.
+// 나가는 순간(화면 정리 때)의 주소를 본다: 메뉴 · 링크로 다른 페이지에 가면 그때 주소는 이미 그 페이지다.
+let arenaLeftOnPath: string | null = null;
+
+/** 아레나 화면이 정리될 때 부른다 — 그 화면의 주소와 정리 순간의 주소가 같으면 쪽지를 남긴다. */
+export function noteArenaUnmount(pagePath: string, pathAtUnmount: string): void {
+  arenaLeftOnPath = trimSlash(pagePath) === trimSlash(pathAtUnmount) ? trimSlash(pagePath) : null;
+}
+
+/** 이 마운트가 같은 주소로의 다시 마운트(언어 바꾸기)인가 — 쪽지를 지우지 않고 읽기만 한다. */
+export function peekSamePageRemount(currentPath: string): boolean {
+  return arenaLeftOnPath !== null && arenaLeftOnPath === trimSlash(currentPath);
+}
+
+/** 마운트한 뒤 쪽지를 지운다 — 그다음 마운트(메뉴로 다시 들어옴)에 남지 않게. */
+export function clearArenaUnmountNote(): void {
+  arenaLeftOnPath = null;
+}
+
+/**
+ * 아레나 페이지 마운트 뒤 첫 불러오기 직전에 한 번 부른다. 서버(window 없음)에서는 "fresh".
+ * `samePageRemount` = 같은 주소로 다시 마운트(언어 바꾸기) → 새로고침처럼 화면 그대로("refresh").
+ */
+export function readEntryMode(currentPath: string, samePageRemount = false): EntryMode {
   const firstArenaMount = !arenaMountedInThisDocument;
   arenaMountedInThisDocument = true;
+  if (samePageRemount) return "refresh";
   if (typeof window === "undefined" || typeof performance === "undefined") return "fresh";
   let navType: string | null = null;
   let documentPath = "";

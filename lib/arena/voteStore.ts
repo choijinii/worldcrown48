@@ -127,24 +127,42 @@ export const useVoteStore = create<VoteState>((set, get) => ({
     }),
 
   loadTournament: async (tournamentId, userId, isAnonymous, opts) => {
-    set({ loading: true, error: null });
+    // ENTER-FIX-1b (대표 실측 2026-12-29 · 남자 아티스트 대회) — 스토어는 페이지를 떠나도 남는다. 들어옴 모드가 붙은
+    // 불러오기(= 이 화면의 첫 불러오기)는 앞 방문의 판을 곧바로 비운다. 남겨 두면 화면이 앞 판의 진행 문서를 구독하고,
+    // "판이 끝나는 순간 다시 읽기"가 들어옴 모드 없이 한 번 더 불러와 새 판 첫 매치를 끝난 카드로 되돌린다.
+    // 비우는 것은 다른 곳에서 들어온(fresh) 때만 — refresh(새로고침 · 언어를 바꿔 같은 주소로 다시 마운트)는 스토어의 판이
+    // 바로 지금 판이다. 비우면 판 도중 무대가 비었다가 다시 그려져 선택 · 라운드 안내가 끊긴다(2026-12-30).
+    set(
+      opts?.entry === "fresh"
+        ? { loading: true, error: null, run: null, votes: [], seed: 0 }
+        : { loading: true, error: null },
+    );
+    // ENTER-FIX-1b — 스토어에 쓰는 것은 가장 나중에 시작한 불러오기 하나뿐. 완주 카드 화면이 카드 직후 시작한
+    // 다시 읽기(들어옴 모드 없음)가 팬이 다시 들어온 뒤에 끝나면, 새 판 첫 매치를 끝난 카드로 덮었다.
+    const mine = ++loadSeq;
+    const setIfLatest: typeof set = (partial) => {
+      if (mine === loadSeq) set(partial);
+    };
     try {
       // Hard ceiling on the whole load. Firestore reads resolve when the
       // backend answers; with no answer they simply stay pending, which is how
       // the Arena ended up stuck on "불러오는 중…" forever (verdict §4). A
       // bounded failure the Voter can retry beats an indefinite spinner.
       await withTimeout(
-        loadInto(tournamentId, userId, isAnonymous, set, opts?.entry),
+        loadInto(tournamentId, userId, isAnonymous, setIfLatest, opts?.entry),
         ARENA_LOAD_TIMEOUT_MS,
       );
     } catch (e) {
-      set({
+      setIfLatest({
         loading: false,
         error: e === NOT_FOUND ? "not-found" : "load-failed",
       });
     }
   },
 }));
+
+/** 불러오기 차례 번호 — loadTournament 의 setIfLatest 가 가장 나중 것만 쓰게 한다(ENTER-FIX-1b). */
+let loadSeq = 0;
 
 /** Sentinel so the "no such tournament" case survives the timeout wrapper. */
 const NOT_FOUND = Symbol("not-found");
