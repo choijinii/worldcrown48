@@ -12,7 +12,8 @@
  * "같은 경고" = 검사 종류 · 언어 · 자리 · 걸린 말이 모두 같은 것(warningKey). 이미 푼 같은 경고로는 다시 잠그지 않는다.
  */
 import type { DraftSeed, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
-import { checkBodyPhotos, checkCrownCard, checkDraftText, checkFirstPhoto, checkForeignNames, type CheckWarning } from "./newsCheck";
+import { checkBodyPhotos, checkCrownCard, checkDraftText, checkFirstPhoto, checkForeignNames, findRateNames, type CheckWarning } from "./newsCheck";
+import { PERSON_COUNT } from "./newsPersonEntries";
 import { koOnly } from "../_news/translateOnPublish";
 
 /** NEWS-10(D-168) — koOnly = 저장 뒤 검사: 경고는 한국어 판만 본다(옛 번역이 [발행]을 잠그지 않게). 검사한 글(checkedText)은 세 판 그대로. */
@@ -20,6 +21,8 @@ export interface CheckOptions {
   koOnly?: boolean;
   /** NEWS-15 — 크라운 카드 언급 잠금. false 일 때만 풀림(모르면 잠김으로 본다). */
   crownLocked?: boolean;
+  /** NEWS-16 — 이어진 대회의 엔트리가 사람이다("48명"을 잡지 않는다). 모르면 아니다. */
+  personEntries?: boolean;
 }
 
 export interface CheckedText {
@@ -85,7 +88,7 @@ export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new
   const text = textOf(d);
   const seen = opts.koOnly ? koOnly(text) : text;
   const checkWarnings = [
-    ...checkDraftText(seen),
+    ...checkDraftText(seen, opts.personEntries),
     // WEEKLY-1 — 주간 차트 초안에 다른 대회 이름(목록은 만들 때 정한 draftSeed.foreign).
     ...checkForeignNames(seen, (d.draftSeed as DraftSeed | undefined)?.foreign),
     ...(opts.crownLocked === false ? [] : checkCrownCard(seen)),
@@ -100,9 +103,15 @@ export function checkPatchFor(d: Doc, missingPhotoIds: ReadonlySet<string> = new
 /** 저장된 경고에 첫 사진 빨강이 있나. */
 const hasFirstPhotoWarning = (d: Doc) => Array.isArray(d.checkWarnings) && (d.checkWarnings as CheckWarning[]).some((w) => w.rule === "photo" && w.field === "photo");
 
-/** 잠금이 풀렸는데 잠긴 동안의 크라운 카드 경고가 남아 있나. */
-const staleCrownWarning = (d: Doc, opts: CheckOptions) =>
-  opts.crownLocked === false && Array.isArray(d.checkWarnings) && (d.checkWarnings as CheckWarning[]).some((w) => w.rule === "crown_card");
+/** 글은 그대로인데 지금 규칙으로는 경고가 아닌 것이 남아 있나 — 풀린 크라운 카드 · 사람 대회의 "48명" · "…률"(NEWS-16). */
+const staleWarning = (d: Doc, opts: CheckOptions) =>
+  Array.isArray(d.checkWarnings) &&
+  (d.checkWarnings as CheckWarning[]).some(
+    (w) =>
+      (w.rule === "crown_card" && opts.crownLocked === false) ||
+      (w.match === PERSON_COUNT && opts.personEntries === true) ||
+      (w.rule === "rate_name" && w.lang === "ko" && findRateNames("ko", w.match).length === 0),
+  );
 
 /**
  * 저장 뒤 다시 검사 — 글이 검사한 글과 같고 첫 사진 빨강 여부도 저장된 경고와 같으면 null(쓰지 않음).
@@ -110,7 +119,7 @@ const staleCrownWarning = (d: Doc, opts: CheckOptions) =>
  */
 export function recheckPatch(d: Doc, missingPhotoIds?: ReadonlySet<string>, opts: CheckOptions = {}): CheckPatch | null {
   const photoSame = checkFirstPhoto(d.photo).length > 0 === hasFirstPhotoWarning(d);
-  if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText) && photoSame && !staleCrownWarning(d, opts)) return null;
+  if (d.checkedText !== undefined && sameValue(textOf(d), d.checkedText) && photoSame && !staleWarning(d, opts)) return null;
   return checkPatchFor(d, missingPhotoIds, opts);
 }
 

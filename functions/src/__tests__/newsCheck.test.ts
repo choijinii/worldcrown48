@@ -82,9 +82,6 @@ describe("검사 3 순위와 연결된 비정본 이름(대표 2026-11-28 · 옛
     ["ko", "승률 15%", "승률"],
     ["ko", "1등 비율 31.0%", "1등 비율"],
     ["ko", "점유률 71.8%", "점유률"],
-    ["ko", "선택률 64.2%로 1위", "선택률"],
-    ["ko", "우승률 31.0%", "우승률"],
-    ["ko", "순위점수률 77%", "순위점수률"],
     ["en", "a vote rate of 60%", "vote rate"],
     ["es", "una tasa de votos del 60 %", "tasa de votos"],
   ] as const)("(가) %s 「%s」 → rate_name %s", (lang, s, hit) => {
@@ -213,9 +210,9 @@ describe("checkDraftText — 퍼센트 경고 없음 · 비정본 이름 경고(
   });
 });
 
-it("비정본 철자가 순위 문장에 있어도 경고는 rate_name 하나(rate_claim 으로 겹치지 않음)", () => {
-  expect(findRateClaims("ko", "선택률이 순위를 결정했다.")).toEqual([]);
-  expect(findRateNames("ko", "선택률이 순위를 결정했다.")).toEqual(["선택률"]);
+it("비정본 이름이 순위 문장에 있어도 경고는 rate_name 하나(rate_claim 으로 겹치지 않음)", () => {
+  expect(findRateClaims("ko", "점유율이 순위를 결정했다.")).toEqual([]);
+  expect(findRateNames("ko", "점유율이 순위를 결정했다.")).toEqual(["점유율"]);
 });
 
 // RATE-1 PR A 7번(덧붙임 2026-11-28 21:20) — 바깥 출처에서 인용한 숫자는 출처가 있으면 쓴다(외신 킥 v0.2 결정 5 · D-108).

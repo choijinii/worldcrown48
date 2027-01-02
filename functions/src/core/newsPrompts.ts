@@ -70,10 +70,10 @@ export function evidenceLines(digest: NewsDigest): string {
 }
 
 /** 4층 편집 방침 줄 — 없으면 빈 목록(지금 지시문 그대로). */
-type Policy = { policyLines?: readonly NewsPolicyLine[] };
+type Policy = { policyLines?: readonly NewsPolicyLine[]; /** NEWS-16 — 엔트리가 사람인 대회. */ personEntries?: boolean };
 
 function assemble(kind: NewsKind, task: string, digest: NewsDigest, policy: Policy): string {
-  return buildTioPrompt({ kind, task, policyLines: policy.policyLines ?? [], data: evidenceLines(digest) });
+  return buildTioPrompt({ kind, task, policyLines: policy.policyLines ?? [], data: evidenceLines(digest), personEntries: policy.personEntries });
 }
 
 export function buildOpenPrompt(args: { title: string; category: string; digest: NewsDigest } & Policy): string {

@@ -15,6 +15,7 @@ import { NEWS_POLICY_DOC, policyLinesFromDoc } from "./core/newsPolicyCore";
 import type { NewsPolicyLine } from "./core/tioKnowledge";
 import { withCrownBan } from "./core/newsCrownLock";
 import { readCrownLock } from "./core/newsCrownLockStore";
+import { loadPersonEntries } from "./core/newsPersonEntries";
 import { NEWS_TOPICS_DOC, topicsFrom, type NewsTopics } from "./core/newsSettingsCore";
 
 const NEWS_MAX_TOKENS = 2048;
@@ -94,6 +95,10 @@ export async function loadCrownLocked(): Promise<boolean> {
     return true;
   }
 }
+
+/** NEWS-16 — 기사에 이어진 대회의 엔트리가 사람인가(대회가 없거나 읽지 못하면 아니다). */
+export const articlePersonEntries = (article: { tournamentId?: unknown }): Promise<boolean> =>
+  loadPersonEntries(adminDb, article, (m, e) => logger.error(m, e));
 
 /**
  * NEWS-1 4층 — config/newsPolicy 의 줄(모양이 틀린 줄은 버린다). 문서가 없으면 빈 목록.

@@ -14,7 +14,7 @@ import { recheckPatch } from "./core/newsCheckState";
 import { missingBodyPhotoIds } from "./core/bodyPhotoLookup";
 import { runProofCheck } from "./core/newsProofCore";
 import { newsDraftAiOff } from "./core/newsAiSwitch";
-import { loadCrownLocked } from "./newsShared";
+import { articlePersonEntries, loadCrownLocked } from "./newsShared";
 import { proofDeps } from "./newsProof";
 
 export const onNewsCheck = onDocumentWritten({ document: "news/{slug}", secrets: ["ANTHROPIC_API_KEY"] }, async (event) => {
@@ -26,7 +26,7 @@ export const onNewsCheck = onDocumentWritten({ document: "news/{slug}", secrets:
   // 빨강(코드 검사) — 글이 검사한 글과 다를 때만.
   // NEWS-11 — 본문 폴더 사진 가운데 내린 것(기록 없음)은 빨강 rule "photo".
   // NEWS-10 — 발행 전(초안 · 내린 기사)은 한국어 판만 본다: 옛 번역이 [발행]을 잠그지 않게(번역은 발행 때 새로 하고 그때 세 판을 본다).
-  const patch = recheckPatch({ ...data, slug: event.params.slug }, await missingBodyPhotoIds(data.body), { koOnly: data.status !== "published", crownLocked: await loadCrownLocked() });
+  const patch = recheckPatch({ ...data, slug: event.params.slug }, await missingBodyPhotoIds(data.body), { koOnly: data.status !== "published", crownLocked: await loadCrownLocked(), personEntries: await articlePersonEntries(data) });
   // 노랑(NEWS-3 결정 Q · AI) — 한국어 판이 바뀌었을 때만(NEWS-10) · 하루 상한 · 시험 서버(AI 꺼짐)에서는 노랑 없이 지나감.
   let proof = null;
   try {

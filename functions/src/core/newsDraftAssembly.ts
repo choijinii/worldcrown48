@@ -44,7 +44,7 @@ const STAT_DENY =
 const COUNT_VALUE = /\d\s*회|\btimes?\b|\bveces\b|\bvez\b/i;
 const RATE_LABEL = new RegExp(
   [CHART_RATE_TERMS.place, CHART_RATE_TERMS.win, CHART_RATE_TERMS.pick]
-    .flatMap((t) => [t.ko, t.en, t.es])
+    .flatMap((t) => [t.ko.replace(/율$/, "[율률]"), t.en, t.es])
     .join("|"),
   "i",
 );

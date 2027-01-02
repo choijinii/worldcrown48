@@ -72,5 +72,10 @@ export const CHART_RATE_TERMS = {
 export const NON_CANONICAL_RATE_NAMES_EN = ["Reach", "Wins", "Picks", "Share"] as const;
 export const NON_CANONICAL_RATE_NAMES_ES = ["Alcance", "Victorias", "Elecciones", "Cuota"] as const;
 
+/** 세 비율 이름의 끝 글자 "율 · 률"은 같은 이름이다(NEWS-16 · 쪽지 D-192) — 견줄 때 정본 철자("율")로 맞춘다. */
+export function sameRateSpelling(s: string): string {
+  return s.replace(/(선택|우승|순위점수)률/gu, "$1율");
+}
+
 /** 세 비율을 가리키는 정본이 아닌 이름(D-108) — 사실표 24번 · 생성 뒤 검사(rate_name)가 함께 쓴다. */
 export const NON_CANONICAL_RATE_NAMES_KO = ["선택 비율", "점유율", "승률", "득표율", "1등 비율"] as const;

@@ -74,7 +74,7 @@ export function materialOf(article: Doc, press: boolean): string {
   return `근거 데이터 (기준시각 ${String(ev?.asOf ?? "")}):\n${stats}`;
 }
 
-export function buildReapplyPrompt(args: { kind: NewsKind; article: Doc; policyLines: readonly NewsPolicyLine[] }): string {
+export function buildReapplyPrompt(args: { kind: NewsKind; article: Doc; policyLines: readonly NewsPolicyLine[]; personEntries?: boolean }): string {
   const a = args.article;
   const press = args.kind === "press";
   const task = [
@@ -93,7 +93,7 @@ export function buildReapplyPrompt(args: { kind: NewsKind; article: Doc; policyL
     koBlocksText(a.body),
     ...koTableLines(koTableFromDoc(a)),
   ].join("\n");
-  return buildTioPrompt({ kind: args.kind, task, policyLines: args.policyLines, data });
+  return buildTioPrompt({ kind: args.kind, task, policyLines: args.policyLines, data, personEntries: args.personEntries });
 }
 
 export interface ReapplyDeps {
@@ -104,6 +104,8 @@ export interface ReapplyDeps {
   koNames?: (article: Doc) => Promise<KoTable>;
   /** NEWS-15 나 — 크라운 카드 언급 잠금. 없으면 잠김. */
   crownLocked?: () => Promise<boolean>;
+  /** NEWS-16 — 기사에 이어진 대회의 엔트리가 사람인가. 없으면 아니다. */
+  personEntries?: (article: Doc) => Promise<boolean>;
   /**
    * 쓰기 — guard.prevCount = 읽을 때의 횟수. 어댑터는 한 트랜잭션에서 아직 초안이고 횟수가 그대로일 때만 쓴다
    * (그 사이 또 눌렀거나 발행했으면 ReapplyError 로 거절 — 상한 3번이 새지 않고 발행된 글을 덮지 않는다).
@@ -128,13 +130,14 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
   const found = await deps.getArticle(slug);
   const { kind, count } = planReapply(found);
   const article = await addKoNames(found!, deps);
+  const personEntries = await deps.personEntries?.(article);
   let policyLines: NewsPolicyLine[] = [];
   try {
     policyLines = await deps.loadPolicyLines();
   } catch (e) {
     deps.logError("reapplyNewsTemplate: news policy read failed — without policy lines", e);
   }
-  const reply = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article, policyLines })));
+  const reply = parseNewsDraftReply(await deps.createMessage(buildReapplyPrompt({ kind, article, policyLines, personEntries })));
   // NEWS-15 가 — 외신은 이름표가 AI 가 읽은 출처의 것이라 바로잡지 않고 노랑으로만 알린다.
   const parsed = kind === "press" ? reply : koreanNamesIn(reply, koTableFromDoc(article).names);
   // NEWS-5 — 지금 판에 그림 · 요약 띠가 있으면 그것을 남기고(keepDeskFigures) AI 의 새 그림은 버린다.
@@ -148,6 +151,6 @@ export async function reapplyTemplateCore(slug: string, deps: ReapplyDeps): Prom
     subhead: t.subhead,
     body: koOnly({ ...t, body: keepDeskFigures(oldBody, t.body as LocalizedBlocks) }).body,
   };
-  await deps.update(slug, { ...text, ...(article.draftSeed !== undefined && article.draftSeed !== found!.draftSeed ? { draftSeed: article.draftSeed } : {}), templateApplyCount: count, ...checkPatchFor({ ...article, ...text }, undefined, { crownLocked: await deps.crownLocked?.() }) }, { prevCount: count - 1 });
+  await deps.update(slug, { ...text, ...(article.draftSeed !== undefined && article.draftSeed !== found!.draftSeed ? { draftSeed: article.draftSeed } : {}), templateApplyCount: count, ...checkPatchFor({ ...article, ...text }, undefined, { crownLocked: await deps.crownLocked?.(), personEntries }) }, { prevCount: count - 1 });
   return { slug, count };
 }

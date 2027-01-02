@@ -93,11 +93,11 @@ export async function revisionCheckStep(
   article: Doc | null,
   _revisionBefore: Doc | null,
   revisionAfter: Doc | null,
-  deps: { proof: ProofRunDeps; missingPhotoIds?: (body: unknown) => Promise<Set<string>>; crownLocked?: boolean },
+  deps: { proof: ProofRunDeps; missingPhotoIds?: (body: unknown) => Promise<Set<string>>; crownLocked?: boolean; personEntries?: boolean },
 ): Promise<RevisionCheckStep> {
   if (!article || article.status !== "published" || !hasTextRevision(revisionAfter)) return null;
   const work = revisionWorkDoc(article, revisionAfter);
-  const red = recheckPatch(work, deps.missingPhotoIds ? await deps.missingPhotoIds(work.body) : undefined, { koOnly: true, crownLocked: deps.crownLocked });
+  const red = recheckPatch(work, deps.missingPhotoIds ? await deps.missingPhotoIds(work.body) : undefined, { koOnly: true, crownLocked: deps.crownLocked, personEntries: deps.personEntries });
   let proof = null;
   try {
     proof = await runProofCheck(work, deps.proof);

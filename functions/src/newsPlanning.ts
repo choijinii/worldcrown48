@@ -32,7 +32,7 @@ import {
   runPlanningDraft,
   type PlanningDoc,
 } from "./core/newsPlanningCore";
-import { makeNewsCreateMessage, newNewsSlug, kstStamp, loadCrownLocked, loadNewsPolicyLines, writeNewsDraft } from "./newsShared";
+import { articlePersonEntries, makeNewsCreateMessage, newNewsSlug, kstStamp, loadCrownLocked, loadNewsPolicyLines, writeNewsDraft } from "./newsShared";
 import { chartKoTable } from "./newsKoNames";
 import { koTableLines, type KoTable } from "./core/newsKoTable";
 import { autoDraftGate } from "./newsAutoStore";
@@ -66,6 +66,9 @@ async function planningData(ids: string[], createMessage: (prompt: string) => Pr
   }
   return { data: [parts.join("\n\n"), ...koTableLines(table)].join("\n").trim(), ...table };
 }
+
+/** NEWS-16 — 대회 하나를 골랐고 그 엔트리가 사람일 때만(초안에 이어지는 대회와 같은 조건). */
+const planningPersonEntries = (doc: PlanningDoc) => articlePersonEntries({ tournamentId: doc.tournamentIds.length === 1 ? doc.tournamentIds[0] : undefined });
 
 async function loadConv(id: unknown): Promise<{ ref: FirebaseFirestore.DocumentReference; doc: PlanningDoc }> {
   if (typeof id !== "string" || !id || id.includes("/")) fail("bad-shape");
@@ -101,7 +104,7 @@ export const sendNewsPlanningMessage = onCall(opts, async (req) => {
     model: NEWS_AUDIT_MODEL,
     max_tokens: CHAT_MAX_TOKENS,
     thinking: NEWS_AUDIT_THINKING,
-    system: buildPlanningSystem(doc, (await planningData(doc.tournamentIds, makeNewsCreateMessage(ANTHROPIC_API_KEY.value()))).data, await loadCrownLocked()),
+    system: buildPlanningSystem(doc, (await planningData(doc.tournamentIds, makeNewsCreateMessage(ANTHROPIC_API_KEY.value()))).data, await loadCrownLocked(), await planningPersonEntries(doc)),
     messages: history.map((m) => ({ role: m.role, content: m.text })),
   });
   logger.info("news planning usage", { model: NEWS_AUDIT_MODEL, input: resp.usage?.input_tokens, output: resp.usage?.output_tokens });
@@ -137,6 +140,7 @@ export async function draftPlanningById(
     slug,
     ...(await planningData(doc.tournamentIds, createMessage)),
     crownLocked: await loadCrownLocked(),
+    personEntries: await planningPersonEntries(doc),
     policyLines: await loadNewsPolicyLines(),
     createMessage,
     logError: (m, e) => logger.error(m, e),

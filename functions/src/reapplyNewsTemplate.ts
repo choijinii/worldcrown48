@@ -14,7 +14,7 @@ import { requireAdmin } from "./core/requireAdmin";
 import { ReapplyError, reapplyTemplateCore } from "./core/newsReapplyCore";
 import { articleKoTable } from "./newsKoNames";
 import { isValidSlug } from "./_news/articleDoc";
-import { loadCrownLocked, loadNewsPolicyLines, makeNewsCreateMessage } from "./newsShared";
+import { articlePersonEntries, loadCrownLocked, loadNewsPolicyLines, makeNewsCreateMessage } from "./newsShared";
 
 export const reapplyNewsTemplate = onCall(
   { secrets: ["ADMIN_UID", "ANTHROPIC_API_KEY", "BRAVE_SEARCH_API_KEY"], cors: ALLOWED_ORIGINS, timeoutSeconds: 180 },
@@ -34,6 +34,7 @@ export const reapplyNewsTemplate = onCall(
         createMessage,
         koNames: (a) => articleKoTable(a, createMessage),
         crownLocked: loadCrownLocked,
+        personEntries: articlePersonEntries,
         loadPolicyLines: loadNewsPolicyLines,
         update: async (s, patch, guard) => {
           const ref = adminDb.doc(`news/${s}`);

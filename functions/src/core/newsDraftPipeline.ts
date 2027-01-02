@@ -49,6 +49,8 @@ export interface AssembleArgs {
   keepText?: string[];
   /** NEWS-15 — 크라운 카드 언급 잠금(모르면 잠김). */
   crownLocked?: boolean;
+  /** NEWS-16 — 엔트리가 사람인 대회의 기사. */
+  personEntries?: boolean;
 }
 
 export async function assembleLocalizedDraft(
@@ -90,5 +92,5 @@ export async function assembleLocalizedDraft(
     { ...draft, ...(args.seed ? { draftSeed: args.seed } : {}) } as unknown as Record<string, unknown>,
     { names: args.names ?? [], koMissing: args.koMissing ?? [] },
   ) as unknown as typeof draft;
-  return { ...doc, ...checkPatchFor(doc as unknown as Record<string, unknown>, undefined, { crownLocked: args.crownLocked }) };
+  return { ...doc, ...checkPatchFor(doc as unknown as Record<string, unknown>, undefined, { crownLocked: args.crownLocked, personEntries: args.personEntries }) };
 }

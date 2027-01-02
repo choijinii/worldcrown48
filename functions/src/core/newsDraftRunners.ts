@@ -24,6 +24,7 @@ import { buildOpenPrompt, buildResultPrompt, buildRunawayPrompt, buildStreakProm
 import { sortByValue, type AutoGate, type AutoQueueItem } from "./newsAutoQuota";
 import { decideInterim, resultDue, type ArchiveGenLike, type InterimSettings } from "./newsAfterChartCore";
 import { assembleLocalizedDraft } from "./newsDraftPipeline";
+import { isPersonTournament } from "./newsPersonEntries";
 import { newsDraftExists, type ExistingDraftKey } from "./newsDraftAssembly";
 import type { KoPair } from "./koNames";
 import type { KoEntry, KoName } from "./officialNames/koNameCore";
@@ -135,6 +136,7 @@ export async function runOpenDraft(
     deadlineMs: toMs(data.tournamentDeadline),
   };
   if (!(await pass(deps, { kind: "open", tournamentId, fans: 0 }))) return "deferred";
+  const personEntries = isPersonTournament(data);
   const digest = buildOpenDigest(meta, deps.stamp(deps.nowMs()));
   let names: KoPair[] = [];
   try {
@@ -142,7 +144,7 @@ export async function runOpenDraft(
   } catch (e) {
     deps.logError("open names failed — drafting without the name list", e);
   }
-  const prompt = buildOpenPrompt({ title: meta.title, category: meta.category, digest, policyLines: await policyOf(deps) });
+  const prompt = buildOpenPrompt({ title: meta.title, category: meta.category, digest, policyLines: await policyOf(deps), personEntries });
   const draft = await assembleLocalizedDraft(
     {
       slug: deps.newSlug(deps.kstDay()),
@@ -155,6 +157,7 @@ export async function runOpenDraft(
       names,
       keepText: [meta.title],
       crownLocked: await crownLockedOf(deps),
+      personEntries,
       seed: { kind: "open", data: evidenceLines(digest), facts: buildDraftFacts({ tournament: { ...data, deadlineMs: meta.deadlineMs } }) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
@@ -194,6 +197,7 @@ export async function runResultDraft(
     category: String(t.category ?? ""),
     totalContestants: Number(t.totalContestants ?? 48),
   };
+  const personEntries = isPersonTournament(t);
   const championId = rankings[0]?.contestantId;
   // 대회 전체 참여 횟수 — AI 재료 줄에만(기사 숫자 허용 목록 · 2026-11-25).
   const runsTotal = runsTotalFromCache(cacheData);
@@ -204,6 +208,7 @@ export async function runResultDraft(
     championName: digest.leaders[0]?.name ?? "",
     digest,
     policyLines: await policyOf(deps),
+    personEntries,
   });
   const draft = await assembleLocalizedDraft(
     {
@@ -215,6 +220,7 @@ export async function runResultDraft(
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId },
       tournamentId,
       ...extra,
+      personEntries,
       seed: { kind: "result", data: evidenceLines(digest), facts: buildDraftFacts({ tournament: { ...t, deadlineMs: toMs(t.tournamentDeadline) } }) },
     },
     { createMessage: deps.createMessage, logError: deps.logError },
@@ -246,8 +252,9 @@ function foreignOf(t: WeeklyTournament, pool: WeeklyTournament[]): ForeignNames 
 }
 
 async function writeWeekly(t: WeeklyTournament, pool: WeeklyTournament[], deps: WeeklyDeps): Promise<void> {
+  const personEntries = isPersonTournament(t.data);
   const { digest, extra } = await koreanDraftArgs(t.id, buildWeeklyDigest({ tournamentId: t.id, title: t.title, rankings: t.rankings, asOf: deps.stamp(deps.nowMs()) }), t.title, deps);
-  const prompt = buildWeeklyPrompt({ title: t.title, digest, policyLines: await policyOf(deps) });
+  const prompt = buildWeeklyPrompt({ title: t.title, digest, policyLines: await policyOf(deps), personEntries });
   const draft = await assembleLocalizedDraft(
     {
       slug: deps.newSlug(deps.kstDay()),
@@ -258,6 +265,7 @@ async function writeWeekly(t: WeeklyTournament, pool: WeeklyTournament[], deps: 
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: t.id },
       tournamentId: t.id,
       ...extra,
+      personEntries,
       seed: {
         kind: "weekly",
         data: evidenceLines(digest),
@@ -374,10 +382,11 @@ async function writeInterim(
   /** 차트 사진의 이름 → 재료와 같은 이름(한글). */
   const nameOf = (p: { contestantId: string; name: string }) => digest.leaders.find((l) => l.contestantId === p.contestantId)?.name ?? p.name;
   const policyLines = await policyOf(deps);
+  const personEntries = isPersonTournament(plan.doc);
   const prompt =
     kind === "streak"
-      ? buildStreakPrompt({ title: meta.title, name: nameOf(plan.streak!), count: plan.streak!.count, deadlineMs, digest, policyLines })
-      : buildRunawayPrompt({ title: meta.title, name: nameOf(plan.runaway!), count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, deadlineMs, digest, policyLines });
+      ? buildStreakPrompt({ title: meta.title, name: nameOf(plan.streak!), count: plan.streak!.count, deadlineMs, digest, policyLines, personEntries })
+      : buildRunawayPrompt({ title: meta.title, name: nameOf(plan.runaway!), count: plan.runaway!.count, gap: plan.runaway!.gap, threshold: settings.runawayGap, deadlineMs, digest, policyLines, personEntries });
   const origin = INTERIM_ORIGIN[kind];
   const draft = await assembleLocalizedDraft(
     {
@@ -389,6 +398,7 @@ async function writeInterim(
       evidence: { asOf: digest.asOf, stats: digest.stats, tournamentId: id },
       tournamentId: id,
       ...extra,
+      personEntries,
       seed: {
         kind,
         data: evidenceLines(digest),

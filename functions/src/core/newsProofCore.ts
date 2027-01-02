@@ -10,6 +10,7 @@
  *
  * 비용: 글이 바뀐 언어 판만 다시 본다(검사한 판과 같으면 부르지 않음) · 하루 상한 PROOF_DAILY_LIMIT 번.
  */
+import { sameRateSpelling } from "./displayTerms";
 import type { ArticleBlock, Lang, LocalizedBlocks, LocalizedText } from "../_news/articleDoc";
 import { sameValue } from "./newsCheckState";
 import { figureTexts, mapFigureText } from "../_news/infographic";
@@ -108,7 +109,7 @@ export function buildProofPrompt(d: Doc, langs: Lang[]): string {
   return [
     "당신은 WorldCrown48 뉴스데스크의 교정 기자다. 아래 기사 판을 읽고 고칠 곳만 찾는다.",
     "찾을 것: 맞춤법 · 띄어쓰기 · 철자 · 문법, 그리고 번역 판(en · es)이 한국어 원문과 뜻이 달라진 곳.",
-    "찾지 말 것: 문체 취향 · 더 좋은 표현 제안 · 고유명사(엔트리 · 대회 이름 · WorldCrown48 · Tournament · Contestant · Match · Champion · Crown Score)의 표기.",
+    "찾지 말 것: 문체 취향 · 더 좋은 표현 제안 · 고유명사(엔트리 · 대회 이름 · WorldCrown48 · Tournament · Contestant · Match · Champion · Crown Score)의 표기 · 세 비율 이름의 끝 글자 율 · 률(선택율 = 선택률 · 우승율 = 우승률 · 순위점수율 = 순위점수률 — 둘 다 맞다).",
     "original 은 글에 있는 그대로의 짧은 부분(한 낱말 ~ 한 구절), suggestion 은 그 자리에 들어갈 바른 글.",
     "",
     "[한국어 원문 — 뜻 비교 기준]",
@@ -137,6 +138,8 @@ export function parseProofReply(text: string, langs: Lang[]): ProofFinding[] | n
     const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : "");
     const lang = s("lang") as Lang;
     if (!langs.includes(lang) || !/^(title|subhead|body\.\d+)$/.test(s("field")) || !s("original") || !s("suggestion") || s("original") === s("suggestion")) continue;
+    // NEWS-16(쪽지 D-192) — 세 비율 이름의 율 ↔ 률만 바꾸라는 답은 버린다.
+    if (lang === "ko" && sameRateSpelling(s("original")) === sameRateSpelling(s("suggestion"))) continue;
     out.push({ lang, field: s("field"), original: s("original"), suggestion: s("suggestion"), reason: s("reason") });
   }
   return out;
