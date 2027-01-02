@@ -47,8 +47,9 @@ describe("[참가하기] · 제목 자리 — 작은 그림 줄 아랫변에 맞
 });
 
 describe("그림 자리 — geo(l · t · w)에서", () => {
-  // 시안 1번 · 2번 매치 = 지금 순서 3번 · 4번(1번 라이징 스타 · 2번 베스티 커버 — LANDING-RS-1).
-  const [m6, m5, m1, m2] = LANDING_MATCHES;
+  // 시안 2번 매치 = 지금 순서 4번. 시안 1번 매치(전설 무대)는 목록에서 빠져 숫자만 둔다(LANDING-ARREST-1).
+  const [m7, m6, m5, m2] = LANDING_MATCHES;
+  const m1 = { geo: { A: { w: 948, l: -97, t: -210 }, B: { w: 894, l: -92, t: -167 } } };
 
   it("배경 그림은 geo 값 그대로", () => {
     expect(backdropImagePos(m1.geo.A)).toEqual({ left: -97, top: -210, width: 948 });
@@ -67,6 +68,7 @@ describe("그림 자리 — geo(l · t · w)에서", () => {
     expect(entryImagePos(m5.geo.B, "B")).toEqual({ left: -80, top: 0, width: 880 });
     expect(backdropImagePos(m5.geo.A)).toEqual({ left: -80, top: -260, width: 880 });
     expect(m6.geo).toEqual(m5.geo); // 라이징 스타도 같은 자리
+    expect(m7.geo).toEqual(m5.geo); // '체포하겠어' 커버도 같은 자리
   });
 
   it("작은 그림 4장 — 150 폭 · 160 간격 · 682 부터(지금과 같음)", () => {
